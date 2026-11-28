@@ -2,7 +2,7 @@ import { GRUPOS } from '@/lib/financas/categorias'
 import { normalizarTexto } from '@/lib/financas/classificar'
 import { contarIguais } from '@/lib/financas/estabelecimento'
 import { contarValido, CONTAR_PADRAO, type ConfigFatura, type ContarFatura } from '@/lib/financas/fatura'
-import { validarDia, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
+import { validarApelido, validarDia, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
 
 // Regras de negócio de quem corrige categoria, informa renda e define orçamento.
 // Fala com o banco só pela interface PersonalizacaoRepo, para testar sem rede.
@@ -23,6 +23,10 @@ export interface PersonalizacaoRepo {
   salvarConfigCartao(casaId: string, config: ConfigFatura, contar: ContarFatura): Promise<void>
   // Categorias que a pessoa criou (tabela própria + as que aparecem nas suas regras), sem as do Lev.
   listarCategoriasProprias(): Promise<string[]>
+  // Nomes de contas e cartões como vêm do banco (para só aceitar apelido de algo que existe).
+  listarNomesBancos(): Promise<string[]>
+  salvarApelidoBanco(casaId: string, original: string, apelido: string): Promise<void>
+  removerApelidoBanco(casaId: string, original: string): Promise<void>
   criarCategoria(casaId: string, nome: string): Promise<void>
   // Troca o nome nas regras, nos tetos e na lista. As compras seguem a regra, então acompanham.
   renomearCategoria(casaId: string, de: string, para: string): Promise<void>
@@ -182,6 +186,22 @@ export function apagarCategoria(repo: PersonalizacaoRepo, e: { nome: unknown }):
     const proprias = await repo.listarCategoriasProprias()
     if (!proprias.includes(nome.valor)) return { ok: false, erro: 'Só dá para apagar categorias que você criou.' }
     await repo.apagarCategoria(casaId, nome.valor)
+    return { ok: true }
+  })
+}
+
+// Nome curto para um banco, conta ou cartão. Apelido vazio volta ao nome original.
+export function salvarApelidoBanco(repo: PersonalizacaoRepo, e: { original: unknown; apelido: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const apelido = validarApelido(e.apelido)
+    if (!apelido.ok) return apelido
+    if (typeof e.original !== 'string' || e.original.length === 0) return { ok: false, erro: 'Escolha qual banco renomear.' }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const existentes = await repo.listarNomesBancos()
+    if (!existentes.includes(e.original)) return { ok: false, erro: 'Esse banco não está conectado.' }
+    if (apelido.valor === '') await repo.removerApelidoBanco(casaId, e.original)
+    else await repo.salvarApelidoBanco(casaId, e.original, apelido.valor)
     return { ok: true }
   })
 }

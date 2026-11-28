@@ -105,6 +105,21 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       const [nomes, regras] = await Promise.all([listarCategoriasUsuario(usuarioDb), listarRegras(usuarioDb)])
       return [...new Set([...nomes, ...regras.map((r) => r.grupo)])].filter((g) => !GRUPOS.includes(g))
     },
+    async listarNomesBancos() {
+      const { data, error } = await usuarioDb.from('contas_bancarias').select('nome')
+      if (error) falha('ler as contas', error)
+      return (data ?? []).map((c) => String(c.nome))
+    },
+    async salvarApelidoBanco(casaId, original, apelido) {
+      const { error } = await servicoDb
+        .from('apelidos_banco')
+        .upsert({ casa_id: casaId, nome_original: original, apelido, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id,nome_original' })
+      if (error) falha('salvar o nome do banco', error)
+    },
+    async removerApelidoBanco(casaId, original) {
+      const { error } = await servicoDb.from('apelidos_banco').delete().eq('casa_id', casaId).eq('nome_original', original)
+      if (error) falha('voltar ao nome original', error)
+    },
     async criarCategoria(casaId, nome) {
       const { error } = await servicoDb.from('categorias_usuario').upsert({ casa_id: casaId, nome }, { onConflict: 'casa_id,nome' })
       if (error) falha('criar a categoria', error)

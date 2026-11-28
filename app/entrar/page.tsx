@@ -11,7 +11,7 @@ export default function PaginaEntrar() {
       <div className="flex w-full max-w-sm flex-col gap-9">
         <header className="flex flex-col items-center gap-5 text-center">
           <div className="aparecer">
-            <Logo largura={168} />
+            <Logo largura={112} />
           </div>
           <h1 className="sr-only">Lev</h1>
           {/* Fio fino da marca: azul que vira dourado. */}

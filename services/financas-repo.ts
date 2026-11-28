@@ -7,6 +7,8 @@ import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 export type Cartao = {
   nome: string
+  // Nome que veio do banco, antes do apelido que a pessoa escolheu.
+  nomeOriginal?: string
   faturaAtual: number
   limite: number | null
   limiteDisponivel: number | null
@@ -50,14 +52,23 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   })
 }
 
+// Apelidos que a pessoa deu aos bancos: { "nome original": "Nubank" }.
+export async function listarApelidos(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('apelidos_banco').select('nome_original, apelido')
+  if (error) falha('ler os nomes dos bancos', error)
+  return Object.fromEntries((data ?? []).map((a) => [String(a.nome_original), String(a.apelido)]))
+}
+
 export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   const { data, error } = await db
     .from('contas_bancarias')
     .select('nome, saldo, limite_credito, limite_disponivel, fechamento_fatura, vencimento_fatura')
     .eq('tipo', 'CREDIT')
   if (error) falha('ler os cartões', error)
+  const apelidos = await listarApelidos(db)
   return (data ?? []).map((c) => ({
-    nome: String(c.nome),
+    nome: apelidos[String(c.nome)] ?? String(c.nome),
+    nomeOriginal: String(c.nome),
     faturaAtual: Number(c.saldo),
     limite: c.limite_credito === null ? null : Number(c.limite_credito),
     limiteDisponivel: c.limite_disponivel === null ? null : Number(c.limite_disponivel),
@@ -66,7 +77,7 @@ export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   }))
 }
 
-export type ContaCorrente = { id: string; nome: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
+export type ContaCorrente = { id: string; nome: string; nomeOriginal?: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
 
 // Contas bancárias (não cartão). O saldo é o da última sincronização, que roda 1x por dia.
 export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]> {
@@ -76,9 +87,11 @@ export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]>
     .eq('tipo', 'BANK')
     .order('nome')
   if (error) falha('ler as contas', error)
+  const apelidos = await listarApelidos(db)
   return (data ?? []).map((c) => ({
     id: String(c.id),
-    nome: String(c.nome),
+    nome: apelidos[String(c.nome)] ?? String(c.nome),
+    nomeOriginal: String(c.nome),
     finalNumero: c.final_numero === null ? null : String(c.final_numero),
     saldo: Number(c.saldo),
     atualizadaEm: String(c.atualizada_em),

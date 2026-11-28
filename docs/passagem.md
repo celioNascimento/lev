@@ -39,6 +39,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
 | #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
 | (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
+| (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128230000_apelidos_banco.sql`: **precisa de "pode aplicar"**) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 

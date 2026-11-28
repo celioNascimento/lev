@@ -1,4 +1,5 @@
 import { Settings } from 'lucide-react'
+import { Logo } from '@/components/Logo'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -35,9 +36,9 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], mes, voltar = { hr
             <Link href="/contas/configuracoes" aria-label="Configurações" className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/80 hover:text-white">
               <Settings aria-hidden size={22} />
             </Link>
-            <span className="text-2xl font-medium text-lev-ouro" aria-hidden>
-              Lev
-            </span>
+            <Link href="/" aria-label="Lev, início" className="flex min-h-11 items-center rounded-full bg-white/90 px-3">
+              <Logo largura={32} />
+            </Link>
           </div>
         </div>
 

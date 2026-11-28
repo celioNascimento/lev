@@ -62,3 +62,7 @@ export async function renomearCategoriaAcao(e: { de: unknown; para: unknown }) {
 export async function apagarCategoriaAcao(e: { nome: unknown }) {
   return executar((r) => p.apagarCategoria(r, e))
 }
+
+export async function salvarApelidoBancoAcao(e: { original: unknown; apelido: unknown }) {
+  return executar((r) => p.salvarApelidoBanco(r, e))
+}

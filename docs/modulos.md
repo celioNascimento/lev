@@ -103,8 +103,12 @@ Engrenagem no topo azul de todas as telas de Contas.
 | Ações | `salvarConfigCartaoAcao`, `criarCategoriaAcao`, `renomearCategoriaAcao`, `apagarCategoriaAcao` |
 | Services | `personalizacao.ts` (`criarCategoria`, `renomearCategoria`, `apagarCategoria`), `personalizacao-repo.ts` (`carregarCategorias`, `listarCategoriasUsuario`, `listarConfigCartao`) |
 | Lib | `fatura.ts` (`ContarFatura`, `ConfigCartao`), `categorias.ts` (`categoriasProprias`, `gruposDisponiveis(regras, extras)`), `categorias-uso.ts` |
-| Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128191201_categorias_usuario_e_contar_fatura.sql`) |
+| Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128191201_categorias_usuario_e_contar_fatura.sql`), `apelidos_banco` (migration `20261128230000_apelidos_banco.sql`) |
 | Testes | `FormFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `GerenciarCategorias.test.tsx`, `categorias-uso.test.ts`, `services/personalizacao.test.ts` |
+
+**Nomes dos bancos** (Configurações): cada conta e cartão conectado pode ganhar um nome curto (`FormApelidosBanco`, `salvarApelidoBancoAcao` → `personalizacao.ts` `salvarApelidoBanco`). A chave é o nome que o banco informa (`contas_bancarias.nome`); `financas-repo.ts` (`listarApelidos`) aplica o apelido em `listarContas` e `listarCartoes`, então vale em todas as telas (`nomeOriginal` guarda o nome do banco). Apelido vazio volta ao original.
+
+Logo: `public/logo.png` (fundo transparente), componente `Logo`; no topo azul aparece num círculo branco, que leva ao Início.
 
 Regras: só categorias **criadas pela pessoa** podem ser renomeadas ou apagadas (as do Lev são fixas). Nomes únicos sem diferenciar acento ou maiúscula. Renomear e apagar são vários passos no banco (não atômicos), feitos de modo que repetir não estraga. Apagar devolve as compras à categoria automática e remove o teto.
 
