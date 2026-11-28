@@ -78,7 +78,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [ ] Fatura exata: o Célio digita todo mês o total da fatura do app (fechamento e vencimento); o Lev compara com as compras, mostra a diferença e deixa marcar quais compras entram ou saem daquele mês. Sem CSV por enquanto. Só há o cartão Nubank.
 - [ ] Redesenho do Cartão (card com limite, em aberto e disponível em barra, fechamento, vencimento, status Aberta/Fechada) e depois visão geral, orçamentos por categoria e tabela de contas, usando as imagens de referência como norte (sem copiar).
 - [x] Saque contava em dobro: resolvido com o botão "Foi um saque" no extrato (marca a saída e cria a entrada no Dinheiro). Pix para a Giselle: o Célio marca a pessoa uma vez em "Não foi gasto?" e todos os Pix com esse nome saem dos gastos.
-- [ ] Conferência permanente na aba Saúde (duplicados, sinal estranho, pagamento sem par, data futura): combinada, ainda não feita.
+- [x] Conferência permanente na aba Saúde (branch `feat/conferencia-saude`, sem migration): repetidos, sinal, valor zerado, data futura, pagamento sem par. Os 2 pares Viacampo (R$ 18,80 em 19 e 22/11) vão aparecer; para sair da lista, escrever uma observação em uma das compras.
 - [ ] Dúvida aberta: as entradas "CAIXA ECONOMICA F" (R$ 1.558,26 em 01/09 e R$ 73,75 em 21/09) contam como renda; se for conta do próprio Célio, é transferência entre contas.
 
 **Para fechar extrato / configurações / categorias**

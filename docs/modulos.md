@@ -167,7 +167,9 @@ Obs.: a evolução só desenha com 2 ou mais fotos diárias; o lucro ignora apli
 | Banco | `renda_casa`, `orcamentos_categoria` |
 | Testes | `services/personalizacao.test.ts`, `lib/financas/estabelecimento-saude.test.ts`, `components/PainelSaude.test.tsx` |
 
-Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de emergência, peso do cartão na renda. O Célio e a esposa centralizam o gasto num cartão só.
+Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de emergência, peso do cartão na renda.
+
+**Conferência** (card no fim da aba): `lib/financas/conferencia.ts` (`conferirLancamentos(transacoes, hoje)`, função pura) e `CardConferencia`. Procura: lançamentos repetidos (mesma conta, texto, valor e dia), sinal incoerente com o tipo (saída positiva na conta, compra negativa no cartão), valor zerado, data futura e pagamento de fatura sem par (saída na conta sem "pagamento recebido" no cartão, e o contrário; folga de 3 dias; só cobra depois do primeiro dia de dados do outro lado). **Observação na compra = já conferido**: ela sai da lista (sem tabela nova). Hoje a lista reflete só os últimos 3 meses lidos. Testes: `conferencia.test.ts`, `CardConferencia.test.tsx`. O Célio e a esposa centralizam o gasto num cartão só.
 
 ## 7. Contas: editar categoria (transversal às abas Mês e Cartão)
 

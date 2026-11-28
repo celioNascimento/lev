@@ -1,9 +1,11 @@
 import { BotaoRemoverTeto, FormOrcamento, FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CardConferencia } from '@/components/CardConferencia'
+import type { Alerta } from '@/lib/financas/conferencia'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Saude } from '@/lib/financas/saude'
 
-type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string }
+type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string; alertas: Alerta[] }
 
 const SITUACAO = {
   tranquilo: { rotulo: 'Tranquilo', classe: 'text-lev-verde' },
@@ -19,7 +21,7 @@ const ESTADO_ORCAMENTO = {
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props) {
+export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas }: Props) {
   const g = saude.gastoDaRenda
   const restante = g?.restante ?? 0
 
@@ -121,6 +123,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
             <FormRenda mesAtual={mesAtual} valorAtual={renda} />
           </section>
         )}
+        <CardConferencia alertas={alertas} />
         <p className="px-1 text-sm text-zinc-600">Estas leituras usam referências comuns de educação financeira e os seus dados. Não substituem a orientação de um profissional.</p>
       </main>
     </>
