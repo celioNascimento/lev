@@ -1,0 +1,59 @@
+import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { EditorCategoria } from '@/components/EditorCategoria'
+import type { Extrato } from '@/lib/financas/extrato'
+import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
+import type { ContaCorrente } from '@/services/financas-repo'
+
+type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[] }
+
+const sinal = (n: number) => (n > 0 ? `+ ${formatarReais(n)}` : formatarReais(n))
+
+// Extrato de uma conta: o mês dia a dia, com o saldo no fim de cada dia e a categoria de cada gasto editável.
+export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos }: Props) {
+  return (
+    <>
+      <CabecalhoAzul
+        rotulo={`${conta.nome}${conta.finalNumero ? ` · final ${conta.finalNumero}` : ''}`}
+        valor={formatarReais(conta.saldo)}
+        detalhes={[
+          { rotulo: 'Entrou no mês', valor: formatarReais(extrato.entrou), tom: 'bom' },
+          { rotulo: 'Saiu no mês', valor: formatarReais(extrato.saiu) },
+        ]}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/extrato', consulta: `conta=${conta.id}` }}
+        voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}
+      />
+      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
+        <section aria-label="Movimentações" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+          {extrato.dias.length === 0 ? (
+            <p className="text-base text-zinc-600">Nenhuma movimentação nesta conta neste mês.</p>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {extrato.dias.map((d) => (
+                <div key={d.dia}>
+                  <div className="flex items-baseline justify-between gap-3 border-b border-lev-ouro/50 pb-1">
+                    <h3 className="whitespace-nowrap text-base font-semibold text-zinc-900">{primeiraMaiuscula(formatarDia(d.dia))}</h3>
+                    {d.saldoFinal !== null && <span className="text-right text-sm tabular-nums text-zinc-600">Saldo do dia {formatarReais(d.saldoFinal)}</span>}
+                  </div>
+                  <ul className="divide-y divide-zinc-100">
+                    {d.linhas.map((l) => (
+                      <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
+                        <span className="min-w-0">
+                          <span className="block truncate text-base text-zinc-900">{l.descricao}</span>
+                          <span className="block text-sm text-zinc-600">
+                            {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo }} grupos={grupos} /> : l.aviso}
+                          </span>
+                        </span>
+                        <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{sinal(l.fluxo)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-4 text-sm text-zinc-600">O saldo do fim de cada dia é calculado a partir do saldo de hoje; o banco informa só o saldo atual.</p>
+        </section>
+      </main>
+    </>
+  )
+}

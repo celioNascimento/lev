@@ -2,6 +2,7 @@ import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import Link from 'next/link'
 import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { SeletorVisao, type Visao } from '@/components/SeletorVisao'
 import { descreverConfig, type ConfigFatura } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -44,7 +45,7 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
           { rotulo: 'Entrou', valor: formatarReais(resumo.entrou), tom: 'bom' },
           { rotulo: visao === 'caixa' ? 'Saiu da conta' : 'Gastou', valor: formatarReais(resumo.gastou) },
         ]}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual), consulta: visao === 'caixa' ? 'visao=caixa' : undefined }}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual), consulta: `visao=${visao}` }}
       >
         <SeletorVisao mes={mes} visao={visao} />
       </CabecalhoAzul>
@@ -54,7 +55,7 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
           <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
             Pelo caixa: as compras do cartão contam no mês em que a fatura vence, que é quando o dinheiro sai da conta.
             {configFatura && ` ${descreverConfig(configFatura)}`}{' '}
-            <Link href="/contas/saude" className="font-semibold text-lev-azul underline">
+            <Link href="/contas/configuracoes" className="font-semibold text-lev-azul underline">
               Ajustar
             </Link>
           </p>
@@ -69,8 +70,7 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
 
         <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
 
-        <section aria-label="Gastos por categoria" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-          <h2 className="text-xl font-medium text-zinc-900">Onde o dinheiro foi</h2>
+        <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
           {linhas.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum gasto registrado neste mês.</p>
           ) : (
@@ -94,7 +94,7 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
               })}
             </ul>
           )}
-        </section>
+        </SecaoRecolhivel>
 
         {revisar.length > 0 && (
           <section aria-label="Para revisar" className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">

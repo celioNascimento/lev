@@ -71,11 +71,44 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
-| Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; filtros de categoria em botões de 44 px que quebram em linhas, com o total de cada categoria) |
+| Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; hambúrguer ao lado de "Compras de …" abre `MenuCategorias`, uma lista com o total de cada categoria que filtra as compras) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
 | Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`) |
 | Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao` |
 | Testes | `lib/financas/cartao-investimentos.test.ts`, `components/PainelCartao.test.tsx` |
+
+## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
+
+Abre ao tocar numa conta na lista de saldos da aba Mês ("Ver extrato ›").
+
+| Camada | Arquivos |
+|---|---|
+| Rota / loader | `app/contas/extrato/page.tsx`, `components/ContasExtrato.tsx` (conta inexistente volta para `/contas`) |
+| Desenho | `PainelExtrato` (dias do mais novo ao mais antigo, saldo do dia, entrou/saiu no mês); reaproveita `EditorCategoria` nos gastos |
+| Lib | `lib/financas/extrato.ts` (`montarExtrato`): saldo do fim do dia = saldo atual − movimentações dos dias seguintes (**calculado**, o banco só informa o saldo de hoje) |
+| Services | `financas-repo.ts` (`listarTransacoes(db, desde, contaId?)`, `ContaCorrente.id`) |
+| Testes | `lib/financas/extrato.test.ts`, `components/PainelExtrato.test.tsx` |
+
+Só gasto e estorno têm categoria editável. Pagamento de fatura, transferência entre contas e investimento aparecem com o aviso "não conta como gasto".
+
+## 4b. Configurações (`/contas/configuracoes`) e Categorias (`/contas/categorias`)
+
+Engrenagem no topo azul de todas as telas de Contas.
+
+| Camada | Arquivos |
+|---|---|
+| Rotas / loaders | `app/contas/configuracoes/page.tsx` + `ContasConfiguracoes`; `app/contas/categorias/page.tsx` + `ContasCategorias` |
+| Desenho | `PainelConfiguracoes`, `FormFatura` (fechamento, vencimento, **contar o cartão no mês da compra ou do pagamento**), `PainelCategorias`, `GerenciarCategorias` (`FormNovaCategoria`, `LinhaCategoria`), `camposForm` |
+| Hooks | `useEnvioSaude`, `useModoLinha` (ver / renomear / apagar) |
+| Ações | `salvarConfigCartaoAcao`, `criarCategoriaAcao`, `renomearCategoriaAcao`, `apagarCategoriaAcao` |
+| Services | `personalizacao.ts` (`criarCategoria`, `renomearCategoria`, `apagarCategoria`), `personalizacao-repo.ts` (`carregarCategorias`, `listarCategoriasUsuario`, `listarConfigCartao`) |
+| Lib | `fatura.ts` (`ContarFatura`, `ConfigCartao`), `categorias.ts` (`categoriasProprias`, `gruposDisponiveis(regras, extras)`), `categorias-uso.ts` |
+| Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128200000_categorias_usuario_e_contar_fatura.sql`) |
+| Testes | `FormFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `GerenciarCategorias.test.tsx`, `categorias-uso.test.ts`, `services/personalizacao.test.ts` |
+
+Regras: só categorias **criadas pela pessoa** podem ser renomeadas ou apagadas (as do Lev são fixas). Nomes únicos sem diferenciar acento ou maiúscula. Renomear e apagar são vários passos no banco (não atômicos), feitos de modo que repetir não estraga. Apagar devolve as compras à categoria automática e remove o teto.
+
+O padrão de "contar o cartão" salvo aqui vale quando a URL da aba Mês não traz `visao`; os links do seletor e do topo sempre levam `visao=compra|caixa`.
 
 ## 5. Contas: aba "Investimentos" (`/contas/investimentos`)
 
@@ -95,7 +128,7 @@ Obs.: a evolução só desenha com 2 ou mais fotos diárias; o lucro ignora apli
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/saude/page.tsx`, `components/ContasSaude.tsx` |
-| Desenho | `PainelSaude`, `FormulariosSaude` (renda e orçamento) |
+| Desenho | `PainelSaude`, `FormulariosSaude` (renda e orçamento; a fatura do cartão foi para Configurações) |
 | Hook | `useEnvioSaude` |
 | Ações | `app/contas/acoes.ts`: `salvarRendaAcao`, `salvarOrcamentoAcao`, `removerOrcamentoAcao` |
 | Services | `personalizacao.ts` (regras), `personalizacao-repo.ts` (`listarRenda`, `listarOrcamentos`, gravações) |
@@ -109,7 +142,7 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 
 | Camada | Arquivos |
 |---|---|
-| Desenho | `components/EditorCategoria.tsx` (painel inferior em 2 passos) |
+| Desenho | `components/EditorCategoria.tsx` (painel inferior em 2 passos); usado nas abas Mês e Cartão e no extrato |
 | Hook | `hooks/useEditorCategoria.ts` |
 | Ações | `corrigirCategoriaAcao`, `contarSemelhantesAcao` |
 | Service | `personalizacao.ts` (`corrigirCategoria`, `contarSemelhantes`) |
@@ -146,7 +179,9 @@ Janela: 90 dias na primeira leitura, 15 dias nas seguintes. Só faz upsert, nunc
 |---|---|
 | "Mudar um texto ou visual da tela X" | `components/PainelX.tsx` (e o teste ao lado) |
 | "Mudar uma conta ou regra (o que conta como gasto)" | `lib/financas/` (`resumo-mes.ts`, `classificar.ts`) |
-| "Nova categoria padrão" | `lib/financas/categorias.ts` |
+| "Nova categoria padrão (do Lev)" | `lib/financas/categorias.ts` |
+| "Categorias criadas pelo usuário" | `GerenciarCategorias`, `personalizacao.ts` |
+| "Card recolhível" | `components/SecaoRecolhivel.tsx` (usado em "Onde o dinheiro foi") |
 | "Novo campo vindo do banco" | migration + `services/pluggy/mapeadores.ts` + `banco-repo.ts` + `financas-repo.ts` |
 | "Nova gravação do usuário" | receita "Adicionar uma gravação" em `arquitetura.md` |
 | "Cor, fonte ou degradê" | `app/globals.css`, `components/CabecalhoAzul.tsx` |

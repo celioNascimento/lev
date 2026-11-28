@@ -1,0 +1,29 @@
+import { redirect } from 'next/navigation'
+import { PainelExtrato } from '@/components/PainelExtrato'
+import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { montarExtrato } from '@/lib/financas/extrato'
+import { inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
+import { criarClienteServidor } from '@/lib/supabase/server'
+import { listarContas, listarTransacoes } from '@/services/financas-repo'
+import { carregarCategorias } from '@/services/personalizacao-repo'
+
+export type PedidoExtrato = Promise<{ mes?: string | string[]; conta?: string | string[] }>
+
+export async function ContasExtrato({ searchParams }: { searchParams: PedidoExtrato }) {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) redirect('/entrar')
+
+  const hoje = mesDeHoje()
+  const pedido = await searchParams
+  const mes = resolverMes(pedido.mes, hoje)
+
+  const db = await criarClienteServidor()
+  const contas = await listarContas(db)
+  // Conta que não existe (link antigo ou inventado): volta para o mês.
+  const conta = contas.find((c) => c.id === pedido.conta)
+  if (!conta) redirect(`/contas?mes=${mes}`)
+
+  const [transacoes, categorias] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id), carregarCategorias(db)])
+  const extrato = montarExtrato(transacoes, mes, conta.saldo, categorias.regras)
+  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} />
+}

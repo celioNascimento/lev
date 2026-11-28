@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ConfigFatura } from '@/lib/financas/fatura'
+import { GRUPOS, gruposDisponiveis } from '@/lib/financas/categorias'
+import { CONTAR_PADRAO, contarValido, type ConfigCartao } from '@/lib/financas/fatura'
 import type { RegraUsuario } from '@/lib/financas/tipos'
 import type { RendaVigencia } from '@/lib/financas/validar'
 import type { PersonalizacaoRepo } from './personalizacao'
@@ -32,11 +33,28 @@ export async function listarOrcamentos(db: SupabaseClient): Promise<Record<strin
   return Object.fromEntries((data ?? []).map((o) => [String(o.grupo), Number(o.teto)]))
 }
 
-export async function listarConfigCartao(db: SupabaseClient): Promise<ConfigFatura | null> {
-  const { data, error } = await db.from('config_cartao').select('dia_fechamento, dia_vencimento').maybeSingle()
+export async function listarConfigCartao(db: SupabaseClient): Promise<ConfigCartao | null> {
+  const { data, error } = await db.from('config_cartao').select('dia_fechamento, dia_vencimento, contar_fatura').maybeSingle()
   if (error) falha('ler a configuração do cartão', error)
   if (!data) return null
-  return { fechamento: data.dia_fechamento === null ? null : Number(data.dia_fechamento), vencimento: Number(data.dia_vencimento) }
+  return {
+    fechamento: data.dia_fechamento === null ? null : Number(data.dia_fechamento),
+    vencimento: Number(data.dia_vencimento),
+    contar: contarValido(data.contar_fatura) ? data.contar_fatura : CONTAR_PADRAO,
+  }
+}
+
+// Só os nomes guardados em `categorias_usuario`; os que vêm das regras entram por gruposDisponiveis().
+export async function listarCategoriasUsuario(db: SupabaseClient): Promise<string[]> {
+  const { data, error } = await db.from('categorias_usuario').select('nome')
+  if (error) falha('ler as categorias', error)
+  return (data ?? []).map((c) => String(c.nome))
+}
+
+// As regras e a lista de categorias que a pessoa pode escolher (as do Lev mais as suas).
+export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: RegraUsuario[]; grupos: string[] }> {
+  const [regras, extras] = await Promise.all([listarRegras(db), listarCategoriasUsuario(db)])
+  return { regras, grupos: gruposDisponiveis(regras, extras) }
 }
 
 export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): PersonalizacaoRepo {
@@ -77,11 +95,38 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       const { error } = await servicoDb.from('orcamentos_categoria').upsert({ casa_id: casaId, grupo, teto, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id,grupo' })
       if (error) falha('gravar o orçamento', error)
     },
-    async salvarConfigCartao(casaId, config) {
+    async salvarConfigCartao(casaId, config, contar) {
       const { error } = await servicoDb
         .from('config_cartao')
-        .upsert({ casa_id: casaId, dia_fechamento: config.fechamento, dia_vencimento: config.vencimento, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id' })
+        .upsert({ casa_id: casaId, dia_fechamento: config.fechamento, dia_vencimento: config.vencimento, contar_fatura: contar, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id' })
       if (error) falha('gravar a configuração do cartão', error)
+    },
+    async listarCategoriasProprias() {
+      const [nomes, regras] = await Promise.all([listarCategoriasUsuario(usuarioDb), listarRegras(usuarioDb)])
+      return [...new Set([...nomes, ...regras.map((r) => r.grupo)])].filter((g) => !GRUPOS.includes(g))
+    },
+    async criarCategoria(casaId, nome) {
+      const { error } = await servicoDb.from('categorias_usuario').upsert({ casa_id: casaId, nome }, { onConflict: 'casa_id,nome' })
+      if (error) falha('criar a categoria', error)
+    },
+    async renomearCategoria(casaId, de, para) {
+      // Em passos que podem ser repetidos sem estragar nada: o nome novo entra primeiro e o antigo sai por último.
+      const nova = await servicoDb.from('categorias_usuario').upsert({ casa_id: casaId, nome: para }, { onConflict: 'casa_id,nome' })
+      if (nova.error) falha('criar o novo nome', nova.error)
+      const regras = await servicoDb.from('regras_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de)
+      if (regras.error) falha('atualizar as regras', regras.error)
+      const tetos = await servicoDb.from('orcamentos_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de)
+      if (tetos.error) falha('atualizar o teto', tetos.error)
+      const velha = await servicoDb.from('categorias_usuario').delete().eq('casa_id', casaId).eq('nome', de)
+      if (velha.error) falha('remover o nome antigo', velha.error)
+    },
+    async apagarCategoria(casaId, nome) {
+      const regras = await servicoDb.from('regras_categoria').delete().eq('casa_id', casaId).eq('grupo', nome)
+      if (regras.error) falha('apagar as regras', regras.error)
+      const tetos = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', nome)
+      if (tetos.error) falha('apagar o teto', tetos.error)
+      const cat = await servicoDb.from('categorias_usuario').delete().eq('casa_id', casaId).eq('nome', nome)
+      if (cat.error) falha('apagar a categoria', cat.error)
     },
     async removerOrcamento(casaId, grupo) {
       const { error } = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', grupo)

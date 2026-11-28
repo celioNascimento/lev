@@ -11,6 +11,13 @@ export type ConfigFatura = {
 
 export const CONFIG_PADRAO: ConfigFatura = { fechamento: null, vencimento: 7 }
 
+// Como o cartão entra nos totais por padrão: no mês da compra, ou no mês em que a fatura vence (o "próximo").
+export type ContarFatura = 'compra' | 'vencimento'
+export type ConfigCartao = ConfigFatura & { contar: ContarFatura }
+export const CONTAR_PADRAO: ContarFatura = 'compra'
+
+export const contarValido = (v: unknown): v is ContarFatura => v === 'compra' || v === 'vencimento'
+
 const mesValido = (m: unknown): m is string => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)
 
 export function diasNoMesDe(mes: string): number {

@@ -32,13 +32,16 @@ type LinhaTransacao = {
   contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
 }
 
-export async function listarTransacoes(db: SupabaseClient, desdeISO: string): Promise<TransacaoBruta[]> {
-  const { data, error } = await db
+// `contaId` limita a uma conta (extrato); sem ele vêm as de todas as contas.
+export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
+  let consulta = db
     .from('transacoes_bancarias')
     .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
+  if (contaId) consulta = consulta.eq('conta_id', contaId)
+  const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
@@ -63,17 +66,18 @@ export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   }))
 }
 
-export type ContaCorrente = { nome: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
+export type ContaCorrente = { id: string; nome: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
 
 // Contas bancárias (não cartão). O saldo é o da última sincronização, que roda 1x por dia.
 export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]> {
   const { data, error } = await db
     .from('contas_bancarias')
-    .select('nome, final_numero, saldo, atualizada_em')
+    .select('id, nome, final_numero, saldo, atualizada_em')
     .eq('tipo', 'BANK')
     .order('nome')
   if (error) falha('ler as contas', error)
   return (data ?? []).map((c) => ({
+    id: String(c.id),
     nome: String(c.nome),
     finalNumero: c.final_numero === null ? null : String(c.final_numero),
     saldo: Number(c.saldo),

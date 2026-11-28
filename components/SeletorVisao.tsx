@@ -14,7 +14,7 @@ export function SeletorVisao({ mes, visao }: { mes: string; visao: Visao }) {
       {OPCOES.map((o) => (
         <Link
           key={o.valor}
-          href={`/contas?mes=${mes}${o.valor === 'caixa' ? '&visao=caixa' : ''}`}
+          href={`/contas?mes=${mes}&visao=${o.valor}`}
           aria-current={o.valor === visao ? 'true' : undefined}
           className={`flex min-h-11 flex-1 items-center justify-center rounded-full px-3 text-base ${
             o.valor === visao ? 'bg-white font-semibold text-lev-azul' : 'text-white/85'

@@ -1,5 +1,7 @@
+import { GRUPOS } from '@/lib/financas/categorias'
+import { normalizarTexto } from '@/lib/financas/classificar'
 import { contarIguais } from '@/lib/financas/estabelecimento'
-import type { ConfigFatura } from '@/lib/financas/fatura'
+import { contarValido, CONTAR_PADRAO, type ConfigFatura, type ContarFatura } from '@/lib/financas/fatura'
 import { validarDia, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
 
 // Regras de negócio de quem corrige categoria, informa renda e define orçamento.
@@ -18,7 +20,14 @@ export interface PersonalizacaoRepo {
   salvarRenda(casaId: string, desde: string, valor: number): Promise<void>
   salvarOrcamento(casaId: string, grupo: string, teto: number): Promise<void>
   removerOrcamento(casaId: string, grupo: string): Promise<void>
-  salvarConfigCartao(casaId: string, config: ConfigFatura): Promise<void>
+  salvarConfigCartao(casaId: string, config: ConfigFatura, contar: ContarFatura): Promise<void>
+  // Categorias que a pessoa criou (tabela própria + as que aparecem nas suas regras), sem as do Lev.
+  listarCategoriasProprias(): Promise<string[]>
+  criarCategoria(casaId: string, nome: string): Promise<void>
+  // Troca o nome nas regras, nos tetos e na lista. As compras seguem a regra, então acompanham.
+  renomearCategoria(casaId: string, de: string, para: string): Promise<void>
+  // Remove a categoria, as regras e o teto dela. As compras voltam à categoria automática.
+  apagarCategoria(casaId: string, nome: string): Promise<void>
 }
 
 export type RespostaAcao = { ok: true; afetadas?: number } | { ok: false; erro: string }
@@ -110,7 +119,7 @@ export function removerOrcamento(repo: PersonalizacaoRepo, grupoEntrada: unknown
 }
 
 // Fechamento: "ultimo" (último dia do mês) ou um dia de 1 a 31. Vencimento: um dia de 1 a 31.
-export function salvarConfigCartao(repo: PersonalizacaoRepo, e: { fechamento: unknown; vencimento: unknown }): Promise<RespostaAcao> {
+export function salvarConfigCartao(repo: PersonalizacaoRepo, e: { fechamento: unknown; vencimento: unknown; contar?: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
     const vencimento = validarDia(e.vencimento, 'de vencimento')
     if (!vencimento.ok) return vencimento
@@ -120,9 +129,59 @@ export function salvarConfigCartao(repo: PersonalizacaoRepo, e: { fechamento: un
       if (!f.ok) return f
       fechamento = f.valor
     }
+    if (e.contar !== undefined && !contarValido(e.contar)) return { ok: false, erro: 'Escolha como contar a fatura.' }
+    const contar = contarValido(e.contar) ? e.contar : CONTAR_PADRAO
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
-    await repo.salvarConfigCartao(casaId, { fechamento, vencimento: vencimento.valor })
+    await repo.salvarConfigCartao(casaId, { fechamento, vencimento: vencimento.valor }, contar)
+    return { ok: true }
+  })
+}
+
+const igual = (a: string, b: string) => normalizarTexto(a) === normalizarTexto(b)
+const JA_EXISTE: RespostaAcao = { ok: false, erro: 'Já existe uma categoria com esse nome.' }
+
+export function criarCategoria(repo: PersonalizacaoRepo, e: { nome: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const nome = validarGrupo(e.nome)
+    if (!nome.ok) return nome
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const proprias = await repo.listarCategoriasProprias()
+    if ([...GRUPOS, ...proprias].some((g) => igual(g, nome.valor))) return JA_EXISTE
+    await repo.criarCategoria(casaId, nome.valor)
+    return { ok: true }
+  })
+}
+
+export function renomearCategoria(repo: PersonalizacaoRepo, e: { de: unknown; para: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const de = validarGrupo(e.de)
+    if (!de.ok) return de
+    const para = validarGrupo(e.para)
+    if (!para.ok) return para
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const proprias = await repo.listarCategoriasProprias()
+    if (!proprias.includes(de.valor)) return { ok: false, erro: 'Só dá para renomear categorias que você criou.' }
+    if (de.valor === para.valor) return { ok: true }
+    // Trocar só maiúsculas ou acentos do próprio nome é permitido; qualquer outra coincidência não.
+    const outras = [...GRUPOS, ...proprias.filter((g) => g !== de.valor)]
+    if (outras.some((g) => igual(g, para.valor))) return JA_EXISTE
+    await repo.renomearCategoria(casaId, de.valor, para.valor)
+    return { ok: true }
+  })
+}
+
+export function apagarCategoria(repo: PersonalizacaoRepo, e: { nome: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const nome = validarGrupo(e.nome)
+    if (!nome.ok) return nome
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const proprias = await repo.listarCategoriasProprias()
+    if (!proprias.includes(nome.valor)) return { ok: false, erro: 'Só dá para apagar categorias que você criou.' }
+    await repo.apagarCategoria(casaId, nome.valor)
     return { ok: true }
   })
 }

@@ -87,7 +87,8 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `regras_categoria` | Categoria escolhida: por trecho do nome OU por compra específica | Ações do servidor |
 | `renda_casa` | Renda mensal da casa, com `vigente_desde` | Ações do servidor |
 | `orcamentos_categoria` | Teto por categoria (PK casa + grupo) | Ações do servidor |
-| `config_cartao` | Dia de fechamento (nulo = último dia) e de vencimento da fatura | Ações do servidor |
+| `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
+| `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 

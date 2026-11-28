@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { contarSemelhantes, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 
-function repoFalso(casa: string | null = 'casa-1', visivel = true) {
+function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: string[] = ['Padaria', 'Pet']) {
   const r: PersonalizacaoRepo = {
     obterCasaId: vi.fn(async () => casa),
     listarDescricoes: vi.fn(async () => [
@@ -13,6 +13,7 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true) {
     transacaoVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
     salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}),
+    listarCategoriasProprias: vi.fn(async () => proprias), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
   }
   return r
 }
@@ -108,12 +109,18 @@ describe('salvarConfigCartao', () => {
   it('grava fechamento no último dia e vencimento no dia 7', async () => {
     const r = repoFalso()
     expect(await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: '7' })).toEqual({ ok: true })
-    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: null, vencimento: 7 })
+    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: null, vencimento: 7 }, 'compra')
   })
   it('aceita um dia de fechamento', async () => {
     const r = repoFalso()
     await salvarConfigCartao(r, { fechamento: 25, vencimento: 5 })
-    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: 25, vencimento: 5 })
+    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: 25, vencimento: 5 }, 'compra')
+  })
+  it('guarda como contar a fatura (mês da compra ou do vencimento) e recusa outro valor', async () => {
+    const r = repoFalso()
+    await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: 7, contar: 'vencimento' })
+    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: null, vencimento: 7 }, 'vencimento')
+    expect((await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: 7, contar: 'qualquer' })).ok).toBe(false)
   })
   it('recusa dias inválidos e quem não é da casa, sem gravar', async () => {
     const r = repoFalso()
@@ -124,5 +131,38 @@ describe('salvarConfigCartao', () => {
     expect((await salvarConfigCartao(fora, { fechamento: 'ultimo', vencimento: 7 })).ok).toBe(false)
     expect(r.salvarConfigCartao).not.toHaveBeenCalled()
     expect(fora.salvarConfigCartao).not.toHaveBeenCalled()
+  })
+})
+
+describe('categorias próprias', () => {
+  it('cria uma categoria nova com o nome limpo', async () => {
+    const r = repoFalso()
+    expect(await criarCategoria(r, { nome: '  Academia  ' })).toEqual({ ok: true })
+    expect(r.criarCategoria).toHaveBeenCalledWith('casa-1', 'Academia')
+  })
+  it('não cria nome que já existe (do Lev ou seu), sem diferenciar acento e maiúscula', async () => {
+    const r = repoFalso()
+    expect((await criarCategoria(r, { nome: 'mercado' })).ok).toBe(false)
+    expect((await criarCategoria(r, { nome: 'PADARIA' })).ok).toBe(false)
+    expect((await criarCategoria(r, { nome: 'Saude' })).ok).toBe(false)
+    expect((await criarCategoria(r, { nome: '   ' })).ok).toBe(false)
+    expect(r.criarCategoria).not.toHaveBeenCalled()
+  })
+  it('renomeia só categoria sua, sem colidir com outra', async () => {
+    const r = repoFalso()
+    expect(await renomearCategoria(r, { de: 'Padaria', para: 'Padaria e café' })).toEqual({ ok: true })
+    expect(r.renomearCategoria).toHaveBeenCalledWith('casa-1', 'Padaria', 'Padaria e café')
+    expect((await renomearCategoria(r, { de: 'Mercado', para: 'Feira' })).ok).toBe(false)
+    expect((await renomearCategoria(r, { de: 'Padaria', para: 'Pet' })).ok).toBe(false)
+    expect((await renomearCategoria(r, { de: 'Padaria', para: 'mercado' })).ok).toBe(false)
+  })
+  it('apaga só categoria sua e recusa quem não é da casa', async () => {
+    const r = repoFalso()
+    expect(await apagarCategoria(r, { nome: 'Pet' })).toEqual({ ok: true })
+    expect(r.apagarCategoria).toHaveBeenCalledWith('casa-1', 'Pet')
+    expect((await apagarCategoria(r, { nome: 'Mercado' })).ok).toBe(false)
+    const fora = repoFalso(null)
+    expect((await apagarCategoria(fora, { nome: 'Pet' })).ok).toBe(false)
+    expect(fora.apagarCategoria).not.toHaveBeenCalled()
   })
 })

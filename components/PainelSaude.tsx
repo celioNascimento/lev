@@ -1,10 +1,9 @@
-import { BotaoRemoverTeto, FormFatura, FormOrcamento, FormRenda } from '@/components/FormulariosSaude'
-import { CONFIG_PADRAO, type ConfigFatura } from '@/lib/financas/fatura'
+import { BotaoRemoverTeto, FormOrcamento, FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Saude } from '@/lib/financas/saude'
 
-type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string; configFatura?: ConfigFatura }
+type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string }
 
 const SITUACAO = {
   tranquilo: { rotulo: 'Tranquilo', classe: 'text-lev-verde' },
@@ -20,7 +19,7 @@ const ESTADO_ORCAMENTO = {
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelSaude({ saude, renda, investido, grupos, mesAtual, configFatura = CONFIG_PADRAO }: Props) {
+export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props) {
   const g = saude.gastoDaRenda
   const restante = g?.restante ?? 0
 
@@ -115,11 +114,6 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, configF
             )}
           </section>
         )}
-
-        <section aria-label="Fatura do cartão" className={cartao}>
-          <h2 className="mb-3 text-xl font-medium text-zinc-900">Fatura do cartão</h2>
-          <FormFatura atual={configFatura} />
-        </section>
 
         {g && (
           <section aria-label="Renda" className={cartao}>
