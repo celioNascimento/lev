@@ -57,6 +57,17 @@ export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: 
   return { regras, grupos: gruposDisponiveis(regras, extras) }
 }
 
+// As regras têm índices únicos PARCIAIS (só onde trecho ou transacao_id existe), e o `upsert` do Supabase
+// não consegue usá-los em ON CONFLICT. Por isso: atualiza e, se não havia nada, cria.
+export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { trecho: string } | { transacao_id: string }, grupo: string, acao: string): Promise<void> {
+  const [coluna, valor] = Object.entries(chave)[0]
+  const atual = await db.from('regras_categoria').update({ grupo }).eq('casa_id', casaId).eq(coluna, valor).select('id')
+  if (atual.error) falha(acao, atual.error)
+  if ((atual.data ?? []).length > 0) return
+  const nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, ...chave })
+  if (nova.error) falha(acao, nova.error)
+}
+
 export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): PersonalizacaoRepo {
   return {
     async obterCasaId() {
@@ -76,12 +87,10 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       return Boolean(data)
     },
     async salvarRegraTrecho(casaId, trecho, grupo) {
-      const { error } = await servicoDb.from('regras_categoria').upsert({ casa_id: casaId, trecho, grupo, transacao_id: null }, { onConflict: 'casa_id,trecho' })
-      if (error) falha('gravar a regra', error)
+      await gravarRegra(servicoDb, casaId, { trecho }, grupo, 'gravar a regra')
     },
     async salvarRegraTransacao(casaId, transacaoId, grupo) {
-      const { error } = await servicoDb.from('regras_categoria').upsert({ casa_id: casaId, transacao_id: transacaoId, grupo, trecho: null }, { onConflict: 'transacao_id' })
-      if (error) falha('gravar a correção', error)
+      await gravarRegra(servicoDb, casaId, { transacao_id: transacaoId }, grupo, 'gravar a correção')
     },
     async apagarRegraTransacao(transacaoId) {
       const { error } = await servicoDb.from('regras_categoria').delete().eq('transacao_id', transacaoId)

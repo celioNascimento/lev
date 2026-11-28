@@ -103,7 +103,7 @@ Engrenagem no topo azul de todas as telas de Contas.
 | Ações | `salvarConfigCartaoAcao`, `criarCategoriaAcao`, `renomearCategoriaAcao`, `apagarCategoriaAcao` |
 | Services | `personalizacao.ts` (`criarCategoria`, `renomearCategoria`, `apagarCategoria`), `personalizacao-repo.ts` (`carregarCategorias`, `listarCategoriasUsuario`, `listarConfigCartao`) |
 | Lib | `fatura.ts` (`ContarFatura`, `ConfigCartao`), `categorias.ts` (`categoriasProprias`, `gruposDisponiveis(regras, extras)`), `categorias-uso.ts` |
-| Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128191201_categorias_usuario_e_contar_fatura.sql`), `apelidos_banco` (migration `20261128230000_apelidos_banco.sql`) |
+| Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128191201_categorias_usuario_e_contar_fatura.sql`), `apelidos_banco` (migration `20261128192114_apelidos_banco.sql`) |
 | Testes | `FormFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `GerenciarCategorias.test.tsx`, `categorias-uso.test.ts`, `services/personalizacao.test.ts` |
 
 **Nomes dos bancos** (Configurações): cada conta e cartão conectado pode ganhar um nome curto (`FormApelidosBanco`, `salvarApelidoBancoAcao` → `personalizacao.ts` `salvarApelidoBanco`). A chave é o nome que o banco informa (`contas_bancarias.nome`); `financas-repo.ts` (`listarApelidos`) aplica o apelido em `listarContas` e `listarCartoes`, então vale em todas as telas (`nomeOriginal` guarda o nome do banco). Apelido vazio volta ao original.

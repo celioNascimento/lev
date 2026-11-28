@@ -39,7 +39,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
 | #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
 | (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
-| (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128230000_apelidos_banco.sql`: **precisa de "pode aplicar"**) |
+| (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128192114_apelidos_banco.sql` aplicada em 28/11, RLS ok) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -64,6 +64,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 **Para fechar a visão "pelo caixa"**
 - [x] Migration `20261128183931_fatura_cartao.sql` aplicada em homologação em 28/11; teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); dados intactos (214 transações, 32 investimentos).
 - [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
+- [x] Bug corrigido: `upsert` com `onConflict` não funciona nos índices únicos parciais de `regras_categoria` (erro "no unique or exclusion constraint matching the ON CONFLICT"); agora `gravarRegra` atualiza e, se não houver, cria. Evitar `upsert` em índice parcial.
 - [ ] Cadastrar o fechamento e o vencimento (dia 7) em Configurações (engrenagem no topo).
 
 **Para fechar extrato / configurações / categorias**
