@@ -2,6 +2,8 @@
 
 Gestão da casa, de um jeito simples. Hoje é de uso pessoal (duas pessoas). A visão e as regras do produto estão em [`docs/visao.md`](docs/visao.md).
 
+Documentação para consulta: [`docs/arquitetura.md`](docs/arquitetura.md) (camadas, fluxos, banco, receitas, lições), [`docs/modulos.md`](docs/modulos.md) (mapa tela → componente → hook → service → lib → tabela) e [`docs/passagem.md`](docs/passagem.md) (estado atual e pendências).
+
 Stack: Next.js (App Router), TypeScript, Tailwind, Supabase e Vercel. O site é instalável no celular (PWA).
 
 ## Como rodar
