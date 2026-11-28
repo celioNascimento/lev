@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { contarSemelhantes, corrigirCategoria, removerOrcamento, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { contarSemelhantes, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -12,7 +12,7 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true) {
     ]),
     transacaoVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
-    salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}),
+    salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}),
   }
   return r
 }
@@ -101,5 +101,28 @@ describe('rendaDoMes', () => {
     expect(rendaDoMes(lista, '2026-09')).toBe(7000)
     expect(rendaDoMes(lista, '2026-05')).toBeNull()
     expect(rendaDoMes([], '2026-11')).toBeNull()
+  })
+})
+
+describe('salvarConfigCartao', () => {
+  it('grava fechamento no último dia e vencimento no dia 7', async () => {
+    const r = repoFalso()
+    expect(await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: '7' })).toEqual({ ok: true })
+    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: null, vencimento: 7 })
+  })
+  it('aceita um dia de fechamento', async () => {
+    const r = repoFalso()
+    await salvarConfigCartao(r, { fechamento: 25, vencimento: 5 })
+    expect(r.salvarConfigCartao).toHaveBeenCalledWith('casa-1', { fechamento: 25, vencimento: 5 })
+  })
+  it('recusa dias inválidos e quem não é da casa, sem gravar', async () => {
+    const r = repoFalso()
+    expect((await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: '40' })).ok).toBe(false)
+    expect((await salvarConfigCartao(r, { fechamento: '0', vencimento: '7' })).ok).toBe(false)
+    expect((await salvarConfigCartao(r, { fechamento: 'ultimo', vencimento: 'abc' })).ok).toBe(false)
+    const fora = repoFalso(null)
+    expect((await salvarConfigCartao(fora, { fechamento: 'ultimo', vencimento: 7 })).ok).toBe(false)
+    expect(r.salvarConfigCartao).not.toHaveBeenCalled()
+    expect(fora.salvarConfigCartao).not.toHaveBeenCalled()
   })
 })

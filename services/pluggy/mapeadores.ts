@@ -9,6 +9,9 @@ import type {
 
 const soData = (v?: string | null) => (v ? v.slice(0, 10) : null)
 
+// "2026-10" ou "2026-10-05" -> "2026-10". Valor fora desse formato vira nulo (o banco recusaria).
+const mesDaFatura = (v?: string | null) => (v && /^\d{4}-(0[1-9]|1[0-2])/.test(v) ? v.slice(0, 7) : null)
+
 export function mapearConta(c: ContaPluggy, casaId: string, conexaoId: string, agora: string) {
   const digitos = (c.number ?? '').replace(/\D/g, '')
   return {
@@ -44,6 +47,8 @@ export function mapearTransacao(t: TransacaoPluggy, casaId: string, contaId: str
     parcela_total: t.creditCardMetadata?.totalInstallments ?? null,
     valor_total_compra: t.creditCardMetadata?.totalAmount ?? null,
     fatura_pluggy_id: t.creditCardMetadata?.billId ?? null,
+    fatura_mes_previsto: mesDaFatura(t.creditCardMetadata?.billForecastDate),
+    fatura_fechamento: soData(t.creditCardMetadata?.billClosingDate ?? t.billClosingDate),
     atualizada_em: agora,
   }
 }

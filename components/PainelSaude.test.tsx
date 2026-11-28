@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarRendaAcao: vi.fn(), salvarOrcamentoAcao: vi.fn(), removerOrcamentoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarRendaAcao: vi.fn(), salvarOrcamentoAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), salvarConfigCartaoAcao: vi.fn() }))
 
 import { avaliarSaude } from '@/lib/financas/saude'
-import { FormOrcamento, FormRenda } from './FormulariosSaude'
+import { FormFatura, FormOrcamento, FormRenda } from './FormulariosSaude'
 import { PainelSaude } from './PainelSaude'
 
 const entrada = {
@@ -70,5 +70,21 @@ describe('formulários', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar teto' }))
     expect(acao).toHaveBeenCalledWith({ grupo: 'Comer fora', teto: '1.200' })
     expect((screen.getByLabelText('Teto mensal') as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('FormFatura', () => {
+  it('mostra o padrão (último dia, vence dia 7) e envia o que a pessoa escolher', async () => {
+    const acao = vi.fn(async () => ({ ok: true as const }))
+    render(<FormFatura atual={{ fechamento: null, vencimento: 7 }} acao={acao} />)
+    expect((screen.getByLabelText('A fatura fecha') as HTMLSelectElement).value).toBe('ultimo')
+    const venc = screen.getByLabelText('A fatura vence no dia') as HTMLInputElement
+    expect(venc.value).toBe('7')
+    await userEvent.clear(venc)
+    await userEvent.type(venc, '10')
+    await userEvent.selectOptions(screen.getByLabelText('A fatura fecha'), '25')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    expect(acao).toHaveBeenCalledWith({ fechamento: '25', vencimento: '10' })
+    expect(await screen.findByText('Salvo.')).toBeTruthy()
   })
 })

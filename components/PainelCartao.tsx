@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
-import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
+import { formatarDia, formatarReais, formatarReaisCurto, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao } from '@/services/financas-repo'
@@ -61,20 +61,24 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           </div>
 
           {painel.grupos.length > 0 && (
-            <ul aria-label="Filtrar por categoria" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-              {[null, ...painel.grupos.map((g) => g.grupo)].map((g) => (
-                <li key={g ?? 'tudo'}>
-                  <Link
-                    href={filtro(g)}
-                    aria-current={g === grupo ? 'true' : undefined}
-                    className={`block whitespace-nowrap rounded-full px-3.5 py-1.5 text-base ring-1 ${
-                      g === grupo ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-700 ring-zinc-300'
-                    }`}
-                  >
-                    {g ?? 'Tudo'}
-                  </Link>
-                </li>
-              ))}
+            <ul aria-label="Filtrar por categoria" className="mt-3 flex flex-wrap gap-2.5">
+              {[null, ...painel.grupos].map((item) => {
+                const g = item === null ? null : item.grupo
+                return (
+                  <li key={g ?? 'tudo'}>
+                    <Link
+                      href={filtro(g)}
+                      aria-current={g === grupo ? 'true' : undefined}
+                      className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-base ring-1 ${
+                        g === grupo ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-700 ring-zinc-300'
+                      }`}
+                    >
+                      {g ?? 'Tudo'}
+                      {item && <span className={`text-sm tabular-nums ${g === grupo ? 'text-white/80' : 'text-zinc-500'}`}>{formatarReaisCurto(item.total)}</span>}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           )}
 

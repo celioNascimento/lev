@@ -45,3 +45,10 @@ export function rendaDoMes(lista: RendaVigencia[], mes: string): number | null {
   const validas = lista.filter((r) => r.desde.slice(0, 7) <= mes).sort((a, b) => (a.desde < b.desde ? 1 : -1))
   return validas[0]?.valor ?? null
 }
+
+// Dia do mês (1 a 31) digitado pela pessoa.
+export function validarDia(entrada: unknown, nome: string): Resultado<number> {
+  const n = typeof entrada === 'number' ? entrada : typeof entrada === 'string' && entrada.trim() !== '' ? Number(entrada.trim()) : NaN
+  if (!Number.isInteger(n) || n < 1 || n > 31) return falha(`Informe o dia ${nome} entre 1 e 31.`)
+  return { ok: true, valor: n }
+}

@@ -40,7 +40,14 @@ describe('mapeadores', () => {
     )
     expect(l).toMatchObject({ parcela_atual: 2, parcela_total: 6, valor_total_compra: 540, fatura_pluggy_id: 'b1' })
     const sem = mapearTransacao({ id: 't', description: 'X', amount: 1, date: '2026-11-27T12:00:00Z', type: 'DEBIT', accountId: 'a' }, 'casa', 'conta', AGORA)
-    expect(sem).toMatchObject({ parcela_atual: null, parcela_total: null, valor_total_compra: null, fatura_pluggy_id: null })
+    expect(sem).toMatchObject({ parcela_atual: null, parcela_total: null, valor_total_compra: null, fatura_pluggy_id: null, fatura_mes_previsto: null, fatura_fechamento: null })
+  })
+  it('guarda o mês e o fechamento da fatura quando o Pluggy informa', () => {
+    const t = { id: 'x', description: 'LOJA', amount: 10, date: '2026-11-10T12:00:00.000Z', type: 'DEBIT', accountId: 'a',
+      creditCardMetadata: { billForecastDate: '2026-12', billClosingDate: '2026-11-30T00:00:00.000Z' } }
+    expect(mapearTransacao(t, 'casa', 'conta', 'agora')).toMatchObject({ fatura_mes_previsto: '2026-12', fatura_fechamento: '2026-11-30' })
+    const ruim = { ...t, creditCardMetadata: { billForecastDate: 'lixo' } }
+    expect(mapearTransacao(ruim, 'casa', 'conta', 'agora').fatura_mes_previsto).toBeNull()
   })
 
   it('fatura e investimento mapeiam os campos esperados', () => {

@@ -1,5 +1,6 @@
 import { GRUPO_OUTROS } from './categorias'
 import { classificar } from './classificar'
+import { mesDoCaixa, type ConfigFatura } from './fatura'
 import type { LinhaGrupo, RegraUsuario, ResumoMes, TransacaoBruta } from './tipos'
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -8,6 +9,8 @@ export function resumoDoMes(
   transacoes: TransacaoBruta[],
   mes: string,
   regras: RegraUsuario[] = [],
+  // Visão "pelo caixa": a compra no cartão conta no mês em que a fatura vence, não no da compra.
+  caixa?: ConfigFatura,
 ): ResumoMes {
   let entrou = 0
   let gastou = 0
@@ -19,7 +22,8 @@ export function resumoDoMes(
 
   for (const t of transacoes) {
     const c = classificar(t, regras)
-    if (c.mes !== mes) continue
+    const mesDaTransacao = caixa && t.contaTipo === 'CREDIT' ? mesDoCaixa(t.data, caixa, t.faturaMes) : c.mes
+    if (mesDaTransacao !== mes) continue
 
     if (c.natureza === 'entrada') {
       entrou += c.fluxo
