@@ -1,4 +1,5 @@
 import { resumoDoMes } from './resumo-mes'
+import type { ConfigFatura } from './fatura'
 import { deslocarMes } from './periodo'
 import type { RegraUsuario, ResumoMes, TransacaoBruta } from './tipos'
 
@@ -13,9 +14,9 @@ export type Painel = {
 }
 
 // Junta o mês pedido com o anterior (para comparar) e separa o que precisa de revisão.
-export function montarPainel(transacoes: TransacaoBruta[], mes: string, regras: RegraUsuario[] = []): Painel {
-  const resumo = resumoDoMes(transacoes, mes, regras)
-  const anterior = resumoDoMes(transacoes, deslocarMes(mes, -1), regras)
+export function montarPainel(transacoes: TransacaoBruta[], mes: string, regras: RegraUsuario[] = [], caixa?: ConfigFatura): Painel {
+  const resumo = resumoDoMes(transacoes, mes, regras, caixa)
+  const anterior = resumoDoMes(transacoes, deslocarMes(mes, -1), regras, caixa)
   const doAnterior = new Map(anterior.porGrupo.map((g) => [g.grupo, g.total]))
   const porId = new Map(transacoes.map((t) => [t.id, t]))
   return {

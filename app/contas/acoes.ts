@@ -46,3 +46,19 @@ export async function salvarOrcamentoAcao(e: { grupo: unknown; teto: unknown }) 
 export async function removerOrcamentoAcao(grupo: string) {
   return executar((r) => p.removerOrcamento(r, grupo))
 }
+
+export async function salvarConfigCartaoAcao(e: { fechamento: unknown; vencimento: unknown; contar?: unknown }) {
+  return executar((r) => p.salvarConfigCartao(r, e))
+}
+
+export async function criarCategoriaAcao(e: { nome: unknown }) {
+  return executar((r) => p.criarCategoria(r, e))
+}
+
+export async function renomearCategoriaAcao(e: { de: unknown; para: unknown }) {
+  return executar((r) => p.renomearCategoria(r, e))
+}
+
+export async function apagarCategoriaAcao(e: { nome: unknown }) {
+  return executar((r) => p.apagarCategoria(r, e))
+}

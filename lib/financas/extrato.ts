@@ -1,0 +1,72 @@
+import { classificar, diaLocal } from './classificar'
+import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
+
+// Extrato de uma conta: tudo o que entrou e saiu, dia a dia. Funções puras.
+
+export type LinhaExtrato = {
+  id: string
+  descricao: string
+  grupo: string
+  fluxo: number // positivo = entrou, negativo = saiu
+  natureza: Natureza
+  // Só gasto e estorno têm categoria para corrigir; o resto é classificado pelo tipo de movimento.
+  editavel: boolean
+  aviso: string | null
+}
+
+export type DiaExtrato = {
+  dia: string // AAAA-MM-DD
+  total: number // soma do dia
+  saldoFinal: number | null // saldo no fim do dia, calculado a partir do saldo de hoje
+  linhas: LinhaExtrato[]
+}
+
+export type Extrato = { mes: string; entrou: number; saiu: number; dias: DiaExtrato[] }
+
+const centavos = (n: number) => Math.round(n * 100) / 100
+
+const AVISOS: Partial<Record<Natureza, string>> = {
+  pagamento_fatura: 'Pagamento de fatura: não conta como gasto',
+  transferencia_propria: 'Entre contas suas: não conta como gasto',
+  investimento: 'Investimento: não conta como gasto',
+  entrada: 'Entrada',
+}
+
+// `transacoes`: todas as movimentações da conta desde o início do mês até hoje.
+// O saldo do fim de cada dia é o saldo atual menos o que se movimentou depois daquele dia.
+export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAtual: number | null, regras: RegraUsuario[] = []): Extrato {
+  const itens = transacoes.map((t) => {
+    const c = classificar(t, regras)
+    return { t, c, dia: diaLocal(t.data) }
+  })
+
+  const doMes = itens.filter((i) => i.c.mes === mes)
+  const porDia = new Map<string, typeof doMes>()
+  for (const i of doMes) porDia.set(i.dia, [...(porDia.get(i.dia) ?? []), i])
+
+  let entrou = 0
+  let saiu = 0
+  const dias: DiaExtrato[] = [...porDia]
+    .map(([dia, lista]) => {
+      const depois = itens.filter((i) => i.dia > dia).reduce((s, i) => s + i.c.fluxo, 0)
+      const linhas = lista
+        .map(({ t, c }): LinhaExtrato => ({
+          id: t.id,
+          descricao: t.descricao,
+          grupo: c.grupo,
+          fluxo: centavos(c.fluxo),
+          natureza: c.natureza,
+          editavel: c.natureza === 'gasto' || c.natureza === 'estorno',
+          aviso: AVISOS[c.natureza] ?? null,
+        }))
+        .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
+      for (const l of linhas) {
+        if (l.fluxo > 0) entrou += l.fluxo
+        else saiu -= l.fluxo
+      }
+      return { dia, total: centavos(linhas.reduce((s, l) => s + l.fluxo, 0)), saldoFinal: saldoAtual === null ? null : centavos(saldoAtual - depois), linhas }
+    })
+    .sort((a, b) => (a.dia < b.dia ? 1 : -1))
+
+  return { mes, entrou: centavos(entrou), saiu: centavos(saiu), dias }
+}

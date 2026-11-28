@@ -47,8 +47,14 @@ export const CATEGORIA_PAGAMENTO_FATURA = 'Credit card payment'
 export const CATEGORIA_TRANSFERENCIA_PROPRIA = 'Same person transfer'
 export const CATEGORIAS_INVESTIMENTO = ['Investments', 'Mutual funds']
 
-// Categorias que a pessoa pode escolher: as do Lev mais as que ela mesma criou (vindas das regras).
-export function gruposDisponiveis(regras: { grupo: string }[]): string[] {
-  const proprias = [...new Set(regras.map((r) => r.grupo))].filter((g) => !GRUPOS.includes(g)).sort((a, b) => a.localeCompare(b, 'pt-BR'))
-  return [...GRUPOS.filter((g) => g !== GRUPO_OUTROS), ...proprias]
+// Categorias criadas pela pessoa: as de `categorias_usuario` (podem estar vazias) mais as que aparecem nas suas regras.
+export function categoriasProprias(regras: { grupo: string }[], extras: string[] = []): string[] {
+  return [...new Set([...extras, ...regras.map((r) => r.grupo)])]
+    .filter((g) => !GRUPOS.includes(g))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+}
+
+// Categorias que a pessoa pode escolher: as do Lev mais as que ela mesma criou.
+export function gruposDisponiveis(regras: { grupo: string }[], extras: string[] = []): string[] {
+  return [...GRUPOS.filter((g) => g !== GRUPO_OUTROS), ...categoriasProprias(regras, extras)]
 }

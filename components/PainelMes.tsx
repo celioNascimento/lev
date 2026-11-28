@@ -1,11 +1,27 @@
-import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import Link from 'next/link'
+import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
+import { SeletorVisao, type Visao } from '@/components/SeletorVisao'
+import { descreverConfig, type ConfigFatura } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
-import type { Cartao } from '@/services/financas-repo'
+import { limiteFuturo } from '@/lib/financas/previsao'
+import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
-type Props = { painel: Painel; cartoes: Cartao[]; mes: string; mesAtual: string; grupos?: string[] }
+type Props = {
+  painel: Painel
+  cartoes: Cartao[]
+  contas?: ContaCorrente[]
+  mes: string
+  mesAtual: string
+  hoje?: string // AAAA-MM-DD, para o "atualizado hoje às ..."
+  visao?: Visao
+  configFatura?: ConfigFatura
+  proximoVencimento?: string // AAAA-MM-DD
+  grupos?: string[]
+}
 
 function diferenca(total: number, anterior: number): string | null {
   if (anterior <= 0) return null // categoria nova neste mês: não há com o que comparar
@@ -15,11 +31,10 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props) {
+export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = '', visao = 'compra', configFatura, proximoVencimento, grupos = [] }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
   const temTransferencia = resumo.veioDeOutraConta > 0 || resumo.foiParaOutraConta > 0
-  const fatura = cartoes.reduce((s, c) => s + c.faturaAtual, 0)
 
   return (
     <>
@@ -28,12 +43,24 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
         valor={formatarReais(Math.abs(resumo.sobrou))}
         detalhes={[
           { rotulo: 'Entrou', valor: formatarReais(resumo.entrou), tom: 'bom' },
-          { rotulo: 'Gastou', valor: formatarReais(resumo.gastou) },
+          { rotulo: visao === 'caixa' ? 'Saiu da conta' : 'Gastou', valor: formatarReais(resumo.gastou) },
         ]}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas' }}
-      />
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual), consulta: `visao=${visao}` }}
+      >
+        <SeletorVisao mes={mes} visao={visao} />
+      </CabecalhoAzul>
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+        {visao === 'caixa' && (
+          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
+            Pelo caixa: as compras do cartão contam no mês em que a fatura vence, que é quando o dinheiro sai da conta.
+            {configFatura && ` ${descreverConfig(configFatura)}`}{' '}
+            <Link href="/contas/configuracoes" className="font-semibold text-lev-azul underline">
+              Ajustar
+            </Link>
+          </p>
+        )}
+
         {temTransferencia && (
           <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
             Entre contas suas: veio {formatarReais(resumo.veioDeOutraConta)} e foi {formatarReais(resumo.foiParaOutraConta)}. Já
@@ -41,21 +68,9 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
           </p>
         )}
 
-        {cartoes.length > 0 && (
-          <Link
-            href={`/contas/cartao?mes=${mes}`}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-zinc-200"
-          >
-            <span>
-              <span className="block text-base text-zinc-600">Fatura atual do cartão</span>
-              <span className="text-2xl font-semibold tabular-nums text-zinc-900">{formatarReais(fatura)}</span>
-            </span>
-            <span className="text-base font-semibold text-lev-azul">Ver compras ›</span>
-          </Link>
-        )}
+        <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
 
-        <section aria-label="Gastos por categoria" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-          <h2 className="text-xl font-medium text-zinc-900">Onde o dinheiro foi</h2>
+        <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
           {linhas.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum gasto registrado neste mês.</p>
           ) : (
@@ -79,7 +94,7 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
               })}
             </ul>
           )}
-        </section>
+        </SecaoRecolhivel>
 
         {revisar.length > 0 && (
           <section aria-label="Para revisar" className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">

@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
+import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao } from '@/services/financas-repo'
 
 type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[] }
@@ -23,7 +25,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         rotulo="Fatura atual do cartão"
         valor={formatarReais(fatura)}
         detalhes={temLimite ? [{ rotulo: 'Limite usado', valor: formatarReais(usado) }, { rotulo: 'Disponível', valor: formatarReais(disponivel), tom: 'bom' }] : []}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
       >
         {temLimite && (
           <div
@@ -56,26 +58,20 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         <section aria-label="Compras do mês" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl font-medium text-zinc-900">Compras de {rotuloMes(mes).split(' de ')[0]}</h2>
-            <p className="text-xl font-medium text-zinc-900">{formatarReais(painel.total)}</p>
+            <div className="flex items-center gap-3">
+              <p className="whitespace-nowrap text-xl font-medium text-zinc-900">{formatarReais(painel.total)}</p>
+              {painel.grupos.length > 0 && <MenuCategorias grupos={painel.grupos} ativo={grupo} href={filtro} />}
+            </div>
           </div>
-
-          {painel.grupos.length > 0 && (
-            <ul aria-label="Filtrar por categoria" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-              {[null, ...painel.grupos.map((g) => g.grupo)].map((g) => (
-                <li key={g ?? 'tudo'}>
-                  <Link
-                    href={filtro(g)}
-                    aria-current={g === grupo ? 'true' : undefined}
-                    className={`block whitespace-nowrap rounded-full px-3.5 py-1.5 text-base ring-1 ${
-                      g === grupo ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-700 ring-zinc-300'
-                    }`}
-                  >
-                    {g ?? 'Tudo'}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {grupo && (
+            <p className="mt-2 flex items-center gap-2 text-base text-zinc-700">
+              Só em <strong className="text-zinc-900">{grupo}</strong>
+              <Link href={filtro(null)} className="flex min-h-11 items-center rounded-full px-3 text-base font-semibold text-lev-azul">
+                Ver todas
+              </Link>
+            </p>
           )}
+
 
           {painel.maiores.length > 0 && (
             <div className="mt-5">

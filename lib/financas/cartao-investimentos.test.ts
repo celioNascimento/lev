@@ -89,6 +89,8 @@ describe('resolverMes', () => {
   it('aceita meses válidos até hoje e cai em hoje nos outros casos', () => {
     expect(resolverMes('2026-10', '2026-11')).toBe('2026-10')
     expect(resolverMes('2027-01', '2026-11')).toBe('2026-11')
+    expect(resolverMes('2027-01', '2026-11', '2027-11')).toBe('2027-01')
+    expect(resolverMes('2028-01', '2026-11', '2027-11')).toBe('2026-11')
     expect(resolverMes('lixo', '2026-11')).toBe('2026-11')
     expect(resolverMes(undefined, '2026-11')).toBe('2026-11')
   })

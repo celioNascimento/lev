@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarRendaAcao: vi.fn(), salvarOrcamentoAcao: vi.fn(), removerOrcamentoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarRendaAcao: vi.fn(), salvarOrcamentoAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), salvarConfigCartaoAcao: vi.fn() }))
 
 import { avaliarSaude } from '@/lib/financas/saude'
 import { FormOrcamento, FormRenda } from './FormulariosSaude'

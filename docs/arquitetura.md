@@ -80,18 +80,20 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `casas`, `casa_membros` | A casa e quem é membro | Manual (SQL) |
 | `conexoes_bancarias` | Item do Meu Pluggy, status, validade da autorização | Sincronização |
 | `contas_bancarias` | Contas e cartões (`tipo` BANK ou CREDIT) | Sincronização |
-| `transacoes_bancarias` | Movimentações; no cartão traz `parcela_atual`, `parcela_total`, `valor_total_compra`, `fatura_pluggy_id` | Sincronização |
+| `transacoes_bancarias` | Movimentações; no cartão traz `parcela_atual`, `parcela_total`, `valor_total_compra`, `fatura_pluggy_id`, `fatura_mes_previsto`, `fatura_fechamento` | Sincronização |
 | `faturas_cartao` | Faturas (hoje vêm vazias do Pluggy) | Sincronização |
 | `investimentos` | Aplicações (Nubank etc.) | Sincronização |
 | `historico_investimentos` | Foto diária de cada aplicação (única por investimento + dia) | Sincronização |
 | `regras_categoria` | Categoria escolhida: por trecho do nome OU por compra específica | Ações do servidor |
 | `renda_casa` | Renda mensal da casa, com `vigente_desde` | Ações do servidor |
 | `orcamentos_categoria` | Teto por categoria (PK casa + grupo) | Ações do servidor |
+| `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
+| `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
 Migrations em `supabase/migrations/` (todas aplicadas em homologação):
-`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`.
+`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao` (todas aplicadas).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
 
@@ -101,6 +103,9 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Pluggy: em conta BANK, débito é negativo e crédito positivo. No cartão (CREDIT) é o contrário. Por isso `fluxoNormalizado` (`fluxo = -valor` nos cartões).
 - Ficam fora do "gastou": pagamento de fatura, transferência entre contas próprias e investimentos. Estorno abate da categoria.
 - Categoria: categoria do Pluggy (inglês) → grupo em português (`lib/financas/categorias.ts`) → regra da pessoa. A regra por compra vence a regra por nome.
+- Cartão: por padrão a compra conta no mês em que foi feita ("por compra"). A visão "pelo caixa" conta no mês em que a fatura vence (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
+- Previsão (mês futuro): parcelas lançadas + média por categoria do que não é parcela (3 meses fechados). Ver `modulos.md`, seção 3b.
+- Saldo das contas: vem da última sincronização (1x por dia); a tela diz "atualizado hoje às ...".
 - Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado.
 
 ## Padrão visual
