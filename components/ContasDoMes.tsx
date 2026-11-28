@@ -51,7 +51,6 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       mesAtual={hoje}
       hoje={hojeDia}
       visao={caixa ? 'caixa' : 'compra'}
-      configFatura={config}
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
     />

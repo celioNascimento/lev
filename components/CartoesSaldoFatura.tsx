@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { NomeBanco } from '@/components/NomeBanco'
 import { useAlternar } from '@/hooks/useAlternar'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarAtualizacao, formatarReais } from '@/lib/financas/formatar'
@@ -42,8 +43,8 @@ export function CartoesSaldoFatura({ contas, cartoes, mes, hoje, vencimento }: P
         <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-zinc-200">
           <ul className="flex flex-col divide-y divide-zinc-100">
             {contas.map((c) => (
-              <li key={c.id}>
-                <Link href={`/contas/extrato?conta=${c.id}&mes=${mes}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <li key={c.id} className="flex items-center gap-1">
+                <Link href={`/contas/extrato?conta=${c.id}&mes=${mes}`} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 py-2">
                   <span className="min-w-0 text-base text-zinc-900">
                     {c.nome}
                     {c.finalNumero && <span className="text-sm text-zinc-500"> final {c.finalNumero}</span>}
@@ -51,6 +52,7 @@ export function CartoesSaldoFatura({ contas, cartoes, mes, hoje, vencimento }: P
                   </span>
                   <span className={`whitespace-nowrap text-base font-semibold tabular-nums ${c.saldo < 0 ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{formatarReais(c.saldo)}</span>
                 </Link>
+                <NomeBanco nome={c.nome} original={c.nomeOriginal ?? c.nome} />
               </li>
             ))}
           </ul>
