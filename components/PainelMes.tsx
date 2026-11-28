@@ -1,9 +1,7 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
-import Link from 'next/link'
 import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
-import { descreverConfig, type ConfigFatura } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import { limiteFuturo } from '@/lib/financas/previsao'
@@ -20,7 +18,6 @@ type Props = {
   mesAtual: string
   hoje?: string // AAAA-MM-DD, para o "atualizado hoje às ..."
   visao?: Visao
-  configFatura?: ConfigFatura
   proximoVencimento?: string // AAAA-MM-DD
   grupos?: string[]
 }
@@ -33,7 +30,7 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = '', visao = 'compra', configFatura, proximoVencimento, grupos = [] }: Props) {
+export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = '', visao = 'compra', proximoVencimento, grupos = [] }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
   const temTransferencia = resumo.veioDeOutraConta > 0 || resumo.foiParaOutraConta > 0
@@ -51,16 +48,6 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
-        {visao === 'caixa' && (
-          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
-            Pelo caixa: as compras do cartão contam no mês em que a fatura vence, que é quando o dinheiro sai da conta.
-            {configFatura && ` ${descreverConfig(configFatura)}`}{' '}
-            <Link href="/contas/configuracoes" className="font-semibold text-lev-azul underline">
-              Ajustar
-            </Link>
-          </p>
-        )}
-
         {temTransferencia && (
           <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
             Entre contas suas: veio {formatarReais(resumo.veioDeOutraConta)} e foi {formatarReais(resumo.foiParaOutraConta)}. Já

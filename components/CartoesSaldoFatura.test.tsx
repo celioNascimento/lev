@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CartoesSaldoFatura } from './CartoesSaldoFatura'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('@/app/contas/acoes', () => ({ salvarApelidoBancoAcao: vi.fn() }))
 
 const contas = [
   { id: 'c1', nome: 'Conta Nubank', finalNumero: '1234', saldo: 1500.5, atualizadaEm: '2026-11-28T12:03:00Z' },
@@ -22,6 +25,7 @@ describe('CartoesSaldoFatura', () => {
     expect(screen.getByText('Poupança')).toBeTruthy()
     expect(screen.getByText(/final 1234/)).toBeTruthy()
     expect(screen.getByText(/atualizado hoje às/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Renomear Poupança' })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /Ver extrato/ })[0].getAttribute('href')).toBe('/contas/extrato?conta=c1&mes=2026-11')
   })
   it('não aparece sem contas nem cartões', () => {
