@@ -1,0 +1,54 @@
+import {
+  CATEGORIAS_INVESTIMENTO,
+  CATEGORIA_PAGAMENTO_FATURA,
+  CATEGORIA_TRANSFERENCIA_PROPRIA,
+  grupoDaCategoria,
+} from './categorias'
+import type { Classificada, Natureza, RegraUsuario, TransacaoBruta } from './tipos'
+
+export const FUSO = 'America/Sao_Paulo'
+
+export function normalizarTexto(s: string): string {
+  return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+}
+
+export function mesLocal(iso: string, fuso = FUSO): string {
+  const partes = new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit' })
+    .formatToParts(new Date(iso))
+  const ano = partes.find((p) => p.type === 'year')?.value
+  const mes = partes.find((p) => p.type === 'month')?.value
+  return `${ano}-${mes}`
+}
+
+// Conta corrente: o Pluggy já manda negativo para saída. Cartão: compra vem positiva
+// e estorno/pagamento negativo, o oposto. Aqui tudo vira "positivo = entrou".
+export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>): number {
+  return t.contaTipo === 'CREDIT' ? -t.valor : t.valor
+}
+
+const PAGAMENTO_FATURA_NA_CONTA = /(pagamento|pgto|pag)\s+(de\s+)?fatura|fatura\s+(do\s+)?cart/
+
+function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
+  if (t.categoria === CATEGORIA_PAGAMENTO_FATURA) return 'pagamento_fatura'
+  if (t.contaTipo === 'BANK' && PAGAMENTO_FATURA_NA_CONTA.test(normalizarTexto(t.descricao))) {
+    return 'pagamento_fatura'
+  }
+  if (t.categoria === CATEGORIA_TRANSFERENCIA_PROPRIA) return 'transferencia_propria'
+  if (t.categoria && CATEGORIAS_INVESTIMENTO.includes(t.categoria)) return 'investimento'
+  if (fluxo < 0) return 'gasto'
+  return t.contaTipo === 'CREDIT' ? 'estorno' : 'entrada'
+}
+
+export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
+  const fluxo = fluxoNormalizado(t)
+  const desc = normalizarTexto(t.descricao)
+  const regra = regras.find((r) => r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
+  return {
+    id: t.id,
+    grupo: regra ? regra.grupo : grupoDaCategoria(t.categoria),
+    natureza: naturezaDe(t, fluxo),
+    fluxo,
+    mes: mesLocal(t.data),
+    porRegra: Boolean(regra),
+  }
+}
