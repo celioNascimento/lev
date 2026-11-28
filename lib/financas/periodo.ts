@@ -1,4 +1,4 @@
-import { FUSO, mesLocal } from './classificar'
+import { FUSO, diaLocal, mesLocal } from './classificar'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
@@ -31,3 +31,6 @@ export function inicioBusca(mes: string): string {
 
 // Mês de hoje no fuso de São Paulo. Só chamar depois de ler a sessão (que já espera o pedido).
 export const mesDeHoje = (): string => mesAtual(Date.now())
+
+// Dia de hoje (AAAA-MM-DD) no fuso de São Paulo. Mesma regra: só depois de ler a sessão.
+export const diaDeHoje = (): string => diaLocal(new Date().toISOString())

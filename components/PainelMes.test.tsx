@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { PainelMes } from './PainelMes'
 import { montarPainel } from '@/lib/financas/painel'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',

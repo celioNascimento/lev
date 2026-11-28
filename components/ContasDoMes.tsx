@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation'
 import { PainelMes } from '@/components/PainelMes'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { gruposDisponiveis } from '@/lib/financas/categorias'
 import { montarPainel } from '@/lib/financas/painel'
 import { deslocarMes, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarTransacoes } from '@/services/financas-repo'
+import { listarRegras } from '@/services/personalizacao-repo'
 
 export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
 
@@ -17,9 +19,10 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const mes = resolverMes((await searchParams).mes, hoje)
 
   const db = await criarClienteServidor()
-  const [transacoes, cartoes] = await Promise.all([
+  const [transacoes, cartoes, regras] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -1))),
     listarCartoes(db),
+    listarRegras(db),
   ])
-  return <PainelMes painel={montarPainel(transacoes, mes)} cartoes={cartoes} mes={mes} mesAtual={hoje} />
+  return <PainelMes painel={montarPainel(transacoes, mes, regras)} cartoes={cartoes} mes={mes} mesAtual={hoje} grupos={gruposDisponiveis(regras)} />
 }

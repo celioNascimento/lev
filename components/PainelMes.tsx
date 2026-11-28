@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { EditorCategoria } from '@/components/EditorCategoria'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import type { Cartao } from '@/services/financas-repo'
 
-type Props = { painel: Painel; cartoes: Cartao[]; mes: string; mesAtual: string }
+type Props = { painel: Painel; cartoes: Cartao[]; mes: string; mesAtual: string; grupos?: string[] }
 
 function diferenca(total: number, anterior: number): string | null {
   if (anterior <= 0) return null // categoria nova neste mês: não há com o que comparar
@@ -14,7 +15,7 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, cartoes, mes, mesAtual }: Props) {
+export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
   const temTransferencia = resumo.veioDeOutraConta > 0 || resumo.foiParaOutraConta > 0
@@ -86,8 +87,11 @@ export function PainelMes({ painel, cartoes, mes, mesAtual }: Props) {
             <p className="mt-1 text-base text-amber-950">O Lev não soube em que categoria colocar estes gastos.</p>
             <ul className="mt-3 flex flex-col gap-2">
               {revisar.map((r) => (
-                <li key={r.id} className="flex justify-between gap-3 text-base text-amber-950">
-                  <span className="truncate">{r.descricao}</span>
+                <li key={r.id} className="flex items-center justify-between gap-3 text-base text-amber-950">
+                  <span className="min-w-0">
+                    <span className="block truncate">{r.descricao}</span>
+                    <EditorCategoria transacao={{ id: r.id, descricao: r.descricao, grupo: 'Outros' }} grupos={grupos} rotulo="Dar uma categoria" />
+                  </span>
                   <span className="font-semibold">{formatarReais(r.valor)}</span>
                 </li>
               ))}

@@ -18,6 +18,11 @@ describe('BarraAbas', () => {
     expect(screen.getByRole('link', { name: /Cartão/ }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('aria-current')).toBeNull()
   })
+  it('tem quatro abas, incluindo Saúde', () => {
+    render(<BarraAbas />)
+    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getByRole('link', { name: /Saúde/ }).getAttribute('href')).toBe('/contas/saude')
+  })
   it('leva o mês escolhido para Mês e Cartão, mas não para Investimentos', () => {
     estado.consulta = 'mes=2026-10'
     render(<BarraAbas />)

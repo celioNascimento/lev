@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { EditorCategoria } from '@/components/EditorCategoria'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import type { Cartao } from '@/services/financas-repo'
 
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [] }: Props) {
   const fatura = cartoes.reduce((s, c) => s + c.faturaAtual, 0)
   const limite = cartoes.reduce((s, c) => s + (c.limite ?? 0), 0)
   const disponivel = cartoes.reduce((s, c) => s + (c.limiteDisponivel ?? 0), 0)
@@ -105,9 +106,9 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo }: Props) {
                       <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
                         <span className="min-w-0">
                           <span className="block truncate text-base text-zinc-900">{c.descricao}</span>
-                          <span className="block text-sm text-zinc-600">
-                            {c.grupo}
-                            {c.parcela ? ` · parcela ${c.parcela.atual} de ${c.parcela.total}` : ''}
+                          <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
+                            <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo }} grupos={grupos} />
+                            {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
                           </span>
                         </span>
                         <span className={`shrink-0 text-base font-semibold ${c.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>

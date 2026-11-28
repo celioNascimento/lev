@@ -1,0 +1,47 @@
+import { normalizarTexto } from './classificar'
+
+// Validação dos dados digitados pela pessoa. Devolve o valor limpo ou uma mensagem em português.
+export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string }
+
+const falha = (erro: string): { ok: false; erro: string } => ({ ok: false, erro })
+
+export function validarGrupo(nome: unknown): Resultado<string> {
+  if (typeof nome !== 'string') return falha('Escolha ou escreva uma categoria.')
+  const limpo = nome.replace(/\s+/g, ' ').trim()
+  if (limpo.length < 1) return falha('Escolha ou escreva uma categoria.')
+  if (limpo.length > 40) return falha('O nome da categoria pode ter até 40 letras.')
+  return { ok: true, valor: limpo }
+}
+
+// O trecho é guardado sem acento e em minúsculas: "Padaria São João" e "padaria sao joao" são a mesma regra.
+export function validarTrecho(texto: unknown): Resultado<string> {
+  if (typeof texto !== 'string') return falha('Escreva o nome do estabelecimento.')
+  const limpo = normalizarTexto(texto).replace(/\s+/g, ' ')
+  if (limpo.length < 2) return falha('O nome do estabelecimento precisa ter pelo menos 2 letras.')
+  if (limpo.length > 80) return falha('O nome do estabelecimento pode ter até 80 letras.')
+  return { ok: true, valor: limpo }
+}
+
+// Aceita número ou texto no formato brasileiro ("8.500,50") e devolve reais com 2 casas.
+export function validarValor(entrada: unknown): Resultado<number> {
+  let n: number
+  if (typeof entrada === 'number') n = entrada
+  else if (typeof entrada === 'string') n = Number(entrada.trim().replace(/R\$\s?/i, '').replace(/\./g, '').replace(',', '.'))
+  else return falha('Informe um valor.')
+  if (!Number.isFinite(n) || n <= 0) return falha('Informe um valor maior que zero.')
+  if (n > 10_000_000) return falha('Esse valor parece alto demais. Confira e tente de novo.')
+  return { ok: true, valor: Math.round(n * 100) / 100 }
+}
+
+export function validarMesInicio(mes: unknown): Resultado<string> {
+  if (typeof mes !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return falha('Escolha um mês válido.')
+  return { ok: true, valor: `${mes}-01` }
+}
+
+export type RendaVigencia = { desde: string; valor: number }
+
+// Renda que valia no mês: a mais recente cuja vigência começou até ele.
+export function rendaDoMes(lista: RendaVigencia[], mes: string): number | null {
+  const validas = lista.filter((r) => r.desde.slice(0, 7) <= mes).sort((a, b) => (a.desde < b.desde ? 1 : -1))
+  return validas[0]?.valor ?? null
+}
