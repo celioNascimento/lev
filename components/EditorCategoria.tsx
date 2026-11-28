@@ -1,0 +1,102 @@
+'use client'
+
+import { Pencil } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useId } from 'react'
+import { contarSemelhantesAcao, corrigirCategoriaAcao } from '@/app/contas/acoes'
+import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
+
+type Props = {
+  transacao: { id: string; descricao: string; grupo: string }
+  grupos: string[]
+  rotulo?: string
+  // Só para testes: troca as chamadas ao servidor.
+  acoes?: AcoesEditor
+}
+
+const ACOES_REAIS: AcoesEditor = { corrigir: corrigirCategoriaAcao, contar: contarSemelhantesAcao }
+
+// O nome da categoria da compra é um botão: toca, escolhe outra (ou cria), e decide se vale para as iguais.
+export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS }: Props) {
+  const router = useRouter()
+  const titulo = useId()
+  const e = useEditorCategoria(transacao, acoes, () => router.refresh())
+  const opcoes = grupos.includes(transacao.grupo) ? grupos : [transacao.grupo, ...grupos]
+
+  return (
+    <>
+      <button type="button" onClick={e.abrir} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm text-zinc-600 underline decoration-zinc-300 underline-offset-4">
+        {rotulo ?? transacao.grupo}
+        <Pencil aria-hidden size={13} />
+        <span className="sr-only">Mudar categoria</span>
+      </button>
+
+      {e.aberto && (
+        <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(ev) => ev.key === 'Escape' && e.fechar()}>
+          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+            <h2 id={titulo} className="text-xl font-medium text-zinc-900">
+              {e.etapa === 'escolher' ? 'Mudar categoria' : 'Aplicar às outras compras?'}
+            </h2>
+            <p className="mt-1 truncate text-base text-zinc-600">{transacao.descricao}</p>
+
+            {e.etapa === 'escolher' ? (
+              <>
+                <fieldset className="mt-4">
+                  <legend className="sr-only">Categoria</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {opcoes.map((g) => (
+                      <label key={g} className={`cursor-pointer rounded-full px-3.5 py-2 text-base ring-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lev-azul ${e.escolhida === g ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-800 ring-zinc-300'}`}>
+                        <input type="radio" name="categoria" value={g} checked={e.escolhida === g} onChange={() => e.escolher(g)} className="sr-only" />
+                        {g}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="mt-4 block text-base text-zinc-800">
+                  Ou crie uma nova
+                  <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                </label>
+              </>
+            ) : (
+              <div className="mt-4">
+                <p className="text-base text-zinc-800">
+                  Categoria: <strong>{e.grupoFinal}</strong>
+                </p>
+                <label className="mt-3 block text-base text-zinc-800">
+                  Compras com este nome
+                  <input value={e.trecho} onChange={(ev) => e.editarTrecho(ev.target.value)} maxLength={80} className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                </label>
+                <p aria-live="polite" className="mt-2 text-base text-zinc-600">
+                  {e.semelhantes === null ? 'Contando…' : e.semelhantes === 1 ? 'Só esta compra tem esse nome.' : `Encontrei ${e.semelhantes} compras com esse nome.`}
+                </p>
+              </div>
+            )}
+
+            {e.erro && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{e.erro}</p>}
+
+            <div className="mt-5 flex flex-col gap-2">
+              {e.etapa === 'escolher' ? (
+                <button type="button" onClick={e.continuar} disabled={!e.grupoFinal} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-40">
+                  Continuar
+                </button>
+              ) : (
+                <>
+                  {(e.semelhantes ?? 0) > 1 && (
+                    <button type="button" onClick={() => e.salvar(true)} disabled={e.salvando} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-60">
+                      {e.salvando ? 'Salvando…' : `Mudar as ${e.semelhantes} compras`}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => e.salvar(false)} disabled={e.salvando} className={`rounded-full px-5 py-3 text-base font-semibold disabled:opacity-60 ${(e.semelhantes ?? 0) > 1 ? 'bg-white text-lev-azul ring-1 ring-lev-azul' : 'bg-lev-azul text-white'}`}>
+                    {e.salvando ? 'Salvando…' : (e.semelhantes ?? 0) > 1 ? 'Só esta compra' : 'Salvar'}
+                  </button>
+                  <button type="button" onClick={e.voltar} className="rounded-full px-5 py-2.5 text-base text-zinc-700">Voltar</button>
+                </>
+              )}
+              <button type="button" onClick={e.fechar} className="rounded-full px-5 py-2.5 text-base text-zinc-700">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

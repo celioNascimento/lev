@@ -87,8 +87,40 @@ describe('resumoDoMes', () => {
     const r = resumoDoMes(base, '2026-11')
     expect(r.entrou).toBe(5000)
     expect(r.gastou).toBe(200 + 300 - 50 + 120 + 77) // 647
-    expect(r.sobrou).toBe(5000 - 647)
-    expect(r.ignoradas).toBe(4)
+    expect(r.sobrouSemTransferencias).toBe(5000 - 647)
+    expect(r.ignoradas).toBe(3)
+  })
+  it('transferência entre contas suas aparece à parte e entra na sobra pelo líquido', () => {
+    const r = resumoDoMes(
+      [
+        tx({ valor: 3000, tipo: 'CREDIT', categoria: 'Same person transfer' }),
+        tx({ valor: -400, categoria: 'Same person transfer' }),
+        tx({ valor: -600 }),
+        tx({ valor: 1000, tipo: 'CREDIT', categoria: 'Transfers' }),
+      ],
+      '2026-11',
+    )
+    expect(r).toMatchObject({
+      entrou: 1000,
+      gastou: 600,
+      veioDeOutraConta: 3000,
+      foiParaOutraConta: 400,
+      transferenciasLiquido: 2600,
+      sobrouSemTransferencias: 400,
+      sobrou: 3000,
+    })
+  })
+  it('com os dois lados conectados a transferência se anula e a sobra não muda', () => {
+    const r = resumoDoMes(
+      [
+        tx({ valor: 500, tipo: 'CREDIT', categoria: 'Same person transfer' }),
+        tx({ valor: -500, categoria: 'Same person transfer' }),
+        tx({ valor: -100 }),
+      ],
+      '2026-11',
+    )
+    expect(r.transferenciasLiquido).toBe(0)
+    expect(r.sobrou).toBe(r.sobrouSemTransferencias)
   })
   it('agrupa por categoria, estorno abate, ordena do maior para o menor', () => {
     const r = resumoDoMes(base, '2026-11')

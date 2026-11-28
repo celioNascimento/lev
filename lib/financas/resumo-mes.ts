@@ -11,6 +11,8 @@ export function resumoDoMes(
 ): ResumoMes {
   let entrou = 0
   let gastou = 0
+  let veio = 0
+  let foi = 0
   let ignoradas = 0
   const grupos = new Map<string, LinhaGrupo>()
   const paraRevisar: string[] = []
@@ -21,6 +23,11 @@ export function resumoDoMes(
 
     if (c.natureza === 'entrada') {
       entrou += c.fluxo
+      continue
+    }
+    if (c.natureza === 'transferencia_propria') {
+      if (c.fluxo > 0) veio += c.fluxo
+      else foi -= c.fluxo
       continue
     }
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') {
@@ -45,7 +52,11 @@ export function resumoDoMes(
     mes,
     entrou: centavos(entrou),
     gastou: centavos(gastou),
-    sobrou: centavos(entrou - gastou),
+    veioDeOutraConta: centavos(veio),
+    foiParaOutraConta: centavos(foi),
+    transferenciasLiquido: centavos(veio - foi),
+    sobrou: centavos(entrou + veio - foi - gastou),
+    sobrouSemTransferencias: centavos(entrou - gastou),
     porGrupo,
     paraRevisar,
     ignoradas,

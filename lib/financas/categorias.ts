@@ -46,3 +46,9 @@ export function grupoDaCategoria(categoria: string | null): string {
 export const CATEGORIA_PAGAMENTO_FATURA = 'Credit card payment'
 export const CATEGORIA_TRANSFERENCIA_PROPRIA = 'Same person transfer'
 export const CATEGORIAS_INVESTIMENTO = ['Investments', 'Mutual funds']
+
+// Categorias que a pessoa pode escolher: as do Lev mais as que ela mesma criou (vindas das regras).
+export function gruposDisponiveis(regras: { grupo: string }[]): string[] {
+  const proprias = [...new Set(regras.map((r) => r.grupo))].filter((g) => !GRUPOS.includes(g)).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  return [...GRUPOS.filter((g) => g !== GRUPO_OUTROS), ...proprias]
+}

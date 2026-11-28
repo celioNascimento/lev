@@ -11,11 +11,14 @@ export type TransacaoBruta = {
   data: string // ISO com fuso
   categoria: string | null // categoria original do Pluggy (inglês)
   contaTipo: TipoConta
+  // Parcelamento informado pelo banco (via Pluggy). Quando falta, tentamos ler "2/5" da descrição.
+  parcela?: { atual: number; total: number } | null
 }
 
 export type RegraUsuario = {
-  contem: string // trecho da descrição (sem diferenciar maiúsculas/acentos)
   grupo: string
+  contem?: string // trecho da descrição (sem diferenciar maiúsculas/acentos): vale para todas as iguais
+  transacaoId?: string // ou uma compra específica; vence a regra por trecho
 }
 
 // gasto/entrada entram nos totais; os demais ficam de fora para não contar duas vezes.
@@ -41,9 +44,15 @@ export type LinhaGrupo = { grupo: string; total: number; quantidade: number }
 
 export type ResumoMes = {
   mes: string
-  entrou: number
+  entrou: number // entradas reais (salário, Pix recebido...)
   gastou: number
-  sobrou: number
+  // Transferências entre contas suas: quando só um dos lados está conectado, aparecem aqui
+  // em vez de sumir. Com os dois bancos conectados tendem a se anular (líquido perto de zero).
+  veioDeOutraConta: number
+  foiParaOutraConta: number
+  transferenciasLiquido: number
+  sobrou: number // entrou + transferenciasLiquido - gastou
+  sobrouSemTransferencias: number // entrou - gastou
   porGrupo: LinhaGrupo[]
   paraRevisar: string[]
   ignoradas: number

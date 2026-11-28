@@ -1,0 +1,108 @@
+import { contarIguais } from '@/lib/financas/estabelecimento'
+import { validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
+
+// Regras de negócio de quem corrige categoria, informa renda e define orçamento.
+// Fala com o banco só pela interface PersonalizacaoRepo, para testar sem rede.
+
+export interface PersonalizacaoRepo {
+  // Casa de quem está logado. Vem de uma consulta com o login da pessoa, então só responde
+  // para quem é da casa e passou pelo segundo fator.
+  obterCasaId(): Promise<string | null>
+  listarDescricoes(): Promise<{ id: string; descricao: string }[]>
+  // Confere, com o login da pessoa, que a compra existe e é da casa dela.
+  transacaoVisivel(transacaoId: string): Promise<boolean>
+  salvarRegraTrecho(casaId: string, trecho: string, grupo: string): Promise<void>
+  salvarRegraTransacao(casaId: string, transacaoId: string, grupo: string): Promise<void>
+  apagarRegraTransacao(transacaoId: string): Promise<void>
+  salvarRenda(casaId: string, desde: string, valor: number): Promise<void>
+  salvarOrcamento(casaId: string, grupo: string, teto: number): Promise<void>
+  removerOrcamento(casaId: string, grupo: string): Promise<void>
+}
+
+export type RespostaAcao = { ok: true; afetadas?: number } | { ok: false; erro: string }
+
+const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function tentar(f: () => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  try {
+    return await f()
+  } catch (e) {
+    // Só a mensagem técnica no log do servidor; nunca dados da pessoa.
+    console.error('falha ao salvar personalização:', e instanceof Error ? e.message : 'erro desconhecido')
+    return { ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' }
+  }
+}
+
+export type EntradaCorrecao = { transacaoId: unknown; grupo: unknown; trecho?: unknown }
+
+// Sem "trecho": corrige só esta compra. Com "trecho": vale para todas as compras com esse nome.
+export function corrigirCategoria(repo: PersonalizacaoRepo, e: EntradaCorrecao): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
+    const grupo = validarGrupo(e.grupo)
+    if (!grupo.ok) return grupo
+    const trecho = e.trecho === undefined || e.trecho === null ? null : validarTrecho(e.trecho)
+    if (trecho && !trecho.ok) return trecho
+
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+
+    if (!(await repo.transacaoVisivel(e.transacaoId))) return { ok: false, erro: 'Compra não encontrada.' }
+
+    if (trecho) {
+      await repo.salvarRegraTrecho(casaId, trecho.valor, grupo.valor)
+      // Se esta compra tinha uma correção só dela, ela passaria na frente da regra nova.
+      await repo.apagarRegraTransacao(e.transacaoId)
+      const todas = await repo.listarDescricoes()
+      return { ok: true, afetadas: contarIguais(todas, trecho.valor) }
+    }
+    await repo.salvarRegraTransacao(casaId, e.transacaoId, grupo.valor)
+    return { ok: true, afetadas: 1 }
+  })
+}
+
+export function contarSemelhantes(repo: PersonalizacaoRepo, trecho: unknown): Promise<number> {
+  return repo.obterCasaId().then(async (casaId) => {
+    const t = validarTrecho(trecho)
+    if (!casaId || !t.ok) return 0
+    return contarIguais(await repo.listarDescricoes(), t.valor)
+  }).catch(() => 0)
+}
+
+export function salvarRenda(repo: PersonalizacaoRepo, e: { valor: unknown; desdeMes: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const valor = validarValor(e.valor)
+    if (!valor.ok) return valor
+    const desde = validarMesInicio(e.desdeMes)
+    if (!desde.ok) return desde
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.salvarRenda(casaId, desde.valor, valor.valor)
+    return { ok: true }
+  })
+}
+
+export function salvarOrcamento(repo: PersonalizacaoRepo, e: { grupo: unknown; teto: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const grupo = validarGrupo(e.grupo)
+    if (!grupo.ok) return grupo
+    const teto = validarValor(e.teto)
+    if (!teto.ok) return teto
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.salvarOrcamento(casaId, grupo.valor, teto.valor)
+    return { ok: true }
+  })
+}
+
+export function removerOrcamento(repo: PersonalizacaoRepo, grupoEntrada: unknown): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const grupo = validarGrupo(grupoEntrada)
+    if (!grupo.ok) return grupo
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.removerOrcamento(casaId, grupo.valor)
+    return { ok: true }
+  })
+}

@@ -8,6 +8,8 @@ export type Ferramenta = {
   titulo: string
   descricao: string
   disponivel: boolean
+  // Para onde o cartão leva quando a ferramenta já existe.
+  href?: string
 }
 
 export const FERRAMENTAS: readonly Ferramenta[] = [
@@ -15,7 +17,8 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     id: 'banco',
     titulo: 'Contas e movimentações',
     descricao: 'Conecte o banco e veja, em linguagem simples, o que entrou e o que saiu.',
-    disponivel: false,
+    disponivel: true,
+    href: '/contas',
   },
   {
     id: 'planejamento',

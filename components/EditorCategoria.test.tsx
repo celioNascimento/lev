@@ -1,0 +1,83 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
+
+import type { AcoesEditor } from '@/hooks/useEditorCategoria'
+import { EditorCategoria } from './EditorCategoria'
+
+const transacao = { id: 'tx-1', descricao: 'PADARIA SÃO JOÃO 0123', grupo: 'Mercado' }
+const grupos = ['Mercado', 'Saúde', 'Comer fora']
+
+function montar(contagem = 12, corrigir: AcoesEditor['corrigir'] = vi.fn(async () => ({ ok: true as const, afetadas: contagem }))) {
+  const contar = vi.fn(async () => contagem)
+  render(<EditorCategoria transacao={transacao} grupos={grupos} acoes={{ corrigir, contar }} />)
+  return { corrigir: corrigir as ReturnType<typeof vi.fn>, contar }
+}
+
+describe('EditorCategoria', () => {
+  it('cria uma categoria nova e aplica a todas as compras iguais', async () => {
+    const u = userEvent.setup()
+    const { corrigir, contar } = montar(12)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.type(screen.getByLabelText('Ou crie uma nova'), 'Padaria')
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getByDisplayValue('padaria sao joao')).toBeTruthy() // sugestão limpa, editável
+    await waitFor(() => expect(screen.getByText('Encontrei 12 compras com esse nome.')).toBeTruthy())
+    expect(contar).toHaveBeenCalledWith('padaria sao joao')
+
+    await u.click(screen.getByRole('button', { name: 'Mudar as 12 compras' }))
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Padaria', trecho: 'padaria sao joao' })
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('"Só esta compra" não manda trecho', async () => {
+    const u = userEvent.setup()
+    const { corrigir } = montar(5)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByLabelText('Saúde'))
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText(/Encontrei 5/))
+    await u.click(screen.getByRole('button', { name: 'Só esta compra' }))
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null })
+  })
+
+  it('quando só há esta compra, oferece apenas "Salvar"', async () => {
+    const u = userEvent.setup()
+    montar(1)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByLabelText('Comer fora'))
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('Só esta compra tem esse nome.'))
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Mudar as/ })).toBeNull()
+  })
+
+  it('não avança sem categoria e mostra o erro do servidor sem fechar', async () => {
+    const u = userEvent.setup()
+    const corrigir: AcoesEditor['corrigir'] = vi.fn(async () => ({ ok: false as const, erro: 'Não foi possível salvar agora.' }))
+    montar(3, corrigir)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
+    await u.click(screen.getByLabelText('Saúde'))
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText(/Encontrei 3/))
+    await u.click(screen.getByRole('button', { name: 'Só esta compra' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível salvar agora.')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('Escape e Cancelar fecham sem salvar', async () => {
+    const u = userEvent.setup()
+    const { corrigir } = montar()
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(corrigir).not.toHaveBeenCalled()
+  })
+})

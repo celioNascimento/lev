@@ -1,0 +1,87 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Investimento } from '@/lib/financas/investimentos'
+import type { TransacaoBruta } from '@/lib/financas/tipos'
+
+// Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
+// é da casa, ou não passou pelo segundo fator, não recebe nada.
+
+export type Cartao = {
+  nome: string
+  faturaAtual: number
+  limite: number | null
+  limiteDisponivel: number | null
+}
+
+function falha(acao: string, erro: { message: string }): never {
+  throw new Error(`Falha ao ${acao}: ${erro.message}`)
+}
+
+type LinhaTransacao = {
+  id: string
+  descricao: string
+  valor: number | string
+  tipo: 'DEBIT' | 'CREDIT'
+  data: string
+  categoria: string | null
+  parcela_atual: number | null
+  parcela_total: number | null
+  contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
+}
+
+export async function listarTransacoes(db: SupabaseClient, desdeISO: string): Promise<TransacaoBruta[]> {
+  const { data, error } = await db
+    .from('transacoes_bancarias')
+    .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, contas_bancarias(tipo)')
+    .gte('data', desdeISO)
+    .order('data', { ascending: false })
+    .limit(5000)
+  if (error) falha('ler as movimentações', error)
+  return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
+    const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
+    if (!conta) return []
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null }]
+  })
+}
+
+export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
+  const { data, error } = await db
+    .from('contas_bancarias')
+    .select('nome, saldo, limite_credito, limite_disponivel')
+    .eq('tipo', 'CREDIT')
+  if (error) falha('ler os cartões', error)
+  return (data ?? []).map((c) => ({
+    nome: String(c.nome),
+    faturaAtual: Number(c.saldo),
+    limite: c.limite_credito === null ? null : Number(c.limite_credito),
+    limiteDisponivel: c.limite_disponivel === null ? null : Number(c.limite_disponivel),
+  }))
+}
+
+export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {
+  const { data, error } = await db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado')
+  if (error) falha('ler os investimentos', error)
+  return (data ?? []).map((i) => ({
+    id: String(i.id),
+    nome: String(i.nome),
+    tipo: String(i.tipo ?? ''),
+    subtipo: i.subtipo === null ? null : String(i.subtipo),
+    saldo: Number(i.saldo),
+    valorAplicado: i.valor_aplicado === null ? null : Number(i.valor_aplicado),
+  }))
+}
+
+export type RetratoInvestimento = { dia: string; saldo: number; valorAplicado: number | null }
+
+export async function listarHistoricoInvestimentos(db: SupabaseClient): Promise<RetratoInvestimento[]> {
+  const { data, error } = await db
+    .from('historico_investimentos')
+    .select('dia, saldo, valor_aplicado')
+    .order('dia', { ascending: true })
+    .limit(20000)
+  if (error) falha('ler o histórico dos investimentos', error)
+  return (data ?? []).map((r) => ({
+    dia: String(r.dia),
+    saldo: Number(r.saldo),
+    valorAplicado: r.valor_aplicado === null ? null : Number(r.valor_aplicado),
+  }))
+}

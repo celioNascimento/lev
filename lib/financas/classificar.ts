@@ -20,6 +20,10 @@ export function mesLocal(iso: string, fuso = FUSO): string {
   return `${ano}-${mes}`
 }
 
+export function diaLocal(iso: string, fuso = FUSO): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+}
+
 // Conta corrente: o Pluggy já manda negativo para saída. Cartão: compra vem positiva
 // e estorno/pagamento negativo, o oposto. Aqui tudo vira "positivo = entrou".
 export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>): number {
@@ -42,7 +46,10 @@ function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
   const desc = normalizarTexto(t.descricao)
-  const regra = regras.find((r) => r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
+  // A correção de uma compra específica vale mais que a regra por trecho.
+  const regra =
+    regras.find((r) => r.transacaoId === t.id) ??
+    regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
   return {
     id: t.id,
     grupo: regra ? regra.grupo : grupoDaCategoria(t.categoria),

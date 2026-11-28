@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from 'vitest'
+import { contarSemelhantes, corrigirCategoria, removerOrcamento, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { rendaDoMes } from '@/lib/financas/validar'
+
+const ID = '11111111-1111-4111-8111-111111111111'
+
+function repoFalso(casa: string | null = 'casa-1', visivel = true) {
+  const r: PersonalizacaoRepo = {
+    obterCasaId: vi.fn(async () => casa),
+    listarDescricoes: vi.fn(async () => [
+      { id: 'a', descricao: 'PADARIA SÃO JOÃO 01' }, { id: 'b', descricao: 'Padaria Sao Joao' }, { id: 'c', descricao: 'MERCADO' },
+    ]),
+    transacaoVisivel: vi.fn(async () => visivel),
+    salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
+    salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}),
+  }
+  return r
+}
+
+describe('corrigirCategoria', () => {
+  it('sem trecho: corrige só a compra', async () => {
+    const r = repoFalso()
+    expect(await corrigirCategoria(r, { transacaoId: ID, grupo: '  Padaria ' })).toEqual({ ok: true, afetadas: 1 })
+    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', ID, 'Padaria')
+    expect(r.salvarRegraTrecho).not.toHaveBeenCalled()
+  })
+  it('com trecho: grava a regra normalizada, limpa a correção avulsa e conta as afetadas', async () => {
+    const r = repoFalso()
+    const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'Padaria', trecho: 'Padaria São João' })
+    expect(res).toEqual({ ok: true, afetadas: 2 })
+    expect(r.salvarRegraTrecho).toHaveBeenCalledWith('casa-1', 'padaria sao joao', 'Padaria')
+    expect(r.apagarRegraTransacao).toHaveBeenCalledWith(ID)
+  })
+  it('recusa entradas inválidas sem gravar', async () => {
+    const r = repoFalso()
+    expect((await corrigirCategoria(r, { transacaoId: 'x', grupo: 'A' })).ok).toBe(false)
+    expect((await corrigirCategoria(r, { transacaoId: ID, grupo: '   ' })).ok).toBe(false)
+    expect((await corrigirCategoria(r, { transacaoId: ID, grupo: 'A'.repeat(41) })).ok).toBe(false)
+    expect((await corrigirCategoria(r, { transacaoId: ID, grupo: 'A', trecho: 'a' })).ok).toBe(false)
+    expect(r.obterCasaId).not.toHaveBeenCalled()
+  })
+  it('quem não é da casa (ou sem segundo fator) não grava nada', async () => {
+    const r = repoFalso(null)
+    const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'A' })
+    expect(res.ok).toBe(false)
+    expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+  })
+  it('falha do banco vira mensagem amigável, sem vazar detalhe', async () => {
+    const r = repoFalso()
+    r.salvarRegraTransacao = vi.fn(async () => { throw new Error('conexão com 10.0.0.1 recusada') })
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'A' })
+    spy.mockRestore()
+    expect(res).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
+  })
+})
+
+describe('compra de outra casa', () => {
+  it('não grava correção para compra que a pessoa não enxerga', async () => {
+    const r = repoFalso('casa-1', false)
+    const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'A' })
+    expect(res).toEqual({ ok: false, erro: 'Compra não encontrada.' })
+    expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+    expect(r.salvarRegraTrecho).not.toHaveBeenCalled()
+  })
+})
+
+describe('contarSemelhantes', () => {
+  it('conta pelo trecho; sem acesso ou trecho curto, zero', async () => {
+    expect(await contarSemelhantes(repoFalso(), 'padaria sao joao')).toBe(2)
+    expect(await contarSemelhantes(repoFalso(null), 'padaria')).toBe(0)
+    expect(await contarSemelhantes(repoFalso(), 'p')).toBe(0)
+  })
+})
+
+describe('renda e orçamento', () => {
+  it('renda aceita formato brasileiro e grava no primeiro dia do mês', async () => {
+    const r = repoFalso()
+    expect(await salvarRenda(r, { valor: 'R$ 8.500,50', desdeMes: '2026-11' })).toEqual({ ok: true })
+    expect(r.salvarRenda).toHaveBeenCalledWith('casa-1', '2026-11-01', 8500.5)
+  })
+  it('renda recusa zero, negativo, absurdo e mês inválido', async () => {
+    const r = repoFalso()
+    for (const valor of [0, -5, 'abc', 99_000_000]) expect((await salvarRenda(r, { valor, desdeMes: '2026-11' })).ok).toBe(false)
+    expect((await salvarRenda(r, { valor: 100, desdeMes: '2026-13' })).ok).toBe(false)
+    expect(r.salvarRenda).not.toHaveBeenCalled()
+  })
+  it('orçamento: salva e remove', async () => {
+    const r = repoFalso()
+    expect(await salvarOrcamento(r, { grupo: 'Mercado', teto: '1.200' })).toEqual({ ok: true })
+    expect(r.salvarOrcamento).toHaveBeenCalledWith('casa-1', 'Mercado', 1200)
+    expect(await removerOrcamento(r, 'Mercado')).toEqual({ ok: true })
+    expect(r.removerOrcamento).toHaveBeenCalledWith('casa-1', 'Mercado')
+  })
+})
+
+describe('rendaDoMes', () => {
+  const lista = [{ desde: '2026-06-01', valor: 7000 }, { desde: '2026-10-01', valor: 8000 }]
+  it('usa a renda vigente no mês', () => {
+    expect(rendaDoMes(lista, '2026-11')).toBe(8000)
+    expect(rendaDoMes(lista, '2026-09')).toBe(7000)
+    expect(rendaDoMes(lista, '2026-05')).toBeNull()
+    expect(rendaDoMes([], '2026-11')).toBeNull()
+  })
+})
