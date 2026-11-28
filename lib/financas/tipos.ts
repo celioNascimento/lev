@@ -2,6 +2,8 @@
 
 export type TipoConta = 'BANK' | 'CREDIT'
 
+import type { Interna } from './interna'
+
 export type TransacaoBruta = {
   id: string
   descricao: string
@@ -17,6 +19,10 @@ export type TransacaoBruta = {
   faturaMes?: string | null
   // Observação que a pessoa escreveu (ex.: "celular da Giselle").
   nota?: string | null
+  // Lançada à mão (ex.: dinheiro), não veio do banco.
+  manual?: boolean
+  // Marcada como dinheiro que não saiu da casa (Pix para a casa ou saque). Já vem refletida na categoria.
+  interna?: Interna | null
 }
 
 export type RegraUsuario = {

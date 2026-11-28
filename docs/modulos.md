@@ -67,6 +67,20 @@ Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prio
 | Regras | Só o que é manual pode ser editado ou apagado; conta manual só some se estiver sem lançamentos; a sincronização do Pluggy nunca toca nelas |
 | Testes | `lib/financas/manual.test.ts`, `services/manual.test.ts`, `components/FormLancamento.test.tsx`, `ListaLancamentos.test.tsx`, `FormContaManual.test.tsx`, `NomeBanco.test.tsx`; `supabase/tests/rls_lancamentos_manuais.sql` |
 
+### 3d. Dinheiro que não saiu da casa (Pix para a casa e saque), no extrato da conta
+
+| Camada | Arquivos |
+|---|---|
+| Desenho | `MarcarInterna` (janela "Esse dinheiro continuou com você?"), ligado em `PainelExtrato` (botão "Não foi gasto?" / "Desfazer marca") |
+| Hook | `useMarcarInterna` |
+| Ações / service | `marcarSaqueAcao`, `marcarPessoaDaCasaAcao`, `desfazerInternaAcao` → `services/transferencias.ts` (regras) → `services/transferencias-repo.ts` (banco) |
+| Leitura | `financas-repo.ts` (`listarTransferenciasInternas`; `listarTransacoes` troca a categoria das marcadas para "Same person transfer" e preenche `interna`) |
+| Lib | `lib/financas/interna.ts` (`nomeDaPessoa`, `trechoDaPessoa`, `internaDe`), `extrato.ts` (`marcavel`, `interna`, `saida`, `pessoa`) |
+| Banco | `transferencias_internas` (migration `20261128235000_transferencias_internas.sql`): `transacao_id` (marca individual, com `contrapartida_id` = entrada criada no Dinheiro) OU `trecho` (pessoa da casa) |
+| Testes | `lib/financas/interna.test.ts`, `services/transferencias.test.ts`, `components/MarcarInterna.test.tsx`, `PainelExtrato.test.tsx`; `supabase/tests/rls_transferencias_internas.sql` |
+
+Regras: o dado do banco nunca é alterado; a marca só muda como o Lev conta (vira "entre contas suas", fora de gasto e de renda). Só movimentações do banco, em conta corrente, podem ser marcadas. **Saque** = marca a saída e cria a entrada "Saque" na conta manual escolhida (mesma data e valor; é repetível sem duplicar; desfazer apaga a entrada). **Pessoa da casa** = guarda o nome normalizado que vem depois do "|" na descrição; vale para todos os Pix com esse nome (só em conta corrente do banco). Índices únicos parciais: gravar conferindo antes, sem `upsert`.
+
 ### 3b. Previsão de meses futuros (até 12 meses à frente, mesma rota `/contas?mes=AAAA-MM`)
 
 | Camada | Arquivos |
