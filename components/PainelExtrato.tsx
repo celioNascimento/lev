@@ -1,6 +1,7 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
+import { MarcarRenda } from '@/components/MarcarRenda'
 import type { Extrato } from '@/lib/financas/extrato'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import type { ContaCorrente } from '@/services/financas-repo'
@@ -46,6 +47,7 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
                             {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}
                           </span>
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
+                          {l.rendavel && <MarcarRenda linha={{ id: l.id, descricao: l.descricao, renda: l.renda }} />}
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{sinal(l.fluxo)}</span>
                       </li>

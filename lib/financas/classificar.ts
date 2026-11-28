@@ -33,6 +33,8 @@ export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>)
 const PAGAMENTO_FATURA_NA_CONTA = /(pagamento|pgto|pag)\s+(de\s+)?fatura|fatura\s+(do\s+)?cart/
 
 function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
+  // Marcada como renda pela pessoa: vale mesmo que o banco a trate como transferência da mesma pessoa.
+  if (t.renda && t.contaTipo === 'BANK' && fluxo > 0) return 'entrada'
   if (t.categoria === CATEGORIA_PAGAMENTO_FATURA) return 'pagamento_fatura'
   if (t.contaTipo === 'BANK' && PAGAMENTO_FATURA_NA_CONTA.test(normalizarTexto(t.descricao))) {
     return 'pagamento_fatura'

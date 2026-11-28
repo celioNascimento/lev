@@ -5,7 +5,7 @@ import { montarExtrato } from '@/lib/financas/extrato'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn(), marcarRendaAcao: vi.fn(), desmarcarRendaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: 'x', descricao: 'X', valor: -10, tipo: 'DEBIT', data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
 const dados = [
@@ -51,5 +51,11 @@ describe('PainelExtrato: dinheiro da casa', () => {
     const extrato = montarExtrato([tx({ id: 'p', descricao: 'Transferência enviada pelo Pix|Giselle G', valor: -50, categoria: 'Transfers' })], '2026-11', null)
     render(<PainelExtrato conta={{ id: 'c1', nome: 'Nubank', finalNumero: null, saldo: 0, atualizadaEm: '2026-11-28T12:00:00Z' }} extrato={extrato} mes="2026-11" mesAtual="2026-11" grupos={['Mercado']} destinos={[{ id: 'd1', nome: 'Dinheiro' }]} />)
     expect(screen.getAllByRole('button', { name: /Não foi gasto\?/ }).length).toBe(1)
+  })
+  it('o salário que chega como transferência da mesma pessoa ganha o botão "É renda"; renda comum não', () => {
+    const salario = tx({ id: 's', descricao: 'Transferência Recebida|CELIO ROBERTO R', valor: 2969.23, tipo: 'CREDIT', categoria: 'Same person transfer', data: '2026-11-03T16:00:00Z' })
+    render(<PainelExtrato conta={conta} extrato={montarExtrato([salario, ...dados], '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={['Outros']} />)
+    expect(within(screen.getAllByText(/CELIO ROBERTO R/)[0].closest('li') as HTMLElement).getByRole('button', { name: /É renda/ })).toBeTruthy()
+    expect(within(screen.getByText('SALARIO').closest('li') as HTMLElement).queryByRole('button', { name: /É renda/ })).toBeNull()
   })
 })

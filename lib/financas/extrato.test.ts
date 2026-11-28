@@ -65,4 +65,17 @@ describe('dinheiro da casa no extrato', () => {
     const fatura = montarExtrato([{ ...base, descricao: 'Pagamento de fatura' }], '2026-11', null).dias[0].linhas[0]
     expect([manual.marcavel, cartao.marcavel, fatura.marcavel]).toEqual([false, false, false])
   })
+
+  it('transferência da mesma pessoa pode virar renda; marcada, vira entrada com o aviso "Renda"', () => {
+    const sal = { id: 's', descricao: 'Transferência Recebida|CELIO ROBERTO R', valor: 2969.23, tipo: 'CREDIT' as const, data: '2026-11-05T15:00:00Z', categoria: 'Same person transfer', contaTipo: 'BANK' as const }
+    const [antes] = montarExtrato([sal], '2026-11', null).dias[0].linhas
+    expect(antes).toMatchObject({ rendavel: true, renda: false, natureza: 'transferencia_propria' })
+    const [depois] = montarExtrato([{ ...sal, renda: true }], '2026-11', null).dias[0].linhas
+    expect(depois).toMatchObject({ rendavel: true, renda: true, natureza: 'entrada', aviso: 'Renda' })
+  })
+  it('gasto, cartão e lançamento manual não são marcáveis como renda', () => {
+    const g = { id: 'g', descricao: 'X', valor: -5, tipo: 'DEBIT' as const, data: '2026-11-05T15:00:00Z', categoria: 'Shopping', contaTipo: 'BANK' as const }
+    expect(montarExtrato([g], '2026-11', null).dias[0].linhas[0].rendavel).toBe(false)
+    expect(montarExtrato([{ ...g, valor: 5, tipo: 'CREDIT', categoria: 'Same person transfer', manual: true }], '2026-11', null).dias[0].linhas[0].rendavel).toBe(false)
+  })
 })
