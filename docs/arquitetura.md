@@ -89,11 +89,12 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `orcamentos_categoria` | Teto por categoria (PK casa + grupo) | Ações do servidor |
 | `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
 | `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
+| `apelidos_banco` | Nome curto de cada conta/cartão (chave: nome original do banco) | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
 Migrations em `supabase/migrations/` (todas aplicadas em homologação):
-`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao` (todas aplicadas).
+`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
 
@@ -168,3 +169,4 @@ Branch a partir da anterior se houver dependência; commit com as linhas `Co-Aut
 10. **Pluggy:** a API não lista itens (o `itemId` vem de variável); autorização vale 1 ano; parcelas futuras só aparecem depois de faturadas e a parcela só preenche após a próxima sincronização da compra (relê os últimos 15 dias).
 11. **Telas com valor na tela:** `capitalize` estragou "de" no mês; use `primeiraMaiuscula`. Textos de comparação só quando há base (mês anterior > 0). Linhas com valores: `flex-wrap` + `whitespace-nowrap`.
 12. **Verificar visualmente:** renderizar com `renderToString` num teste temporário e fotografar com `google-chrome --headless=new --screenshot` (apagar o teste depois).
+13. **`upsert` + índice único parcial não combinam.** `regras_categoria` tem índices únicos só onde `trecho` ou `transacao_id` existe; `onConflict` falha com "no unique or exclusion constraint matching the ON CONFLICT". Use atualizar-e-criar (`gravarRegra` em `personalizacao-repo.ts`). `upsert` só em chave primária ou `unique` completo.

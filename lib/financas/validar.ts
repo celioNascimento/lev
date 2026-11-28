@@ -13,6 +13,14 @@ export function validarGrupo(nome: unknown): Resultado<string> {
   return { ok: true, valor: limpo }
 }
 
+// Nome curto do banco. Vazio significa "voltar ao nome original" e é tratado por quem chama.
+export function validarApelido(texto: unknown): Resultado<string> {
+  if (typeof texto !== 'string') return falha('Escreva o nome do banco.')
+  const limpo = texto.replace(/\s+/g, ' ').trim()
+  if (limpo.length > 30) return falha('O nome do banco pode ter até 30 letras.')
+  return { ok: true, valor: limpo }
+}
+
 // O trecho é guardado sem acento e em minúsculas: "Padaria São João" e "padaria sao joao" são a mesma regra.
 export function validarTrecho(texto: unknown): Resultado<string> {
   if (typeof texto !== 'string') return falha('Escreva o nome do estabelecimento.')

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -13,7 +13,7 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: str
     transacaoVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
     salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}),
-    listarCategoriasProprias: vi.fn(async () => proprias), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
+    listarCategoriasProprias: vi.fn(async () => proprias), listarNomesBancos: vi.fn(async () => ['Nu Pagamentos S.A.', 'platinum']), salvarApelidoBanco: vi.fn(async () => {}), removerApelidoBanco: vi.fn(async () => {}), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
   }
   return r
 }
@@ -164,5 +164,28 @@ describe('categorias próprias', () => {
     const fora = repoFalso(null)
     expect((await apagarCategoria(fora, { nome: 'Pet' })).ok).toBe(false)
     expect(fora.apagarCategoria).not.toHaveBeenCalled()
+  })
+})
+
+describe('apelido do banco', () => {
+  it('salva o nome curto, limpando os espaços', async () => {
+    const r = repoFalso()
+    expect(await salvarApelidoBanco(r, { original: 'Nu Pagamentos S.A.', apelido: '  Nubank  ' })).toEqual({ ok: true })
+    expect(r.salvarApelidoBanco).toHaveBeenCalledWith('casa-1', 'Nu Pagamentos S.A.', 'Nubank')
+  })
+  it('apelido vazio volta ao nome original', async () => {
+    const r = repoFalso()
+    expect(await salvarApelidoBanco(r, { original: 'platinum', apelido: '   ' })).toEqual({ ok: true })
+    expect(r.removerApelidoBanco).toHaveBeenCalledWith('casa-1', 'platinum')
+    expect(r.salvarApelidoBanco).not.toHaveBeenCalled()
+  })
+  it('recusa banco que não existe, nome longo demais e quem não é da casa', async () => {
+    const r = repoFalso()
+    expect((await salvarApelidoBanco(r, { original: 'Outro', apelido: 'X' })).ok).toBe(false)
+    expect((await salvarApelidoBanco(r, { original: 'platinum', apelido: 'a'.repeat(31) })).ok).toBe(false)
+    expect((await salvarApelidoBanco(r, { original: '', apelido: 'X' })).ok).toBe(false)
+    const fora = repoFalso(null)
+    expect((await salvarApelidoBanco(fora, { original: 'platinum', apelido: 'Cartão' })).ok).toBe(false)
+    expect(fora.salvarApelidoBanco).not.toHaveBeenCalled()
   })
 })

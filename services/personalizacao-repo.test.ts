@@ -1,0 +1,44 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it, vi } from 'vitest'
+import { gravarRegra } from './personalizacao-repo'
+
+// Cliente falso: guarda as chamadas e devolve o que o teste mandar em cada passo.
+function clienteFalso(linhasAtualizadas: { id: string }[], erroUpdate: string | null = null, erroInsert: string | null = null) {
+  const chamadas: unknown[][] = []
+  const cadeia = (resultado: () => unknown) => {
+    const c: Record<string, unknown> = {}
+    for (const m of ['eq', 'select']) c[m] = (...a: unknown[]) => { chamadas.push([m, ...a]); return c }
+    c.then = (ok: (v: unknown) => unknown) => Promise.resolve(resultado()).then(ok)
+    return c
+  }
+  const db = {
+    from: () => ({
+      update: (v: unknown) => { chamadas.push(['update', v]); return cadeia(() => ({ data: linhasAtualizadas, error: erroUpdate ? { message: erroUpdate } : null })) },
+      insert: (v: unknown) => { chamadas.push(['insert', v]); return cadeia(() => ({ error: erroInsert ? { message: erroInsert } : null })) },
+      upsert: vi.fn(() => { throw new Error('upsert não funciona com índice parcial') }),
+    }),
+  } as unknown as SupabaseClient
+  return { db, chamadas }
+}
+
+describe('gravarRegra', () => {
+  it('atualiza a regra que já existe, sem criar outra', async () => {
+    const { db, chamadas } = clienteFalso([{ id: 'r1' }])
+    await gravarRegra(db, 'casa-1', { transacao_id: 't1' }, 'Padaria', 'gravar a correção')
+    expect(chamadas.some((c) => c[0] === 'update')).toBe(true)
+    expect(chamadas.some((c) => c[0] === 'insert')).toBe(false)
+    expect(chamadas).toContainEqual(['eq', 'transacao_id', 't1'])
+  })
+  it('cria a regra quando ainda não existe (por compra e por nome)', async () => {
+    const a = clienteFalso([])
+    await gravarRegra(a.db, 'casa-1', { transacao_id: 't1' }, 'Padaria', 'gravar a correção')
+    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', transacao_id: 't1' }])
+    const b = clienteFalso([])
+    await gravarRegra(b.db, 'casa-1', { trecho: 'padaria' }, 'Padaria', 'gravar a regra')
+    expect(b.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', trecho: 'padaria' }])
+  })
+  it('devolve erro claro quando o banco recusa', async () => {
+    await expect(gravarRegra(clienteFalso([], 'falhou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/gravar a regra: falhou/)
+    await expect(gravarRegra(clienteFalso([], null, 'recusou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/recusou/)
+  })
+})

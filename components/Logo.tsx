@@ -4,7 +4,7 @@ type Props = { largura?: number; className?: string }
 
 // Logo do Lev (símbolo + nome). Decorativo: o nome acessível fica no título da tela.
 export function Logo({ largura = 120, className }: Props) {
-  const altura = Math.round((largura * 630) / 452)
+  const altura = Math.round((largura * 764) / 600)
   return (
     <Image
       src="/logo.png"
