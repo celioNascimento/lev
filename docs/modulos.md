@@ -45,7 +45,7 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 
 | Camada | Arquivos |
 |---|---|
-| Desenho | `PainelMes` (explicação e rótulo "Saiu da conta"), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (Configurações) |
+| Desenho | `PainelMes` (rótulo "Saiu da conta"; sem card de explicação), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (Configurações) |
 | Ação / service | `salvarConfigCartaoAcao` → `personalizacao.ts` (`salvarConfigCartao`) → `personalizacao-repo.ts` (`listarConfigCartao`, gravação) |
 | Lib | `lib/financas/fatura.ts` (`mesDoCaixa`, `configEfetiva`, `proximoVencimento`), `resumo-mes.ts` e `painel.ts` (parâmetro `caixa`), `validar.ts` (`validarDia`) |
 | Banco | `config_cartao`; `transacoes_bancarias.fatura_mes_previsto` e `fatura_fechamento`; `contas_bancarias.fechamento_fatura`/`vencimento_fatura` |
@@ -53,6 +53,19 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Testes | `lib/financas/fatura.test.ts`, `services/personalizacao.test.ts`, `components/PainelMes.test.tsx`, `PainelSaude.test.tsx` |
 
 Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prioridade das datas: (1) mês de fatura informado pelo Pluggy na compra; (2) dias da conta do cartão informados pelo Pluggy; (3) o que a pessoa cadastrou na aba Saúde; (4) padrão: fecha no último dia do mês e vence no dia 7. Pagamento da fatura continua fora dos gastos nas duas visões. A previsão de meses futuros segue "por compra".
+
+### 3c. Contas e lançamentos manuais (`/contas/lancamento`)
+| Camada | Arquivos |
+|---|---|
+| Rota / loader | `app/contas/lancamento/page.tsx`, `components/ContasLancamento.tsx` |
+| Desenho | `PainelLancamento`, `FormLancamento` (novo e editar), `ListaLancamentos` (editar em janela, apagar com confirmação), `FormContaManual` (criar/apagar conta), `NomeBanco` (lápis para renomear banco em `CartoesSaldoFatura`) |
+| Hooks | `useFormLancamento` |
+| Ações / service | `criarContaManualAcao`, `apagarContaManualAcao`, `criarLancamentoAcao`, `atualizarLancamentoAcao`, `apagarLancamentoAcao` → `services/manual.ts` (regras) → `services/manual-repo.ts` (banco) |
+| Leitura | `financas-repo.ts` (`listarContas` calcula o saldo das manuais; `listarLancamentosManuais`) |
+| Lib | `lib/financas/manual.ts` (`valorGravado` dá o sinal certo para conta e cartão; validações; `saldoManual`) |
+| Banco | `contas_bancarias.manual` e `transacoes_bancarias.manual` (mesmas tabelas do banco, `conexao_id` e `pluggy_id` vazios); categoria por `regras_categoria` e observação por `notas_transacao`, como nas compras do banco |
+| Regras | Só o que é manual pode ser editado ou apagado; conta manual só some se estiver sem lançamentos; a sincronização do Pluggy nunca toca nelas |
+| Testes | `lib/financas/manual.test.ts`, `services/manual.test.ts`, `components/FormLancamento.test.tsx`, `ListaLancamentos.test.tsx`, `FormContaManual.test.tsx`, `NomeBanco.test.tsx`; `supabase/tests/rls_lancamentos_manuais.sql` |
 
 ### 3b. Previsão de meses futuros (até 12 meses à frente, mesma rota `/contas?mes=AAAA-MM`)
 
