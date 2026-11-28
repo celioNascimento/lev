@@ -13,6 +13,19 @@
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Escala de letras um pouco menor que a padrão do Tailwind: no celular, o texto corrido fica com 15 px
+   (em vez de 16) e os títulos e números grandes descem na mesma proporção. Áreas de toque não mudam. */
+@theme {
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.3125rem;
+  --text-3xl: 1.625rem;
+  --text-5xl: 2.5rem;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #18181b;

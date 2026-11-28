@@ -3,12 +3,14 @@ import Link from 'next/link'
 import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
-import { SeletorVisao, type Visao } from '@/components/SeletorVisao'
 import { descreverConfig, type ConfigFatura } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao, ContaCorrente } from '@/services/financas-repo'
+
+// Como o cartão entra no mês: no mês da compra, ou no mês em que a fatura sai da conta (escolhido em Configurações).
+export type Visao = 'compra' | 'caixa'
 
 type Props = {
   painel: Painel
@@ -45,10 +47,8 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
           { rotulo: 'Entrou', valor: formatarReais(resumo.entrou), tom: 'bom' },
           { rotulo: visao === 'caixa' ? 'Saiu da conta' : 'Gastou', valor: formatarReais(resumo.gastou) },
         ]}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual), consulta: `visao=${visao}` }}
-      >
-        <SeletorVisao mes={mes} visao={visao} />
-      </CabecalhoAzul>
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
+      />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         {visao === 'caixa' && (
@@ -105,7 +105,8 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
                 <li key={r.id} className="flex items-center justify-between gap-3 text-base text-amber-950">
                   <span className="min-w-0">
                     <span className="block truncate">{r.descricao}</span>
-                    <EditorCategoria transacao={{ id: r.id, descricao: r.descricao, grupo: 'Outros' }} grupos={grupos} rotulo="Dar uma categoria" />
+                    {r.nota && <span className="block text-sm">{r.nota}</span>}
+                    <EditorCategoria transacao={{ id: r.id, descricao: r.descricao, grupo: 'Outros', nota: r.nota }} grupos={grupos} rotulo="Dar uma categoria" />
                   </span>
                   <span className="font-semibold">{formatarReais(r.valor)}</span>
                 </li>

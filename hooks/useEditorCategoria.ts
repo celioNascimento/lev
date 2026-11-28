@@ -6,12 +6,13 @@ import { sugerirTrecho } from '@/lib/financas/estabelecimento'
 export type AcoesEditor = {
   corrigir: (e: { transacaoId: string; grupo: string; trecho?: string | null }) => Promise<{ ok: true; afetadas?: number } | { ok: false; erro: string }>
   contar: (trecho: string) => Promise<number>
+  nota: (e: { transacaoId: string; nota: string }) => Promise<{ ok: true } | { ok: false; erro: string }>
 }
 
 type Etapa = 'escolher' | 'confirmar'
 
 // Estado do "mudar categoria": escolher a categoria, depois decidir se vale para as compras iguais.
-export function useEditorCategoria(transacao: { id: string; descricao: string; grupo: string }, acoes: AcoesEditor, aoSalvar: () => void) {
+export function useEditorCategoria(transacao: { id: string; descricao: string; grupo: string; nota?: string | null }, acoes: AcoesEditor, aoSalvar: () => void) {
   const [aberto, setAberto] = useState(false)
   const [etapa, setEtapa] = useState<Etapa>('escolher')
   const [escolhida, setEscolhida] = useState<string | null>(null)
@@ -20,13 +21,15 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
   const [semelhantes, setSemelhantes] = useState<number | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [nota, setNota] = useState(transacao.nota ?? '')
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const grupoFinal = (novoNome.trim() || escolhida || '').trim()
+  const notaMudou = nota.replace(/\s+/g, ' ').trim() !== (transacao.nota ?? '')
 
   function abrir() {
     setEtapa('escolher'); setEscolhida(null); setNovoNome(''); setErro(null); setSemelhantes(null)
-    setTrecho(sugerirTrecho(transacao.descricao))
+    setTrecho(sugerirTrecho(transacao.descricao)); setNota(transacao.nota ?? '')
     setAberto(true)
   }
   function fechar() {
@@ -55,11 +58,26 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
     if (salvando) return
     setSalvando(true); setErro(null)
     const r = await acoes.corrigir({ transacaoId: transacao.id, grupo: grupoFinal, trecho: paraTodas ? trecho : null })
+    if (!r.ok) { setSalvando(false); setErro(r.erro); return }
+    if (notaMudou) {
+      const n = await acoes.nota({ transacaoId: transacao.id, nota })
+      if (!n.ok) { setSalvando(false); setErro(n.erro); return }
+    }
+    setSalvando(false)
+    fechar()
+    aoSalvar()
+  }
+
+  // Só a observação, sem mexer na categoria.
+  async function salvarSoNota() {
+    if (salvando) return
+    setSalvando(true); setErro(null)
+    const r = await acoes.nota({ transacaoId: transacao.id, nota })
     setSalvando(false)
     if (!r.ok) { setErro(r.erro); return }
     fechar()
     aoSalvar()
   }
 
-  return { aberto, etapa, escolhida, novoNome, trecho, semelhantes, salvando, erro, grupoFinal, abrir, fechar, escolher, digitarNovo, continuar, voltar, editarTrecho, salvar }
+  return { nota, setNota, notaMudou, salvarSoNota, aberto, etapa, escolhida, novoNome, trecho, semelhantes, salvando, erro, grupoFinal, abrir, fechar, escolher, digitarNovo, continuar, voltar, editarTrecho, salvar }
 }

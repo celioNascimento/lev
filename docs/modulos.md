@@ -41,11 +41,11 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Banco extra | `contas_bancarias` (saldo das contas BANK, da última sincronização) |
 | Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `CartoesSaldoFatura.test.tsx`, `BarraAbas.test.tsx` |
 
-### 3a. Cartão "pelo caixa" (seletor Por compra / Pelo caixa na aba Mês, `?visao=caixa`)
+### 3a. Cartão "pelo caixa" (escolhido só em Configurações; a aba Mês não tem mais seletor)
 
 | Camada | Arquivos |
 |---|---|
-| Desenho | `SeletorVisao`, `PainelMes` (explicação e rótulo "Saiu da conta"), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (aba Saúde) |
+| Desenho | `PainelMes` (explicação e rótulo "Saiu da conta"), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (Configurações) |
 | Ação / service | `salvarConfigCartaoAcao` → `personalizacao.ts` (`salvarConfigCartao`) → `personalizacao-repo.ts` (`listarConfigCartao`, gravação) |
 | Lib | `lib/financas/fatura.ts` (`mesDoCaixa`, `configEfetiva`, `proximoVencimento`), `resumo-mes.ts` e `painel.ts` (parâmetro `caixa`), `validar.ts` (`validarDia`) |
 | Banco | `config_cartao`; `transacoes_bancarias.fatura_mes_previsto` e `fatura_fechamento`; `contas_bancarias.fechamento_fatura`/`vencimento_fatura` |
@@ -112,7 +112,7 @@ Logo: `public/logo.png` (fundo transparente), componente `Logo`; no topo azul ap
 
 Regras: só categorias **criadas pela pessoa** podem ser renomeadas ou apagadas (as do Lev são fixas). Nomes únicos sem diferenciar acento ou maiúscula. Renomear e apagar são vários passos no banco (não atômicos), feitos de modo que repetir não estraga. Apagar devolve as compras à categoria automática e remove o teto.
 
-O padrão de "contar o cartão" salvo aqui vale quando a URL da aba Mês não traz `visao`; os links do seletor e do topo sempre levam `visao=compra|caixa`.
+O "contar o cartão" salvo aqui (`config_cartao.contar_fatura`) é o único que decide a visão da aba Mês (`ContasDoMes`: `contar === 'vencimento'` = pelo caixa).
 
 ## 5. Contas: aba "Investimentos" (`/contas/investimentos`)
 
@@ -147,12 +147,14 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 | Camada | Arquivos |
 |---|---|
 | Desenho | `components/EditorCategoria.tsx` (painel inferior em 2 passos); usado nas abas Mês e Cartão e no extrato |
-| Hook | `hooks/useEditorCategoria.ts` |
-| Ações | `corrigirCategoriaAcao`, `contarSemelhantesAcao` |
-| Service | `personalizacao.ts` (`corrigirCategoria`, `contarSemelhantes`) |
+| Hook | `hooks/useEditorCategoria.ts` (categoria + observação) |
+| Ações | `corrigirCategoriaAcao`, `contarSemelhantesAcao`, `salvarNotaAcao` |
+| Service | `personalizacao.ts` (`corrigirCategoria`, `contarSemelhantes`, `salvarNota`) |
 | Lib | `lib/financas/estabelecimento.ts` (`sugerirTrecho`, `contarIguais`), `validar.ts` (`validarGrupo`, `validarTrecho`) |
-| Banco | `regras_categoria` (por `trecho` OU `transacao_id`) |
+| Banco | `regras_categoria` (por `trecho` OU `transacao_id`), `notas_transacao` (observação por compra, migration `20261128250000_notas_transacao.sql`) |
 | Testes | `components/EditorCategoria.test.tsx`, `services/personalizacao.test.ts` |
+
+**Observação:** a janela do editor (toque na categoria da compra) tem o campo "Observação (opcional)", até 200 letras; texto vazio apaga. Dá para salvar só a observação, sem mudar a categoria. A nota aparece em cinza abaixo da compra no Cartão, no extrato e em "Para revisar". `listarTransacoes` junta as notas (`listarNotas`) em `TransacaoBruta.nota`.
 
 ## 8. Sincronização com o banco (Pluggy)
 

@@ -4,7 +4,7 @@ import { deslocarMes } from './periodo'
 import type { RegraUsuario, ResumoMes, TransacaoBruta } from './tipos'
 
 export type LinhaPainel = { grupo: string; total: number; quantidade: number; anterior: number }
-export type RevisaoItem = { id: string; descricao: string; valor: number }
+export type RevisaoItem = { id: string; descricao: string; valor: number; nota?: string | null }
 
 export type Painel = {
   resumo: ResumoMes
@@ -24,7 +24,7 @@ export function montarPainel(transacoes: TransacaoBruta[], mes: string, regras: 
     linhas: resumo.porGrupo.map((g) => ({ ...g, anterior: doAnterior.get(g.grupo) ?? 0 })),
     revisar: resumo.paraRevisar.slice(0, 5).flatMap((id) => {
       const t = porId.get(id)
-      return t ? [{ id, descricao: t.descricao, valor: Math.abs(t.valor) }] : []
+      return t ? [{ id, descricao: t.descricao, valor: Math.abs(t.valor), nota: t.nota ?? null }] : []
     }),
     mesAnteriorTemDados: anterior.porGrupo.length > 0 || anterior.entrou > 0,
   }

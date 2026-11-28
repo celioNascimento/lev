@@ -5,7 +5,7 @@ import { montarPainel } from '@/lib/financas/painel'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',
@@ -26,18 +26,18 @@ describe('PainelMes', () => {
   it('dá para avançar até 12 meses à frente, e não além', () => {
     const painel = montarPainel([], '2026-11')
     const { rerender } = render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-12&visao=compra')
+    expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-12')
     rerender(<PainelMes painel={painel} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
     expect(screen.queryByRole('link', { name: 'Próximo mês' })).toBeNull()
   })
-  it('pelo caixa: explica a regra, troca o rótulo e mantém a visão ao navegar', () => {
+  it('pelo caixa: explica a regra e troca o rótulo (a escolha vem das Configurações)', () => {
     const painel = montarPainel([tx({ valor: -80 })], '2026-11')
     render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" visao="caixa" configFatura={{ fechamento: null, vencimento: 7 }} />)
     expect(screen.getByText('Saiu da conta')).toBeTruthy()
     expect(screen.getByText(/A fatura fecha no último dia do mês e vence no dia 7/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10&visao=caixa')
-    expect(screen.getByRole('link', { name: 'Pelo caixa' }).getAttribute('aria-current')).toBe('true')
-    expect(screen.getByRole('link', { name: 'Por compra' }).getAttribute('href')).toBe('/contas?mes=2026-11&visao=compra')
+    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10')
+    expect(screen.getByRole('link', { name: 'Ajustar' }).getAttribute('href')).toBe('/contas/configuracoes')
+    expect(screen.queryByRole('link', { name: 'Por compra' })).toBeNull()
   })
   it('por compra é o padrão e não mostra a explicação do caixa', () => {
     render(<PainelMes painel={montarPainel([], '2026-11')} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)

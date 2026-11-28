@@ -3,18 +3,18 @@
 import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId } from 'react'
-import { contarSemelhantesAcao, corrigirCategoriaAcao } from '@/app/contas/acoes'
+import { contarSemelhantesAcao, corrigirCategoriaAcao, salvarNotaAcao } from '@/app/contas/acoes'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
 
 type Props = {
-  transacao: { id: string; descricao: string; grupo: string }
+  transacao: { id: string; descricao: string; grupo: string; nota?: string | null }
   grupos: string[]
   rotulo?: string
   // Só para testes: troca as chamadas ao servidor.
   acoes?: AcoesEditor
 }
 
-const ACOES_REAIS: AcoesEditor = { corrigir: corrigirCategoriaAcao, contar: contarSemelhantesAcao }
+const ACOES_REAIS: AcoesEditor = { corrigir: corrigirCategoriaAcao, contar: contarSemelhantesAcao, nota: salvarNotaAcao }
 
 // O nome da categoria da compra é um botão: toca, escolhe outra (ou cria), e decide se vale para as iguais.
 export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS }: Props) {
@@ -35,7 +35,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(ev) => ev.key === 'Escape' && e.fechar()}>
           <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">
-              {e.etapa === 'escolher' ? 'Mudar categoria' : 'Aplicar às outras compras?'}
+              {e.etapa === 'escolher' ? 'Categoria e observação' : 'Aplicar às outras compras?'}
             </h2>
             <p className="mt-1 truncate text-base text-zinc-600">{transacao.descricao}</p>
 
@@ -55,6 +55,10 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
                 <label className="mt-4 block text-base text-zinc-800">
                   Ou crie uma nova
                   <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                </label>
+                <label className="mt-4 block text-base text-zinc-800">
+                  Observação (opcional)
+                  <textarea value={e.nota} onChange={(ev) => e.setNota(ev.target.value)} maxLength={200} rows={2} placeholder="Ex.: celular da Giselle" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
                 </label>
               </>
             ) : (
@@ -76,9 +80,15 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
 
             <div className="mt-5 flex flex-col gap-2">
               {e.etapa === 'escolher' ? (
-                <button type="button" onClick={e.continuar} disabled={!e.grupoFinal} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-40">
-                  Continuar
-                </button>
+                !e.grupoFinal && e.notaMudou ? (
+                  <button type="button" onClick={() => void e.salvarSoNota()} disabled={e.salvando} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-60">
+                    {e.salvando ? 'Salvando…' : 'Salvar observação'}
+                  </button>
+                ) : (
+                  <button type="button" onClick={e.continuar} disabled={!e.grupoFinal} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-40">
+                    Continuar
+                  </button>
+                )
               ) : (
                 <>
                   {(e.semelhantes ?? 0) > 1 && (

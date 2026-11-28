@@ -5,12 +5,13 @@ import { montarExtrato } from '@/lib/financas/extrato'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: 'x', descricao: 'X', valor: -10, tipo: 'DEBIT', data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
 const dados = [
   tx({ id: 'a', descricao: 'MERCADO CENTRAL', valor: -100, data: '2026-11-03T15:00:00Z' }),
   tx({ id: 'b', descricao: 'SALARIO', valor: 1000, tipo: 'CREDIT', categoria: 'Salary', data: '2026-11-03T16:00:00Z' }),
+  tx({ id: 'n', descricao: 'PIX CELULAR', valor: -900, nota: 'celular da Giselle', data: '2026-11-04T15:00:00Z' }),
   tx({ id: 'c', descricao: 'PGTO FATURA', valor: -300, categoria: 'Credit card payment', data: '2026-11-07T15:00:00Z' }),
 ]
 const conta = { id: 'c1', nome: 'Conta Nubank', finalNumero: '1234', saldo: 600, atualizadaEm: '2026-11-10T10:00:00Z' }
@@ -21,13 +22,18 @@ describe('PainelExtrato', () => {
     expect(screen.getByText(/Conta Nubank · final 1234/)).toBeTruthy()
     expect(screen.getAllByText(/600,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Entrou no mês')).toBeTruthy()
-    expect(screen.getAllByText(/Saldo do dia/).length).toBe(2)
+    expect(screen.getAllByText(/Saldo do dia/).length).toBe(3)
     const mercado = screen.getByText('MERCADO CENTRAL').closest('li') as HTMLElement
     expect(within(mercado).getByRole('button', { name: /Mercado/ })).toBeTruthy()
     const fatura = screen.getByText('PGTO FATURA').closest('li') as HTMLElement
     expect(within(fatura).queryByRole('button')).toBeNull()
     expect(within(fatura).getByText(/não conta como gasto/)).toBeTruthy()
     expect(within(screen.getByText('SALARIO').closest('li') as HTMLElement).getByText(/^\+/)).toBeTruthy()
+  })
+  it('mostra a observação escrita na compra', () => {
+    render(<PainelExtrato conta={conta} extrato={montarExtrato(dados, '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={['Mercado']} />)
+    const linha = screen.getByText('PIX CELULAR').closest('li') as HTMLElement
+    expect(within(linha).getByText('celular da Giselle')).toBeTruthy()
   })
   it('navega entre os meses mantendo a conta e volta para o mês', () => {
     render(<PainelExtrato conta={conta} extrato={montarExtrato(dados, '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={[]} />)

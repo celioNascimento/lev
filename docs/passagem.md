@@ -40,6 +40,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
 | (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
 | (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128192114_apelidos_banco.sql` aplicada em 28/11, RLS ok) |
+| (novo) | `feat/notas-e-ajustes` | Observação por compra, letras menores, sem seletor "Pelo caixa" (migration `20261128250000_notas_transacao.sql`: **precisa de "pode aplicar"**) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 

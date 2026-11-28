@@ -34,6 +34,13 @@ type LinhaTransacao = {
   contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
 }
 
+// Observações escritas pela pessoa: { idDaCompra: "texto" }.
+export async function listarNotas(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('notas_transacao').select('transacao_id, nota').limit(10000)
+  if (error) falha('ler as observações', error)
+  return Object.fromEntries((data ?? []).map((n) => [String(n.transacao_id), String(n.nota)]))
+}
+
 // `contaId` limita a uma conta (extrato); sem ele vêm as de todas as contas.
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
   let consulta = db
@@ -45,10 +52,11 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
+  const notas = await listarNotas(db)
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null }]
   })
 }
 

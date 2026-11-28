@@ -39,8 +39,9 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos }: Props) 
                       <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
                         <span className="min-w-0">
                           <span className="block truncate text-base text-zinc-900">{l.descricao}</span>
+                          {l.nota && <span className="block text-sm text-zinc-700">{l.nota}</span>}
                           <span className="block text-sm text-zinc-600">
-                            {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo }} grupos={grupos} /> : l.aviso}
+                            {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}
                           </span>
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{sinal(l.fluxo)}</span>

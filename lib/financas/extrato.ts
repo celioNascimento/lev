@@ -6,6 +6,7 @@ import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 export type LinhaExtrato = {
   id: string
   descricao: string
+  nota: string | null
   grupo: string
   fluxo: number // positivo = entrou, negativo = saiu
   natureza: Natureza
@@ -53,6 +54,7 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
         .map(({ t, c }): LinhaExtrato => ({
           id: t.id,
           descricao: t.descricao,
+          nota: t.nota ?? null,
           grupo: c.grupo,
           fluxo: centavos(c.fluxo),
           natureza: c.natureza,

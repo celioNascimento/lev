@@ -18,7 +18,7 @@ describe('montarPainel', () => {
     expect(p.mesAnteriorTemDados).toBe(true)
   })
   it('lista para revisar com valor positivo', () => {
-    expect(montarPainel(dados, '2026-11').revisar).toEqual([{ id: 'c', descricao: 'MISTERIO LTDA', valor: 30 }])
+    expect(montarPainel(dados, '2026-11').revisar).toEqual([{ id: 'c', descricao: 'MISTERIO LTDA', valor: 30, nota: null }])
   })
   it('sem mês anterior, avisa que não há o que comparar', () => {
     expect(montarPainel(dados, '2026-10').mesAnteriorTemDados).toBe(false)
