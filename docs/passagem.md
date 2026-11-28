@@ -43,7 +43,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #21 a #23 | `feat/notas-e-ajustes` | Observação por compra, letras menores, sem seletor "Pelo caixa", correção do erro do Cartão (função passada do servidor para o cliente). Mesclados (migration `20261128221347_notas_transacao.sql` aplicada, RLS ok) |
 | #24 | `feat/renomear-no-cartao` | Lápis para renomear o banco na lista de contas; sem o card "Pelo caixa" |
 | (novo) | `feat/lancamentos-manuais` | Contas e lançamentos manuais (dinheiro). Migration `20261128225144_lancamentos_manuais.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a coluna `manual` |
-| (novo) | `feat/transferencias-internas` | Saque e Pix para a casa deixam de contar como gasto (botão "Não foi gasto?" no extrato). Migration `20261128235000_transferencias_internas.sql` PREPARADA, **ainda não aplicada**; precisa estar aplicada antes do merge (o app lê a tabela) |
+| (novo) | `feat/transferencias-internas` | Saque e Pix para a casa deixam de contar como gasto (botão "Não foi gasto?" no extrato). Migration `20261128230551_transferencias_internas.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
