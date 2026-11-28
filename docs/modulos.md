@@ -151,7 +151,7 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 | Ações | `corrigirCategoriaAcao`, `contarSemelhantesAcao`, `salvarNotaAcao` |
 | Service | `personalizacao.ts` (`corrigirCategoria`, `contarSemelhantes`, `salvarNota`) |
 | Lib | `lib/financas/estabelecimento.ts` (`sugerirTrecho`, `contarIguais`), `validar.ts` (`validarGrupo`, `validarTrecho`) |
-| Banco | `regras_categoria` (por `trecho` OU `transacao_id`), `notas_transacao` (observação por compra, migration `20261128250000_notas_transacao.sql`) |
+| Banco | `regras_categoria` (por `trecho` OU `transacao_id`), `notas_transacao` (observação por compra, migration `20261128221347_notas_transacao.sql`) |
 | Testes | `components/EditorCategoria.test.tsx`, `services/personalizacao.test.ts` |
 
 **Observação:** a janela do editor (toque na categoria da compra) tem o campo "Observação (opcional)", até 200 letras; texto vazio apaga. Dá para salvar só a observação, sem mudar a categoria. A nota aparece em cinza abaixo da compra no Cartão, no extrato e em "Para revisar". `listarTransacoes` junta as notas (`listarNotas`) em `TransacaoBruta.nota`.
