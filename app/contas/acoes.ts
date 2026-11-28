@@ -8,6 +8,8 @@ import { diaDeHoje } from '@/lib/financas/periodo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as p from '@/services/personalizacao'
+import * as t from '@/services/transferencias'
+import { criarTransferenciasRepo } from '@/services/transferencias-repo'
 import { criarPersonalizacaoRepo } from '@/services/personalizacao-repo'
 
 // Ações chamadas pelas telas de Contas. Cada uma confere o login antes de qualquer coisa; a
@@ -101,4 +103,25 @@ export async function atualizarLancamentoAcao(e: Parameters<typeof m.atualizarLa
 
 export async function apagarLancamentoAcao(id: unknown) {
   return executarManual((r) => m.apagarLancamento(r, id))
+}
+
+// Dinheiro que não saiu da casa: saque e Pix para alguém da casa.
+async function executarInterna(f: (r: t.TransferenciasRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarTransferenciasRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function marcarSaqueAcao(e: { transacaoId: unknown; contaDestinoId: unknown }) {
+  return executarInterna((r) => t.marcarSaque(r, e))
+}
+
+export async function marcarPessoaDaCasaAcao(e: { transacaoId: unknown }) {
+  return executarInterna((r) => t.marcarPessoaDaCasa(r, e))
+}
+
+export async function desfazerInternaAcao(e: { transacaoId: unknown }) {
+  return executarInterna((r) => t.desfazerInterna(r, e))
 }

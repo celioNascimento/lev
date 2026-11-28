@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Investimento } from '@/lib/financas/investimentos'
-import { GRUPO_OUTROS } from '@/lib/financas/categorias'
+import { CATEGORIA_TRANSFERENCIA_PROPRIA, GRUPO_OUTROS } from '@/lib/financas/categorias'
 import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
+import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
@@ -35,6 +36,7 @@ type LinhaTransacao = {
   parcela_atual: number | null
   parcela_total: number | null
   fatura_mes_previsto: string | null
+  manual?: boolean | null
   contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
 }
 
@@ -49,19 +51,34 @@ export async function listarNotas(db: SupabaseClient): Promise<Record<string, st
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
   let consulta = db
     .from('transacoes_bancarias')
-    .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, contas_bancarias(tipo)')
+    .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
-  const notas = await listarNotas(db)
+  const [notas, internas] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db)])
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null }]
+    const manual = Boolean(l.manual)
+    const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
+    // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
+    const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null, manual, interna }]
   })
+}
+
+// Dinheiro que não saiu da casa: movimentações marcadas uma a uma e nomes de pessoas da casa (texto normalizado).
+export async function listarTransferenciasInternas(db: SupabaseClient): Promise<{ marcas: Set<string>; trechos: string[] }> {
+  const { data, error } = await db.from('transferencias_internas').select('transacao_id, trecho').limit(5000)
+  if (error) falha('ler as transferências internas', error)
+  const linhas = data ?? []
+  return {
+    marcas: new Set(linhas.flatMap((l) => (l.transacao_id ? [String(l.transacao_id)] : []))),
+    trechos: linhas.flatMap((l) => (l.trecho ? [String(l.trecho)] : [])),
+  }
 }
 
 // Apelidos que a pessoa deu aos bancos: { "nome original": "Nubank" }.

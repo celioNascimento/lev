@@ -5,7 +5,7 @@ import { montarExtrato } from '@/lib/financas/extrato'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: 'x', descricao: 'X', valor: -10, tipo: 'DEBIT', data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
 const dados = [
@@ -43,5 +43,13 @@ describe('PainelExtrato', () => {
   it('sem movimentações, explica', () => {
     render(<PainelExtrato conta={conta} extrato={montarExtrato([], '2026-10', 600)} mes="2026-10" mesAtual="2026-11" grupos={[]} />)
     expect(screen.getByText(/Nenhuma movimentação/)).toBeTruthy()
+  })
+})
+
+describe('PainelExtrato: dinheiro da casa', () => {
+  it('oferece "Não foi gasto?" nas movimentações do banco e usa as contas Dinheiro como destino do saque', () => {
+    const extrato = montarExtrato([tx({ id: 'p', descricao: 'Transferência enviada pelo Pix|Giselle G', valor: -50, categoria: 'Transfers' })], '2026-11', null)
+    render(<PainelExtrato conta={{ id: 'c1', nome: 'Nubank', finalNumero: null, saldo: 0, atualizadaEm: '2026-11-28T12:00:00Z' }} extrato={extrato} mes="2026-11" mesAtual="2026-11" grupos={['Mercado']} destinos={[{ id: 'd1', nome: 'Dinheiro' }]} />)
+    expect(screen.getAllByRole('button', { name: /Não foi gasto\?/ }).length).toBe(1)
   })
 })

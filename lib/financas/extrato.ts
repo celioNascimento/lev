@@ -1,4 +1,5 @@
 import { classificar, diaLocal } from './classificar'
+import { nomeDaPessoa, type Interna } from './interna'
 import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 
 // Extrato de uma conta: tudo o que entrou e saiu, dia a dia. Funções puras.
@@ -13,6 +14,11 @@ export type LinhaExtrato = {
   // Só gasto e estorno têm categoria para corrigir; o resto é classificado pelo tipo de movimento.
   editavel: boolean
   aviso: string | null
+  // Dá para marcar como dinheiro da casa (Pix para a casa ou saque) ou desfazer a marca. Só movimentações do banco numa conta corrente.
+  marcavel: boolean
+  interna: Interna | null
+  saida: boolean
+  pessoa: string | null
 }
 
 export type DiaExtrato = {
@@ -31,6 +37,11 @@ const AVISOS: Partial<Record<Natureza, string>> = {
   transferencia_propria: 'Entre contas suas: não conta como gasto',
   investimento: 'Investimento: não conta como gasto',
   entrada: 'Entrada',
+}
+
+const AVISOS_INTERNA: Record<Interna, string> = {
+  marca: 'Dinheiro da casa: não conta como gasto',
+  pessoa: 'Pix para a casa: não conta como gasto',
 }
 
 // `transacoes`: todas as movimentações da conta desde o início do mês até hoje.
@@ -59,7 +70,11 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           fluxo: centavos(c.fluxo),
           natureza: c.natureza,
           editavel: c.natureza === 'gasto' || c.natureza === 'estorno',
-          aviso: AVISOS[c.natureza] ?? null,
+          aviso: t.interna ? AVISOS_INTERNA[t.interna] : (AVISOS[c.natureza] ?? null),
+          marcavel: t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto' || c.natureza === 'entrada'),
+          interna: t.interna ?? null,
+          saida: c.fluxo < 0,
+          pessoa: nomeDaPessoa(t.descricao),
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

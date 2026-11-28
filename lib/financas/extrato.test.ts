@@ -46,3 +46,23 @@ describe('montarExtrato', () => {
     expect(e.dias[0].saldoFinal).toBe(550)
   })
 })
+
+describe('dinheiro da casa no extrato', () => {
+  const base = { id: 'x', valor: -50, tipo: 'DEBIT' as const, data: '2026-11-14T15:00:00Z', categoria: 'Transfers', contaTipo: 'BANK' as const }
+  it('Pix comum pode ser marcado e mostra o nome da pessoa', () => {
+    const e = montarExtrato([{ ...base, descricao: 'Transferência enviada pelo Pix|Giselle G' }], '2026-11', null)
+    const l = e.dias[0].linhas[0]
+    expect(l).toMatchObject({ marcavel: true, interna: null, saida: true, pessoa: 'Giselle G' })
+  })
+  it('marcada: vira entre contas suas, com aviso próprio, e continua desmarcável', () => {
+    const e = montarExtrato([{ ...base, descricao: 'Transferência enviada pelo Pix|Giselle G', categoria: 'Same person transfer', interna: 'pessoa' }], '2026-11', null)
+    const l = e.dias[0].linhas[0]
+    expect(l).toMatchObject({ marcavel: true, interna: 'pessoa', natureza: 'transferencia_propria', aviso: 'Pix para a casa: não conta como gasto' })
+  })
+  it('lançamento manual, cartão e pagamento de fatura não oferecem a marca', () => {
+    const manual = montarExtrato([{ ...base, descricao: 'Padaria', manual: true }], '2026-11', null).dias[0].linhas[0]
+    const cartao = montarExtrato([{ ...base, descricao: 'Mercado', valor: 50, contaTipo: 'CREDIT' }], '2026-11', null).dias[0].linhas[0]
+    const fatura = montarExtrato([{ ...base, descricao: 'Pagamento de fatura' }], '2026-11', null).dias[0].linhas[0]
+    expect([manual.marcavel, cartao.marcavel, fatura.marcavel]).toEqual([false, false, false])
+  })
+})
