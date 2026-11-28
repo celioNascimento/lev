@@ -60,7 +60,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             <h2 className="text-xl font-medium text-zinc-900">Compras de {rotuloMes(mes).split(' de ')[0]}</h2>
             <div className="flex items-center gap-3">
               <p className="whitespace-nowrap text-xl font-medium text-zinc-900">{formatarReais(painel.total)}</p>
-              {painel.grupos.length > 0 && <MenuCategorias grupos={painel.grupos} ativo={grupo} href={filtro} />}
+              {painel.grupos.length > 0 && <MenuCategorias grupos={painel.grupos} ativo={grupo} base={filtro(null)} />}
             </div>
           </div>
           {grupo && (

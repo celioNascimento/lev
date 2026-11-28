@@ -9,12 +9,14 @@ import { formatarReais } from '@/lib/financas/formatar'
 type Props = {
   grupos: { grupo: string; total: number }[]
   ativo: string | null
-  // Monta o endereço de cada categoria (null = todas).
-  href: (grupo: string | null) => string
+  // Endereço da tela com o mês já escolhido (ex.: /contas/cartao?mes=2026-11). Tem de ser texto: componente de
+  // cliente não recebe funções do servidor.
+  base: string
 }
 
 // Botão de hambúrguer que abre a lista de categorias do mês; tocar numa filtra as compras.
-export function MenuCategorias({ grupos, ativo, href }: Props) {
+export function MenuCategorias({ grupos, ativo, base }: Props) {
+  const href = (g: string | null) => `${base}${g ? `&grupo=${encodeURIComponent(g)}` : ''}`
   const { aberto, abrir, fechar } = useAlternar()
   const titulo = useId()
   const linha = (selecionada: boolean) =>
