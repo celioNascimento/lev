@@ -40,6 +40,10 @@ export function mapearTransacao(t: TransacaoPluggy, casaId: string, contaId: str
     data: t.date,
     categoria: t.category ?? null,
     status: t.status ?? null,
+    parcela_atual: t.creditCardMetadata?.installmentNumber ?? null,
+    parcela_total: t.creditCardMetadata?.totalInstallments ?? null,
+    valor_total_compra: t.creditCardMetadata?.totalAmount ?? null,
+    fatura_pluggy_id: t.creditCardMetadata?.billId ?? null,
     atualizada_em: agora,
   }
 }

@@ -8,7 +8,7 @@ const AGORA = Date.parse('2026-11-28T09:00:00Z')
 const DIA = 86_400_000
 
 function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: string | null } = {}) {
-  const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[] }
+  const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[], historico: [] as Linha[] }
   const repo: BancoRepo = {
     obterCasaId: vi.fn(async () => 'casa-1'),
     salvarConexao: vi.fn(async () => ({ id: 'conx-1', leituraAnterior: opts.leituraAnterior ?? null })),
@@ -19,7 +19,11 @@ function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: stri
     }),
     salvarTransacoes: vi.fn(async (l: Linha[]) => (gravado.transacoes.push(...l), l.length)),
     salvarFaturas: vi.fn(async (l: Linha[]) => (gravado.faturas.push(...l), l.length)),
-    salvarInvestimentos: vi.fn(async (l: Linha[]) => (gravado.investimentos.push(...l), l.length)),
+    salvarInvestimentos: vi.fn(async (l: Linha[]) => {
+      gravado.investimentos.push(...l)
+      return new Map(l.map((x) => [x.pluggy_id as string, `uuid-${x.pluggy_id}`]))
+    }),
+    salvarHistoricoInvestimentos: vi.fn(async (l: Linha[]) => (gravado.historico.push(...l), l.length)),
   }
   const cliente = {
     buscarItem: vi.fn(async () => ({ id: 'item-1', status: 'UPDATED', consentExpiresAt: opts.consentExpiresAt ?? new Date(AGORA + 200 * DIA).toISOString() })),
@@ -45,6 +49,15 @@ describe('sincronizar', () => {
     expect(gravado.transacoes.map((t) => t.conta_id)).toEqual(['uuid-b1', 'uuid-k1'])
     expect(gravado.faturas[0]).toMatchObject({ conta_id: 'uuid-k1', casa_id: 'casa-1' })
     expect(repo.marcarLeitura).toHaveBeenCalledWith('conx-1', new Date(AGORA).toISOString())
+  })
+
+  it('guarda um retrato do investimento por dia, no dia de São Paulo', async () => {
+    const { repo, cliente, gravado } = montar()
+    await sincronizar({ cliente, repo, config, agora: () => AGORA })
+
+    expect(gravado.historico).toEqual([
+      { casa_id: 'casa-1', investimento_id: 'uuid-inv1', dia: '2026-11-28', saldo: 100, valor_aplicado: null },
+    ])
   })
 
   it('primeira leitura pega 90 dias; as seguintes, 15', async () => {

@@ -11,6 +11,8 @@ export type TransacaoBruta = {
   data: string // ISO com fuso
   categoria: string | null // categoria original do Pluggy (inglês)
   contaTipo: TipoConta
+  // Parcelamento informado pelo banco (via Pluggy). Quando falta, tentamos ler "2/5" da descrição.
+  parcela?: { atual: number; total: number } | null
 }
 
 export type RegraUsuario = {

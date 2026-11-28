@@ -23,13 +23,15 @@ type LinhaTransacao = {
   tipo: 'DEBIT' | 'CREDIT'
   data: string
   categoria: string | null
+  parcela_atual: number | null
+  parcela_total: number | null
   contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
 }
 
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string): Promise<TransacaoBruta[]> {
   const { data, error } = await db
     .from('transacoes_bancarias')
-    .select('id, descricao, valor, tipo, data, categoria, contas_bancarias(tipo)')
+    .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
@@ -37,7 +39,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string): Pr
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria: l.categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null }]
   })
 }
 
@@ -65,5 +67,21 @@ export async function listarInvestimentos(db: SupabaseClient): Promise<Investime
     subtipo: i.subtipo === null ? null : String(i.subtipo),
     saldo: Number(i.saldo),
     valorAplicado: i.valor_aplicado === null ? null : Number(i.valor_aplicado),
+  }))
+}
+
+export type RetratoInvestimento = { dia: string; saldo: number; valorAplicado: number | null }
+
+export async function listarHistoricoInvestimentos(db: SupabaseClient): Promise<RetratoInvestimento[]> {
+  const { data, error } = await db
+    .from('historico_investimentos')
+    .select('dia, saldo, valor_aplicado')
+    .order('dia', { ascending: true })
+    .limit(20000)
+  if (error) falha('ler o histórico dos investimentos', error)
+  return (data ?? []).map((r) => ({
+    dia: String(r.dia),
+    saldo: Number(r.saldo),
+    valorAplicado: r.valor_aplicado === null ? null : Number(r.valor_aplicado),
   }))
 }

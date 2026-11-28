@@ -32,6 +32,17 @@ describe('mapeadores', () => {
     expect(l).toMatchObject({ pluggy_id: 't', descricao: 'PIX X', valor: -25.9, tipo: 'DEBIT', conta_id: 'conta' })
   })
 
+  it('transação do cartão: guarda o parcelamento quando o Pluggy informa', () => {
+    const l = mapearTransacao(
+      { id: 't', description: 'LOJA', amount: 90, date: '2026-11-27T12:00:00Z', type: 'DEBIT', accountId: 'a',
+        creditCardMetadata: { installmentNumber: 2, totalInstallments: 6, totalAmount: 540, billId: 'b1' } },
+      'casa', 'conta', AGORA,
+    )
+    expect(l).toMatchObject({ parcela_atual: 2, parcela_total: 6, valor_total_compra: 540, fatura_pluggy_id: 'b1' })
+    const sem = mapearTransacao({ id: 't', description: 'X', amount: 1, date: '2026-11-27T12:00:00Z', type: 'DEBIT', accountId: 'a' }, 'casa', 'conta', AGORA)
+    expect(sem).toMatchObject({ parcela_atual: null, parcela_total: null, valor_total_compra: null, fatura_pluggy_id: null })
+  })
+
   it('fatura e investimento mapeiam os campos esperados', () => {
     const f = mapearFatura({ id: 'f', dueDate: '2026-12-10T00:00:00Z', totalAmount: 300, totalAmountCurrencyCode: 'BRL' }, 'casa', 'conta', AGORA)
     expect(f).toMatchObject({ vencimento: '2026-12-10', valor_total: 300, fechamento: null })
