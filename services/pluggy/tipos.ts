@@ -31,6 +31,12 @@ export type TransacaoPluggy = {
   category?: string | null
   currencyCode?: string
   accountId: string
+  creditCardMetadata?: {
+    installmentNumber?: number | null
+    totalInstallments?: number | null
+    totalAmount?: number | null
+    billId?: string | null
+  } | null
 }
 
 export type FaturaPluggy = {

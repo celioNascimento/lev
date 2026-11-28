@@ -1,6 +1,6 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
-import { formatarPct, formatarReais } from '@/lib/financas/formatar'
-import type { PainelInvestimentos as Dados } from '@/lib/financas/investimentos'
+import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
+import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
 
 // Cores da divisão por tipo; o nome e a % ficam sempre escritos, a cor não carrega sozinha o sentido.
 const CORES = ['#1e1c6e', '#d99a2b', '#2a7f8e', '#8c8ca3']
@@ -8,7 +8,7 @@ const SEM_SINAL = (n: number) => formatarReais(Math.abs(n))
 const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${SEM_SINAL(n)}`
 const VISIVEIS = 8
 
-export function PainelInvestimentos({ painel }: { painel: Dados }) {
+export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; evolucao?: PontoEvolucao[] }) {
   const { fatias, itens } = painel
   const principais = itens.slice(0, VISIVEIS)
   const resto = itens.slice(VISIVEIS)
@@ -60,6 +60,8 @@ export function PainelInvestimentos({ painel }: { painel: Dados }) {
               )}
             </section>
 
+            <Evolucao pontos={evolucao} />
+
             <section aria-label="Suas aplicações" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
               <h2 className="font-display text-xl text-zinc-900">Suas aplicações</h2>
               <ul className="mt-3 divide-y divide-zinc-100">
@@ -104,5 +106,48 @@ function Linha({ item }: { item: Dados['itens'][number] }) {
         )}
       </span>
     </li>
+  )
+}
+
+function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
+  const primeiro = pontos[0]
+  const ultimo = pontos[pontos.length - 1]
+  const L = 320
+  const A = 90
+
+  return (
+    <section aria-label="Evolução" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+      <h2 className="font-display text-xl text-zinc-900">Evolução</h2>
+      {pontos.length < 2 ? (
+        <p className="mt-2 text-base text-zinc-600">
+          O Lev começou a guardar o histórico agora. A curva aparece a partir do segundo dia de leitura.
+        </p>
+      ) : (
+        (() => {
+          const minimo = Math.min(...pontos.map((p) => p.saldo))
+          const maximo = Math.max(...pontos.map((p) => p.saldo))
+          const faixa = Math.max(1, maximo - minimo)
+          const xs = (i: number) => (i / (pontos.length - 1)) * L
+          const ys = (v: number) => A - 8 - ((v - minimo) / faixa) * (A - 16)
+          const linha = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'}${xs(i).toFixed(1)},${ys(p.saldo).toFixed(1)}`).join(' ')
+          const dLucro = ultimo.lucro - primeiro.lucro
+          return (
+            <>
+              <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`Saldo de ${formatarReais(primeiro.saldo)} em ${formatarDia(primeiro.dia)} a ${formatarReais(ultimo.saldo)} em ${formatarDia(ultimo.dia)}`} className="mt-3 h-24 w-full">
+                <path d={`${linha} L${L},${A} L0,${A} Z`} fill="#1e1c6e" fillOpacity="0.08" />
+                <path d={linha} fill="none" stroke="#1e1c6e" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                <circle cx={L} cy={ys(ultimo.saldo)} r="3.5" fill="#d99a2b" />
+              </svg>
+              <p className="mt-2 text-sm text-zinc-600">
+                {formatarDia(primeiro.dia)} a {formatarDia(ultimo.dia)}. Saldo de {formatarReais(primeiro.saldo)} para {formatarReais(ultimo.saldo)}; novos aportes entram nessa conta.
+              </p>
+              <p className={`mt-1 text-base font-semibold ${dLucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}`}>
+                Lucro no período: {dLucro >= 0 ? '+' : '−'} {formatarReais(Math.abs(dLucro))}
+              </p>
+            </>
+          )
+        })()
+      )}
+    </section>
   )
 }

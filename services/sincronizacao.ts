@@ -1,6 +1,7 @@
 import type { ConfigPluggy } from '@/lib/pluggy-config'
 import { diasParaVencerAutorizacao, type ClientePluggy } from './pluggy/cliente'
 import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao } from './pluggy/mapeadores'
+import { diaLocal } from '@/lib/financas/classificar'
 import type { BancoRepo } from './banco-repo'
 
 // Lê o Pluggy e grava no Supabase. Só faz upsert: nunca apaga nada.
@@ -61,8 +62,19 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
   }
 
   const invs = await cliente.listarInvestimentos()
-  const investimentos = await repo.salvarInvestimentos(
+  const idsInvestimentos = await repo.salvarInvestimentos(
     invs.map((i) => mapearInvestimento(i, casaId, conexao.id, stamp)),
+  )
+  const investimentos = idsInvestimentos.size
+
+  // Um retrato por investimento por dia (dia de São Paulo): é o que permite mostrar a evolução.
+  const dia = diaLocal(stamp)
+  await repo.salvarHistoricoInvestimentos(
+    invs.flatMap((i) => {
+      const id = idsInvestimentos.get(i.id)
+      if (!id) return []
+      return [{ casa_id: casaId, investimento_id: id, dia, saldo: i.balance ?? 0, valor_aplicado: i.amountOriginal ?? null }]
+    }),
   )
 
   await repo.marcarLeitura(conexao.id, stamp)

@@ -46,7 +46,7 @@ export function montarPainelCartao(
     if (t.contaTipo !== 'CREDIT') continue
     const c = classificar(t, regras)
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
-    const parcela = detectarParcela(t.descricao)
+    const parcela = t.parcela ?? detectarParcela(t.descricao)
     if (c.mes === mes) {
       todas.push({ id: t.id, descricao: t.descricao, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), parcela })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo

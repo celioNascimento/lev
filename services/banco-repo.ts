@@ -19,7 +19,9 @@ export interface BancoRepo {
   salvarContas(linhas: Linha[]): Promise<Map<string, string>>
   salvarTransacoes(linhas: Linha[]): Promise<number>
   salvarFaturas(linhas: Linha[]): Promise<number>
-  salvarInvestimentos(linhas: Linha[]): Promise<number>
+  // Devolve o id (uuid) de cada investimento, pelo id do Pluggy, para ligar o histórico.
+  salvarInvestimentos(linhas: Linha[]): Promise<Map<string, string>>
+  salvarHistoricoInvestimentos(linhas: Linha[]): Promise<number>
 }
 
 const LOTE = 500
@@ -102,6 +104,18 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
 
     salvarTransacoes: (l) => upsertEmLotes('transacoes_bancarias', l, 'conta_id,pluggy_id'),
     salvarFaturas: (l) => upsertEmLotes('faturas_cartao', l, 'conta_id,pluggy_id'),
-    salvarInvestimentos: (l) => upsertEmLotes('investimentos', l, 'conexao_id,pluggy_id'),
+    async salvarInvestimentos(linhas) {
+      const mapa = new Map<string, string>()
+      for (let i = 0; i < linhas.length; i += LOTE) {
+        const { data, error } = await db
+          .from('investimentos')
+          .upsert(linhas.slice(i, i + LOTE), { onConflict: 'conexao_id,pluggy_id' })
+          .select('id, pluggy_id')
+        if (error) falha('gravar investimentos', error)
+        for (const r of data ?? []) mapa.set(r.pluggy_id as string, r.id as string)
+      }
+      return mapa
+    },
+    salvarHistoricoInvestimentos: (l) => upsertEmLotes('historico_investimentos', l, 'investimento_id,dia'),
   }
 }

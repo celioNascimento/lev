@@ -94,3 +94,20 @@ export function montarPainelInvestimentos(lista: Investimento[]): PainelInvestim
       }),
   }
 }
+
+export type PontoEvolucao = { dia: string; saldo: number; lucro: number }
+
+// Soma os retratos de cada dia. O lucro considera só quem informa o valor aplicado, como no painel,
+// e por isso não é afetado por novos aportes (o saldo é).
+export function evolucaoInvestimentos(retratos: { dia: string; saldo: number; valorAplicado: number | null }[]): PontoEvolucao[] {
+  const porDia = new Map<string, PontoEvolucao>()
+  for (const r of retratos) {
+    const p = porDia.get(r.dia) ?? { dia: r.dia, saldo: 0, lucro: 0 }
+    p.saldo += r.saldo
+    if (r.valorAplicado !== null && r.valorAplicado > 0) p.lucro += r.saldo - r.valorAplicado
+    porDia.set(r.dia, p)
+  }
+  return [...porDia.values()]
+    .map((p) => ({ dia: p.dia, saldo: centavos(p.saldo), lucro: centavos(p.lucro) }))
+    .sort((a, b) => (a.dia < b.dia ? -1 : 1))
+}

@@ -93,3 +93,35 @@ describe('resolverMes', () => {
     expect(resolverMes(undefined, '2026-11')).toBe('2026-11')
   })
 })
+
+import { evolucaoInvestimentos } from './investimentos'
+
+describe('evolucaoInvestimentos', () => {
+  it('soma por dia; o lucro ignora quem não informa valor aplicado', () => {
+    const r = evolucaoInvestimentos([
+      { dia: '2026-11-29', saldo: 1100, valorAplicado: 1000 },
+      { dia: '2026-11-29', saldo: 5000, valorAplicado: null },
+      { dia: '2026-11-28', saldo: 1080, valorAplicado: 1000 },
+      { dia: '2026-11-28', saldo: 4990, valorAplicado: null },
+    ])
+    expect(r).toEqual([
+      { dia: '2026-11-28', saldo: 6070, lucro: 80 },
+      { dia: '2026-11-29', saldo: 6100, lucro: 100 },
+    ])
+  })
+  it('sem histórico, lista vazia', () => {
+    expect(evolucaoInvestimentos([])).toEqual([])
+  })
+})
+
+describe('parcela vinda do banco', () => {
+  it('vale mais que a leitura da descrição', () => {
+    const p = montarPainelCartao(
+      [compra({ descricao: 'LOJA 1/2', valor: 100, parcela: { atual: 2, total: 5 } })],
+      '2026-11',
+      null,
+    )
+    expect(p.porDia[0].compras[0].parcela).toEqual({ atual: 2, total: 5 })
+    expect(p.parcelasFuturas).toBe(300)
+  })
+})

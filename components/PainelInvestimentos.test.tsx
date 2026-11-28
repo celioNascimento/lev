@@ -21,6 +21,13 @@ describe('PainelInvestimentos', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
     expect(screen.getByText('Ver as outras 3 aplicações')).toBeTruthy()
   })
+  it('evolução: avisa enquanto há só um dia e mostra a curva com dois ou mais', () => {
+    const { rerender } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} evolucao={[{ dia: '2026-11-28', saldo: 100, lucro: 10 }]} />)
+    expect(screen.getByText(/começou a guardar o histórico/)).toBeTruthy()
+    rerender(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} evolucao={[{ dia: '2026-11-28', saldo: 100, lucro: 10 }, { dia: '2026-11-29', saldo: 110, lucro: 15 }]} />)
+    expect(screen.getByRole('img', { name: /Saldo de/ })).toBeTruthy()
+    expect(screen.getByText(/Lucro no período: \+ R\$ 5,00/)).toBeTruthy()
+  })
   it('sem investimentos, explica', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos([])} />)
     expect(screen.getByText(/Nenhum investimento lido/)).toBeTruthy()

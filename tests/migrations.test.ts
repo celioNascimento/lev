@@ -37,4 +37,12 @@ describe('migrations', () => {
       expect(/grant [^;]*\bto\b[^;]*\banon\b/i.test(texto), `${f}: grant para anon`).toBe(false)
     }
   })
+
+  it('migrations só acrescentam: sem drop table, drop column, truncate ou delete', () => {
+    for (const { f, texto } of sql) {
+      if (f < '20261128150000') continue // as anteriores já foram revisadas
+      const semComentarios = texto.replace(/--.*$/gm, '')
+      expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
+    }
+  })
 })
