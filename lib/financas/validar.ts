@@ -13,6 +13,15 @@ export function validarGrupo(nome: unknown): Resultado<string> {
   return { ok: true, valor: limpo }
 }
 
+// Observação livre de uma compra. Vazia significa "apagar a observação".
+export function validarNota(texto: unknown): Resultado<string> {
+  if (texto === undefined || texto === null) return { ok: true, valor: '' }
+  if (typeof texto !== 'string') return falha('Escreva a observação em texto.')
+  const limpo = texto.replace(/\s+/g, ' ').trim()
+  if (limpo.length > 200) return falha('A observação pode ter até 200 letras.')
+  return { ok: true, valor: limpo }
+}
+
 // Nome curto do banco. Vazio significa "voltar ao nome original" e é tratado por quem chama.
 export function validarApelido(texto: unknown): Resultado<string> {
   if (typeof texto !== 'string') return falha('Escreva o nome do banco.')

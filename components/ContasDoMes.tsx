@@ -11,7 +11,7 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarContas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao, listarRegras, listarRenda } from '@/services/personalizacao-repo'
 
-export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[]; visao?: string | string[] }>
+export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
 
 // Lê a sessão e os dados no servidor, a cada visita, e entrega tudo pronto para a tela.
 // Mês futuro vira previsão (parcelas lançadas + média); os demais são o extrato do mês.
@@ -36,8 +36,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
 
   // Pelo caixa, a compra de um mês pode cair até dois meses depois; busca mais para trás.
   const [cartoes, contas, categorias, configUsuario] = await Promise.all([listarCartoes(db), listarContas(db), carregarCategorias(db), listarConfigCartao(db)])
-  // Sem escolha na tela, vale o padrão das configurações (mês da compra ou do vencimento).
-  const caixa = pedido.visao === 'caixa' || (pedido.visao !== 'compra' && configUsuario?.contar === 'vencimento')
+  // Como contar o cartão vem das Configurações (mês da compra ou do vencimento).
+  const caixa = configUsuario?.contar === 'vencimento'
   const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, caixa ? -3 : -1)))
   const { regras } = categorias
   const config = configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento })

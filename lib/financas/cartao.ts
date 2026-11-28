@@ -4,6 +4,7 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 export type CompraCartao = {
   id: string
   descricao: string
+  nota?: string | null
   grupo: string
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
@@ -48,7 +49,7 @@ export function montarPainelCartao(
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
     if (c.mes === mes) {
-      todas.push({ id: t.id, descricao: t.descricao, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), parcela })
+      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), parcela })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }
   }

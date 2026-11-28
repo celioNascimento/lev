@@ -129,6 +129,16 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       const { error } = await servicoDb.from('apelidos_banco').delete().eq('casa_id', casaId).eq('nome_original', original)
       if (error) falha('voltar ao nome original', error)
     },
+    async salvarNota(casaId, transacaoId, nota) {
+      const { error } = await servicoDb
+        .from('notas_transacao')
+        .upsert({ transacao_id: transacaoId, casa_id: casaId, nota, atualizado_em: new Date().toISOString() }, { onConflict: 'transacao_id' })
+      if (error) falha('salvar a observação', error)
+    },
+    async removerNota(transacaoId) {
+      const { error } = await servicoDb.from('notas_transacao').delete().eq('transacao_id', transacaoId)
+      if (error) falha('apagar a observação', error)
+    },
     async criarCategoria(casaId, nome) {
       const { error } = await servicoDb.from('categorias_usuario').upsert({ casa_id: casaId, nome }, { onConflict: 'casa_id,nome' })
       if (error) falha('criar a categoria', error)

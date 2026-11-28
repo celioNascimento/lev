@@ -2,7 +2,7 @@ import { GRUPOS } from '@/lib/financas/categorias'
 import { normalizarTexto } from '@/lib/financas/classificar'
 import { contarIguais } from '@/lib/financas/estabelecimento'
 import { contarValido, CONTAR_PADRAO, type ConfigFatura, type ContarFatura } from '@/lib/financas/fatura'
-import { validarApelido, validarDia, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
+import { validarApelido, validarDia, validarNota, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
 
 // Regras de negócio de quem corrige categoria, informa renda e define orçamento.
 // Fala com o banco só pela interface PersonalizacaoRepo, para testar sem rede.
@@ -27,6 +27,8 @@ export interface PersonalizacaoRepo {
   listarNomesBancos(): Promise<string[]>
   salvarApelidoBanco(casaId: string, original: string, apelido: string): Promise<void>
   removerApelidoBanco(casaId: string, original: string): Promise<void>
+  salvarNota(casaId: string, transacaoId: string, nota: string): Promise<void>
+  removerNota(transacaoId: string): Promise<void>
   criarCategoria(casaId: string, nome: string): Promise<void>
   // Troca o nome nas regras, nos tetos e na lista. As compras seguem a regra, então acompanham.
   renomearCategoria(casaId: string, de: string, para: string): Promise<void>
@@ -202,6 +204,21 @@ export function salvarApelidoBanco(repo: PersonalizacaoRepo, e: { original: unkn
     if (!existentes.includes(e.original)) return { ok: false, erro: 'Esse banco não está conectado.' }
     if (apelido.valor === '') await repo.removerApelidoBanco(casaId, e.original)
     else await repo.salvarApelidoBanco(casaId, e.original, apelido.valor)
+    return { ok: true }
+  })
+}
+
+// Observação livre em uma compra. Texto vazio apaga a observação.
+export function salvarNota(repo: PersonalizacaoRepo, e: { transacaoId: unknown; nota: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
+    const nota = validarNota(e.nota)
+    if (!nota.ok) return nota
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    if (!(await repo.transacaoVisivel(e.transacaoId))) return { ok: false, erro: 'Compra não encontrada.' }
+    if (nota.valor === '') await repo.removerNota(e.transacaoId)
+    else await repo.salvarNota(casaId, e.transacaoId, nota.valor)
     return { ok: true }
   })
 }

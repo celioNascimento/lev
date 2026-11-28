@@ -89,6 +89,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `orcamentos_categoria` | Teto por categoria (PK casa + grupo) | Ações do servidor |
 | `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
 | `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
+| `notas_transacao` | Observação livre por compra (chave: `transacao_id`) | Ações do servidor |
 | `apelidos_banco` | Nome curto de cada conta/cartão (chave: nome original do banco) | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
@@ -112,6 +113,7 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 ## Padrão visual
 
 - Fonte única **Geist** (pacote `geist`, carregada em `app/layout.tsx`), igual ao PQF. Pesos 400, 500 e 600. Nunca `font-bold`, `font-extrabold`, `font-black`, itálico, serifa ou `tracking-tighter`.
+- Escala de letras (em `app/globals.css`, `@theme`): texto corrido 15 px (`text-base`), `text-sm` 13 px, `text-xl` 18 px, `text-2xl` 21 px, `text-3xl` 26 px, `text-5xl` 40 px. Um pouco menor que o padrão do Tailwind, por pedido do Célio (celular).
 - Títulos em caixa normal. Caixa alta só em rótulo pequeno (`text-xs` ou `text-sm`).
 - Valores em reais com `tabular-nums`.
 - Cores (em `app/globals.css`): `lev-azul` #1e1c6e, `lev-azul-escuro` #14124d, `lev-azul-claro` #3a3aa8, `lev-ouro` #d99a2b, `lev-fundo` #f5f5f9, `lev-verde`, `lev-vermelho`.

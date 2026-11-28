@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',
@@ -46,6 +46,10 @@ describe('PainelCartao', () => {
     expect(screen.getByRole('link', { name: 'Ver todas' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
     expect(screen.queryByText('SUPER 1', { selector: 'span.block' })).toBeNull()
     expect(screen.getByText('FARMA 2/4', { selector: 'span.block' })).toBeTruthy()
+  })
+  it('mostra a observação da compra', () => {
+    render(<PainelCartao painel={montarPainelCartao([compra({ descricao: 'LOJA X', nota: 'presente da Giselle' })], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    expect(screen.getByText('presente da Giselle')).toBeTruthy()
   })
   it('sem compras, explica', () => {
     render(<PainelCartao painel={montarPainelCartao([], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { salvarNota, salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -13,7 +13,7 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: str
     transacaoVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
     salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}),
-    listarCategoriasProprias: vi.fn(async () => proprias), listarNomesBancos: vi.fn(async () => ['Nu Pagamentos S.A.', 'platinum']), salvarApelidoBanco: vi.fn(async () => {}), removerApelidoBanco: vi.fn(async () => {}), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
+    listarCategoriasProprias: vi.fn(async () => proprias), listarNomesBancos: vi.fn(async () => ['Nu Pagamentos S.A.', 'platinum']), salvarApelidoBanco: vi.fn(async () => {}), removerApelidoBanco: vi.fn(async () => {}), salvarNota: vi.fn(async () => {}), removerNota: vi.fn(async () => {}), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
   }
   return r
 }
@@ -187,5 +187,29 @@ describe('apelido do banco', () => {
     const fora = repoFalso(null)
     expect((await salvarApelidoBanco(fora, { original: 'platinum', apelido: 'Cartão' })).ok).toBe(false)
     expect(fora.salvarApelidoBanco).not.toHaveBeenCalled()
+  })
+})
+
+describe('observação da compra', () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  it('salva a observação limpando os espaços', async () => {
+    const r = repoFalso()
+    expect(await salvarNota(r, { transacaoId: id, nota: '  celular da   Giselle ' })).toEqual({ ok: true })
+    expect(r.salvarNota).toHaveBeenCalledWith('casa-1', id, 'celular da Giselle')
+  })
+  it('texto vazio apaga a observação', async () => {
+    const r = repoFalso()
+    expect(await salvarNota(r, { transacaoId: id, nota: '   ' })).toEqual({ ok: true })
+    expect(r.removerNota).toHaveBeenCalledWith(id)
+    expect(r.salvarNota).not.toHaveBeenCalled()
+  })
+  it('recusa nota longa, compra inválida ou invisível e quem não é da casa', async () => {
+    const r = repoFalso()
+    expect((await salvarNota(r, { transacaoId: id, nota: 'a'.repeat(201) })).ok).toBe(false)
+    expect((await salvarNota(r, { transacaoId: 'x', nota: 'ok' })).ok).toBe(false)
+    expect((await salvarNota(repoFalso('casa-1', false), { transacaoId: id, nota: 'ok' })).ok).toBe(false)
+    const fora = repoFalso(null)
+    expect((await salvarNota(fora, { transacaoId: id, nota: 'ok' })).ok).toBe(false)
+    expect(fora.salvarNota).not.toHaveBeenCalled()
   })
 })

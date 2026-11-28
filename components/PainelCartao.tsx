@@ -102,8 +102,9 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                       <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
                         <span className="min-w-0">
                           <span className="block truncate text-base text-zinc-900">{c.descricao}</span>
+                          {c.nota && <span className="block text-sm text-zinc-700">{c.nota}</span>}
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
-                            <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo }} grupos={grupos} />
+                            <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota }} grupos={grupos} />
                             {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
                           </span>
                         </span>

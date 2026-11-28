@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
 
 import type { AcoesEditor } from '@/hooks/useEditorCategoria'
 import { EditorCategoria } from './EditorCategoria'
@@ -12,10 +12,10 @@ import { EditorCategoria } from './EditorCategoria'
 const transacao = { id: 'tx-1', descricao: 'PADARIA SÃO JOÃO 0123', grupo: 'Mercado' }
 const grupos = ['Mercado', 'Saúde', 'Comer fora']
 
-function montar(contagem = 12, corrigir: AcoesEditor['corrigir'] = vi.fn(async () => ({ ok: true as const, afetadas: contagem }))) {
+function montar(contagem = 12, corrigir: AcoesEditor['corrigir'] = vi.fn(async () => ({ ok: true as const, afetadas: contagem })), nota = vi.fn(async () => ({ ok: true as const })), t = transacao) {
   const contar = vi.fn(async () => contagem)
-  render(<EditorCategoria transacao={transacao} grupos={grupos} acoes={{ corrigir, contar }} />)
-  return { corrigir: corrigir as ReturnType<typeof vi.fn>, contar }
+  render(<EditorCategoria transacao={t} grupos={grupos} acoes={{ corrigir, contar, nota }} />)
+  return { corrigir: corrigir as ReturnType<typeof vi.fn>, contar, nota }
 }
 
 describe('EditorCategoria', () => {
@@ -79,5 +79,52 @@ describe('EditorCategoria', () => {
     await u.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(corrigir).not.toHaveBeenCalled()
+  })
+
+  it('salva só a observação, sem mexer na categoria', async () => {
+    const u = userEvent.setup()
+    const { corrigir, nota } = montar(1)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.type(screen.getByLabelText('Observação (opcional)'), 'celular da Giselle')
+    await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
+    expect(nota).toHaveBeenCalledWith({ transacaoId: 'tx-1', nota: 'celular da Giselle' })
+    expect(corrigir).not.toHaveBeenCalled()
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('categoria e observação juntas: grava a categoria e depois a observação', async () => {
+    const u = userEvent.setup()
+    const { corrigir, nota } = montar(1)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByRole('radio', { name: 'Saúde' }))
+    await u.type(screen.getByLabelText('Observação (opcional)'), 'presente')
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => expect(screen.getByText('Só esta compra tem esse nome.')).toBeTruthy())
+    await u.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null })
+    expect(nota).toHaveBeenCalledWith({ transacaoId: 'tx-1', nota: 'presente' })
+  })
+
+  it('mostra a observação que já existe e só salva se ela mudar', async () => {
+    const u = userEvent.setup()
+    const { nota } = montar(1, undefined, undefined, { ...transacao, nota: 'celular da Giselle' } as typeof transacao)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    expect((screen.getByLabelText('Observação (opcional)') as HTMLTextAreaElement).value).toBe('celular da Giselle')
+    expect(screen.queryByRole('button', { name: 'Salvar observação' })).toBeNull()
+    await u.clear(screen.getByLabelText('Observação (opcional)'))
+    await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
+    expect(nota).toHaveBeenCalledWith({ transacaoId: 'tx-1', nota: '' })
+  })
+
+  it('erro ao salvar a observação aparece e a janela continua aberta', async () => {
+    const u = userEvent.setup()
+    const nota = vi.fn(async () => ({ ok: false as const, erro: 'A observação pode ter até 200 letras.' }))
+    montar(1, undefined, nota as never)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.type(screen.getByLabelText('Observação (opcional)'), 'x')
+    await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/200 letras/)
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })

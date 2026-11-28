@@ -15,6 +15,8 @@ export type TransacaoBruta = {
   parcela?: { atual: number; total: number } | null
   // Mês (AAAA-MM) da fatura prevista pelo Pluggy, quando informa. Só compras no cartão.
   faturaMes?: string | null
+  // Observação que a pessoa escreveu (ex.: "celular da Giselle").
+  nota?: string | null
 }
 
 export type RegraUsuario = {
