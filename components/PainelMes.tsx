@@ -1,4 +1,5 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import Link from 'next/link'
 import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
@@ -56,6 +57,11 @@ export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = 
         )}
 
         <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
+
+        <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-base font-semibold text-lev-azul shadow-sm ring-1 ring-zinc-200">
+          Lançar gasto ou entrada à mão
+          <span aria-hidden>›</span>
+        </Link>
 
         <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
           {linhas.length === 0 ? (

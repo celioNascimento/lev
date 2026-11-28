@@ -40,7 +40,9 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
 | (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
 | (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128192114_apelidos_banco.sql` aplicada em 28/11, RLS ok) |
-| (novo) | `feat/notas-e-ajustes` | Observação por compra, letras menores, sem seletor "Pelo caixa" (migration `20261128221347_notas_transacao.sql` aplicada em 28/11, RLS ok) |
+| #21 a #23 | `feat/notas-e-ajustes` | Observação por compra, letras menores, sem seletor "Pelo caixa", correção do erro do Cartão (função passada do servidor para o cliente). Mesclados (migration `20261128221347_notas_transacao.sql` aplicada, RLS ok) |
+| #24 | `feat/renomear-no-cartao` | Lápis para renomear o banco na lista de contas; sem o card "Pelo caixa" |
+| (novo) | `feat/lancamentos-manuais` | Contas e lançamentos manuais (dinheiro). Migration `20261128225144_lancamentos_manuais.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a coluna `manual` |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -67,6 +69,12 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
 - [x] Bug corrigido: `upsert` com `onConflict` não funciona nos índices únicos parciais de `regras_categoria` (erro "no unique or exclusion constraint matching the ON CONFLICT"); agora `gravarRegra` atualiza e, se não houver, cria. Evitar `upsert` em índice parcial.
 - [ ] Cadastrar o fechamento e o vencimento (dia 7) em Configurações (engrenagem no topo).
+
+**Próximos passos combinados (ordem: manuais, fatura exata, redesenho do Cartão)**
+- [x] Lançamentos manuais: migration aplicada e testada em 28/11 (214 transações, 32 investimentos, 2 contas); falta o Célio conferir a tela com dados reais.
+- [ ] Fatura exata: o Célio digita todo mês o total da fatura do app (fechamento e vencimento); o Lev compara com as compras, mostra a diferença e deixa marcar quais compras entram ou saem daquele mês. Sem CSV por enquanto. Só há o cartão Nubank.
+- [ ] Redesenho do Cartão (card com limite, em aberto e disponível em barra, fechamento, vencimento, status Aberta/Fechada) e depois visão geral, orçamentos por categoria e tabela de contas, usando as imagens de referência como norte (sem copiar).
+- [ ] Dúvida em aberto: sacar dinheiro do banco e depois lançar o gasto em dinheiro conta duas vezes; definir como tratar (ex.: saque como transferência própria).
 
 **Para fechar extrato / configurações / categorias**
 - [x] Migration `20261128191201_...` aplicada; RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); advisors sem novidades; dados intactos (214 transações, 32 investimentos, 2 contas).
