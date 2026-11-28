@@ -18,7 +18,7 @@ const grupos = ['Mercado', 'Comer fora', 'Outros']
 
 describe('PainelSaude', () => {
   it('com renda: mostra quanto ainda dá para gastar, ritmo, orçamento, reserva e cartão', () => {
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} grupos={grupos} mesAtual="2026-11" />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} grupos={grupos} mesAtual="2026-11" alertas={[]} />)
     expect(screen.getByText('Ainda dá para gastar este mês')).toBeTruthy()
     expect(screen.getByText('Tranquilo')).toBeTruthy()
     expect(screen.getByText(/acima do teto/)).toBeTruthy() // Comer fora 120%
@@ -28,18 +28,18 @@ describe('PainelSaude', () => {
     expect(screen.getByRole('button', { name: /Remover teto de Mercado/ })).toBeTruthy()
   })
   it('sem renda: pede a renda primeiro e não mostra o que depende dela', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, renda: null })} renda={null} investido={12000} grupos={grupos} mesAtual="2026-11" />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, renda: null })} renda={null} investido={12000} grupos={grupos} mesAtual="2026-11" alertas={[]} />)
     expect(screen.getByText('Comece pela renda')).toBeTruthy()
     expect(screen.queryByText('Ritmo do mês')).toBeNull()
     expect(screen.queryByText('Peso do cartão')).toBeNull()
   })
   it('quando passa da renda, avisa com palavras e não só com cor', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, gastoDoMes: 9000 })} renda={8000} investido={0} grupos={grupos} mesAtual="2026-11" />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, gastoDoMes: 9000 })} renda={8000} investido={0} grupos={grupos} mesAtual="2026-11" alertas={[]} />)
     expect(screen.getByText('Passou da renda em')).toBeTruthy()
     expect(screen.getByText('Acima da renda')).toBeTruthy()
   })
   it('sem meses completos, explica em vez de inventar a reserva', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, mediaMensal: null })} renda={8000} investido={12000} grupos={grupos} mesAtual="2026-11" />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, mediaMensal: null })} renda={8000} investido={12000} grupos={grupos} mesAtual="2026-11" alertas={[]} />)
     expect(screen.getByText(/Ainda não há meses completos/)).toBeTruthy()
   })
 })

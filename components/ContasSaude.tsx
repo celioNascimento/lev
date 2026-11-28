@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { PainelSaude } from '@/components/PainelSaude'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { conferirLancamentos } from '@/lib/financas/conferencia'
 import { montarPainelCartao } from '@/lib/financas/cartao'
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
@@ -44,5 +45,5 @@ export async function ContasSaude() {
     parcelasFuturas: montarPainelCartao(transacoes, mes, null, regras).parcelasFuturas,
   })
 
-  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...categorias.grupos, 'Outros']} mesAtual={mes} />
+  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...categorias.grupos, 'Outros']} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} />
 }
