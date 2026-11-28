@@ -1,3 +1,4 @@
+import { GeistSans } from 'geist/font/sans'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
@@ -19,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-white font-sans text-zinc-900">
         {children}
       </body>

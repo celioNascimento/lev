@@ -34,7 +34,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         {!g && (
           <section aria-label="Renda" className={cartao}>
-            <h2 className="font-display text-xl text-zinc-900">Comece pela renda</h2>
+            <h2 className="text-xl font-medium text-zinc-900">Comece pela renda</h2>
             <p className="mb-3 mt-1 text-base text-zinc-600">Com a renda da casa, o Lev mostra quanto ainda dá para gastar no mês e como estão a reserva e o cartão.</p>
             <FormRenda mesAtual={mesAtual} valorAtual={null} />
           </section>
@@ -43,7 +43,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
         {g && (
           <section aria-label="Gasto do mês" className={cartao}>
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-xl text-zinc-900">Ritmo do mês</h2>
+              <h2 className="text-xl font-medium text-zinc-900">Ritmo do mês</h2>
               <span className={`text-base font-semibold ${SITUACAO[g.situacao].classe}`}>{SITUACAO[g.situacao].rotulo}</span>
             </div>
             <div className="relative mt-4 h-3 rounded-full bg-zinc-100" role="img" aria-label={`${formatarPct(g.pct)} da renda já gasto; no ritmo atual, ${formatarPct(g.projecaoPct)} no fim do mês`}>
@@ -58,7 +58,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
         )}
 
         <section aria-label="Orçamento por categoria" className={cartao}>
-          <h2 className="font-display text-xl text-zinc-900">Orçamento por categoria</h2>
+          <h2 className="text-xl font-medium text-zinc-900">Orçamento por categoria</h2>
           {saude.orcamentos.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Defina um para o Lev avisar quando você chegar perto.</p>
           ) : (
@@ -84,7 +84,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
         </section>
 
         <section aria-label="Reserva de emergência" className={cartao}>
-          <h2 className="font-display text-xl text-zinc-900">Reserva de emergência</h2>
+          <h2 className="text-xl font-medium text-zinc-900">Reserva de emergência</h2>
           {saude.reserva ? (
             <>
               <p className="mt-2 text-base text-zinc-700">
@@ -105,7 +105,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
 
         {saude.cartao && (
           <section aria-label="Peso do cartão" className={cartao}>
-            <h2 className="font-display text-xl text-zinc-900">Peso do cartão</h2>
+            <h2 className="text-xl font-medium text-zinc-900">Peso do cartão</h2>
             <p className="mt-2 text-base text-zinc-700">
               A fatura atual de {formatarReais(saude.cartao.fatura)} equivale a <strong>{formatarPct(saude.cartao.pctRenda)}</strong> da renda mensal.
             </p>
@@ -117,7 +117,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual }: Props
 
         {g && (
           <section aria-label="Renda" className={cartao}>
-            <h2 className="mb-3 font-display text-xl text-zinc-900">Renda da casa</h2>
+            <h2 className="mb-3 text-xl font-medium text-zinc-900">Renda da casa</h2>
             <FormRenda mesAtual={mesAtual} valorAtual={renda} />
           </section>
         )}

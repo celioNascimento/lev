@@ -36,7 +36,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
         ) : (
           <>
             <section aria-label="Divisão por tipo" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-              <h2 className="font-display text-xl text-zinc-900">Onde está o dinheiro</h2>
+              <h2 className="text-xl font-medium text-zinc-900">Onde está o dinheiro</h2>
               <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-zinc-100" role="img" aria-label="Divisão do total por tipo de investimento">
                 {fatias.map((f, i) => (
                   <div key={f.rotulo} style={{ width: `${f.pct}%`, backgroundColor: CORES[i % CORES.length] }} />
@@ -63,7 +63,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
             <Evolucao pontos={evolucao} />
 
             <section aria-label="Suas aplicações" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-              <h2 className="font-display text-xl text-zinc-900">Suas aplicações</h2>
+              <h2 className="text-xl font-medium text-zinc-900">Suas aplicações</h2>
               <ul className="mt-3 divide-y divide-zinc-100">
                 {principais.map((i) => (
                   <Linha key={i.id} item={i} />
@@ -117,7 +117,7 @@ function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
 
   return (
     <section aria-label="Evolução" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-      <h2 className="font-display text-xl text-zinc-900">Evolução</h2>
+      <h2 className="text-xl font-medium text-zinc-900">Evolução</h2>
       {pontos.length < 2 ? (
         <p className="mt-2 text-base text-zinc-600">
           O Lev começou a guardar o histórico agora. A curva aparece a partir do segundo dia de leitura.

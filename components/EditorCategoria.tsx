@@ -34,7 +34,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
       {e.aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(ev) => ev.key === 'Escape' && e.fechar()}>
           <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
-            <h2 id={titulo} className="font-display text-xl text-zinc-900">
+            <h2 id={titulo} className="text-xl font-medium text-zinc-900">
               {e.etapa === 'escolher' ? 'Mudar categoria' : 'Aplicar às outras compras?'}
             </h2>
             <p className="mt-1 truncate text-base text-zinc-600">{transacao.descricao}</p>

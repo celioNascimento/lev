@@ -48,14 +48,14 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
           >
             <span>
               <span className="block text-base text-zinc-600">Fatura atual do cartão</span>
-              <span className="font-display text-2xl text-zinc-900">{formatarReais(fatura)}</span>
+              <span className="text-2xl font-semibold tabular-nums text-zinc-900">{formatarReais(fatura)}</span>
             </span>
             <span className="text-base font-semibold text-lev-azul">Ver compras ›</span>
           </Link>
         )}
 
         <section aria-label="Gastos por categoria" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-          <h2 className="font-display text-xl text-zinc-900">Onde o dinheiro foi</h2>
+          <h2 className="text-xl font-medium text-zinc-900">Onde o dinheiro foi</h2>
           {linhas.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum gasto registrado neste mês.</p>
           ) : (
@@ -83,7 +83,7 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
 
         {revisar.length > 0 && (
           <section aria-label="Para revisar" className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
-            <h2 className="font-display text-xl text-amber-950">Para revisar</h2>
+            <h2 className="text-xl font-medium text-amber-950">Para revisar</h2>
             <p className="mt-1 text-base text-amber-950">O Lev não soube em que categoria colocar estes gastos.</p>
             <ul className="mt-3 flex flex-col gap-2">
               {revisar.map((r) => (
