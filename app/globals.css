@@ -5,6 +5,11 @@
   --color-lev-azul: #1e1c6e;
   --color-lev-azul-escuro: #14124d;
   --color-lev-ouro: #d99a2b;
+  --color-lev-fundo: #f5f5f9;
+  --color-lev-verde: #1b6b47;
+  --color-lev-vermelho: #b42318;
+  /* Serifa do sistema, como o "Lev" do logo; sem baixar fonte externa. */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 :root {

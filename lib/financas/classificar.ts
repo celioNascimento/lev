@@ -20,6 +20,10 @@ export function mesLocal(iso: string, fuso = FUSO): string {
   return `${ano}-${mes}`
 }
 
+export function diaLocal(iso: string, fuso = FUSO): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+}
+
 // Conta corrente: o Pluggy já manda negativo para saída. Cartão: compra vem positiva
 // e estorno/pagamento negativo, o oposto. Aqui tudo vira "positivo = entrou".
 export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>): number {
