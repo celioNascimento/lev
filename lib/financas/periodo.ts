@@ -4,6 +4,11 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 
 export const mesValido = (m: unknown): m is string => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)
 
+// Mês pedido na URL: só vale se for AAAA-MM e não for no futuro; senão, o mês de hoje.
+export function resolverMes(pedido: unknown, hoje: string): string {
+  return mesValido(pedido) && pedido <= hoje ? pedido : hoje
+}
+
 export const mesAtual = (agora: number): string => mesLocal(new Date(agora).toISOString(), FUSO)
 
 export function deslocarMes(mes: string, delta: number): string {

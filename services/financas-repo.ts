@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Investimento } from '@/lib/financas/investimentos'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
@@ -51,5 +52,18 @@ export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
     faturaAtual: Number(c.saldo),
     limite: c.limite_credito === null ? null : Number(c.limite_credito),
     limiteDisponivel: c.limite_disponivel === null ? null : Number(c.limite_disponivel),
+  }))
+}
+
+export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {
+  const { data, error } = await db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado')
+  if (error) falha('ler os investimentos', error)
+  return (data ?? []).map((i) => ({
+    id: String(i.id),
+    nome: String(i.nome),
+    tipo: String(i.tipo ?? ''),
+    subtipo: i.subtipo === null ? null : String(i.subtipo),
+    saldo: Number(i.saldo),
+    valorAplicado: i.valor_aplicado === null ? null : Number(i.valor_aplicado),
   }))
 }
