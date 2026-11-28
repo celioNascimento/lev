@@ -16,8 +16,9 @@ export type TransacaoBruta = {
 }
 
 export type RegraUsuario = {
-  contem: string // trecho da descrição (sem diferenciar maiúsculas/acentos)
   grupo: string
+  contem?: string // trecho da descrição (sem diferenciar maiúsculas/acentos): vale para todas as iguais
+  transacaoId?: string // ou uma compra específica; vence a regra por trecho
 }
 
 // gasto/entrada entram nos totais; os demais ficam de fora para não contar duas vezes.
