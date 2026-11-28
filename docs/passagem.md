@@ -18,7 +18,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 
 ## Estado atual (2026-11-28)
 - Repositório `celioNascimento/lev`. Stack: Next.js 16, React 19, TypeScript, Tailwind 4, Supabase, Vercel. Clone de trabalho: `/home/claude/lev` (pode não existir; clonar de novo).
-- Supabase: organização "Lev - gestão pessoal", projeto `lev-homologacao` (`wnljqnsixssvyeochnud`). Todas as 5 migrations aplicadas (inclui segundo fator no banco). Dados reais já sincronizados (214 transações, 32 investimentos na última conferência).
+- Supabase: organização "Lev - gestão pessoal", projeto `lev-homologacao` (`wnljqnsixssvyeochnud`). Todas as migrations aplicadas (inclui segundo fator no banco). Dados reais já sincronizados (214 transações, 32 investimentos na última conferência).
 - Sincronização Pluggy (Meu Pluggy) funcionando: cron diário na Vercel.
 - Telas prontas em `/contas`: **Mês**, **Cartão**, **Investimentos**, **Saúde** (renda, orçamento, reserva, peso do cartão), com categorias editáveis ("mudar todas as compras iguais?").
 - Visual: Geist (padrão do PQF) e degradê no topo azul.
@@ -38,7 +38,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #14 | `docs/arquitetura` | Documentação (arquitetura, módulos, passagem) |
 | #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
 | #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
-| (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (**migration `20261128200000_categorias_usuario_e_contar_fatura.sql` ainda NÃO aplicada**: precisa de "pode aplicar") |
+| (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -66,7 +66,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [ ] Cadastrar o fechamento e o vencimento (dia 7) em Configurações (engrenagem no topo).
 
 **Para fechar extrato / configurações / categorias**
-- [ ] "Pode aplicar" da migration `20261128200000_...`; depois renomear o arquivo para a versão registrada, rodar `supabase/tests/rls_categorias_usuario.sql`, `get_advisors` e conferir contagens (214 transações, 32 investimentos, 2 contas).
+- [x] Migration `20261128191201_...` aplicada; RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); advisors sem novidades; dados intactos (214 transações, 32 investimentos, 2 contas).
 - [ ] Lembrar: só categorias criadas pelo usuário podem ser renomeadas/apagadas; o saldo do fim do dia no extrato é calculado.
 
 **Do Claude (próximas conversas)**
