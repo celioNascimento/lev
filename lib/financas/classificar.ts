@@ -46,7 +46,10 @@ function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
   const desc = normalizarTexto(t.descricao)
-  const regra = regras.find((r) => r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
+  // A correção de uma compra específica vale mais que a regra por trecho.
+  const regra =
+    regras.find((r) => r.transacaoId === t.id) ??
+    regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
   return {
     id: t.id,
     grupo: regra ? regra.grupo : grupoDaCategoria(t.categoria),
