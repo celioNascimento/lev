@@ -41,9 +41,15 @@ export type LinhaGrupo = { grupo: string; total: number; quantidade: number }
 
 export type ResumoMes = {
   mes: string
-  entrou: number
+  entrou: number // entradas reais (salário, Pix recebido...)
   gastou: number
-  sobrou: number
+  // Transferências entre contas suas: quando só um dos lados está conectado, aparecem aqui
+  // em vez de sumir. Com os dois bancos conectados tendem a se anular (líquido perto de zero).
+  veioDeOutraConta: number
+  foiParaOutraConta: number
+  transferenciasLiquido: number
+  sobrou: number // entrou + transferenciasLiquido - gastou
+  sobrouSemTransferencias: number // entrou - gastou
   porGrupo: LinhaGrupo[]
   paraRevisar: string[]
   ignoradas: number
