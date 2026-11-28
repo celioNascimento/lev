@@ -1,0 +1,50 @@
+// Tipos da camada de análise financeira. Funções puras, sem banco nem rede.
+
+export type TipoConta = 'BANK' | 'CREDIT'
+
+export type TransacaoBruta = {
+  id: string
+  descricao: string
+  // Valor exatamente como veio do Pluggy: o sinal depende do tipo da conta.
+  valor: number
+  tipo: 'DEBIT' | 'CREDIT'
+  data: string // ISO com fuso
+  categoria: string | null // categoria original do Pluggy (inglês)
+  contaTipo: TipoConta
+}
+
+export type RegraUsuario = {
+  contem: string // trecho da descrição (sem diferenciar maiúsculas/acentos)
+  grupo: string
+}
+
+// gasto/entrada entram nos totais; os demais ficam de fora para não contar duas vezes.
+export type Natureza =
+  | 'gasto'
+  | 'entrada'
+  | 'estorno'
+  | 'pagamento_fatura'
+  | 'transferencia_propria'
+  | 'investimento'
+
+export type Classificada = {
+  id: string
+  grupo: string
+  natureza: Natureza
+  // Positivo = dinheiro entrou, negativo = dinheiro saiu (já normalizado por tipo de conta).
+  fluxo: number
+  mes: string // YYYY-MM no fuso de São Paulo
+  porRegra: boolean
+}
+
+export type LinhaGrupo = { grupo: string; total: number; quantidade: number }
+
+export type ResumoMes = {
+  mes: string
+  entrou: number
+  gastou: number
+  sobrou: number
+  porGrupo: LinhaGrupo[]
+  paraRevisar: string[]
+  ignoradas: number
+}
