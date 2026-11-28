@@ -101,6 +101,8 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Pluggy: em conta BANK, débito é negativo e crédito positivo. No cartão (CREDIT) é o contrário. Por isso `fluxoNormalizado` (`fluxo = -valor` nos cartões).
 - Ficam fora do "gastou": pagamento de fatura, transferência entre contas próprias e investimentos. Estorno abate da categoria.
 - Categoria: categoria do Pluggy (inglês) → grupo em português (`lib/financas/categorias.ts`) → regra da pessoa. A regra por compra vence a regra por nome.
+- Previsão (mês futuro): parcelas lançadas + média por categoria do que não é parcela (3 meses fechados). Ver `modulos.md`, seção 3b.
+- Saldo das contas: vem da última sincronização (1x por dia); a tela diz "atualizado hoje às ...".
 - Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado.
 
 ## Padrão visual

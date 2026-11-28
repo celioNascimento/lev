@@ -1,11 +1,20 @@
-import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
-import type { Cartao } from '@/services/financas-repo'
+import { limiteFuturo } from '@/lib/financas/previsao'
+import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
-type Props = { painel: Painel; cartoes: Cartao[]; mes: string; mesAtual: string; grupos?: string[] }
+type Props = {
+  painel: Painel
+  cartoes: Cartao[]
+  contas?: ContaCorrente[]
+  mes: string
+  mesAtual: string
+  hoje?: string // AAAA-MM-DD, para o "atualizado hoje às ..."
+  grupos?: string[]
+}
 
 function diferenca(total: number, anterior: number): string | null {
   if (anterior <= 0) return null // categoria nova neste mês: não há com o que comparar
@@ -15,11 +24,10 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props) {
+export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = '', grupos = [] }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
   const temTransferencia = resumo.veioDeOutraConta > 0 || resumo.foiParaOutraConta > 0
-  const fatura = cartoes.reduce((s, c) => s + c.faturaAtual, 0)
 
   return (
     <>
@@ -30,7 +38,7 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
           { rotulo: 'Entrou', valor: formatarReais(resumo.entrou), tom: 'bom' },
           { rotulo: 'Gastou', valor: formatarReais(resumo.gastou) },
         ]}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas' }}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
@@ -41,18 +49,7 @@ export function PainelMes({ painel, cartoes, mes, mesAtual, grupos = [] }: Props
           </p>
         )}
 
-        {cartoes.length > 0 && (
-          <Link
-            href={`/contas/cartao?mes=${mes}`}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-zinc-200"
-          >
-            <span>
-              <span className="block text-base text-zinc-600">Fatura atual do cartão</span>
-              <span className="text-2xl font-semibold tabular-nums text-zinc-900">{formatarReais(fatura)}</span>
-            </span>
-            <span className="text-base font-semibold text-lev-azul">Ver compras ›</span>
-          </Link>
-        )}
+        <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} />
 
         <section aria-label="Gastos por categoria" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
           <h2 className="text-xl font-medium text-zinc-900">Onde o dinheiro foi</h2>

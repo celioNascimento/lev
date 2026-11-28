@@ -4,6 +4,7 @@ import { EditorCategoria } from '@/components/EditorCategoria'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
+import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao } from '@/services/financas-repo'
 
 type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[] }
@@ -23,7 +24,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         rotulo="Fatura atual do cartão"
         valor={formatarReais(fatura)}
         detalhes={temLimite ? [{ rotulo: 'Limite usado', valor: formatarReais(usado) }, { rotulo: 'Disponível', valor: formatarReais(disponivel), tom: 'bom' }] : []}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
       >
         {temLimite && (
           <div

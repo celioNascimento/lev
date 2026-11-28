@@ -1,0 +1,30 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { CartoesSaldoFatura } from './CartoesSaldoFatura'
+
+const contas = [
+  { nome: 'Conta Nubank', finalNumero: '1234', saldo: 1500.5, atualizadaEm: '2026-11-28T12:03:00Z' },
+  { nome: 'Poupança', finalNumero: null, saldo: -20, atualizadaEm: '2026-11-27T12:00:00Z' },
+]
+const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04 }
+
+describe('CartoesSaldoFatura', () => {
+  it('mostra o saldo somado e a fatura lado a lado', () => {
+    render(<CartoesSaldoFatura contas={contas} cartoes={[cartao]} mes="2026-11" hoje="2026-11-28" />)
+    expect(screen.getByText(/1\.480,50/)).toBeTruthy()
+    expect(screen.getByText(/3\.405,96/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Fatura atual/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+  })
+  it('abre a lista por conta ao tocar e diz quando foi atualizado', () => {
+    render(<CartoesSaldoFatura contas={contas} cartoes={[]} mes="2026-11" hoje="2026-11-28" />)
+    expect(screen.queryByText('Poupança')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Saldo nas contas/ }))
+    expect(screen.getByText('Poupança')).toBeTruthy()
+    expect(screen.getByText(/final 1234/)).toBeTruthy()
+    expect(screen.getByText(/atualizado hoje às/)).toBeTruthy()
+  })
+  it('não aparece sem contas nem cartões', () => {
+    const { container } = render(<CartoesSaldoFatura contas={[]} cartoes={[]} mes="2026-11" hoje="2026-11-28" />)
+    expect(container.firstChild).toBeNull()
+  })
+})

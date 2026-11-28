@@ -23,12 +23,12 @@ describe('PainelMes', () => {
     expect(screen.getByText(/3\.405,96/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
   })
-  it('mês atual não tem avanço; mês passado tem', () => {
+  it('dá para avançar até 12 meses à frente, e não além', () => {
     const painel = montarPainel([], '2026-11')
     const { rerender } = render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-12')
+    rerender(<PainelMes painel={painel} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
     expect(screen.queryByRole('link', { name: 'Próximo mês' })).toBeNull()
-    rerender(<PainelMes painel={painel} cartoes={[]} mes="2026-10" mesAtual="2026-11" />)
-    expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-11')
   })
   it('avisa quando faltou dinheiro', () => {
     const painel = montarPainel([tx({ valor: -80, categoria: 'Pharmacy' })], '2026-11')

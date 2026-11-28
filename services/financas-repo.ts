@@ -57,6 +57,24 @@ export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   }))
 }
 
+export type ContaCorrente = { nome: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
+
+// Contas bancárias (não cartão). O saldo é o da última sincronização, que roda 1x por dia.
+export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]> {
+  const { data, error } = await db
+    .from('contas_bancarias')
+    .select('nome, final_numero, saldo, atualizada_em')
+    .eq('tipo', 'BANK')
+    .order('nome')
+  if (error) falha('ler as contas', error)
+  return (data ?? []).map((c) => ({
+    nome: String(c.nome),
+    finalNumero: c.final_numero === null ? null : String(c.final_numero),
+    saldo: Number(c.saldo),
+    atualizadaEm: String(c.atualizada_em),
+  }))
+}
+
 export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {
   const { data, error } = await db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado')
   if (error) falha('ler os investimentos', error)
