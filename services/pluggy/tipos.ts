@@ -36,7 +36,11 @@ export type TransacaoPluggy = {
     totalInstallments?: number | null
     totalAmount?: number | null
     billId?: string | null
+    // Mês (AAAA-MM) em que a fatura da compra é prevista; só vem em conexões recentes.
+    billForecastDate?: string | null
+    billClosingDate?: string | null
   } | null
+  billClosingDate?: string | null
 }
 
 export type FaturaPluggy = {

@@ -2,6 +2,11 @@ import { FUSO, diaLocal } from './classificar'
 
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
+const reaisCurto = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+
+// Sem centavos, para etiquetas pequenas ("R$ 1.234").
+export const formatarReaisCurto = (n: number): string => reaisCurto.format(n).replace(/\u00a0/g, ' ')
+
 export const formatarReais = (n: number): string => reais.format(n).replace(/ /g, ' ')
 
 const dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })

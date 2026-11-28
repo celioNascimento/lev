@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { removerOrcamentoAcao, salvarOrcamentoAcao, salvarRendaAcao } from '@/app/contas/acoes'
+import { removerOrcamentoAcao, salvarConfigCartaoAcao, salvarOrcamentoAcao, salvarRendaAcao } from '@/app/contas/acoes'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 
 type Acao<T> = (d: T) => Promise<{ ok: true } | { ok: false; erro: string }>
@@ -30,6 +30,33 @@ export function FormRenda({ mesAtual, valorAtual, acao = salvarRendaAcao as Acao
       <p className="mt-1 text-sm text-zinc-600">Vale a partir deste mês. Se a renda mudar, atualize aqui: os meses anteriores guardam a renda que valia.</p>
       <Mensagem erro={erro} salvou={salvou} />
       <button type="submit" disabled={enviando} className={`mt-3 ${botao}`}>{enviando ? 'Salvando…' : 'Salvar renda'}</button>
+    </form>
+  )
+}
+
+type EntradaCartao = { fechamento: string; vencimento: string }
+
+// Quando a fatura fecha e vence. Serve para contar o cartão "pelo caixa" na aba Mês.
+export function FormFatura({ atual, acao = salvarConfigCartaoAcao as Acao<EntradaCartao> }: { atual: { fechamento: number | null; vencimento: number }; acao?: Acao<EntradaCartao> }) {
+  const [fechamento, setFechamento] = useState(atual.fechamento === null ? 'ultimo' : String(atual.fechamento))
+  const [vencimento, setVencimento] = useState(String(atual.vencimento))
+  const { enviando, erro, salvou, enviar } = useEnvioSaude(acao)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void enviar({ fechamento, vencimento }) }}>
+      <label className="block text-base text-zinc-800">
+        A fatura fecha
+        <select value={fechamento} onChange={(e) => setFechamento(e.target.value)} className={campo}>
+          <option value="ultimo">No último dia do mês (30 ou 31)</option>
+          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={String(d)}>No dia {d}</option>)}
+        </select>
+      </label>
+      <label className="mt-3 block text-base text-zinc-800">
+        A fatura vence no dia
+        <input inputMode="numeric" value={vencimento} onChange={(e) => setVencimento(e.target.value)} placeholder="Ex.: 7" className={campo} />
+      </label>
+      <p className="mt-1 text-sm text-zinc-600">Se o banco informar as datas pelo Pluggy, elas valem no lugar destas.</p>
+      <Mensagem erro={erro} salvou={salvou} />
+      <button type="submit" disabled={enviando} className={`mt-3 ${botao}`}>{enviando ? 'Salvando…' : 'Salvar fatura'}</button>
     </form>
   )
 }

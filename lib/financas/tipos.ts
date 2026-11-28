@@ -13,6 +13,8 @@ export type TransacaoBruta = {
   contaTipo: TipoConta
   // Parcelamento informado pelo banco (via Pluggy). Quando falta, tentamos ler "2/5" da descrição.
   parcela?: { atual: number; total: number } | null
+  // Mês (AAAA-MM) da fatura prevista pelo Pluggy, quando informa. Só compras no cartão.
+  faturaMes?: string | null
 }
 
 export type RegraUsuario = {

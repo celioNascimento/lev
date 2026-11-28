@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ConfigFatura } from '@/lib/financas/fatura'
 import type { RegraUsuario } from '@/lib/financas/tipos'
 import type { RendaVigencia } from '@/lib/financas/validar'
 import type { PersonalizacaoRepo } from './personalizacao'
@@ -29,6 +30,13 @@ export async function listarOrcamentos(db: SupabaseClient): Promise<Record<strin
   const { data, error } = await db.from('orcamentos_categoria').select('grupo, teto')
   if (error) falha('ler os orçamentos', error)
   return Object.fromEntries((data ?? []).map((o) => [String(o.grupo), Number(o.teto)]))
+}
+
+export async function listarConfigCartao(db: SupabaseClient): Promise<ConfigFatura | null> {
+  const { data, error } = await db.from('config_cartao').select('dia_fechamento, dia_vencimento').maybeSingle()
+  if (error) falha('ler a configuração do cartão', error)
+  if (!data) return null
+  return { fechamento: data.dia_fechamento === null ? null : Number(data.dia_fechamento), vencimento: Number(data.dia_vencimento) }
 }
 
 export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): PersonalizacaoRepo {
@@ -68,6 +76,12 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
     async salvarOrcamento(casaId, grupo, teto) {
       const { error } = await servicoDb.from('orcamentos_categoria').upsert({ casa_id: casaId, grupo, teto, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id,grupo' })
       if (error) falha('gravar o orçamento', error)
+    },
+    async salvarConfigCartao(casaId, config) {
+      const { error } = await servicoDb
+        .from('config_cartao')
+        .upsert({ casa_id: casaId, dia_fechamento: config.fechamento, dia_vencimento: config.vencimento, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id' })
+      if (error) falha('gravar a configuração do cartão', error)
     },
     async removerOrcamento(casaId, grupo) {
       const { error } = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', grupo)

@@ -11,7 +11,7 @@ const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',
   data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o,
 })
-const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04 }
+const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04, fechamento: null, vencimento: null }
 
 describe('PainelMes', () => {
   it('mostra a sobra no topo, as categorias e um atalho para o cartão', () => {
@@ -29,6 +29,24 @@ describe('PainelMes', () => {
     expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-12')
     rerender(<PainelMes painel={painel} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
     expect(screen.queryByRole('link', { name: 'Próximo mês' })).toBeNull()
+  })
+  it('pelo caixa: explica a regra, troca o rótulo e mantém a visão ao navegar', () => {
+    const painel = montarPainel([tx({ valor: -80 })], '2026-11')
+    render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" visao="caixa" configFatura={{ fechamento: null, vencimento: 7 }} />)
+    expect(screen.getByText('Saiu da conta')).toBeTruthy()
+    expect(screen.getByText(/A fatura fecha no último dia do mês e vence no dia 7/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10&visao=caixa')
+    expect(screen.getByRole('link', { name: 'Pelo caixa' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('link', { name: 'Por compra' }).getAttribute('href')).toBe('/contas?mes=2026-11')
+  })
+  it('por compra é o padrão e não mostra a explicação do caixa', () => {
+    render(<PainelMes painel={montarPainel([], '2026-11')} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByText('Gastou')).toBeTruthy()
+    expect(screen.queryByText(/Pelo caixa:/)).toBeNull()
+  })
+  it('mostra o próximo vencimento no card da fatura', () => {
+    render(<PainelMes painel={montarPainel([], '2026-11')} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
+    expect(screen.getByRole('link', { name: /Vence 07\/12/ })).toBeTruthy()
   })
   it('avisa quando faltou dinheiro', () => {
     const painel = montarPainel([tx({ valor: -80, categoria: 'Pharmacy' })], '2026-11')

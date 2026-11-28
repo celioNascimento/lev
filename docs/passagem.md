@@ -23,7 +23,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Telas prontas em `/contas`: **Mês**, **Cartão**, **Investimentos**, **Saúde** (renda, orçamento, reserva, peso do cartão), com categorias editáveis ("mudar todas as compras iguais?").
 - Visual: Geist (padrão do PQF) e degradê no topo azul.
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
-- 217 testes passando; lint, tipos e build ok na última conferência.
+- 236 testes passando; lint, tipos e build ok na última conferência.
 
 ### PRs empilhados (cada um sobre o anterior; o Célio faz o merge nesta ordem)
 | PR | Branch | O que traz |
@@ -35,7 +35,8 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #12 | `feat/categorias-e-saude` | Categorias editáveis, renda, orçamento, aba Saúde (migration aplicada) |
 | #13 | `feat/visual-geist-degrade` | Fonte Geist e degradê |
 | #14 | `docs/arquitetura` | Documentação (arquitetura, módulos, passagem) |
-| (novo) | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
+| #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
+| (novo) | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` preparada, NÃO aplicada) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -43,7 +44,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - A renda quase não está na conta conectada: chega como "transferência da mesma pessoa" de outro banco → o Célio vai conectar o outro banco no Meu Pluggy.
 - Esposa: precisa do próprio Meu Pluggy e de ajuste em `obterCasaId` (hoje assume uma casa e um item).
 - Fundo Nu Reserva Imediata (~R$ 10 mil) e BDR sem `valor_aplicado`: o lucro é calculado só nos 30 de 32 itens.
-- Cartão: `fechamento`/`vencimento` e faturas vêm vazios do Pluggy; sobram ~R$ 1.850 acima da fatura sem explicação (parcelas futuras ou compras ainda não faturadas).
+- Cartão (conferido em 28/11): as 151 compras vêm todas como PENDING, sem `billId`, sem campos de parcela; a tabela de faturas está vazia; a conta do cartão não traz fechamento/vencimento. O Pluggy passou a enviar `billForecastDate` ("AAAA-MM") e `billClosingDate` só em conexões criadas depois de agosto/2026. Pagamentos da fatura na conta: 01/09, 03/10 e 31/10. Fecha no último dia do mês e vence dia 7 (informado pelo Célio); sobram ~R$ 1.850 acima da fatura sem explicação (parcelas futuras ou compras ainda não faturadas).
 - Parcelas: só preenchem após a próxima sincronização de cada compra (relê 15 dias).
 - A reserva de emergência ignora agosto (primeiro mês parcial).
 - A evolução de investimentos precisa de 2 ou mais fotos diárias.
@@ -56,6 +57,11 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [ ] Ligar a proteção contra senhas vazadas no Supabase (Auth → Settings); é o único alerta de segurança aberto.
 - [ ] Exportar os dados de tempos em tempos (plano grátis).
 - [ ] Confirmar no Vercel que as variáveis valem para Production, Preview e Development.
+
+**Para fechar a visão "pelo caixa"**
+- [ ] "Pode aplicar" da migration `20261128190000_fatura_cartao.sql` em homologação (antes do merge do PR da visão pelo caixa), depois rodar `supabase/tests/rls_config_cartao.sql` e `get_advisors`.
+- [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
+- [ ] Cadastrar o fechamento e o vencimento (dia 7) na aba Saúde → Fatura do cartão.
 
 **Do Claude (próximas conversas)**
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.

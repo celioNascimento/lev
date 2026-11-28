@@ -41,6 +41,19 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Banco extra | `contas_bancarias` (saldo das contas BANK, da última sincronização) |
 | Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `CartoesSaldoFatura.test.tsx`, `BarraAbas.test.tsx` |
 
+### 3a. Cartão "pelo caixa" (seletor Por compra / Pelo caixa na aba Mês, `?visao=caixa`)
+
+| Camada | Arquivos |
+|---|---|
+| Desenho | `SeletorVisao`, `PainelMes` (explicação e rótulo "Saiu da conta"), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (aba Saúde) |
+| Ação / service | `salvarConfigCartaoAcao` → `personalizacao.ts` (`salvarConfigCartao`) → `personalizacao-repo.ts` (`listarConfigCartao`, gravação) |
+| Lib | `lib/financas/fatura.ts` (`mesDoCaixa`, `configEfetiva`, `proximoVencimento`), `resumo-mes.ts` e `painel.ts` (parâmetro `caixa`), `validar.ts` (`validarDia`) |
+| Banco | `config_cartao`; `transacoes_bancarias.fatura_mes_previsto` e `fatura_fechamento`; `contas_bancarias.fechamento_fatura`/`vencimento_fatura` |
+| Pluggy | `creditCardMetadata.billForecastDate` ("AAAA-MM") e `billClosingDate` em `services/pluggy/mapeadores.ts` |
+| Testes | `lib/financas/fatura.test.ts`, `services/personalizacao.test.ts`, `components/PainelMes.test.tsx`, `PainelSaude.test.tsx` |
+
+Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prioridade das datas: (1) mês de fatura informado pelo Pluggy na compra; (2) dias da conta do cartão informados pelo Pluggy; (3) o que a pessoa cadastrou na aba Saúde; (4) padrão: fecha no último dia do mês e vence no dia 7. Pagamento da fatura continua fora dos gastos nas duas visões. A previsão de meses futuros segue "por compra".
+
 ### 3b. Previsão de meses futuros (até 12 meses à frente, mesma rota `/contas?mes=AAAA-MM`)
 
 | Camada | Arquivos |
@@ -58,7 +71,7 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
-| Desenho | `PainelCartao` (compras por dia, filtro por categoria, parcelas futuras, maiores compras) |
+| Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; filtros de categoria em botões de 44 px que quebram em linhas, com o total de cada categoria) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
 | Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`) |
 | Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao` |

@@ -1,5 +1,6 @@
 import { contarIguais } from '@/lib/financas/estabelecimento'
-import { validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
+import type { ConfigFatura } from '@/lib/financas/fatura'
+import { validarDia, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
 
 // Regras de negócio de quem corrige categoria, informa renda e define orçamento.
 // Fala com o banco só pela interface PersonalizacaoRepo, para testar sem rede.
@@ -17,6 +18,7 @@ export interface PersonalizacaoRepo {
   salvarRenda(casaId: string, desde: string, valor: number): Promise<void>
   salvarOrcamento(casaId: string, grupo: string, teto: number): Promise<void>
   removerOrcamento(casaId: string, grupo: string): Promise<void>
+  salvarConfigCartao(casaId: string, config: ConfigFatura): Promise<void>
 }
 
 export type RespostaAcao = { ok: true; afetadas?: number } | { ok: false; erro: string }
@@ -103,6 +105,24 @@ export function removerOrcamento(repo: PersonalizacaoRepo, grupoEntrada: unknown
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
     await repo.removerOrcamento(casaId, grupo.valor)
+    return { ok: true }
+  })
+}
+
+// Fechamento: "ultimo" (último dia do mês) ou um dia de 1 a 31. Vencimento: um dia de 1 a 31.
+export function salvarConfigCartao(repo: PersonalizacaoRepo, e: { fechamento: unknown; vencimento: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const vencimento = validarDia(e.vencimento, 'de vencimento')
+    if (!vencimento.ok) return vencimento
+    let fechamento: number | null = null
+    if (e.fechamento !== 'ultimo') {
+      const f = validarDia(e.fechamento, 'de fechamento')
+      if (!f.ok) return f
+      fechamento = f.valor
+    }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.salvarConfigCartao(casaId, { fechamento, vencimento: vencimento.valor })
     return { ok: true }
   })
 }

@@ -6,7 +6,7 @@ const contas = [
   { nome: 'Conta Nubank', finalNumero: '1234', saldo: 1500.5, atualizadaEm: '2026-11-28T12:03:00Z' },
   { nome: 'Poupança', finalNumero: null, saldo: -20, atualizadaEm: '2026-11-27T12:00:00Z' },
 ]
-const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04 }
+const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04, fechamento: null, vencimento: null }
 
 describe('CartoesSaldoFatura', () => {
   it('mostra o saldo somado e a fatura lado a lado', () => {

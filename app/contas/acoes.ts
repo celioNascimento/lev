@@ -46,3 +46,7 @@ export async function salvarOrcamentoAcao(e: { grupo: unknown; teto: unknown }) 
 export async function removerOrcamentoAcao(grupo: string) {
   return executar((r) => p.removerOrcamento(r, grupo))
 }
+
+export async function salvarConfigCartaoAcao(e: { fechamento: unknown; vencimento: unknown }) {
+  return executar((r) => p.salvarConfigCartao(r, e))
+}

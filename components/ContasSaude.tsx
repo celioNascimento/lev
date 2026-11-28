@@ -10,7 +10,8 @@ import { avaliarSaude, diasNoMes, mediaGastoMensal } from '@/lib/financas/saude'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
-import { listarOrcamentos, listarRegras, listarRenda } from '@/services/personalizacao-repo'
+import { configEfetiva } from '@/lib/financas/fatura'
+import { listarConfigCartao, listarOrcamentos, listarRegras, listarRenda } from '@/services/personalizacao-repo'
 
 export async function ContasSaude() {
   const usuario = await obterUsuarioAtual()
@@ -19,13 +20,14 @@ export async function ContasSaude() {
   const mes = mesDeHoje()
   const dia = Number(diaDeHoje().slice(8, 10))
   const db = await criarClienteServidor()
-  const [transacoes, cartoes, regras, rendas, orcamentos, investimentos] = await Promise.all([
+  const [transacoes, cartoes, regras, rendas, orcamentos, investimentos, configUsuario] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))),
     listarCartoes(db),
     listarRegras(db),
     listarRenda(db),
     listarOrcamentos(db),
     listarInvestimentos(db),
+    listarConfigCartao(db),
   ])
 
   const resumo = resumoDoMes(transacoes, mes, regras)
@@ -44,5 +46,5 @@ export async function ContasSaude() {
     parcelasFuturas: montarPainelCartao(transacoes, mes, null, regras).parcelasFuturas,
   })
 
-  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...gruposDisponiveis(regras), 'Outros']} mesAtual={mes} />
+  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...gruposDisponiveis(regras), 'Outros']} mesAtual={mes} configFatura={configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento })} />
 }
