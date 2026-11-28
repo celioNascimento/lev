@@ -1,11 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Investimento } from '@/lib/financas/investimentos'
+import { GRUPO_OUTROS } from '@/lib/financas/categorias'
+import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
+import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
 // é da casa, ou não passou pelo segundo fator, não recebe nada.
 
 export type Cartao = {
+  id?: string
   nome: string
   // Nome que veio do banco, antes do apelido que a pessoa escolheu.
   nomeOriginal?: string
@@ -70,11 +74,12 @@ export async function listarApelidos(db: SupabaseClient): Promise<Record<string,
 export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   const { data, error } = await db
     .from('contas_bancarias')
-    .select('nome, saldo, limite_credito, limite_disponivel, fechamento_fatura, vencimento_fatura')
+    .select('id, nome, saldo, limite_credito, limite_disponivel, fechamento_fatura, vencimento_fatura')
     .eq('tipo', 'CREDIT')
   if (error) falha('ler os cartões', error)
   const apelidos = await listarApelidos(db)
   return (data ?? []).map((c) => ({
+    id: String(c.id),
     nome: apelidos[String(c.nome)] ?? String(c.nome),
     nomeOriginal: String(c.nome),
     faturaAtual: Number(c.saldo),
@@ -85,25 +90,81 @@ export async function listarCartoes(db: SupabaseClient): Promise<Cartao[]> {
   }))
 }
 
-export type ContaCorrente = { id: string; nome: string; nomeOriginal?: string; finalNumero: string | null; saldo: number; atualizadaEm: string }
+export type ContaCorrente = {
+  id: string
+  nome: string
+  nomeOriginal?: string
+  finalNumero: string | null
+  saldo: number
+  atualizadaEm: string
+  // Conta criada à mão (ex.: dinheiro). O saldo dela é calculado; não vem do banco.
+  manual?: boolean
+}
 
 // Contas bancárias (não cartão). O saldo é o da última sincronização, que roda 1x por dia.
+// Conta manual: saldo inicial + os lançamentos dela.
 export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]> {
   const { data, error } = await db
     .from('contas_bancarias')
-    .select('id, nome, final_numero, saldo, atualizada_em')
+    .select('id, nome, final_numero, saldo, atualizada_em, manual')
     .eq('tipo', 'BANK')
     .order('nome')
   if (error) falha('ler as contas', error)
+  const manuais = (data ?? []).filter((c) => c.manual).map((c) => String(c.id))
+  const somas = new Map<string, number[]>()
+  if (manuais.length > 0) {
+    const lancs = await db.from('transacoes_bancarias').select('conta_id, valor').in('conta_id', manuais).limit(20000)
+    if (lancs.error) falha('ler os lançamentos manuais', lancs.error)
+    for (const l of lancs.data ?? []) somas.set(String(l.conta_id), [...(somas.get(String(l.conta_id)) ?? []), Number(l.valor)])
+  }
   const apelidos = await listarApelidos(db)
   return (data ?? []).map((c) => ({
     id: String(c.id),
     nome: apelidos[String(c.nome)] ?? String(c.nome),
     nomeOriginal: String(c.nome),
     finalNumero: c.final_numero === null ? null : String(c.final_numero),
-    saldo: Number(c.saldo),
+    saldo: c.manual ? saldoManual(Number(c.saldo), somas.get(String(c.id)) ?? []) : Number(c.saldo),
     atualizadaEm: String(c.atualizada_em),
+    manual: Boolean(c.manual),
   }))
+}
+
+export type LancamentoManual = {
+  id: string
+  contaId: string
+  conta: string
+  descricao: string
+  // Sempre positivo; o sentido está em `tipo`.
+  valor: number
+  tipo: TipoLancamento
+  dia: string // AAAA-MM-DD
+  grupo: string
+  nota: string
+}
+
+// O que a pessoa lançou à mão, do mais recente ao mais antigo.
+export async function listarLancamentosManuais(db: SupabaseClient): Promise<LancamentoManual[]> {
+  const { data, error } = await db
+    .from('transacoes_bancarias')
+    .select('id, conta_id, descricao, valor, data, contas_bancarias(nome, tipo)')
+    .eq('manual', true)
+    .order('data', { ascending: false })
+    .limit(300)
+  if (error) falha('ler os lançamentos manuais', error)
+  const [notas, regras] = await Promise.all([listarNotas(db), listarRegrasPorCompra(db)])
+  return (data ?? []).flatMap((l) => {
+    const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
+    if (!conta) return []
+    const fluxo = fluxoNormalizado({ valor: Number(l.valor), contaTipo: conta.tipo })
+    const id = String(l.id)
+    return [{ id, contaId: String(l.conta_id), conta: String(conta.nome), descricao: String(l.descricao), valor: Math.abs(Number(l.valor)), tipo: fluxo < 0 ? 'gasto' : 'entrada', dia: diaLocal(String(l.data)), grupo: regras[id] ?? GRUPO_OUTROS, nota: notas[id] ?? '' } satisfies LancamentoManual]
+  })
+}
+
+async function listarRegrasPorCompra(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('regras_categoria').select('grupo, transacao_id').not('transacao_id', 'is', null)
+  if (error) falha('ler as categorias dos lançamentos', error)
+  return Object.fromEntries((data ?? []).map((r) => [String(r.transacao_id), String(r.grupo)]))
 }
 
 export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {

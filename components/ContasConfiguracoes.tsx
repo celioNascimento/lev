@@ -14,7 +14,7 @@ export async function ContasConfiguracoes() {
   const [cartoes, contas, salva] = await Promise.all([listarCartoes(db), listarContas(db), listarConfigCartao(db)])
   const config = configEfetiva(salva, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento })
   const bancos = [
-    ...contas.map((c) => ({ original: c.nomeOriginal ?? c.nome, apelido: c.nomeOriginal && c.nome !== c.nomeOriginal ? c.nome : null, rotulo: `Conta${c.finalNumero ? ` final ${c.finalNumero}` : ''}` })),
+    ...contas.filter((c) => !c.manual).map((c) => ({ original: c.nomeOriginal ?? c.nome, apelido: c.nomeOriginal && c.nome !== c.nomeOriginal ? c.nome : null, rotulo: `Conta${c.finalNumero ? ` final ${c.finalNumero}` : ''}` })),
     ...cartoes.map((c) => ({ original: c.nomeOriginal ?? c.nome, apelido: c.nomeOriginal && c.nome !== c.nomeOriginal ? c.nome : null, rotulo: 'Cartão de crédito' })),
   ]
   return <PainelConfiguracoes config={config} contar={salva?.contar ?? CONTAR_PADRAO} bancos={bancos} />

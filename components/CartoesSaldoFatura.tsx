@@ -16,7 +16,7 @@ export function CartoesSaldoFatura({ contas, cartoes, mes, hoje, vencimento }: P
   const { aberto, alternar } = useAlternar()
   const saldo = contas.reduce((s, c) => s + c.saldo, 0)
   const fatura = cartoes.reduce((s, c) => s + c.faturaAtual, 0)
-  const atualizadaEm = contas.map((c) => c.atualizadaEm).sort().at(-1)
+  const atualizadaEm = contas.filter((c) => !c.manual).map((c) => c.atualizadaEm).sort().at(-1)
 
   if (contas.length === 0 && cartoes.length === 0) return null
 

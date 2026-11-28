@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import { diaDeHoje } from '@/lib/financas/periodo'
+import * as m from '@/services/manual'
+import { criarManualRepo } from '@/services/manual-repo'
 import * as p from '@/services/personalizacao'
 import { criarPersonalizacaoRepo } from '@/services/personalizacao-repo'
 
@@ -69,4 +72,33 @@ export async function salvarApelidoBancoAcao(e: { original: unknown; apelido: un
 
 export async function salvarNotaAcao(e: { transacaoId: unknown; nota: unknown }) {
   return executar((r) => p.salvarNota(r, e))
+}
+
+// Contas e lançamentos manuais (ex.: gastos em dinheiro).
+async function executarManual(f: (r: m.ManualRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarManualRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function criarContaManualAcao(e: { nome: unknown; saldoInicial?: unknown }) {
+  return executarManual((r) => m.criarContaManual(r, e))
+}
+
+export async function apagarContaManualAcao(contaId: unknown) {
+  return executarManual((r) => m.apagarContaManual(r, contaId))
+}
+
+export async function criarLancamentoAcao(e: Parameters<typeof m.criarLancamento>[1]) {
+  return executarManual((r) => m.criarLancamento(r, e, diaDeHoje()))
+}
+
+export async function atualizarLancamentoAcao(e: Parameters<typeof m.atualizarLancamento>[1]) {
+  return executarManual((r) => m.atualizarLancamento(r, e, diaDeHoje()))
+}
+
+export async function apagarLancamentoAcao(id: unknown) {
+  return executarManual((r) => m.apagarLancamento(r, id))
 }
