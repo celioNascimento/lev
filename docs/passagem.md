@@ -36,7 +36,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #13 | `feat/visual-geist-degrade` | Fonte Geist e degradê |
 | #14 | `docs/arquitetura` | Documentação (arquitetura, módulos, passagem) |
 | #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
-| (novo) | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` preparada, NÃO aplicada) |
+| (novo) | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -59,7 +59,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [ ] Confirmar no Vercel que as variáveis valem para Production, Preview e Development.
 
 **Para fechar a visão "pelo caixa"**
-- [ ] "Pode aplicar" da migration `20261128190000_fatura_cartao.sql` em homologação (antes do merge do PR da visão pelo caixa), depois rodar `supabase/tests/rls_config_cartao.sql` e `get_advisors`.
+- [x] Migration `20261128183931_fatura_cartao.sql` aplicada em homologação em 28/11; teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); dados intactos (214 transações, 32 investimentos).
 - [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
 - [ ] Cadastrar o fechamento e o vencimento (dia 7) na aba Saúde → Fatura do cartão.
 
