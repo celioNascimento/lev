@@ -16,4 +16,9 @@ describe('FerramentaCard', () => {
     render(<ul><FerramentaCard ferramenta={{ ...base, disponivel: true }} /></ul>)
     expect(screen.queryByText('Em breve')).toBeNull()
   })
+
+  it('vira link quando disponível e com destino', () => {
+    render(<ul><FerramentaCard ferramenta={{ ...base, disponivel: true, href: '/contas' }} /></ul>)
+    expect(screen.getByRole('link', { name: 'Contas' }).getAttribute('href')).toBe('/contas')
+  })
 })
