@@ -33,12 +33,25 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 |---|---|
 | Rota | `app/contas/page.tsx`, `layout.tsx` (fundo, barra de abas, `pb-24`) |
 | Loader (servidor) | `components/ContasDoMes.tsx` |
-| Desenho | `PainelMes`, `CabecalhoAzul`, `BarraAbas`, `EsqueletoContas`, `EditorCategoria` (lista "Para revisar") |
-| Hook | `useEditorCategoria` |
-| Services | `financas-repo.ts` (`listarTransacoes`, `listarCartoes`), `personalizacao-repo.ts` (`listarRegras`) |
-| Lib (`lib/financas/`) | `tipos.ts`, `categorias.ts`, `classificar.ts`, `resumo-mes.ts` (`resumoDoMes`), `painel.ts` (`montarPainel`), `periodo.ts`, `formatar.ts` |
+| Desenho | `PainelMes`, `CartoesSaldoFatura` (dois cards: saldo das contas, que abre a lista por conta, e fatura), `CabecalhoAzul`, `BarraAbas`, `EsqueletoContas`, `EditorCategoria` (lista "Para revisar") |
+| Hooks | `useEditorCategoria`, `useAlternar` (abre/fecha a lista de contas) |
+| Services | `financas-repo.ts` (`listarTransacoes`, `listarCartoes`, `listarContas`), `personalizacao-repo.ts` (`listarRegras`) |
+| Lib (`lib/financas/`) | `tipos.ts`, `categorias.ts`, `classificar.ts`, `resumo-mes.ts` (`resumoDoMes`), `painel.ts` (`montarPainel`), `periodo.ts`, `formatar.ts` (`formatarAtualizacao`) |
 | Banco | `transacoes_bancarias`, `contas_bancarias`, `regras_categoria` |
-| Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `BarraAbas.test.tsx` |
+| Banco extra | `contas_bancarias` (saldo das contas BANK, da última sincronização) |
+| Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `CartoesSaldoFatura.test.tsx`, `BarraAbas.test.tsx` |
+
+### 3b. Previsão de meses futuros (até 12 meses à frente, mesma rota `/contas?mes=AAAA-MM`)
+
+| Camada | Arquivos |
+|---|---|
+| Loader | `ContasDoMes.tsx` (mês > hoje vira previsão), `ContasDoCartao.tsx` (mês futuro mostra só as parcelas) |
+| Desenho | `PainelPrevisao`, `PainelCartaoPrevisto`, `ListaParcelas` |
+| Lib | `lib/financas/previsao.ts` (`montarPrevisao`, `parcelasDoMes`, `mesesDaMedia`, `limiteFuturo`); `periodo.ts` (`resolverMes` com `limite`) |
+| Banco | `transacoes_bancarias` (parcelas), `renda_casa` |
+| Testes | `lib/financas/previsao.test.ts`, `components/PainelPrevisao.test.tsx` |
+
+Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra projeta as que faltam) + média por categoria do que NÃO é parcela nos últimos 3 meses fechados. O mês atual e o primeiro mês com dados (pode ser parcial) ficam fora da média. Sobra prevista = renda cadastrada (aba Saúde) − gasto previsto; sem renda, só o gasto. Compras parceladas novas só entram depois de feitas; compras grandes pontuais pesam na média.
 
 ## 4. Contas: aba "Cartão" (`/contas/cartao`)
 

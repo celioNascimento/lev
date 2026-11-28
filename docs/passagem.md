@@ -22,7 +22,8 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Sincronização Pluggy (Meu Pluggy) funcionando: cron diário na Vercel.
 - Telas prontas em `/contas`: **Mês**, **Cartão**, **Investimentos**, **Saúde** (renda, orçamento, reserva, peso do cartão), com categorias editáveis ("mudar todas as compras iguais?").
 - Visual: Geist (padrão do PQF) e degradê no topo azul.
-- 200 testes passando; lint, tipos e build ok na última conferência.
+- Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
+- 217 testes passando; lint, tipos e build ok na última conferência.
 
 ### PRs empilhados (cada um sobre o anterior; o Célio faz o merge nesta ordem)
 | PR | Branch | O que traz |
@@ -33,7 +34,8 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #11 | `feat/historico-e-parcelas` | Histórico de investimentos e parcelas (migration aplicada) |
 | #12 | `feat/categorias-e-saude` | Categorias editáveis, renda, orçamento, aba Saúde (migration aplicada) |
 | #13 | `feat/visual-geist-degrade` | Fonte Geist e degradê |
-| (docs) | `docs/arquitetura` | Esta documentação |
+| #14 | `docs/arquitetura` | Documentação (arquitetura, módulos, passagem) |
+| (novo) | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 

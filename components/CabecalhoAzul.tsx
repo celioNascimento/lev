@@ -10,7 +10,8 @@ type Props = {
   valor: string
   detalhes: Detalhe[]
   // Quando informado, mostra a troca de mês e mantém o resto da URL em `consulta`.
-  mes?: { atual: string; hoje: string; rota: string; consulta?: string }
+  // `limite` é o último mês que se pode abrir (padrão: o mês de hoje). A previsão vai até 12 meses à frente.
+  mes?: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
   children?: ReactNode
 }
 
@@ -37,7 +38,7 @@ export function CabecalhoAzul({ rotulo, valor, detalhes, mes, children }: Props)
               ‹
             </Link>
             <span className="text-base">{primeiraMaiuscula(rotuloMes(mes.atual))}</span>
-            {mes.atual < mes.hoje ? (
+            {mes.atual < (mes.limite ?? mes.hoje) ? (
               <Link href={link(deslocarMes(mes.atual, 1))} aria-label="Próximo mês" className="rounded-full px-4 py-1.5 text-lg hover:bg-white/10">
                 ›
               </Link>
