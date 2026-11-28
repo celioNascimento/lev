@@ -39,7 +39,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-            <h2 className="font-display text-xl text-zinc-900">Já comprometido</h2>
+            <h2 className="text-xl font-medium text-zinc-900">Já comprometido</h2>
             {painel.parcelasFuturas > 0 && (
               <p className="mt-1 text-base text-zinc-600">
                 {formatarReais(painel.parcelasFuturas)} em parcelas que ainda vão chegar, somadas pelas compras com “2/5” no nome.
@@ -55,8 +55,8 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
 
         <section aria-label="Compras do mês" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-xl text-zinc-900">Compras de {rotuloMes(mes).split(' de ')[0]}</h2>
-            <p className="font-display text-xl text-zinc-900">{formatarReais(painel.total)}</p>
+            <h2 className="text-xl font-medium text-zinc-900">Compras de {rotuloMes(mes).split(' de ')[0]}</h2>
+            <p className="text-xl font-medium text-zinc-900">{formatarReais(painel.total)}</p>
           </div>
 
           {painel.grupos.length > 0 && (
