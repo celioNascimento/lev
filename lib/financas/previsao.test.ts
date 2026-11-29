@@ -88,3 +88,53 @@ describe('montarPrevisao', () => {
     expect(p.gastoPrevisto).toBe(150)
   })
 })
+
+// Com as datas do cartão, o mês de uma compra no cartão é o da fatura (vencimento), como nas abas Mês e Cartão.
+describe('montarPrevisao pelo mês da fatura', () => {
+  const caixa = { fechamento: 30, vencimento: 7 }
+
+  it('parcelas caem na fatura certa: a compra de 15/11 está na fatura de dezembro, a próxima parcela vem em janeiro', () => {
+    const ts = [compra({ descricao: 'GELADEIRA 2/4', valor: 200, data: '2026-11-15T15:00:00Z' })]
+    expect(parcelasDoMes(ts, '2026-12', '2026-11', [], caixa)).toEqual([])
+    expect(parcelasDoMes(ts, '2027-01', '2026-11', [], caixa).map((p) => p.atual)).toEqual([3])
+    expect(parcelasDoMes(ts, '2027-02', '2026-11', [], caixa).map((p) => p.atual)).toEqual([4])
+    // sem as datas do cartão, vale o mês da compra (comportamento antigo)
+    expect(parcelasDoMes(ts, '2026-12', '2026-11').map((p) => p.atual)).toEqual([3])
+  })
+
+  it('compras já feitas depois do fechamento entram na fatura de janeiro e descontam a média', () => {
+    const ts = [
+      tx({ data: '2026-08-29T15:00:00Z', valor: -5 }),
+      compra({ data: '2026-09-10T15:00:00Z', valor: 300, categoria: 'Groceries' }),
+      compra({ data: '2026-10-10T15:00:00Z', valor: 500, categoria: 'Groceries' }),
+      // 01/12 está depois do fechamento de 30/11: pertence à fatura de janeiro
+      compra({ data: '2026-12-01T15:00:00Z', valor: 150, categoria: 'Groceries' }),
+      // 29/11 ainda é a fatura de dezembro
+      compra({ data: '2026-11-29T15:00:00Z', valor: 999, categoria: 'Groceries' }),
+    ]
+    const p = montarPrevisao(ts, '2027-01', '2026-12', [], null, caixa)
+    expect(p.totalReais).toBe(150)
+    expect(p.porGrupo.find((g) => g.grupo === 'Mercado')).toMatchObject({ reais: 150 })
+    // média (mês a mês pela fatura) menos o que já foi comprado, nunca negativa
+    expect(p.totalMedia).toBeGreaterThanOrEqual(0)
+    expect(p.gastoPrevisto).toBe(p.totalParcelas + p.totalReais + p.totalMedia)
+    // a compra de 29/11 não vaza para a fatura de janeiro
+    expect(montarPrevisao(ts, '2027-01', '2026-12', [], null, caixa).totalReais).toBe(150)
+  })
+
+  it('a média não fica negativa quando o que já foi comprado passa dela', () => {
+    const ts = [
+      tx({ data: '2026-08-29T15:00:00Z', valor: -5 }),
+      compra({ data: '2026-09-10T15:00:00Z', valor: 100, categoria: 'Groceries' }),
+      compra({ data: '2026-10-10T15:00:00Z', valor: 100, categoria: 'Groceries' }),
+      compra({ data: '2026-12-02T15:00:00Z', valor: 900, categoria: 'Groceries' }),
+    ]
+    const p = montarPrevisao(ts, '2027-01', '2026-12', [], null, caixa)
+    expect(p.porGrupo.find((g) => g.grupo === 'Mercado')).toMatchObject({ reais: 900, media: 0, total: 900 })
+  })
+
+  it('sem as datas do cartão, não há compras já feitas (não dá para saber a fatura)', () => {
+    const ts = [compra({ data: '2026-12-01T15:00:00Z', valor: 150 })]
+    expect(montarPrevisao(ts, '2027-01', '2026-12').totalReais).toBe(0)
+  })
+})
