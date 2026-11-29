@@ -1,15 +1,15 @@
+import { AgruparInvestimentos } from '@/components/AgruparInvestimentos'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CategoriaDaAplicacao } from '@/components/CategoriaDaAplicacao'
 import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
 
-// Cores da divisão por tipo; o nome e a % ficam sempre escritos, a cor não carrega sozinha o sentido.
-const CORES = ['#1e1c6e', '#d99a2b', '#2a7f8e', '#8c8ca3']
 const SEM_SINAL = (n: number) => formatarReais(Math.abs(n))
 const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${SEM_SINAL(n)}`
 const VISIVEIS = 8
 
 export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; evolucao?: PontoEvolucao[] }) {
-  const { fatias, itens } = painel
+  const { itens } = painel
   const principais = itens.slice(0, VISIVEIS)
   const resto = itens.slice(VISIVEIS)
 
@@ -19,9 +19,9 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
         rotulo="Investido no Nubank"
         valor={formatarReais(painel.total)}
         detalhes={[
-          { rotulo: 'Aplicado', valor: formatarReais(painel.aplicado) },
+          { rotulo: `Aplicado (${painel.comValor.quantidade} de ${painel.quantidade})`, valor: formatarReais(painel.aplicado) },
           {
-            rotulo: 'Lucro',
+            rotulo: `Lucro nessas ${painel.comValor.quantidade}`,
             valor: `${comSinal(painel.lucro)}${painel.lucroPct === null ? '' : ` (${formatarPct(painel.lucroPct)})`}`,
             tom: painel.lucro >= 0 ? 'bom' : 'ruim',
           },
@@ -35,30 +35,39 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
           </p>
         ) : (
           <>
-            <section aria-label="Divisão por tipo" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-              <h2 className="text-xl font-medium text-zinc-900">Onde está o dinheiro</h2>
-              <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-zinc-100" role="img" aria-label="Divisão do total por tipo de investimento">
-                {fatias.map((f, i) => (
-                  <div key={f.rotulo} style={{ width: `${f.pct}%`, backgroundColor: CORES[i % CORES.length] }} />
-                ))}
-              </div>
-              <ul className="mt-4 flex flex-col gap-2.5">
-                {fatias.map((f, i) => (
-                  <li key={f.rotulo} className="flex items-center justify-between gap-3 text-base">
-                    <span className="flex items-center gap-2.5 text-zinc-900">
-                      <span aria-hidden className="h-3 w-3 rounded-sm" style={{ backgroundColor: CORES[i % CORES.length] }} />
-                      {f.rotulo} <span className="text-sm text-zinc-500">{formatarPct(f.pct)}</span>
-                    </span>
-                    <span className="font-semibold text-zinc-900">{formatarReais(f.total)}</span>
-                  </li>
-                ))}
-              </ul>
-              {painel.comValorAplicado < painel.quantidade && (
-                <p className="mt-4 text-sm text-zinc-600">
-                  O lucro soma só as {painel.comValorAplicado} de {painel.quantidade} aplicações que informam o valor aplicado. Fundos e ações não informam.
-                </p>
-              )}
+            <section aria-label="Total consolidado" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+              <h2 className="text-xl font-medium text-zinc-900">Como o total se divide</h2>
+              <dl className="mt-3 flex flex-col gap-2.5 text-base">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-900">Total investido ({painel.quantidade})</dt>
+                  <dd className="font-semibold text-zinc-900">{formatarReais(painel.total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-700">Com valor aplicado ({painel.comValor.quantidade})</dt>
+                  <dd className="font-semibold text-zinc-900">{formatarReais(painel.comValor.saldo)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 pl-4 text-sm">
+                  <dt className="text-zinc-600">Aplicado</dt>
+                  <dd className="text-zinc-900">{formatarReais(painel.comValor.aplicado)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 pl-4 text-sm">
+                  <dt className="text-zinc-600">Lucro</dt>
+                  <dd className={painel.comValor.lucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}>
+                    {comSinal(painel.comValor.lucro)}
+                    {painel.comValor.lucroPct !== null && ` (${formatarPct(painel.comValor.lucroPct)})`}
+                  </dd>
+                </div>
+                {painel.semValor.quantidade > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-zinc-700">Sem valor aplicado ({painel.semValor.quantidade})</dt>
+                    <dd className="font-semibold text-zinc-900">{formatarReais(painel.semValor.saldo)}</dd>
+                  </div>
+                )}
+              </dl>
+              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">O banco não informa o valor aplicado de fundos e ações, então o lucro deles não aparece.</p>}
             </section>
+
+            <AgruparInvestimentos grupos={painel.grupos} />
 
             <Evolucao pontos={evolucao} />
 
@@ -66,7 +75,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
               <h2 className="text-xl font-medium text-zinc-900">Suas aplicações</h2>
               <ul className="mt-3 divide-y divide-zinc-100">
                 {principais.map((i) => (
-                  <Linha key={i.id} item={i} />
+                  <Linha key={i.id} item={i} sugestoes={painel.categorias} />
                 ))}
               </ul>
               {resto.length > 0 && (
@@ -76,7 +85,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
                   </summary>
                   <ul className="divide-y divide-zinc-100">
                     {resto.map((i) => (
-                      <Linha key={i.id} item={i} />
+                      <Linha key={i.id} item={i} sugestoes={painel.categorias} />
                     ))}
                   </ul>
                 </details>
@@ -89,12 +98,13 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
   )
 }
 
-function Linha({ item }: { item: Dados['itens'][number] }) {
+function Linha({ item, sugestoes }: { item: Dados['itens'][number]; sugestoes: string[] }) {
   return (
-    <li className="flex items-center justify-between gap-3 py-3">
-      <span className="min-w-0">
+    <li className="flex items-start justify-between gap-3 py-3">
+      <span className="min-w-0 flex-1">
         <span className="block truncate text-base text-zinc-900">{item.nome}</span>
         <span className="block text-sm text-zinc-600">{item.tipo}</span>
+        <CategoriaDaAplicacao id={item.id} categoria={item.categoria} outrasDoMesmoTipo={item.semCategoriaDoMesmoTipo} sugestoes={sugestoes} />
       </span>
       <span className="shrink-0 text-right">
         <span className="block text-base font-semibold text-zinc-900">{formatarReais(item.saldo)}</span>

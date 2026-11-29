@@ -6,6 +6,8 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import * as caixa from '@/services/caixa'
+import * as ci from '@/services/categoria-investimento'
+import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investimento-repo'
 import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
@@ -186,4 +188,21 @@ export async function colocarCompraNaFaturaAcao(e: { transacaoId: unknown; mes: 
 
 export async function voltarCompraAoPadraoAcao(e: { transacaoId: unknown }) {
   return executarFatura((r) => fe.voltarCompraAoPadrao(r, e))
+}
+
+// Categorias dos investimentos: a pessoa agrupa as aplicações do jeito dela (ex.: Reserva, Longo prazo).
+async function executarCategoriaInvestimento(f: (r: ci.CategoriaInvestimentoRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarCategoriaInvestimentoRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function definirCategoriaInvestimentoAcao(e: { investimentoIds: unknown; categoria: unknown }) {
+  return executarCategoriaInvestimento((r) => ci.definirCategoriaInvestimento(r, e))
+}
+
+export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unknown }) {
+  return executarCategoriaInvestimento((r) => ci.tirarCategoriaInvestimento(r, e))
 }

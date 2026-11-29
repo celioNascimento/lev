@@ -241,10 +241,23 @@ async function listarRegrasPorCompra(db: SupabaseClient): Promise<Record<string,
   return Object.fromEntries((data ?? []).map((r) => [String(r.transacao_id), String(r.grupo)]))
 }
 
+// Categorias que a pessoa deu às aplicações: { idDoInvestimento: categoria }.
+// Se a tabela ainda não existe (migration não aplicada), é como se ninguém tivesse dado categoria.
+export async function listarCategoriasInvestimento(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('categoria_investimento').select('investimento_id, categoria').limit(1000)
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') return {}
+    falha('ler as categorias dos investimentos', error)
+  }
+  return Object.fromEntries((data ?? []).map((l) => [String(l.investimento_id), String(l.categoria)]))
+}
+
 export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {
-  const { data, error } = await db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado')
+  const [{ data, error }, categorias] = await Promise.all([db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado, emissor'), listarCategoriasInvestimento(db)])
   if (error) falha('ler os investimentos', error)
   return (data ?? []).map((i) => ({
+    emissor: i.emissor === null ? null : String(i.emissor),
+    categoria: categorias[String(i.id)] ?? null,
     id: String(i.id),
     nome: String(i.nome),
     tipo: String(i.tipo ?? ''),
