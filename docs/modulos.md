@@ -51,6 +51,15 @@ O topo da aba Mês mostra **Entrou − Saiu da conta − Fatura = Sobrou**, num 
 - A lista "Onde o dinheiro foi" continua por categoria, com a compra do cartão no mês da fatura (3a). Em Configurações não há mais escolha de "contar o cartão": é sempre pelo vencimento.
 - Testes: `caixa.test.ts`, `services/caixa.test.ts`, `MarcarRenda.test.tsx`, `PagamentosFatura.test.tsx`, `PainelMes.test.tsx`; RLS em `supabase/tests/rls_ajustes_caixa.sql`.
 
+### 3f. Saldos no topo da aba Mês (feat/saldos-no-topo)
+
+O topo azul da aba Mês deixou de mostrar "Sobrou/Faltou no mês" e passou a mostrar **três saldos lado a lado**: **Saldo inicial** (esquerda), **Saldo atual** (meio) e **Saldo previsto** (direita). "Sobrou/Faltou" continua dentro de "Como chegamos nisso".
+- **Inicial** = saldo de hoje das contas (banco + manuais) menos tudo o que se movimentou desde o dia 1º do mês escolhido. Sai das movimentações já lidas (mesmo critério do extrato), sem tabela nova. Só movimentações de conta (não do cartão) entram; o pagamento da fatura é saída da conta e entra.
+- **Atual** = soma dos saldos de hoje. **Previsto** = atual − a fatura em aberto que ainda não foi paga (no banco ou à mão); não prevê renda nem gastos. Pode ficar negativo (vermelho).
+- Mês que já acabou: vira **Saldo inicial** e **Saldo no fim** (saldo do último dia do mês), sem previsto. Mês futuro continua com a previsão própria (`PainelPrevisao`), sem os três saldos.
+- Camadas: lib `lib/financas/saldos.ts` (`saldosDoMes`), `cartao-fatura.ts` (`faturaEmAbertoDaCasa` agora ignora cartão com fatura paga e aceita `pagas`), `ContasDoMes.tsx` monta, `PainelMes` → `CabecalhoAzul` (prop `colunas`). Testes: `saldos.test.ts`, `PainelMes.test.tsx`, `cartao-fatura.test.ts`.
+- Limpeza visual: sem o título "Visão geral", sem os textos "Ver por conta", "Paga neste mês ›" e "Ver extrato ›" (os blocos e linhas continuam tocáveis); no Cartão, sem "Cartões: 1", "% do limite", texto de origem da fatura, chip "Faltam/Sobram/Confere" e "Ver fatura e compras". A diferença com o app continua em "Conferir com o app do cartão".
+
 ### 3a. Cartão "pelo caixa" (a aba Mês usa sempre esta visão; Configurações só define fechamento e vencimento)
 
 | Camada | Arquivos |

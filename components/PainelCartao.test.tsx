@@ -74,7 +74,7 @@ describe('PainelCartao', () => {
       contaId: 'c1', digitada: null, sugestaoPluggy: 3405.96,
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
-    expect(screen.getByText(/Valor informado pelo banco/)).toBeTruthy()
+    expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
   })
   it('tem atalhos para compras, conferência e faturas, e o Conferir abre a conferência', async () => {

@@ -6,11 +6,12 @@ import { resumoCaixa } from '@/lib/financas/caixa'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
+import { saldosDoMes } from '@/lib/financas/saldos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarCartoes, listarContas, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
+import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao, listarRegras, listarRenda } from '@/services/personalizacao-repo'
 
 export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
@@ -28,7 +29,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const db = await criarClienteServidor()
 
   // O cartão conta sempre no mês em que a fatura vence, e o pagamento pode ter sido feito até um mês antes.
-  const [cartoes, configUsuario, faturasDigitadas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarFaturasMes(db)])
+  const [cartoes, configUsuario, faturasDigitadas, faturasPagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const config = comFechamentos(
     configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento }),
     faturasDigitadas.filter((f) => f.contaId === cartoes[0]?.id),
@@ -55,7 +56,9 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     hoje: hojeDia,
     config,
     digitadas: faturasDigitadas,
+    pagas: faturasPagas,
   })
+  const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
   return (
     <PainelMes
       painel={montarPainel(transacoes, mes, regras, config)}
@@ -67,6 +70,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       hoje={hojeDia}
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
+      saldos={contas.length > 0 ? saldosDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, faturaAPagar: faturaAberta ?? 0 }) : null}
     />
   )
 }

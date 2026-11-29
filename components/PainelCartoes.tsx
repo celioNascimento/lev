@@ -46,7 +46,6 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
       <CabecalhoAzul
         rotulo={topo.rotulo}
         valor={formatarReais(topo.valor)}
-        detalhes={[{ rotulo: 'Cartões', valor: String(cartoes.length) }]}
         mes={mes ? { atual: mes.atual, hoje: mes.hoje, rota: '/contas/cartao', limite: mes.limite } : undefined}
       />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
@@ -62,10 +61,6 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
                   ) : (
                     <ResumoPrevisto nome={c.nome} previsto={c.previsto ?? { reais: 0, parcelas: 0 }} />
                   )}
-                  <span className="mt-4 flex min-h-11 items-center justify-between border-t border-zinc-100 pt-3 text-base font-semibold text-lev-azul">
-                    {c.conferencia ? 'Ver fatura e compras' : 'Ver parcelas'}
-                    <span aria-hidden>›</span>
-                  </span>
                 </Link>
               </li>
             ))}
@@ -80,7 +75,6 @@ function ResumoPrevisto({ nome, previsto }: { nome: string; previsto: PrevistoCa
   return (
     <>
       <h2 className="text-xl font-medium text-zinc-900">{nome}</h2>
-      <p className="mt-1 text-sm text-zinc-600">Fatura que ainda não fechou: só o que já foi comprado para ela e as parcelas lançadas.</p>
       <dl className="mt-4 grid grid-cols-3 gap-2 text-base">
         <div>
           <dt className="text-sm text-zinc-600">Já comprado</dt>
