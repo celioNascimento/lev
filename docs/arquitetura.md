@@ -66,6 +66,8 @@ components/ConectarBanco (cliente; widget react-pluggy-connect só no navegador)
                  ├─ services/pluggy/cliente.ts   criarConnectToken, buscarItem (só credenciais, sem itemId fixo)
                  └─ services/banco-repo.ts       salvarConexao (upsert por pluggy_item_id, cliente admin)
 ```
+Depois de guardar, `guardarConexaoAcao` agenda `sincronizar` com `after()`. Se o Pluggy ainda lê o banco, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-connect.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos dois crons é `lib/auth/cron.ts`. A tela de Configurações lê `listarConexoes` (RLS) e `lib/financas/conexoes.ts` dá o estado de cada banco; `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
+
 O token é curto (30 min) e só serve para criar uma conexão; o `CLIENT_SECRET` nunca sai do servidor.
 
 ## Três clientes Supabase: qual usar

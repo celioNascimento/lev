@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto'
+import { recusarSeNaoForCron } from '@/lib/auth/cron'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { juntarItemIds, lerConfigPluggy } from '@/lib/pluggy-config'
 import { criarBancoRepo } from '@/services/banco-repo'
@@ -10,24 +10,16 @@ import { sincronizarTodas } from '@/services/sincronizacao'
 
 export const maxDuration = 60
 
-function segredoConfere(recebido: string | null, esperado: string): boolean {
-  const a = Buffer.from(recebido ?? '')
-  const b = Buffer.from(`Bearer ${esperado}`)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
 export async function GET(request: Request) {
-  const segredo = process.env.CRON_SECRET
-  if (!segredo) return Response.json({ ok: false, erro: 'CRON_SECRET não configurado' }, { status: 500 })
-  if (!segredoConfere(request.headers.get('authorization'), segredo)) {
-    return Response.json({ ok: false, erro: 'não autorizado' }, { status: 401 })
-  }
+  const recusa = recusarSeNaoForCron(request)
+  if (recusa) return recusa
 
   try {
     const config = lerConfigPluggy()
     const repo = criarBancoRepo(criarClienteAdmin())
     // Além das conexões das variáveis da Vercel, lê as que foram conectadas pelo app.
-    const itemIds = juntarItemIds(config.itemIds, await repo.listarItemIds())
+    const guardadas = (await repo.listarConexoes()).map((c) => c.itemId)
+    const itemIds = juntarItemIds(config.itemIds, guardadas)
     const resultado = await sincronizarTodas({ ...config, itemIds }, (itemId) => ({ cliente: criarClientePluggy({ config: { ...config, itemId } }), repo }))
     return Response.json(resultado)
   } catch (e) {

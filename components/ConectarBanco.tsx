@@ -31,7 +31,7 @@ export function ConectarBanco({ acoes = acoesPadrao, Widget = WidgetPluggy }: Pr
       {erro && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{erro}</p>}
       {fase === 'pronto' && (
         <p role="status" className="mt-2 text-base text-lev-verde">
-          Banco conectado. Os dados dele entram na próxima atualização, que acontece todo dia de manhã.
+          Banco conectado. O Lev já está carregando os dados e tenta de novo sozinho até terminar. Você pode fechar a tela.
         </p>
       )}
       {token && (

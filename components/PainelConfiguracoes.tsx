@@ -3,15 +3,17 @@ import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { ConectarBanco } from '@/components/ConectarBanco'
 import { FormApelidosBanco, type BancoParaNomear } from '@/components/FormApelidosBanco'
 import { FormFatura } from '@/components/FormFatura'
+import { ListaConexoes } from '@/components/ListaConexoes'
+import type { ConexaoParaTela } from '@/lib/financas/conexoes'
 import type { ConfigFatura, ContarFatura } from '@/lib/financas/fatura'
 
 // Com cartões conectados, cada um tem as suas datas; sem eles, vale a configuração da casa.
 export type CartaoConfig = { id: string; nome: string; config: ConfigFatura }
-type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[]; cartoes?: CartaoConfig[] }
+type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[]; cartoes?: CartaoConfig[]; conexoes?: ConexaoParaTela[] }
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [] }: Props) {
+export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [], conexoes = [] }: Props) {
   return (
     <>
       <CabecalhoAzul rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
@@ -40,8 +42,9 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [] 
 
         <section aria-label="Conectar banco" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Conectar outro banco</h2>
-          <p className="mt-1 text-base text-zinc-600">Autorize no Meu Pluggy o banco que você quer ver no Lev. Os dados chegam na próxima atualização diária.</p>
+          <p className="mt-1 text-base text-zinc-600">Autorize no Meu Pluggy o banco que você quer ver no Lev. Depois de conectar, o Lev carrega os dados sozinho.</p>
           <div className="mt-3">
+            <ListaConexoes conexoes={conexoes} />
             <ConectarBanco />
           </div>
         </section>

@@ -10,6 +10,11 @@ import type { BancoRepo } from './banco-repo'
 export type ResultadoSync =
   | { ok: true; contas: number; transacoes: number; faturas: number; investimentos: number; diasParaVencer: number | null }
   | { ok: false; motivo: 'autorizacao_vencida'; status: string }
+  // Conexão nova: o Pluggy ainda está lendo o banco. Nada foi marcado como lido; o cron de pendentes tenta de novo.
+  | { ok: false; motivo: 'aguardando_pluggy'; status: string }
+
+// Estados do item em que o Pluggy ainda está lendo o banco: as listas podem vir vazias ou incompletas.
+const STATUS_LENDO = new Set(['UPDATING', 'LOGIN_IN_PROGRESS'])
 
 const DIA_MS = 86_400_000
 const JANELA_PRIMEIRA_LEITURA_DIAS = 90
@@ -40,6 +45,11 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
   // Autorização vencida: o Pluggy devolve listas vazias. Avisa em vez de "sincronizar nada".
   if (dias !== null && dias < 0) {
     return { ok: false, motivo: 'autorizacao_vencida', status: item.status }
+  }
+
+  // Primeira leitura com o Pluggy ainda lendo: não marca como lida (senão ficaria "pronta" e vazia).
+  if (!conexao.leituraAnterior && STATUS_LENDO.has(item.status)) {
+    return { ok: false, motivo: 'aguardando_pluggy', status: item.status }
   }
 
   const janelaDias = conexao.leituraAnterior ? JANELA_REPASSE_DIAS : JANELA_PRIMEIRA_LEITURA_DIAS

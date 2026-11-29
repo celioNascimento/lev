@@ -13,8 +13,8 @@ export type DadosConexao = {
 }
 
 export interface BancoRepo {
-  // Ids das conexões já guardadas (as conectadas pelo app, além das das variáveis da Vercel).
-  listarItemIds(): Promise<string[]>
+  // Conexões já guardadas (as conectadas pelo app e as das variáveis da Vercel que já foram lidas) e se já tiveram uma leitura.
+  listarConexoes(): Promise<{ itemId: string; lida: boolean }[]>
   obterCasaId(pluggyItemId: string): Promise<string>
   salvarConexao(casaId: string, dados: DadosConexao): Promise<{ id: string; leituraAnterior: string | null }>
   marcarLeitura(conexaoId: string, quando: string): Promise<void>
@@ -43,10 +43,10 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
   }
 
   return {
-    async listarItemIds() {
-      const { data, error } = await db.from('conexoes_bancarias').select('pluggy_item_id').order('criada_em', { ascending: true })
+    async listarConexoes() {
+      const { data, error } = await db.from('conexoes_bancarias').select('pluggy_item_id, ultima_leitura_em').order('criada_em', { ascending: true })
       if (error) falha('listar as conexões', error)
-      return (data ?? []).map((r) => String(r.pluggy_item_id))
+      return (data ?? []).map((r) => ({ itemId: String(r.pluggy_item_id), lida: r.ultima_leitura_em !== null }))
     },
 
     async obterCasaId(pluggyItemId) {
