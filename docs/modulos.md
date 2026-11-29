@@ -110,9 +110,21 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 | Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
 | Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; hambúrguer ao lado de "Compras de …" abre `MenuCategorias`, uma lista com o total de cada categoria que filtra as compras) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
-| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`) |
-| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao` |
-| Testes | `lib/financas/cartao-investimentos.test.ts`, `components/PainelCartao.test.tsx` |
+| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
+| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura` |
+| Testes | `lib/financas/cartao-investimentos.test.ts`, `lib/financas/fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `components/CardCartao.test.tsx` |
+
+### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
+
+Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
+
+O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura de dezembro"). O Célio digita o total que o app do cartão mostra (`FormTotalFatura`, com datas opcionais e o valor do Pluggy só como sugestão que ele toca para usar). O Lev soma as compras que leu e mostra a diferença: **Confere**, **Faltam R$ X** ou **Sobram R$ X**. Em "Conferir compras" (`ConferenciaCompras`) cada compra pode ser mandada para a fatura vizinha, e compras perto do fechamento de outras faturas podem ser trazidas (destaque "Fecha a diferença" quando o valor zera a diferença). "Voltar ao padrão" desfaz a escolha. Status: Aberta, Fechada ou Paga (paga = há pagamento de fatura daquele mês).
+
+| Camada | Arquivos |
+|---|---|
+| Desenho | `CardCartao` (limite, barra de uso, fecha/vence, fatura do mês, chips de status e diferença; "Conferir com o app do cartão" recolhido), `FaixaFaturas` (últimas 4 faturas com valor e status, toque abre o mês), `FormTotalFatura`, `ConferenciaCompras` |
+| Serviço | `services/fatura-exata.ts`, `services/fatura-exata-repo.ts`; ações `salvarFaturaMesAcao`, `apagarFaturaMesAcao`, `colocarCompraNaFaturaAcao`, `voltarCompraAoPadraoAcao` |
+| Regras | O total digitado manda; a escolha de fatura de cada compra vive em `compras_fatura` e vale em todo o app (`faturaMes`) |
 
 ## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
 

@@ -69,3 +69,20 @@ export function validarDia(entrada: unknown, nome: string): Resultado<number> {
   if (!Number.isInteger(n) || n < 1 || n > 31) return falha(`Informe o dia ${nome} entre 1 e 31.`)
   return { ok: true, valor: n }
 }
+
+// Total da fatura digitado do app: pode ser zero (fatura zerada), nunca negativo.
+export function validarTotalFatura(entrada: unknown): Resultado<number> {
+  if (typeof entrada === 'string' && entrada.trim() === '0') return { ok: true, valor: 0 }
+  if (typeof entrada === 'number' && entrada === 0) return { ok: true, valor: 0 }
+  const r = validarValor(entrada)
+  return r.ok ? r : falha('Informe o total da fatura, como aparece no app (ex.: 3.402,86).')
+}
+
+// Data opcional AAAA-MM-DD (campo de data do navegador). Vazia = não informada (null).
+export function validarDataOpcional(entrada: unknown, nome: string): Resultado<string | null> {
+  if (entrada === undefined || entrada === null || (typeof entrada === 'string' && entrada.trim() === '')) return { ok: true, valor: null }
+  if (typeof entrada !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entrada)) return falha(`Escolha uma data válida para ${nome}.`)
+  const d = new Date(`${entrada}T12:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== entrada) return falha(`Escolha uma data válida para ${nome}.`)
+  return { ok: true, valor: entrada }
+}

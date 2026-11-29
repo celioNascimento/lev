@@ -1,17 +1,29 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CardCartao } from '@/components/CardCartao'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
+import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao } from '@/services/financas-repo'
 
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[] }
+// A fatura do mês (mês do vencimento), conferida com o total digitado do app. Sem ela, a tela mostra só as compras.
+export type FaturaDoMes = {
+  conferencia: ConferenciaFatura
+  contaId: string
+  digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
+  sugestaoPluggy: number | null
+}
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [] }: Props) {
-  const fatura = cartoes.reduce((s, c) => s + c.faturaAtual, 0)
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [] }: Props) {
+  const conf = faturaDoMes?.conferencia ?? null
+  const nomeDoMes = rotuloMes(mes).split(' de ')[0]
+  const fatura = conf ? (conf.totalApp ?? conf.soma) : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
   const limite = cartoes.reduce((s, c) => s + (c.limite ?? 0), 0)
   const disponivel = cartoes.reduce((s, c) => s + (c.limiteDisponivel ?? 0), 0)
   const temLimite = limite > 0
@@ -22,23 +34,24 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
   return (
     <>
       <CabecalhoAzul
-        rotulo="Fatura atual do cartão"
+        rotulo={conf ? (conf.totalApp === null ? `Fatura de ${nomeDoMes}, lida pelo Lev` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
         valor={formatarReais(fatura)}
-        detalhes={temLimite ? [{ rotulo: 'Limite usado', valor: formatarReais(usado) }, { rotulo: 'Disponível', valor: formatarReais(disponivel), tom: 'bom' }] : []}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
-      >
-        {temLimite && (
-          <div
-            role="img"
-            aria-label={`${Math.round((usado / limite) * 100)}% do limite usado`}
-            className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
-          >
-            <div className="h-1.5 rounded-full bg-lev-ouro" style={{ width: `${Math.min(100, (usado / limite) * 100)}%` }} />
-          </div>
-        )}
-      </CabecalhoAzul>
+      />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+        {faturaDoMes && (
+          <CardCartao
+            nome={cartoes[0]?.nome ?? 'Cartão'}
+            conferencia={faturaDoMes.conferencia}
+            contaId={faturaDoMes.contaId}
+            digitada={faturaDoMes.digitada}
+            sugestaoPluggy={faturaDoMes.sugestaoPluggy}
+            limite={temLimite ? { limite, usado, disponivel } : null}
+          />
+        )}
+        <FaixaFaturas faturas={faturas} ativo={mes} />
+
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-xl font-medium text-zinc-900">Já comprometido</h2>
@@ -57,7 +70,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
 
         <section aria-label="Compras do mês" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-medium text-zinc-900">Compras de {rotuloMes(mes).split(' de ')[0]}</h2>
+            <h2 className="text-xl font-medium text-zinc-900">{conf ? `Compras da fatura de ${nomeDoMes}` : `Compras de ${nomeDoMes}`}</h2>
             <div className="flex items-center gap-3">
               <p className="whitespace-nowrap text-xl font-medium text-zinc-900">{formatarReais(painel.total)}</p>
               {painel.grupos.length > 0 && <MenuCategorias grupos={painel.grupos} ativo={grupo} base={filtro(null)} />}

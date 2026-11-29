@@ -127,3 +127,13 @@ describe('parcela vinda do banco', () => {
     expect(p.parcelasFuturas).toBe(300)
   })
 })
+
+describe('montarPainelCartao por fatura', () => {
+  const cfg = { fechamento: null, vencimento: 7 }
+  const c = (valor: number, data: string, extra: Record<string, unknown> = {}) => ({ id: `${data}${valor}`, descricao: 'LOJA', valor, tipo: 'DEBIT' as const, data: `${data}T15:00:00-03:00`, categoria: 'Groceries', contaTipo: 'CREDIT' as const, ...extra })
+  it('a fatura de dezembro reúne as compras de novembro; a escolha da pessoa vence', () => {
+    const dados = [c(100, '2026-11-10'), c(40, '2026-12-02'), c(25, '2026-11-20', { faturaMes: '2027-01', faturaAjustada: true })]
+    expect(montarPainelCartao(dados, '2026-12', null, [], cfg).total).toBe(100)
+    expect(montarPainelCartao(dados, '2027-01', null, [], cfg).total).toBe(65)
+  })
+})

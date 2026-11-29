@@ -1,4 +1,5 @@
 import { classificar, diaLocal } from './classificar'
+import { mesDoCaixa, type ConfigFatura } from './fatura'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 export type CompraCartao = {
@@ -39,6 +40,8 @@ export function montarPainelCartao(
   mes: string,
   grupo: string | null,
   regras: RegraUsuario[] = [],
+  // Com a configuração, `mes` é o da FATURA (mês do vencimento): a compra entra na fatura em que o cartão a cobra.
+  fatura?: ConfigFatura,
 ): PainelCartao {
   const todas: CompraCartao[] = []
   let parcelasFuturas = 0
@@ -48,7 +51,7 @@ export function montarPainelCartao(
     const c = classificar(t, regras)
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
-    if (c.mes === mes) {
+    if ((fatura ? mesDoCaixa(t.data, fatura, t.faturaMes) : c.mes) === mes) {
       todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), parcela })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }

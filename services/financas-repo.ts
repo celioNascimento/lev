@@ -58,7 +58,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
-  const [notas, internas, ajustes] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db)])
+  const [notas, internas, ajustes, comprasFatura] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db)])
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
@@ -66,8 +66,24 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto, faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null }]
   })
+}
+
+// Fatura (mês do vencimento) em que a pessoa colocou cada compra, quando a regra automática errou.
+export async function listarComprasFatura(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('compras_fatura').select('transacao_id, mes').limit(5000)
+  if (error) falha('ler as compras ajustadas', error)
+  return Object.fromEntries((data ?? []).map((l) => [String(l.transacao_id), String(l.mes)]))
+}
+
+export type FaturaMes = { contaId: string; mes: string; total: number; fechamento: string | null; vencimento: string | null }
+
+// Totais digitados do app do cartão, um por mês de vencimento.
+export async function listarFaturasMes(db: SupabaseClient): Promise<FaturaMes[]> {
+  const { data, error } = await db.from('faturas_mes').select('conta_id, mes, total_app, fechamento, vencimento').limit(500)
+  if (error) falha('ler as faturas digitadas', error)
+  return (data ?? []).map((l) => ({ contaId: String(l.conta_id), mes: String(l.mes), total: Number(l.total_app), fechamento: l.fechamento ? String(l.fechamento) : null, vencimento: l.vencimento ? String(l.vencimento) : null }))
 }
 
 // Escolhas da pessoa sobre o caixa: entradas marcadas como renda e o mês de cada pagamento de fatura.

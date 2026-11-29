@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',
@@ -54,5 +54,16 @@ describe('PainelCartao', () => {
   it('sem compras, explica', () => {
     render(<PainelCartao painel={montarPainelCartao([], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.getByText(/Nenhuma compra no cartão/)).toBeTruthy()
+  })
+  it('com a fatura do mês, o topo mostra o total do app e a lista vira "Compras da fatura"', () => {
+    const fatura = {
+      conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 420, diferenca: 2982.86, situacao: 'falta' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: 3405.96,
+    }
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
+    expect(screen.getAllByText('Fatura de novembro').length).toBeGreaterThan(1)
+    expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
+    expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
   })
 })
