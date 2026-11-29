@@ -105,7 +105,7 @@ Cálculo: gasto previsto = compras do cartão **já feitas para aquela fatura** 
 
 ## 4. Contas: aba "Cartão" (`/contas/cartao`)
 
-Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao`) mostra um resumo por cartão; tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, a faixa de faturas, as compras e a conferência.
+Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA-MM`, com troca de mês no topo azul) mostra um resumo por cartão **no mês do vencimento escolhido** (sem `?mes`, a fatura aberta do primeiro cartão; até 12 meses à frente). Mês que já fechou: o topo soma todas as faturas do mês e o cartão mostra a conferência dele, sem limite nem saldo do banco (são de agora). Mês futuro: cada cartão mostra só o já comprado para a fatura e as parcelas (`montarPrevisao` com as datas do cartão). O toque leva o mês escolhido para a tela do cartão (`?mes=`); tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, a faixa de faturas, as compras e a conferência.
 
 | Camada | Arquivos |
 |---|---|
