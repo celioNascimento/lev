@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29. Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (tarde). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -50,6 +50,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #32 | `feat/redesenho-cartao` | Redesenho do cartão: limite, barra, datas, status e faixa de faturas. Sem migration |
 | #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
 | (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
+| (novo) | `fix/fatura-fechamento` | Correção dos valores das faturas: fechamento por fatura (digitado ou dia configurado), compra no dia do fechamento vai para a próxima (como o Nubank) e saldo do banco no topo do cartão. Sem migration; empilhado sobre `feat/varios-cartoes` |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
