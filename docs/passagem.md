@@ -81,7 +81,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [x] Migration `20261128183931_fatura_cartao.sql` aplicada em homologação em 28/11; teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); dados intactos (214 transações, 32 investimentos).
 - [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
 - [x] Bug corrigido: `upsert` com `onConflict` não funciona nos índices únicos parciais de `regras_categoria` (erro "no unique or exclusion constraint matching the ON CONFLICT"); agora `gravarRegra` atualiza e, se não houver, cria. Evitar `upsert` em índice parcial.
-- [ ] Cadastrar o fechamento e o vencimento (dia 7) em Configurações (engrenagem no topo).
+- [x] Fechamento (dia 30) e vencimento (dia 7) gravados na homologação em 29/11. Falta o Célio, todo mês, conferir o dia de fechamento no app do cartão e digitar a fatura em "Conferir com o app do cartão" quando o dia for outro (ex.: janeiro e fevereiro).
 
 **Próximos passos combinados (ordem: manuais, fatura exata, redesenho do Cartão)**
 - [x] Lançamentos manuais: migration aplicada e testada em 28/11 (214 transações, 32 investimentos, 2 contas); falta o Célio conferir a tela com dados reais.

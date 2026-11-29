@@ -62,7 +62,7 @@ O topo da aba Mês mostra **Entrou − Saiu da conta − Fatura = Sobrou**, num 
 | Pluggy | `creditCardMetadata.billForecastDate` ("AAAA-MM") e `billClosingDate` em `services/pluggy/mapeadores.ts` |
 | Testes | `lib/financas/fatura.test.ts`, `services/personalizacao.test.ts`, `components/PainelMes.test.tsx`, `PainelSaude.test.tsx` |
 
-Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prioridade das datas: (1) mês de fatura informado pelo Pluggy na compra; (2) dias da conta do cartão informados pelo Pluggy; (3) o que a pessoa cadastrou na aba Saúde; (4) padrão: fecha no último dia do mês e vence no dia 7. Pagamento da fatura continua fora dos gastos nas duas visões. A previsão de meses futuros segue "por compra".
+Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prioridade das datas: (1) mês de fatura informado pelo Pluggy na compra; (2) dias da conta do cartão informados pelo Pluggy; (3) o que a pessoa cadastrou na aba Saúde; (4) padrão: fecha no último dia do mês e vence no dia 7. Pagamento da fatura continua fora dos gastos nas duas visões. A previsão de meses futuros também usa o mês da fatura para as compras no cartão (seção 3b).
 
 ### 3c. Contas e lançamentos manuais (`/contas/lancamento`)
 | Camada | Arquivos |
