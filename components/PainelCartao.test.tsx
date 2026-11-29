@@ -61,7 +61,8 @@ describe('PainelCartao', () => {
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: 3405.96,
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
-    expect(screen.getByText('Fatura de novembro', { selector: 'p, span, div' })).toBeTruthy()
+    expect(screen.getAllByText('Fatura de novembro').length).toBeGreaterThan(1)
+    expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
     expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
   })

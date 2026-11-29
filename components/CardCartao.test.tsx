@@ -12,7 +12,8 @@ vi.mock('@/app/contas/acoes', () => ({
 }))
 
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
-import { CardFaturaExata } from './CardFaturaExata'
+import { CardCartao } from './CardCartao'
+import { FaixaFaturas } from './FaixaFaturas'
 import { ConferenciaCompras } from './ConferenciaCompras'
 import { FormTotalFatura } from './FormTotalFatura'
 
@@ -24,23 +25,46 @@ const base: ConferenciaFatura = {
   situacao: 'falta', status: 'aberta', compras: [item()], vizinhas: [item({ id: 'v1', dia: '2026-12-01', descricao: 'PERTO', valor: 689.53, fechaDiferenca: true })],
 }
 
-describe('CardFaturaExata', () => {
-  it('mostra total do app, compras lidas e quanto falta', () => {
-    render(<CardFaturaExata conferencia={base} contaId="c" digitada={{ total: 3402.86, fechamento: null, vencimento: null }} sugestaoPluggy={3405.96} />)
+describe('CardCartao', () => {
+  const limite = { limite: 8450, usado: 5255.96, disponivel: 3194.04 }
+  const cartao = (c: ConferenciaFatura, digitada: { total: number; fechamento: string | null; vencimento: string | null } | null = null, l: typeof limite | null = limite) => (
+    <CardCartao nome="Nubank" conferencia={c} contaId="c" digitada={digitada} sugestaoPluggy={3405.96} limite={l} />
+  )
+  it('mostra limite, barra, datas, fatura, status e quanto falta', () => {
+    render(cartao(base, { total: 3402.86, fechamento: null, vencimento: null }))
+    expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByText('Aberta')).toBeTruthy()
-    expect(screen.getByText(/3\.402,86/, { selector: 'dd' })).toBeTruthy()
+    expect(screen.getByText(/3\.402,86/, { selector: 'span.text-2xl' })).toBeTruthy()
     expect(screen.getByText(/Faltam .*689,53/)).toBeTruthy()
     expect(screen.getByText('Fecha a diferença')).toBeTruthy()
   })
-  it('sem total digitado, pede o total', () => {
-    render(<CardFaturaExata conferencia={{ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }} contaId="c" digitada={null} sugestaoPluggy={null} />)
-    expect(screen.getByText('Não informado')).toBeTruthy()
+  it('sem limite, não desenha a barra', () => {
+    render(cartao(base, null, null))
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+  it('sem total digitado, mostra a soma e pede o total', () => {
+    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }))
     expect(screen.getByText(/Digite o total do app/)).toBeTruthy()
+    expect(screen.getByText(/2\.713,33/, { selector: 'span.text-2xl' })).toBeTruthy()
   })
   it('quando confere, diz que confere', () => {
-    render(<CardFaturaExata conferencia={{ ...base, soma: 3402.86, diferenca: 0, situacao: 'confere', status: 'paga' }} contaId="c" digitada={null} sugestaoPluggy={null} />)
-    expect(screen.getByText('Confere')).toBeTruthy()
+    render(cartao({ ...base, soma: 3402.86, diferenca: 0, situacao: 'confere', status: 'paga' }))
+    expect(screen.getByText('Confere com as compras')).toBeTruthy()
     expect(screen.getByText('Paga')).toBeTruthy()
+  })
+})
+
+describe('FaixaFaturas', () => {
+  it('lista as faturas com valor e status e marca a aberta na tela', () => {
+    render(<FaixaFaturas ativo="2026-12" faturas={[{ mes: '2026-11', valor: 2587.67, status: 'paga' }, { mes: '2026-12', valor: 3402.86, status: 'aberta' }]} />)
+    const atual = screen.getByRole('link', { name: /dezembro/ })
+    expect(atual.getAttribute('href')).toBe('/contas/cartao?mes=2026-12')
+    expect(atual.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: /novembro/ }).textContent).toMatch(/Paga/)
+  })
+  it('sem faturas, não aparece', () => {
+    const { container } = render(<FaixaFaturas ativo="2026-12" faturas={[]} />)
+    expect(container.textContent).toBe('')
   })
 })
 

@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
-import { CardFaturaExata } from '@/components/CardFaturaExata'
+import { CardCartao } from '@/components/CardCartao'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -17,9 +18,9 @@ export type FaturaDoMes = {
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
   sugestaoPluggy: number | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [] }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const fatura = conf ? (conf.totalApp ?? conf.soma) : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
@@ -35,22 +36,21 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
       <CabecalhoAzul
         rotulo={conf ? (conf.totalApp === null ? `Fatura de ${nomeDoMes}, lida pelo Lev` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
         valor={formatarReais(fatura)}
-        detalhes={temLimite ? [{ rotulo: 'Limite usado', valor: formatarReais(usado) }, { rotulo: 'Disponível', valor: formatarReais(disponivel), tom: 'bom' }] : []}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
-      >
-        {temLimite && (
-          <div
-            role="img"
-            aria-label={`${Math.round((usado / limite) * 100)}% do limite usado`}
-            className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
-          >
-            <div className="h-1.5 rounded-full bg-lev-ouro" style={{ width: `${Math.min(100, (usado / limite) * 100)}%` }} />
-          </div>
-        )}
-      </CabecalhoAzul>
+      />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
-        {faturaDoMes && <CardFaturaExata conferencia={faturaDoMes.conferencia} contaId={faturaDoMes.contaId} digitada={faturaDoMes.digitada} sugestaoPluggy={faturaDoMes.sugestaoPluggy} />}
+        {faturaDoMes && (
+          <CardCartao
+            nome={cartoes[0]?.nome ?? 'Cartão'}
+            conferencia={faturaDoMes.conferencia}
+            contaId={faturaDoMes.contaId}
+            digitada={faturaDoMes.digitada}
+            sugestaoPluggy={faturaDoMes.sugestaoPluggy}
+            limite={temLimite ? { limite, usado, disponivel } : null}
+          />
+        )}
+        <FaixaFaturas faturas={faturas} ativo={mes} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
