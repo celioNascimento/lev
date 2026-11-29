@@ -195,13 +195,19 @@ A coluna `config_cartao.contar_fatura` deixou de decidir a visão da aba Mês: o
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/investimentos/page.tsx`, `components/ContasInvestimentos.tsx` |
-| Desenho | `PainelInvestimentos` (total, aplicado, lucro, divisão por tipo, lista, evolução) |
-| Services | `financas-repo.ts` (`listarInvestimentos`, `listarHistoricoInvestimentos`) |
-| Lib | `lib/financas/investimentos.ts` (`rotuloTipo`, `nomeCurto`, `montarPainelInvestimentos`, `evolucaoInvestimentos`) |
-| Banco | `investimentos`, `historico_investimentos` |
-| Testes | `cartao-investimentos.test.ts`, `components/PainelInvestimentos.test.tsx` |
+| Desenho | `PainelInvestimentos` (total consolidado, lista, evolução), `AgruparInvestimentos` (seletor Tipo / Instituição / Minhas categorias / Valor), `CategoriaDaAplicacao` (dar ou tirar categoria) |
+| Hooks | `useAgruparPor`, `useCategoriaInvestimento` |
+| Services | `financas-repo.ts` (`listarInvestimentos` já com emissor e categoria, `listarCategoriasInvestimento`, `listarHistoricoInvestimentos`), `categoria-investimento.ts` + `-repo.ts`; ações em `app/contas/acoes.ts` |
+| Lib | `lib/financas/investimentos.ts` (`rotuloTipo`, `nomeCurto`, `instituicaoDe`, `faixaDeValor`, `agruparInvestimentos`, `montarPainelInvestimentos`, `evolucaoInvestimentos`) |
+| Banco | `investimentos`, `historico_investimentos`, `categoria_investimento` (migration `20261129200000`, uma categoria por aplicação) |
+| Testes | `cartao-investimentos.test.ts`, `components/PainelInvestimentos.test.tsx`, `services/categoria-investimento.test.ts` |
 
 Obs.: a evolução só desenha com 2 ou mais fotos diárias; o lucro ignora aplicações sem `valor_aplicado`.
+
+### 5a. Total consolidado e "Agrupar por" (feat/investimentos-por-categoria)
+- "Investido" (saldo de todas) e "Aplicado" (só de quem informa valor aplicado) diferem porque fundos e ações não informam. O Lev mostra separado, sem digitar: total (N), com valor aplicado (n: saldo, aplicado, lucro) e sem valor aplicado (m: saldo).
+- Agrupar por: Tipo, Instituição (emissor; se faltar, Nubank pelo nome, Tesouro Nacional pelo subtipo, senão "Não informada"), Minhas categorias (nomes da pessoa; "Maiúscula/acento/espaço" contam como a mesma) e Valor (acima de R$ 1.000, R$ 100 a R$ 1.000, abaixo de R$ 100). Cada grupo mostra %, total, aplicado e lucro só das aplicações com valor.
+- Categoria é dada por aplicação, com opção de dar a mesma às outras do mesmo tipo sem categoria. Se a migration não estiver aplicada, o app lê como "sem categoria" e a gravação falha com mensagem amigável.
 
 ## 6. Contas: aba "Saúde" (`/contas/saude`)
 

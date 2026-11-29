@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { detectarParcela, montarPainelCartao } from './cartao'
-import { montarPainelInvestimentos, nomeCurto, rotuloTipo } from './investimentos'
+import { agruparInvestimentos, chaveCategoria, faixaDeValor, instituicaoDe, montarPainelInvestimentos, nomeCurto, rotuloTipo } from './investimentos'
 import { resolverMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
 
@@ -135,5 +135,47 @@ describe('montarPainelCartao por fatura', () => {
     const dados = [c(100, '2026-11-10'), c(40, '2026-12-02'), c(25, '2026-11-20', { faturaMes: '2027-01', faturaAjustada: true })]
     expect(montarPainelCartao(dados, '2026-12', null, [], cfg).total).toBe(100)
     expect(montarPainelCartao(dados, '2027-01', null, [], cfg).total).toBe(65)
+  })
+})
+
+describe('agrupar investimentos', () => {
+  const cdb = { tipo: 'FIXED_INCOME', subtipo: 'CDB', emissor: 'NU FINANCEIRA S.A. - SOCIEDADE DE CREDITO' }
+  const lista = [
+    { id: 'f', nome: 'NU RESERVA IMEDIATA FUNDO', tipo: 'MUTUAL_FUND', subtipo: null, saldo: 10000, valorAplicado: null, categoria: 'Reserva' },
+    { id: 'a', nome: 'CDB A', ...cdb, saldo: 500, valorAplicado: 400, categoria: ' reserva ' },
+    { id: 'b', nome: 'CDB B', ...cdb, saldo: 50, valorAplicado: 40, categoria: null },
+    { id: 't', nome: 'Tesouro IPCA+ 2029', tipo: 'FIXED_INCOME', subtipo: 'TREASURY', saldo: 600, valorAplicado: 500, categoria: 'Longo prazo' },
+    { id: 'z', nome: 'Zerado', ...cdb, saldo: 0, valorAplicado: 10 },
+  ]
+  it('as faixas de valor', () => {
+    expect([faixaDeValor(1000), faixaDeValor(999.99), faixaDeValor(100), faixaDeValor(99.99)]).toEqual(['Acima de R$ 1.000', 'De R$ 100 a R$ 1.000', 'De R$ 100 a R$ 1.000', 'Abaixo de R$ 100'])
+  })
+  it('instituição: emissor, depois dedução por tipo, depois "não informada"', () => {
+    expect(instituicaoDe(lista[1])).toBe('Nubank')
+    expect(instituicaoDe(lista[0])).toBe('Nubank')
+    expect(instituicaoDe(lista[3])).toBe('Tesouro Nacional')
+    expect(instituicaoDe({ nome: 'X', tipo: 'OTHER', subtipo: null, emissor: null })).toBe('Não informada')
+  })
+  it('categorias com maiúscula, espaço e acento diferentes são a mesma', () => {
+    expect(chaveCategoria(' RESERVÁ  ')).toBe(chaveCategoria('reserva'))
+    const g = agruparInvestimentos(lista, 'minhas')
+    expect(g.map((x) => x.rotulo)).toEqual(['Reserva', 'Longo prazo', 'Sem categoria'])
+    expect(g[0]).toMatchObject({ total: 10500, quantidade: 2, semValor: 1, aplicado: 400, lucro: 100 })
+  })
+  it('por valor, em ordem fixa; ignora saldo zerado; as % fecham 100', () => {
+    const g = agruparInvestimentos(lista, 'valor')
+    expect(g.map((x) => x.rotulo)).toEqual(['Acima de R$ 1.000', 'De R$ 100 a R$ 1.000', 'Abaixo de R$ 100'])
+    expect(g.reduce((s, x) => s + x.quantidade, 0)).toBe(4)
+    expect(Math.round(g.reduce((s, x) => s + x.pct, 0))).toBe(100)
+  })
+  it('grupo sem nenhum valor aplicado tem lucro nulo', () => {
+    expect(agruparInvestimentos(lista, 'tipo').find((x) => x.rotulo === 'Fundos')).toMatchObject({ lucro: null, lucroPct: null, semValor: 1 })
+  })
+  it('painel traz consolidado, sugestões de categoria e as outras do mesmo tipo sem categoria', () => {
+    const p = montarPainelInvestimentos(lista)
+    expect(p.comValor).toMatchObject({ quantidade: 3, saldo: 1150, aplicado: 940, lucro: 210 })
+    expect(p.semValor).toEqual({ quantidade: 1, saldo: 10000 })
+    expect(p.categorias).toEqual(['Longo prazo', 'Reserva'])
+    expect(p.itens.find((i) => i.id === 'a')?.semCategoriaDoMesmoTipo).toEqual(['b'])
   })
 })

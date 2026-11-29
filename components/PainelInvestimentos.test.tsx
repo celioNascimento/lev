@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/app/contas/acoes', () => ({ definirCategoriaInvestimentoAcao: vi.fn(), tirarCategoriaInvestimentoAcao: vi.fn() }))
 import { PainelInvestimentos } from './PainelInvestimentos'
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 
@@ -10,12 +12,24 @@ const lista = [
 ]
 
 describe('PainelInvestimentos', () => {
-  it('mostra total, lucro, divisão por tipo e o aviso de cobertura', () => {
+  it('mostra total consolidado: com valor aplicado, sem valor e lucro', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
     expect(screen.getByText('Investido no Nubank')).toBeTruthy()
     expect(screen.getAllByText('Fundos').length).toBeGreaterThan(0)
-    expect(screen.getByText(/10 de 11 aplicações/)).toBeTruthy()
+    expect(screen.getByText('Total investido (11)')).toBeTruthy()
+    expect(screen.getByText('Com valor aplicado (10)')).toBeTruthy()
+    expect(screen.getByText('Sem valor aplicado (1)')).toBeTruthy()
     expect(screen.getAllByText(/^\+ R\$/).length).toBeGreaterThan(0)
+  })
+  it('seletor "Agrupar por" troca a divisão', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Instituição' }))
+    expect(screen.getAllByText('Nubank').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('tab', { name: 'Valor' }))
+    expect(screen.getByText('Acima de R$ 1.000')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Minhas categorias' }))
+    expect(screen.getByText('Sem categoria')).toBeTruthy()
+    expect(screen.getByText(/ainda não criou categorias/)).toBeTruthy()
   })
   it('dobra a lista longa em "Ver as outras"', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
