@@ -116,6 +116,8 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
+Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
+
 O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura de dezembro"). O Célio digita o total que o app do cartão mostra (`FormTotalFatura`, com datas opcionais e o valor do Pluggy só como sugestão que ele toca para usar). O Lev soma as compras que leu e mostra a diferença: **Confere**, **Faltam R$ X** ou **Sobram R$ X**. Em "Conferir compras" (`ConferenciaCompras`) cada compra pode ser mandada para a fatura vizinha, e compras perto do fechamento de outras faturas podem ser trazidas (destaque "Fecha a diferença" quando o valor zera a diferença). "Voltar ao padrão" desfaz a escolha. Status: Aberta, Fechada ou Paga (paga = há pagamento de fatura daquele mês).
 
 | Camada | Arquivos |
