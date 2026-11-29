@@ -1,6 +1,6 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import Link from 'next/link'
-import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
+import { VisaoGeral } from '@/components/VisaoGeral'
 import { PagamentosFatura } from '@/components/PagamentosFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
@@ -41,17 +41,15 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
       <CabecalhoAzul
         rotulo={caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
         valor={formatarReais(Math.abs(caixa.sobrou))}
-        detalhes={[
-          { rotulo: 'Entrou', valor: formatarReais(caixa.entrou), tom: 'bom' },
-          { rotulo: 'Saiu da conta', valor: formatarReais(caixa.saiu) },
-          { rotulo: 'Fatura', valor: formatarReais(caixa.fatura) },
-        ]}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
-        <section aria-label="Como chegamos nisso" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-          <h2 className="text-xl font-medium text-zinc-900">Como chegamos nisso</h2>
+        <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
+
+        <PagamentosFatura pagamentos={caixa.pagamentos} />
+
+        <SecaoRecolhivel titulo="Como chegamos nisso" inicialAberta={false}>
           <dl className="mt-3 flex flex-col gap-2 text-base">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-zinc-700">Entrou</dt>
@@ -80,11 +78,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
               <dd className={`font-semibold ${caixa.sobrou >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}`}>{formatarReais(Math.abs(caixa.sobrou))}</dd>
             </div>
           </dl>
-        </section>
-
-        <PagamentosFatura pagamentos={caixa.pagamentos} />
-
-        <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
+        </SecaoRecolhivel>
 
         <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-base font-semibold text-lev-azul shadow-sm ring-1 ring-zinc-200">
           Lançar gasto ou entrada à mão
