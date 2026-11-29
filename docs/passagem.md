@@ -45,7 +45,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | (novo) | `feat/lancamentos-manuais` | Contas e lançamentos manuais (dinheiro). Migration `20261128225144_lancamentos_manuais.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a coluna `manual` |
 | #27 | `feat/transferencias-internas` | Saque e Pix para a casa deixam de contar como gasto (botão "Não foi gasto?" no extrato). Migration `20261128230551_transferencias_internas.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
 | #28 | `feat/conferencia-saude` | Conferência permanente na aba Saúde (sem migration). Mesclado |
-| (novo) | `feat/mes-pelo-caixa` | Aba Mês em 4 números pelo caixa (Entrou − Saiu − Fatura = Sobrou), botão "É renda" e pergunta "Conta paga em outubro ou novembro?". Migration `20261129000000_ajustes_caixa.sql` **preparada, ainda não aplicada** (precisa do "pode aplicar" e estar aplicada antes do merge) |
+| (novo) | `feat/mes-pelo-caixa` | Aba Mês em 4 números pelo caixa (Entrou − Saiu − Fatura = Sobrou), botão "É renda" e pergunta "Conta paga em outubro ou novembro?". Migration `20261129000044_ajustes_caixa.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
