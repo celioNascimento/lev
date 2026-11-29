@@ -5,6 +5,7 @@ import { EditorCategoria } from '@/components/EditorCategoria'
 import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
+import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
@@ -18,25 +19,27 @@ export type FaturaDoMes = {
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
   sugestaoPluggy: number | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[] }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [] }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao' }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
-  const fatura = conf ? (conf.totalApp ?? conf.soma) : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
+  const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
+  const fatura = vf ? vf.valor : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
   const limite = cartoes.reduce((s, c) => s + (c.limite ?? 0), 0)
   const disponivel = cartoes.reduce((s, c) => s + (c.limiteDisponivel ?? 0), 0)
   const temLimite = limite > 0
   const usado = limite - disponivel
   const alemDaFatura = Math.round((usado - fatura) * 100) / 100
-  const filtro = (g: string | null) => `/contas/cartao?mes=${mes}${g ? `&grupo=${encodeURIComponent(g)}` : ''}`
+  const filtro = (g: string | null) => `${rota}?mes=${mes}${g ? `&grupo=${encodeURIComponent(g)}` : ''}`
 
   return (
     <>
       <CabecalhoAzul
-        rotulo={conf ? (conf.totalApp === null ? `Fatura de ${nomeDoMes}, lida pelo Lev` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
+        rotulo={vf ? (vf.origem === 'lev' ? `Fatura de ${nomeDoMes}, lida pelo Lev` : vf.origem === 'banco' ? `Fatura de ${nomeDoMes}, segundo o banco` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
         valor={formatarReais(fatura)}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
+        voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
+        mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
@@ -50,7 +53,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             limite={temLimite ? { limite, usado, disponivel } : null}
           />
         )}
-        <FaixaFaturas faturas={faturas} ativo={mes} />
+        <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">

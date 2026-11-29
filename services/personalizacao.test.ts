@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { salvarNota, salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { salvarNota, salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarConfigCartaoConta, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -12,7 +12,7 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: str
     ]),
     transacaoVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
-    salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}),
+    salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}), cartaoExiste: vi.fn(async () => true), salvarConfigCartaoConta: vi.fn(async () => {}),
     listarCategoriasProprias: vi.fn(async () => proprias), listarNomesBancos: vi.fn(async () => ['Nu Pagamentos S.A.', 'platinum']), salvarApelidoBanco: vi.fn(async () => {}), removerApelidoBanco: vi.fn(async () => {}), salvarNota: vi.fn(async () => {}), removerNota: vi.fn(async () => {}), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
   }
   return r
@@ -211,5 +211,26 @@ describe('observação da compra', () => {
     const fora = repoFalso(null)
     expect((await salvarNota(fora, { transacaoId: id, nota: 'ok' })).ok).toBe(false)
     expect(fora.salvarNota).not.toHaveBeenCalled()
+  })
+})
+
+describe('salvarConfigCartaoConta', () => {
+  const CARTAO = '22222222-2222-4222-8222-222222222222'
+  it('grava as datas de um cartão', async () => {
+    const r = repoFalso()
+    expect(await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: '25', vencimento: '5' })).toEqual({ ok: true })
+    expect(r.salvarConfigCartaoConta).toHaveBeenCalledWith('casa-1', CARTAO, { fechamento: 25, vencimento: 5 })
+    expect(await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: 'ultimo', vencimento: '10' })).toEqual({ ok: true })
+    expect(r.salvarConfigCartaoConta).toHaveBeenLastCalledWith('casa-1', CARTAO, { fechamento: null, vencimento: 10 })
+  })
+  it('recusa cartão inválido ou inexistente, dia fora de 1 a 31 e falta de acesso', async () => {
+    const r = repoFalso()
+    expect((await salvarConfigCartaoConta(r, { contaId: 'x', fechamento: '25', vencimento: '5' })).ok).toBe(false)
+    expect((await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: '25', vencimento: '32' })).ok).toBe(false)
+    expect((await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: '0', vencimento: '5' })).ok).toBe(false)
+    r.cartaoExiste = vi.fn(async () => false)
+    expect((await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: '25', vencimento: '5' })).ok).toBe(false)
+    expect((await salvarConfigCartaoConta(repoFalso(null), { contaId: CARTAO, fechamento: '25', vencimento: '5' })).ok).toBe(false)
+    expect(r.salvarConfigCartaoConta).not.toHaveBeenCalled()
   })
 })

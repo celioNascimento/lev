@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Investimento } from '@/lib/financas/investimentos'
 import { CATEGORIA_TRANSFERENCIA_PROPRIA, GRUPO_OUTROS } from '@/lib/financas/categorias'
 import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
+import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fatura'
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
@@ -27,6 +28,7 @@ function falha(acao: string, erro: { message: string }): never {
 }
 
 type LinhaTransacao = {
+  conta_id: string
   id: string
   descricao: string
   valor: number | string
@@ -51,14 +53,16 @@ export async function listarNotas(db: SupabaseClient): Promise<Record<string, st
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
   let consulta = db
     .from('transacoes_bancarias')
-    .select('id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, contas_bancarias(tipo)')
+    .select('id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
-  const [notas, internas, ajustes, comprasFatura] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db)])
+  const [notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db)])
+  // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
+  const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
@@ -66,8 +70,21 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto, faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null }]
   })
+}
+
+// Fechamento e vencimento próprios de cada cartão ({ idDoCartao: config }); quem não está aqui usa a configuração da casa.
+export async function listarConfigCartoes(db: SupabaseClient): Promise<Record<string, ConfigFatura>> {
+  const { data, error } = await db.from('config_cartao_conta').select('conta_id, dia_fechamento, dia_vencimento').limit(200)
+  if (error) falha('ler as datas de cada cartão', error)
+  return Object.fromEntries((data ?? []).map((l) => [String(l.conta_id), { fechamento: l.dia_fechamento === null ? null : Number(l.dia_fechamento), vencimento: Number(l.dia_vencimento) }]))
+}
+
+// Mês da fatura de uma compra no cartão que tem datas próprias. Sem datas próprias: null (vale a regra da casa).
+function mesDoCartao(l: { conta_id: unknown; data: string }, tipo: string, configs: Record<string, ConfigFatura>): string | null {
+  const config = tipo === 'CREDIT' ? configs[String(l.conta_id)] : undefined
+  return config ? mesDoCaixa(l.data, config) : null
 }
 
 // Fatura (mês do vencimento) em que a pessoa colocou cada compra, quando a regra automática errou.
@@ -87,13 +104,14 @@ export async function listarFaturasMes(db: SupabaseClient): Promise<FaturaMes[]>
 }
 
 // Escolhas da pessoa sobre o caixa: entradas marcadas como renda e o mês de cada pagamento de fatura.
-export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string> }> {
-  const { data, error } = await db.from('ajustes_caixa').select('transacao_id, tipo, mes').limit(5000)
+export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string>; cartaoPago: Record<string, string> }> {
+  const { data, error } = await db.from('ajustes_caixa').select('transacao_id, tipo, mes, conta_id').limit(5000)
   if (error) falha('ler as escolhas do caixa', error)
   const linhas = data ?? []
   return {
     renda: new Set(linhas.filter((l) => l.tipo === 'renda').map((l) => String(l.transacao_id))),
     mesFatura: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_fatura' && l.mes).map((l) => [String(l.transacao_id), String(l.mes)])),
+    cartaoPago: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_fatura' && l.conta_id).map((l) => [String(l.transacao_id), String(l.conta_id)])),
   }
 }
 

@@ -60,6 +60,10 @@ export async function salvarConfigCartaoAcao(e: { fechamento: unknown; venciment
   return executar((r) => p.salvarConfigCartao(r, e))
 }
 
+export async function salvarConfigCartaoContaAcao(e: { contaId: unknown; fechamento: unknown; vencimento: unknown }) {
+  return executar((r) => p.salvarConfigCartaoConta(r, e))
+}
+
 export async function criarCategoriaAcao(e: { nome: unknown }) {
   return executar((r) => p.criarCategoria(r, e))
 }
@@ -147,7 +151,7 @@ export async function desmarcarRendaAcao(e: { transacaoId: unknown }) {
   return executarCaixa((r) => caixa.desmarcarRenda(r, e))
 }
 
-export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
+export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unknown; cartaoId?: unknown }) {
   return executarCaixa((r) => caixa.escolherMesFatura(r, e))
 }
 

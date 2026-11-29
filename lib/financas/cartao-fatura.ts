@@ -1,0 +1,56 @@
+import { pagamentosDeFatura, type PagamentoFatura } from './caixa'
+import type { ConfigFatura } from './fatura'
+import { conferirFatura, type ConferenciaFatura } from './fatura-exata'
+import type { TransacaoBruta } from './tipos'
+
+// Peças para olhar UM cartão entre vários. Funções puras.
+
+// Compras do cartão pedido. Movimentações do banco ficam (os pagamentos de fatura saem delas).
+export function transacoesDoCartao(transacoes: TransacaoBruta[], cartaoId: string): TransacaoBruta[] {
+  return transacoes.filter((t) => t.contaTipo !== 'CREDIT' || t.contaId === cartaoId)
+}
+
+// Pagamentos que valem para este cartão: os que a pessoa disse que foram dele. Com um cartão só, os que ela não
+// atribuiu a outro também valem, porque não há dúvida de qual foi pago.
+export function pagamentosDoCartao(pagamentos: PagamentoFatura[], cartaoId: string, totalCartoes: number): PagamentoFatura[] {
+  return pagamentos.filter((p) => p.cartaoId === cartaoId || (p.cartaoId === null && totalCartoes <= 1))
+}
+
+type Pedido = {
+  transacoes: TransacaoBruta[]
+  cartaoId: string
+  totalCartoes: number
+  mes: string // mês do vencimento
+  hoje: string // AAAA-MM-DD
+  config: ConfigFatura
+  digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
+}
+
+// A fatura do mês de um cartão, conferida com o total digitado, com o status certo (paga quando há pagamento dele).
+export function faturaDoCartao({ transacoes, cartaoId, totalCartoes, mes, hoje, config, digitada }: Pedido): ConferenciaFatura {
+  const doCartao = transacoesDoCartao(transacoes, cartaoId)
+  const paga = pagamentosDoCartao(pagamentosDeFatura(doCartao, config), cartaoId, totalCartoes).some((p) => p.mesFatura === mes)
+  return conferirFatura(doCartao, mes, hoje, config, digitada, paga)
+}
+
+// Limite, quanto já foi usado e quanto resta. Sem limite informado pelo banco: null.
+export function limiteDoCartao(c: { limite: number | null; limiteDisponivel: number | null }): { limite: number; usado: number; disponivel: number } | null {
+  if (c.limite === null || c.limite <= 0) return null
+  const disponivel = c.limiteDisponivel ?? c.limite
+  return { limite: c.limite, usado: Math.round((c.limite - disponivel) * 100) / 100, disponivel }
+}
+
+export type ValorFatura = {
+  valor: number
+  origem: 'app' | 'banco' | 'lev' // de onde vem o número mostrado como "a fatura"
+  diferenca: number | null // valor mostrado − compras que o Lev leu (positivo = faltam compras no Lev)
+}
+
+// Que número mostrar como a fatura: o total digitado do app manda; sem ele, o saldo que o banco informa
+// (passe-o só para a fatura aberta); sem os dois, a soma das compras que o Lev leu.
+export function valorDaFatura(c: ConferenciaFatura, banco: number | null = null): ValorFatura {
+  const centavos = (n: number) => Math.round(n * 100) / 100
+  if (c.totalApp !== null) return { valor: c.totalApp, origem: 'app', diferenca: c.diferenca }
+  if (banco !== null && banco > 0) return { valor: centavos(banco), origem: 'banco', diferenca: centavos(banco - c.soma) }
+  return { valor: c.soma, origem: 'lev', diferenca: null }
+}

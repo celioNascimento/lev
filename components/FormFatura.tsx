@@ -1,20 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import { salvarConfigCartaoAcao } from '@/app/contas/acoes'
+import { salvarConfigCartaoAcao, salvarConfigCartaoContaAcao } from '@/app/contas/acoes'
 import { botao, campo, Mensagem } from '@/components/camposForm'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import type { ContarFatura } from '@/lib/financas/fatura'
 
 type Entrada = { fechamento: string; vencimento: string; contar: ContarFatura }
 type Acao = (d: Entrada) => Promise<{ ok: true } | { ok: false; erro: string }>
-type Props = { atual: { fechamento: number | null; vencimento: number; contar: ContarFatura }; acao?: Acao }
+// Com `contaId`, as datas valem só para aquele cartão.
+type Props = { atual: { fechamento: number | null; vencimento: number; contar: ContarFatura }; acao?: Acao; contaId?: string }
 
 // Quando a fatura fecha e vence. O cartão sempre conta no mês em que a fatura vence (aba Mês).
-export function FormFatura({ atual, acao = salvarConfigCartaoAcao as Acao }: Props) {
+export function FormFatura({ atual, contaId, acao }: Props) {
+  const enviarDatas: Acao = acao ?? (contaId ? (d) => salvarConfigCartaoContaAcao({ contaId, fechamento: d.fechamento, vencimento: d.vencimento }) : (salvarConfigCartaoAcao as Acao))
   const [fechamento, setFechamento] = useState(atual.fechamento === null ? 'ultimo' : String(atual.fechamento))
   const [vencimento, setVencimento] = useState(String(atual.vencimento))
-  const { enviando, erro, salvou, enviar } = useEnvioSaude(acao)
+  const { enviando, erro, salvou, enviar } = useEnvioSaude(enviarDatas)
   return (
     <form onSubmit={(e) => { e.preventDefault(); void enviar({ fechamento, vencimento, contar: 'vencimento' }) }}>
       <p className="text-base text-zinc-800">

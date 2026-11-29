@@ -105,20 +105,28 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 
 ## 4. Contas: aba "Cartão" (`/contas/cartao`)
 
+Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao`) mostra um resumo por cartão; tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, a faixa de faturas, as compras e a conferência.
+
 | Camada | Arquivos |
 |---|---|
-| Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
-| Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; hambúrguer ao lado de "Compras de …" abre `MenuCategorias`, uma lista com o total de cada categoria que filtra as compras) |
+| Rotas / loaders | `app/contas/cartao/page.tsx` + `components/ContasCartoes.tsx` (lista); `app/contas/cartao/[id]/page.tsx` + `components/ContasDoCartao.tsx` (um cartão; `id` inexistente = 404) |
+| Desenho | `PainelCartoes` (lista; total das faturas ainda não pagas no topo), `ResumoCartao` (limite, barra, fecha/vence, fatura, chips), `PainelCartao` (um cartão: compras por dia, parcelas, maiores compras; hambúrguer abre `MenuCategorias`) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
-| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
-| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura` |
-| Testes | `lib/financas/cartao-investimentos.test.ts`, `lib/financas/fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `components/CardCartao.test.tsx` |
+| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/cartao-fatura.ts` (`transacoesDoCartao`, `pagamentosDoCartao`, `faturaDoCartao`, `limiteDoCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
+| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura`, `config_cartao_conta` |
+| Testes | `lib/financas/cartao-investimentos.test.ts`, `cartao-fatura.test.ts`, `fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `PainelCartoes.test.tsx`, `CardCartao.test.tsx` |
+
+**Datas por cartão:** cada cartão tem o seu fechamento e vencimento (Configurações mostra um formulário por cartão; tabela `config_cartao_conta`). Ordem de prioridade: o que o Pluggy informar, as datas do cartão, as da casa (`config_cartao`), o padrão. A compra no cartão com datas próprias ganha o mês da fatura em `listarTransacoes` (`faturaMes`), então a aba Mês e a previsão já contam certo. Cada cartão tem a sua "fatura aberta" (próximo vencimento dele).
+
+**Pagamento de fatura:** com mais de um cartão, a pergunta "Conta paga em outubro ou novembro?" ganha "De qual cartão?" (`ajustes_caixa.conta_id`, `escolherMesFaturaAcao({ cartaoId })`). A fatura de um cartão só fica **Paga** quando o pagamento é dele; com um cartão só, vale o pagamento sem cartão informado.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
 
 O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura de dezembro"). O Célio digita o total que o app do cartão mostra (`FormTotalFatura`, com datas opcionais e o valor do Pluggy só como sugestão que ele toca para usar). O Lev soma as compras que leu e mostra a diferença: **Confere**, **Faltam R$ X** ou **Sobram R$ X**. Em "Conferir compras" (`ConferenciaCompras`) cada compra pode ser mandada para a fatura vizinha, e compras perto do fechamento de outras faturas podem ser trazidas (destaque "Fecha a diferença" quando o valor zera a diferença). "Voltar ao padrão" desfaz a escolha. Status: Aberta, Fechada ou Paga (paga = há pagamento de fatura daquele mês).
+
+**Regra do fechamento (fix/fatura-fechamento):** o fechamento muda de mês para mês, então `mesDoCaixa` usa o fechamento de cada fatura (`fechamentoDaFatura`: o digitado em "Conferir com o app do cartão" para aquele mês, senão o dia configurado; `comFechamentos` junta os digitados à configuração). **A compra feita NO dia do fechamento vai para a próxima fatura** (como o Nubank; caso real: fatura de dezembro fechou 30/11, a de novembro 30/10, e as compras de 30 e 31/10 são de dezembro). A fatura fica "Fechada" a partir do dia do fechamento. Número da fatura (`valorDaFatura`): total digitado do app > saldo do banco (só fatura aberta) > soma do Lev; o chip mostra quanto falta no Lev. Para o Nubank do Célio, configurar fechamento **30** e vencimento 7; nos meses em que o app disser outro dia, digitar o fechamento da fatura. Testes: `fatura-nubank-real.test.ts`.
 
 | Camada | Arquivos |
 |---|---|

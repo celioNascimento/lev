@@ -33,7 +33,7 @@ export function VisaoGeral({ contas, cartoes, caixa, mes, hoje, vencimento }: Pr
           </button>
         )}
         {cartoes.length > 0 && (
-          <Link href={`/contas/cartao?mes=${mes}`} className={bloco}>
+          <Link href="/contas/cartao" className={bloco}>
             <span className="block text-sm text-zinc-600">Fatura do cartão</span>
             <span className="block text-xl font-semibold tabular-nums text-zinc-900">{formatarReais(caixa.fatura)}</span>
             <span className="block text-sm font-semibold text-lev-azul">{notaFatura} ›</span>

@@ -27,7 +27,7 @@ describe('conferirFatura', () => {
     compra(-20, '2026-11-21', { descricao: 'Estorno', tipo: 'CREDIT' }),
     compra(30, '2026-10-29'), // fatura de novembro
     compra(80, '2026-12-02'), // fatura de janeiro
-    compra(60, '2026-11-30', { id: 'limite' }),
+    compra(60, '2026-11-29', { id: 'limite' }),
     t_pag(),
   ]
   function t_pag(): TransacaoBruta {
@@ -65,11 +65,22 @@ describe('conferirFatura', () => {
   })
   it('status: aberta antes do fechamento, fechada depois, paga quando houve pagamento', () => {
     expect(conferirFatura(dados, '2026-12', '2026-11-28', CFG, null, false).status).toBe('aberta')
+    expect(conferirFatura(dados, '2026-12', '2026-11-30', CFG, null, false).status).toBe('fechada')
     expect(conferirFatura(dados, '2026-12', '2026-12-01', CFG, null, false).status).toBe('fechada')
     expect(conferirFatura(dados, '2026-12', '2026-12-08', CFG, null, true).status).toBe('paga')
   })
   it('usa o fechamento e o vencimento digitados, e ignora compras de conta do banco', () => {
     const c = conferirFatura([...dados, compra(-999, '2026-11-12', { contaTipo: 'BANK' })], '2026-12', '2026-11-28', CFG, { total: 1, fechamento: '2026-12-02', vencimento: '2026-12-10' }, false)
     expect(c).toMatchObject({ fechamento: '2026-12-02', vencimento: '2026-12-10', soma: 190.5 })
+  })
+  it('o fechamento digitado decide quais compras entram: a de 01/12 entra em dezembro se a fatura fechou em 02/12', () => {
+    const com = [...dados, compra(10, '2026-12-01')]
+    expect(conferirFatura(com, '2026-12', '2026-11-28', CFG, null, false).soma).toBe(190.5)
+    expect(conferirFatura(com, '2026-12', '2026-11-28', CFG, { total: 1, fechamento: '2026-12-02', vencimento: null }, false).soma).toBe(200.5)
+  })
+  it('a compra feita no dia do fechamento vai para a próxima fatura', () => {
+    const c = conferirFatura([compra(40, '2026-11-30')], '2026-12', '2026-11-28', CFG, null, false)
+    expect(c.soma).toBe(0)
+    expect(conferirFatura([compra(40, '2026-11-30')], '2027-01', '2026-11-28', CFG, null, false).soma).toBe(40)
   })
 })

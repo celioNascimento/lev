@@ -27,8 +27,8 @@ const base: ConferenciaFatura = {
 
 describe('CardCartao', () => {
   const limite = { limite: 8450, usado: 5255.96, disponivel: 3194.04 }
-  const cartao = (c: ConferenciaFatura, digitada: { total: number; fechamento: string | null; vencimento: string | null } | null = null, l: typeof limite | null = limite) => (
-    <CardCartao nome="Nubank" conferencia={c} contaId="c" digitada={digitada} sugestaoPluggy={3405.96} limite={l} />
+  const cartao = (c: ConferenciaFatura, digitada: { total: number; fechamento: string | null; vencimento: string | null } | null = null, l: typeof limite | null = limite, banco: number | null = 3405.96) => (
+    <CardCartao nome="Nubank" conferencia={c} contaId="c" digitada={digitada} sugestaoPluggy={banco} limite={l} />
   )
   it('mostra limite, barra, datas, fatura, status e quanto falta', () => {
     render(cartao(base, { total: 3402.86, fechamento: null, vencimento: null }))
@@ -42,10 +42,16 @@ describe('CardCartao', () => {
     render(cartao(base, null, null))
     expect(screen.queryByRole('img')).toBeNull()
   })
-  it('sem total digitado, mostra a soma e pede o total', () => {
-    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }))
+  it('sem total digitado nem valor do banco, mostra a soma e pede o total', () => {
+    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }, null, limite, null))
     expect(screen.getByText(/Digite o total do app/)).toBeTruthy()
     expect(screen.getByText(/2\.713,33/, { selector: 'span.text-2xl' })).toBeTruthy()
+  })
+  it('sem total digitado, mostra o valor do banco e quanto falta no Lev', () => {
+    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }))
+    expect(screen.getByText(/3\.405,96/, { selector: 'span.text-2xl' })).toBeTruthy()
+    expect(screen.getByText(/Valor informado pelo banco/)).toBeTruthy()
+    expect(screen.getByText(/Faltam .*692,63 no Lev/)).toBeTruthy()
   })
   it('quando confere, diz que confere', () => {
     render(cartao({ ...base, soma: 3402.86, diferenca: 0, situacao: 'confere', status: 'paga' }))

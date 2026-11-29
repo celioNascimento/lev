@@ -20,7 +20,7 @@ describe('VisaoGeral', () => {
     expect(screen.getByText('Paga neste mês ›')).toBeTruthy()
     expect(screen.getByText(/10\.450,35/)).toBeTruthy()
     expect(screen.getByText('Saiu da conta')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Fatura do cartão/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+    expect(screen.getByRole('link', { name: /Fatura do cartão/ }).getAttribute('href')).toBe('/contas/cartao')
   })
   it('abre a lista por conta ao tocar e diz quando foi atualizado', () => {
     render(<VisaoGeral contas={contas} cartoes={[]} caixa={caixa} mes="2026-11" hoje="2026-11-28" />)
