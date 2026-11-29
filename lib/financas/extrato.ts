@@ -19,6 +19,9 @@ export type LinhaExtrato = {
   interna: Interna | null
   saida: boolean
   pessoa: string | null
+  // Entrada que o banco chama de transferência da mesma pessoa pode ser marcada como renda (ex.: o salário), e se já está marcada.
+  rendavel: boolean
+  renda: boolean
 }
 
 export type DiaExtrato = {
@@ -70,11 +73,13 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           fluxo: centavos(c.fluxo),
           natureza: c.natureza,
           editavel: c.natureza === 'gasto' || c.natureza === 'estorno',
-          aviso: t.interna ? AVISOS_INTERNA[t.interna] : (AVISOS[c.natureza] ?? null),
+          aviso: t.interna ? AVISOS_INTERNA[t.interna] : t.renda ? 'Renda' : (AVISOS[c.natureza] ?? null),
           marcavel: t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto' || c.natureza === 'entrada'),
           interna: t.interna ?? null,
           saida: c.fluxo < 0,
           pessoa: nomeDaPessoa(t.descricao),
+          rendavel: t.contaTipo === 'BANK' && !t.manual && !t.interna && c.fluxo > 0 && (Boolean(t.renda) || c.natureza === 'transferencia_propria'),
+          renda: Boolean(t.renda),
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

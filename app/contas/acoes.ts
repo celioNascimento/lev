@@ -5,6 +5,8 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import * as caixa from '@/services/caixa'
+import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as p from '@/services/personalizacao'
@@ -124,4 +126,25 @@ export async function marcarPessoaDaCasaAcao(e: { transacaoId: unknown }) {
 
 export async function desfazerInternaAcao(e: { transacaoId: unknown }) {
   return executarInterna((r) => t.desfazerInterna(r, e))
+}
+
+// Escolhas do caixa: entrada que vale como renda e mês da fatura paga.
+async function executarCaixa(f: (r: caixa.CaixaRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarCaixaRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function marcarRendaAcao(e: { transacaoId: unknown }) {
+  return executarCaixa((r) => caixa.marcarRenda(r, e))
+}
+
+export async function desmarcarRendaAcao(e: { transacaoId: unknown }) {
+  return executarCaixa((r) => caixa.desmarcarRenda(r, e))
+}
+
+export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
+  return executarCaixa((r) => caixa.escolherMesFatura(r, e))
 }

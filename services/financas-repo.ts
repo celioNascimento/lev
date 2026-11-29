@@ -58,7 +58,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
-  const [notas, internas] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db)])
+  const [notas, internas, ajustes] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db)])
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
@@ -66,8 +66,19 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null, manual, interna }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: l.fatura_mes_previsto, nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null }]
   })
+}
+
+// Escolhas da pessoa sobre o caixa: entradas marcadas como renda e o mês de cada pagamento de fatura.
+export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string> }> {
+  const { data, error } = await db.from('ajustes_caixa').select('transacao_id, tipo, mes').limit(5000)
+  if (error) falha('ler as escolhas do caixa', error)
+  const linhas = data ?? []
+  return {
+    renda: new Set(linhas.filter((l) => l.tipo === 'renda').map((l) => String(l.transacao_id))),
+    mesFatura: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_fatura' && l.mes).map((l) => [String(l.transacao_id), String(l.mes)])),
+  }
 }
 
 // Dinheiro que não saiu da casa: movimentações marcadas uma a uma e nomes de pessoas da casa (texto normalizado).

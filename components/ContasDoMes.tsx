@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { PainelMes } from '@/components/PainelMes'
 import { PainelPrevisao } from '@/components/PainelPrevisao'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { resumoCaixa } from '@/lib/financas/caixa'
 import { configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
@@ -34,23 +35,22 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     return <PainelPrevisao previsao={montarPrevisao(transacoes, mes, hoje, regras, rendaDoMes(rendas, mes))} mes={mes} mesAtual={hoje} />
   }
 
-  // Pelo caixa, a compra de um mês pode cair até dois meses depois; busca mais para trás.
+  // O cartão conta sempre no mês em que a fatura vence, e o pagamento pode ter sido feito até um mês antes.
   const [cartoes, contas, categorias, configUsuario] = await Promise.all([listarCartoes(db), listarContas(db), carregarCategorias(db), listarConfigCartao(db)])
-  // Como contar o cartão vem das Configurações (mês da compra ou do vencimento).
-  const caixa = configUsuario?.contar === 'vencimento'
-  const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, caixa ? -3 : -1)))
+  const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, -3)))
   const { regras } = categorias
   const config = configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento })
   const hojeDia = diaDeHoje()
+  const faturaAberta = cartoes.length > 0 ? cartoes.reduce((soma, c) => soma + c.faturaAtual, 0) : null
   return (
     <PainelMes
-      painel={montarPainel(transacoes, mes, regras, caixa ? config : undefined)}
+      painel={montarPainel(transacoes, mes, regras, config)}
+      caixa={resumoCaixa(transacoes, mes, hojeDia, config, faturaAberta, regras)}
       cartoes={cartoes}
       contas={contas}
       mes={mes}
       mesAtual={hoje}
       hoje={hojeDia}
-      visao={caixa ? 'caixa' : 'compra'}
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
     />

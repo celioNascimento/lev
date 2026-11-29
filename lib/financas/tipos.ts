@@ -23,6 +23,10 @@ export type TransacaoBruta = {
   manual?: boolean
   // Marcada como dinheiro que não saiu da casa (Pix para a casa ou saque). Já vem refletida na categoria.
   interna?: Interna | null
+  // A pessoa marcou esta entrada como renda (ex.: salário que chega como "transferência da mesma pessoa").
+  renda?: boolean
+  // Só em pagamento de fatura: mês (AAAA-MM) da fatura que a pessoa escolheu para este pagamento.
+  mesFatura?: string | null
 }
 
 export type RegraUsuario = {

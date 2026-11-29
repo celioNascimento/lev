@@ -41,7 +41,17 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Banco extra | `contas_bancarias` (saldo das contas BANK, da última sincronização) |
 | Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `CartoesSaldoFatura.test.tsx`, `BarraAbas.test.tsx` |
 
-### 3a. Cartão "pelo caixa" (escolhido só em Configurações; a aba Mês não tem mais seletor)
+### 3e. Mês em 4 números, pelo caixa (`lib/financas/caixa.ts`)
+
+O topo da aba Mês mostra **Entrou − Saiu da conta − Fatura = Sobrou**, num card "Como chegamos nisso". O cartão nunca entra no mês da compra: entra a fatura, no mês em que vence.
+- **Entrou**: entradas das contas do banco (inclusive lançamentos manuais), sem resgates, sem movimento entre contas suas e sem o saque que vira "Dinheiro". O salário chega como "transferência da mesma pessoa"; vira renda com o botão **"É renda"** no extrato (`MarcarRenda`, tabela `ajustes_caixa` tipo `renda`).
+- **Saiu da conta**: gastos das contas (débito, Pix, boletos, dinheiro lançado à mão); sem pagamento de fatura.
+- **Fatura**: os pagamentos de fatura que contam naquele mês. Mês sugerido = vencimento mais próximo do dia do pagamento (pago 31/10, vence dia 7 → novembro). A pessoa responde **"Conta paga em outubro ou novembro?"** (`PagamentosFatura`, `escolherMesFaturaAcao`, `ajustes_caixa` tipo `mes_fatura`; só vale o mês do pagamento ou o seguinte). Sem pagamento e sendo o mês da fatura aberta, mostra a fatura em aberto (saldo do cartão no Pluggy; depois será o total digitado do app).
+- Camadas: lib `caixa.ts` (`resumoCaixa`, `pagamentosDeFatura`, `mesSugeridoDoPagamento`), service `services/caixa.ts` + `caixa-repo.ts`, ações `marcarRendaAcao`, `desmarcarRendaAcao`, `escolherMesFaturaAcao`, hook `useAcaoRapida`, `listarAjustesCaixa` em `financas-repo.ts` (aplica `renda` e `mesFatura` em `listarTransacoes`).
+- A lista "Onde o dinheiro foi" continua por categoria, com a compra do cartão no mês da fatura (3a). Em Configurações não há mais escolha de "contar o cartão": é sempre pelo vencimento.
+- Testes: `caixa.test.ts`, `services/caixa.test.ts`, `MarcarRenda.test.tsx`, `PagamentosFatura.test.tsx`, `PainelMes.test.tsx`; RLS em `supabase/tests/rls_ajustes_caixa.sql`.
+
+### 3a. Cartão "pelo caixa" (a aba Mês usa sempre esta visão; Configurações só define fechamento e vencimento)
 
 | Camada | Arquivos |
 |---|---|
@@ -139,7 +149,7 @@ Logo: `public/logo.png` (fundo transparente), componente `Logo`; no topo azul ap
 
 Regras: só categorias **criadas pela pessoa** podem ser renomeadas ou apagadas (as do Lev são fixas). Nomes únicos sem diferenciar acento ou maiúscula. Renomear e apagar são vários passos no banco (não atômicos), feitos de modo que repetir não estraga. Apagar devolve as compras à categoria automática e remove o teto.
 
-O "contar o cartão" salvo aqui (`config_cartao.contar_fatura`) é o único que decide a visão da aba Mês (`ContasDoMes`: `contar === 'vencimento'` = pelo caixa).
+A coluna `config_cartao.contar_fatura` deixou de decidir a visão da aba Mês: o cartão conta sempre pelo vencimento.
 
 ## 5. Contas: aba "Investimentos" (`/contas/investimentos`)
 

@@ -1,60 +1,71 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PainelMes } from './PainelMes'
 import { montarPainel } from '@/lib/financas/painel'
+import { resumoCaixa } from '@/lib/financas/caixa'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',
   data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o,
 })
+const CFG = { fechamento: null, vencimento: 7 }
+// Os quatro números do mês, como a tela de verdade os calcula.
+const caixaDe = (dados: TransacaoBruta[], mes = '2026-11', aberta: number | null = null) => resumoCaixa(dados, mes, '2026-11-28', CFG, aberta)
 const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisponivel: 3194.04, fechamento: null, vencimento: null }
 
 describe('PainelMes', () => {
   it('mostra a sobra no topo, as categorias e um atalho para o cartão', () => {
-    const painel = montarPainel([tx({ valor: 1000, tipo: 'CREDIT', categoria: 'Transfers' }), tx({ valor: -250 })], '2026-11')
-    render(<PainelMes painel={painel} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" />)
+    const dados = [tx({ valor: 1000, tipo: 'CREDIT', categoria: 'Transfers' }), tx({ valor: -250 })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getByText('Sobrou no mês')).toBeTruthy()
-    expect(screen.getByText(/750,00/)).toBeTruthy()
+    expect(screen.getAllByText(/750,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Mercado')).toBeTruthy()
     expect(screen.getByText(/3\.405,96/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
   })
   it('dá para avançar até 12 meses à frente, e não além', () => {
     const painel = montarPainel([], '2026-11')
-    const { rerender } = render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const { rerender } = render(<PainelMes painel={painel} caixa={caixaDe([])} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas?mes=2026-12')
-    rerender(<PainelMes painel={painel} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
+    rerender(<PainelMes painel={painel} caixa={caixaDe([])} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
     expect(screen.queryByRole('link', { name: 'Próximo mês' })).toBeNull()
   })
-  it('pelo caixa: troca o rótulo e não mostra card de explicação (a escolha vem das Configurações)', () => {
-    const painel = montarPainel([tx({ valor: -80 })], '2026-11')
-    render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" visao="caixa" />)
-    expect(screen.getByText('Saiu da conta')).toBeTruthy()
-    expect(screen.queryByText(/Pelo caixa/)).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Ajustar' })).toBeNull()
+  it('mostra os quatro números e a conta simples: entrou − saiu − fatura = sobrou', () => {
+    const dados = [tx({ valor: 1000, tipo: 'CREDIT', categoria: 'Transfers' }), tx({ valor: -80 }), tx({ descricao: 'Pagamento de fatura', valor: -300, categoria: 'Transfers', data: '2026-11-03T15:00:00Z' })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const conta = within(screen.getByRole('region', { name: 'Como chegamos nisso' }))
+    expect(conta.getByText('Entrou').nextElementSibling?.textContent).toMatch(/1\.000,00/)
+    expect(conta.getByText('Saiu da conta').nextElementSibling?.textContent).toMatch(/80,00/)
+    expect(conta.getByText('Fatura do cartão').nextElementSibling?.textContent).toMatch(/300,00/)
+    expect(conta.getByText('Sobrou').nextElementSibling?.textContent).toMatch(/620,00/)
     expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10')
   })
-  it('por compra é o padrão e não mostra a explicação do caixa', () => {
-    render(<PainelMes painel={montarPainel([], '2026-11')} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    expect(screen.getByText('Gastou')).toBeTruthy()
-    expect(screen.queryByText(/Pelo caixa:/)).toBeNull()
+  it('fatura ainda não paga: mostra o valor em aberto e o vencimento', () => {
+    render(<PainelMes painel={montarPainel([], '2026-12')} caixa={caixaDe([], '2026-12', 3405.96)} cartoes={[cartao]} mes="2026-12" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
+    expect(screen.getByText(/Em aberto, vence 07\/12/)).toBeTruthy()
+    expect(screen.getByText('Faltou no mês')).toBeTruthy()
+  })
+  it('pagamento de fatura do mês aparece com a pergunta do mês', () => {
+    const dados = [tx({ descricao: 'Pagamento de fatura', valor: -2587.67, categoria: 'Transfers', data: '2026-10-31T15:00:00Z' })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByText('Conta paga em outubro ou novembro?')).toBeTruthy()
   })
   it('mostra o próximo vencimento no card da fatura', () => {
-    render(<PainelMes painel={montarPainel([], '2026-11')} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
+    render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
     expect(screen.getByRole('link', { name: /Vence 07\/12/ })).toBeTruthy()
   })
   it('avisa quando faltou dinheiro', () => {
-    const painel = montarPainel([tx({ valor: -80, categoria: 'Pharmacy' })], '2026-11')
-    render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const dados = [tx({ valor: -80, categoria: 'Pharmacy' })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getByText('Faltou no mês')).toBeTruthy()
   })
   it('lista o que precisa de revisão', () => {
-    const painel = montarPainel([tx({ valor: -30, categoria: null, descricao: 'MISTERIO LTDA' })], '2026-11')
-    render(<PainelMes painel={painel} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const dados = [tx({ valor: -30, categoria: null, descricao: 'MISTERIO LTDA' })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getByText('MISTERIO LTDA')).toBeTruthy()
   })
   it('só compara com o mês passado quando a categoria já existia', () => {
@@ -63,7 +74,7 @@ describe('PainelMes', () => {
       tx({ valor: -60, data: '2026-10-05T15:00:00Z' }),
       tx({ valor: -80, categoria: 'Pharmacy' }),
     ]
-    render(<PainelMes painel={montarPainel(dados, '2026-11')} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getAllByText(/mês passado/)).toHaveLength(1)
   })
 })

@@ -91,6 +91,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
 | `notas_transacao` | Observação livre por compra (chave: `transacao_id`) | Ações do servidor |
 | `apelidos_banco` | Nome curto de cada conta/cartão (chave: nome original do banco) | Ações do servidor |
+| `ajustes_caixa` | Escolhas sobre o caixa: entrada marcada como renda, e mês (AAAA-MM) de cada pagamento de fatura. Única por (transação, tipo) | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
@@ -105,10 +106,10 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Pluggy: em conta BANK, débito é negativo e crédito positivo. No cartão (CREDIT) é o contrário. Por isso `fluxoNormalizado` (`fluxo = -valor` nos cartões).
 - Ficam fora do "gastou": pagamento de fatura, transferência entre contas próprias e investimentos. Estorno abate da categoria.
 - Categoria: categoria do Pluggy (inglês) → grupo em português (`lib/financas/categorias.ts`) → regra da pessoa. A regra por compra vence a regra por nome.
-- Cartão: por padrão a compra conta no mês em que foi feita ("por compra"). A visão "pelo caixa" conta no mês em que a fatura vence (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
+- Cartão: **sempre pelo caixa** (decisão do Célio em 28/11): nunca no mês da compra; conta no mês em que a fatura vence. O topo da aba Mês é Entrou − Saiu da conta − Fatura = Sobrou (`modulos.md`, seção 3e). Detalhe da visão "pelo caixa" por compra: fecha (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
 - Previsão (mês futuro): parcelas lançadas + média por categoria do que não é parcela (3 meses fechados). Ver `modulos.md`, seção 3b.
 - Saldo das contas: vem da última sincronização (1x por dia); a tela diz "atualizado hoje às ...".
-- Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado.
+- Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado. O Lev não a conta sozinho (podia ser movimento entre contas suas); o Célio marca com "É renda" no extrato (`ajustes_caixa`).
 
 ## Padrão visual
 

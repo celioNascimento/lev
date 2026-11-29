@@ -1,24 +1,25 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import Link from 'next/link'
 import { CartoesSaldoFatura } from '@/components/CartoesSaldoFatura'
+import { PagamentosFatura } from '@/components/PagamentosFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
+import type { ResumoCaixa } from '@/lib/financas/caixa'
+import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
-// Como o cartão entra no mês: no mês da compra, ou no mês em que a fatura sai da conta (escolhido em Configurações).
-export type Visao = 'compra' | 'caixa'
-
 type Props = {
   painel: Painel
+  // Os quatro números do mês, pelo caixa: entrou, saiu da conta, fatura e o que sobrou.
+  caixa: ResumoCaixa
   cartoes: Cartao[]
   contas?: ContaCorrente[]
   mes: string
   mesAtual: string
   hoje?: string // AAAA-MM-DD, para o "atualizado hoje às ..."
-  visao?: Visao
   proximoVencimento?: string // AAAA-MM-DD
   grupos?: string[]
 }
@@ -31,30 +32,57 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, cartoes, contas = [], mes, mesAtual, hoje = '', visao = 'compra', proximoVencimento, grupos = [] }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [] }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
-  const temTransferencia = resumo.veioDeOutraConta > 0 || resumo.foiParaOutraConta > 0
 
   return (
     <>
       <CabecalhoAzul
-        rotulo={resumo.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
-        valor={formatarReais(Math.abs(resumo.sobrou))}
+        rotulo={caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
+        valor={formatarReais(Math.abs(caixa.sobrou))}
         detalhes={[
-          { rotulo: 'Entrou', valor: formatarReais(resumo.entrou), tom: 'bom' },
-          { rotulo: visao === 'caixa' ? 'Saiu da conta' : 'Gastou', valor: formatarReais(resumo.gastou) },
+          { rotulo: 'Entrou', valor: formatarReais(caixa.entrou), tom: 'bom' },
+          { rotulo: 'Saiu da conta', valor: formatarReais(caixa.saiu) },
+          { rotulo: 'Fatura', valor: formatarReais(caixa.fatura) },
         ]}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
-        {temTransferencia && (
-          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
-            Entre contas suas: veio {formatarReais(resumo.veioDeOutraConta)} e foi {formatarReais(resumo.foiParaOutraConta)}. Já
-            está somado na sobra; sem isso, seria {formatarReais(resumo.sobrouSemTransferencias)}.
-          </p>
-        )}
+        <section aria-label="Como chegamos nisso" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+          <h2 className="text-xl font-medium text-zinc-900">Como chegamos nisso</h2>
+          <dl className="mt-3 flex flex-col gap-2 text-base">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-zinc-700">Entrou</dt>
+              <dd className="font-semibold text-lev-verde">{formatarReais(caixa.entrou)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-zinc-700">Saiu da conta</dt>
+              <dd className="font-semibold text-zinc-900">− {formatarReais(caixa.saiu)}</dd>
+            </div>
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-zinc-700">Fatura do cartão</dt>
+                <dd className="font-semibold text-zinc-900">− {formatarReais(caixa.fatura)}</dd>
+              </div>
+              <p className="text-sm text-zinc-600">
+                {caixa.faturaPaga
+                  ? 'Já foi paga neste mês.'
+                  : caixa.faturaAberta
+                    ? `Em aberto${proximoVencimento ? `, vence ${diaMes(proximoVencimento)}` : ''}.`
+                    : 'Nenhuma fatura deste mês.'}{' '}
+                O cartão conta no mês em que a fatura vence, nunca no da compra.
+              </p>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-2">
+              <dt className="font-medium text-zinc-900">{caixa.sobrou >= 0 ? 'Sobrou' : 'Faltou'}</dt>
+              <dd className={`font-semibold ${caixa.sobrou >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}`}>{formatarReais(Math.abs(caixa.sobrou))}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <PagamentosFatura pagamentos={caixa.pagamentos} />
 
         <CartoesSaldoFatura contas={contas} cartoes={cartoes} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
 
