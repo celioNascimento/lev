@@ -32,32 +32,31 @@ describe('CardCartao', () => {
   const cartao = (c: ConferenciaFatura, digitada: { total: number; fechamento: string | null; vencimento: string | null } | null = null, l: typeof limite | null = limite, banco: number | null = 3405.96) => (
     <CardCartao nome="Nubank" conferencia={c} contaId="c" digitada={digitada} sugestaoPluggy={banco} limite={l} />
   )
-  it('mostra limite, barra, datas, fatura, status e quanto falta', () => {
+  it('mostra limite, barra, datas, fatura e status, sem textos de apoio', () => {
     render(cartao(base, { total: 3402.86, fechamento: null, vencimento: null }))
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByText('Aberta')).toBeTruthy()
     expect(screen.getByText(/3\.402,86/, { selector: 'span.text-2xl' })).toBeTruthy()
-    expect(screen.getByText(/Faltam .*689,53/)).toBeTruthy()
+    expect(screen.getByText('Em aberto')).toBeTruthy()
+    expect(screen.queryByText(/Faltam/)).toBeNull()
+    expect(screen.queryByText(/% do limite$/)).toBeNull()
     expect(screen.getByText('Fecha a diferença')).toBeTruthy()
   })
   it('sem limite, não desenha a barra', () => {
     render(cartao(base, null, null))
     expect(screen.queryByRole('img')).toBeNull()
   })
-  it('sem total digitado nem valor do banco, mostra a soma e pede o total', () => {
+  it('sem total digitado nem valor do banco, mostra a soma das compras', () => {
     render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }, null, limite, null))
-    expect(screen.getByText(/Digite o total do app/)).toBeTruthy()
     expect(screen.getByText(/2\.713,33/, { selector: 'span.text-2xl' })).toBeTruthy()
   })
-  it('sem total digitado, mostra o valor do banco e quanto falta no Lev', () => {
+  it('sem total digitado, mostra o valor do banco', () => {
     render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }))
     expect(screen.getByText(/3\.405,96/, { selector: 'span.text-2xl' })).toBeTruthy()
-    expect(screen.getByText(/Valor informado pelo banco/)).toBeTruthy()
-    expect(screen.getByText(/Faltam .*692,63 no Lev/)).toBeTruthy()
+    expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
   })
-  it('quando confere, diz que confere', () => {
+  it('quando confere e está paga, mostra o status Paga', () => {
     render(cartao({ ...base, soma: 3402.86, diferenca: 0, situacao: 'confere', status: 'paga' }))
-    expect(screen.getByText('Confere com as compras')).toBeTruthy()
     expect(screen.getByText('Paga')).toBeTruthy()
   })
 })

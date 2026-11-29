@@ -29,8 +29,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
   const mes = rotuloMes(c.mes).split(' de ')[0]
   const status = STATUS_FATURA[c.status]
   const percentual = limite ? Math.min(100, Math.max(0, Math.round((limite.usado / limite.limite) * 100))) : 0
-  const { valor: valorFatura, origem, diferenca } = valorDaFatura(c, banco)
-  const confere = diferenca !== null && Math.abs(diferenca) < 0.005
+  const { valor: valorFatura } = valorDaFatura(c, banco)
 
   return (
     <>
@@ -60,7 +59,6 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
           <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-3 flex h-2.5 items-center overflow-hidden rounded-full bg-zinc-100">
             <div className="h-2.5 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
           </div>
-          <p className="mt-1 text-right text-sm text-zinc-600">{percentual}% do limite</p>
         </>
       )}
 
@@ -79,16 +77,8 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
         <span className="text-base text-zinc-700">Fatura de {mes}</span>
         <span className="text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
       </div>
-      <p className="mt-1 text-sm text-zinc-600">
-        {origem === 'app' ? 'Total digitado do app do cartão.' : origem === 'banco' ? `Valor informado pelo banco. O Lev leu ${formatarReais(c.soma)} em compras.` : 'Soma das compras que o Lev leu. Digite o total do app para conferir.'}
-      </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
-        {diferenca !== null && (
-          <span className={`rounded-full px-3 py-1 text-sm font-medium ${confere ? 'bg-emerald-100 text-emerald-900' : 'bg-red-50 text-lev-vermelho'}`}>
-            {confere ? 'Confere com as compras' : diferenca > 0 ? `Faltam ${formatarReais(diferenca)} no Lev` : `Sobram ${formatarReais(-diferenca)} no Lev`}
-          </span>
-        )}
         {acao}
       </div>
     </>

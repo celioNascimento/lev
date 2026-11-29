@@ -65,15 +65,18 @@ type PedidoCasa = {
   hoje: string // AAAA-MM-DD
   config: ConfigFatura
   digitadas: { contaId: string; mes: string; total: number; fechamento: string | null; vencimento: string | null }[]
+  pagas?: { contaId: string; mes: string }[] // faturas que a pessoa marcou como pagas à mão
 }
 
 // Fatura em aberto da casa (soma dos cartões), com a mesma regra do número da fatura em cada cartão.
-// Sem cartão: null.
-export function faturaEmAbertoDaCasa({ transacoes, cartoes, mes, hoje, config, digitadas }: PedidoCasa): number | null {
+// Cartão cuja fatura já está paga (no banco ou à mão) não entra: não há mais o que pagar. Sem cartão: null.
+export function faturaEmAbertoDaCasa({ transacoes, cartoes, mes, hoje, config, digitadas, pagas = [] }: PedidoCasa): number | null {
   if (cartoes.length === 0) return null
   const soma = cartoes.reduce((s, c) => {
     const d = digitadas.find((f) => f.contaId === c.id && f.mes === mes) ?? null
-    const conferencia = faturaDoCartao({ transacoes, cartaoId: c.id, totalCartoes: cartoes.length, mes, hoje, config, digitada: d })
+    const pagaManual = pagas.some((p) => p.contaId === c.id && p.mes === mes)
+    const conferencia = faturaDoCartao({ transacoes, cartaoId: c.id, totalCartoes: cartoes.length, mes, hoje, config, digitada: d, pagaManual })
+    if (conferencia.status === 'paga') return s
     return s + valorDaFatura(conferencia, c.faturaAtual).valor
   }, 0)
   return Math.round(soma * 100) / 100

@@ -25,7 +25,7 @@ describe('PainelMes', () => {
     expect(screen.getAllByText(/750,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Mercado')).toBeTruthy()
     expect(screen.getAllByText('Fatura do cartão').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao')
+    expect(screen.getByRole('link', { name: /Fatura do cartão/ }).getAttribute('href')).toBe('/contas/cartao')
   })
   it('dá para avançar até 12 meses à frente, e não além', () => {
     const painel = montarPainel([], '2026-11')
@@ -54,9 +54,21 @@ describe('PainelMes', () => {
     render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.getByText('Conta paga em outubro ou novembro?')).toBeTruthy()
   })
-  it('mostra o próximo vencimento no card da fatura', () => {
-    render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
-    expect(screen.getByRole('link', { name: /Vence 07\/12/ })).toBeTruthy()
+  it('o topo mostra os saldos inicial, atual e previsto, nessa ordem, no lugar do número grande', () => {
+    const saldos = { inicial: 200, atual: 107.22, previsto: -3298.74, noFimDoMes: false }
+    render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" saldos={saldos} />)
+    const topo = within(screen.getByLabelText('Saldos das contas'))
+    const rotulos = topo.getAllByRole('term').map((t) => t.textContent)
+    expect(rotulos).toEqual(['Saldo inicial', 'Saldo atual', 'Saldo previsto'])
+    expect(topo.getByText(/107,22/)).toBeTruthy()
+    expect(topo.getByText(/3\.298,74/)).toBeTruthy()
+    expect(screen.queryByText('Sobrou no mês')).toBeNull()
+  })
+  it('mês que já acabou: só inicial e saldo no fim, sem previsto', () => {
+    const saldos = { inicial: 385, atual: 285, previsto: null, noFimDoMes: true }
+    render(<PainelMes painel={montarPainel([], '2026-10')} caixa={caixaDe([], '2026-10')} cartoes={[]} mes="2026-10" mesAtual="2026-11" saldos={saldos} />)
+    const topo = within(screen.getByLabelText('Saldos das contas'))
+    expect(topo.getAllByRole('term').map((t) => t.textContent)).toEqual(['Saldo inicial', 'Saldo no fim'])
   })
   it('avisa quando faltou dinheiro', () => {
     const dados = [tx({ valor: -80, categoria: 'Pharmacy' })]

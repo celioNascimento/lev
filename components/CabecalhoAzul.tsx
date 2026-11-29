@@ -7,11 +7,15 @@ import { deslocarMes, rotuloMes } from '@/lib/financas/periodo'
 
 type Detalhe = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
 
+type Coluna = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
+
 type Props = {
   rotulo: string
   // Sem `valor`, o rótulo vira o título da tela (telas de configuração, sem número em destaque).
   valor?: string
   detalhes?: Detalhe[]
+  // Em vez do número grande, até três números lado a lado (esquerda, meio, direita). O rótulo vira só título para leitor de tela.
+  colunas?: Coluna[]
   // Quando informado, mostra a troca de mês e mantém o resto da URL em `consulta`.
   // `limite` é o último mês que se pode abrir (padrão: o mês de hoje). A previsão vai até 12 meses à frente.
   mes?: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
@@ -23,7 +27,7 @@ type Props = {
 const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 
 // Topo azul das telas de Contas: o número principal em destaque, com a mesma fonte das demais telas.
-export function CabecalhoAzul({ rotulo, valor, detalhes = [], mes, voltar = { href: '/', rotulo: 'Início' }, children }: Props) {
+export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, voltar = { href: '/', rotulo: 'Início' }, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
     <header className="bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pb-14 pt-5 text-white">
@@ -60,7 +64,19 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], mes, voltar = { hr
           </nav>
         )}
 
-        {valor === undefined ? (
+        {colunas ? (
+          <>
+            <h1 className="sr-only">{rotulo}</h1>
+            <dl aria-label={rotulo} className={`mt-6 grid gap-2 border-t border-lev-ouro/40 pt-4 ${colunas.length > 2 ? 'grid-cols-[1fr_1.2fr_1fr]' : 'grid-cols-2'}`}>
+              {colunas.map((c, i) => (
+                <div key={c.rotulo} className={i === 0 ? 'text-left' : i === colunas.length - 1 ? 'text-right' : 'text-center'}>
+                  <dt className="text-sm text-white/70">{c.rotulo}</dt>
+                  <dd className={`whitespace-nowrap font-semibold tabular-nums ${i === 1 ? 'text-xl' : 'text-base'} ${c.tom ? tons[c.tom] : ''}`}>{c.valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : valor === undefined ? (
           <h1 className="mt-6 text-3xl font-semibold leading-tight">{rotulo}</h1>
         ) : (
           <>

@@ -116,4 +116,12 @@ describe('faturaEmAbertoDaCasa', () => {
     const r = faturaEmAbertoDaCasa({ ...pedido, digitadas, cartoes: [{ id: 'nu', faturaAtual: 105 }, { id: 'inter', faturaAtual: 50 }], hoje: '2026-11-29' })
     expect(r).toBe(350)
   })
+  it('fatura já paga à mão não entra: não há mais o que pagar', () => {
+    const cartoes = [{ id: 'nu', faturaAtual: 105 }, { id: 'inter', faturaAtual: 50 }]
+    const pagas = [{ contaId: 'nu', mes: '2026-12' }]
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes, pagas, hoje: '2026-11-29' })).toBe(50)
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [cartoes[0]], pagas, hoje: '2026-11-29' })).toBe(0)
+    // pagar outro mês não esconde esta fatura
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [cartoes[0]], pagas: [{ contaId: 'nu', mes: '2026-11' }], hoje: '2026-11-29' })).toBe(105)
+  })
 })
