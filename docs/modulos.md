@@ -110,9 +110,19 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 | Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
 | Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; hambúrguer ao lado de "Compras de …" abre `MenuCategorias`, uma lista com o total de cada categoria que filtra as compras) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
-| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`) |
-| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao` |
-| Testes | `lib/financas/cartao-investimentos.test.ts`, `components/PainelCartao.test.tsx` |
+| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
+| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura` |
+| Testes | `lib/financas/cartao-investimentos.test.ts`, `lib/financas/fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `components/CardFaturaExata.test.tsx` |
+
+### 4c. Fatura exata (card "Fatura de {mês}" no topo da aba Cartão)
+
+O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura de dezembro"). O Célio digita o total que o app do cartão mostra (`FormTotalFatura`, com datas opcionais e o valor do Pluggy só como sugestão que ele toca para usar). O Lev soma as compras que leu e mostra a diferença: **Confere**, **Faltam R$ X** ou **Sobram R$ X**. Em "Conferir compras" (`ConferenciaCompras`) cada compra pode ser mandada para a fatura vizinha, e compras perto do fechamento de outras faturas podem ser trazidas (destaque "Fecha a diferença" quando o valor zera a diferença). "Voltar ao padrão" desfaz a escolha. Status: Aberta, Fechada ou Paga (paga = há pagamento de fatura daquele mês).
+
+| Camada | Arquivos |
+|---|---|
+| Desenho | `CardFaturaExata`, `FormTotalFatura`, `ConferenciaCompras` |
+| Serviço | `services/fatura-exata.ts`, `services/fatura-exata-repo.ts`; ações `salvarFaturaMesAcao`, `apagarFaturaMesAcao`, `colocarCompraNaFaturaAcao`, `voltarCompraAoPadraoAcao` |
+| Regras | O total digitado manda; a escolha de fatura de cada compra vive em `compras_fatura` e vale em todo o app (`faturaMes`) |
 
 ## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
 

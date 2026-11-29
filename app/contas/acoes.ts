@@ -7,6 +7,8 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import * as caixa from '@/services/caixa'
 import { criarCaixaRepo } from '@/services/caixa-repo'
+import * as fe from '@/services/fatura-exata'
+import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as p from '@/services/personalizacao'
@@ -147,4 +149,29 @@ export async function desmarcarRendaAcao(e: { transacaoId: unknown }) {
 
 export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
   return executarCaixa((r) => caixa.escolherMesFatura(r, e))
+}
+
+// Fatura exata: total digitado do app por mês e a fatura de cada compra do cartão.
+async function executarFatura(f: (r: fe.FaturaExataRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarFaturaExataRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function salvarFaturaMesAcao(e: { contaId: unknown; mes: unknown; total: unknown; fechamento?: unknown; vencimento?: unknown }) {
+  return executarFatura((r) => fe.salvarFaturaMes(r, e))
+}
+
+export async function apagarFaturaMesAcao(e: { contaId: unknown; mes: unknown }) {
+  return executarFatura((r) => fe.apagarFaturaMes(r, e))
+}
+
+export async function colocarCompraNaFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
+  return executarFatura((r) => fe.colocarCompraNaFatura(r, e))
+}
+
+export async function voltarCompraAoPadraoAcao(e: { transacaoId: unknown }) {
+  return executarFatura((r) => fe.voltarCompraAoPadrao(r, e))
 }

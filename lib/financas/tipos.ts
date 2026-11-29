@@ -27,6 +27,8 @@ export type TransacaoBruta = {
   renda?: boolean
   // Só em pagamento de fatura: mês (AAAA-MM) da fatura que a pessoa escolheu para este pagamento.
   mesFatura?: string | null
+  // Compra do cartão que a pessoa colocou à mão em outra fatura (faturaMes já traz o mês escolhido).
+  faturaAjustada?: boolean
 }
 
 export type RegraUsuario = {
