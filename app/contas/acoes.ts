@@ -5,7 +5,11 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import { lerCredenciaisPluggy } from '@/lib/pluggy-config'
+import { criarBancoRepo } from '@/services/banco-repo'
 import * as caixa from '@/services/caixa'
+import * as cb from '@/services/conectar-banco'
+import { criarClientePluggy } from '@/services/pluggy/cliente'
 import * as ci from '@/services/categoria-investimento'
 import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investimento-repo'
 import { criarCaixaRepo } from '@/services/caixa-repo'
@@ -205,4 +209,46 @@ export async function definirCategoriaInvestimentoAcao(e: { investimentoIds: unk
 
 export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unknown }) {
   return executarCategoriaInvestimento((r) => ci.tirarCategoriaInvestimento(r, e))
+}
+
+// Conectar banco pelo app (widget do Pluggy, só Meu Pluggy). O token é curto e só vale para criar uma conexão;
+// o id que volta do navegador é conferido no Pluggy antes de ser guardado (services/conectar-banco.ts).
+async function depsConectarBanco(): Promise<cb.ConectarBancoDeps | null> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  const credenciais = lerCredenciaisPluggy()
+  const servico = criarClienteAdmin()
+  const pers = criarPersonalizacaoRepo(await criarClienteServidor(), servico)
+  const banco = criarBancoRepo(servico)
+  return {
+    obterCasaId: () => pers.obterCasaId(),
+    criarToken: () => criarClientePluggy({ config: credenciais }).criarConnectToken(),
+    buscarItem: (itemId) => criarClientePluggy({ config: { ...credenciais, itemId } }).buscarItem(),
+    salvarConexao: (casaId, dados) => banco.salvarConexao(casaId, dados),
+  }
+}
+
+const FALHA_CONECTAR = 'A conexão com o Pluggy não está pronta. Tente de novo em instantes.'
+
+export async function pedirTokenConexaoAcao(): Promise<cb.RespostaToken> {
+  try {
+    const d = await depsConectarBanco()
+    return d ? await cb.pedirTokenConexao(d) : { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  } catch (e) {
+    console.error('falha ao preparar a conexão:', e instanceof Error ? e.message : 'erro desconhecido')
+    return { ok: false, erro: FALHA_CONECTAR }
+  }
+}
+
+export async function guardarConexaoAcao(e: { itemId: unknown }): Promise<p.RespostaAcao> {
+  try {
+    const d = await depsConectarBanco()
+    if (!d) return NEGADO
+    const resposta = await cb.guardarConexao(d, e)
+    if (resposta.ok) revalidatePath('/contas', 'layout')
+    return resposta
+  } catch (erro) {
+    console.error('falha ao guardar a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')
+    return { ok: false, erro: FALHA_CONECTAR }
+  }
 }

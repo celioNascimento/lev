@@ -2,11 +2,23 @@
 // Nunca importe este arquivo em componentes de cliente nem use prefixo NEXT_PUBLIC_.
 // Falha dizendo só o NOME das variáveis que faltam, nunca os valores.
 
-export type ConfigPluggy = {
+export type CredenciaisPluggy = {
   clientId: string
   clientSecret: string
+}
+
+export type ConfigPluggy = CredenciaisPluggy & {
   itemId: string // a primeira conexão (compatível com o que já existia)
   itemIds: string[] // todas as conexões da casa, uma por banco
+}
+
+// Só as credenciais, sem exigir nenhuma conexão: serve para conectar um banco novo pelo app.
+export function lerCredenciaisPluggy(env: Record<string, string | undefined> = process.env): CredenciaisPluggy {
+  const clientId = env.PLUGGY_CLIENT_ID?.trim()
+  const clientSecret = env.PLUGGY_CLIENT_SECRET?.trim()
+  const faltando = [!clientId && 'PLUGGY_CLIENT_ID', !clientSecret && 'PLUGGY_CLIENT_SECRET'].filter(Boolean)
+  if (!clientId || !clientSecret) throw new Error(`Faltam variáveis do Pluggy: ${faltando.join(', ')}. Veja .env.example.`)
+  return { clientId, clientSecret }
 }
 
 export function lerConfigPluggy(
@@ -28,4 +40,10 @@ export function lerConfigPluggy(
     throw new Error(`Faltam variáveis do Pluggy: ${faltando.join(', ')}. Veja .env.example.`)
   }
   return { clientId, clientSecret, itemId, itemIds }
+}
+
+// Junta as conexões das variáveis da Vercel com as guardadas pelo app, sem repetir.
+// As das variáveis vêm primeiro, para a posição de cada uma no resultado do cron não mudar.
+export function juntarItemIds(daVercel: string[], guardados: string[]): string[] {
+  return [...new Set([...daVercel, ...guardados].map((i) => i.trim()).filter(Boolean))]
 }

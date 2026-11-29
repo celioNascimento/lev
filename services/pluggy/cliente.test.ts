@@ -194,3 +194,36 @@ describe('diasParaVencerAutorizacao', () => {
     expect(diasParaVencerAutorizacao({ id: 'i', status: 'UPDATED' }, hoje)).toBeNull()
   })
 })
+
+describe('criarConnectToken', () => {
+  const credenciais = { clientId: 'cid', clientSecret: 'csecret' }
+
+  it('autentica, pede o token em POST /connect_token e devolve só o accessToken', async () => {
+    const { fn, chamadas } = fetchFalso([auth, { corpo: { accessToken: 'token-curto' } }])
+    const c = criarClientePluggy({ config: credenciais, fetchFn: fn })
+    expect(await c.criarConnectToken()).toBe('token-curto')
+    expect(chamadas[1].url).toBe('https://api.pluggy.ai/connect_token')
+    expect(chamadas[1].init.method).toBe('POST')
+    const cab = chamadas[1].init.headers as Record<string, string>
+    expect(cab['X-API-KEY']).toBe('chave-1')
+    expect(cab['Content-Type']).toBe('application/json')
+    expect(JSON.parse(String(chamadas[1].init.body))).toEqual({ options: { avoidDuplicates: true } })
+  })
+
+  it('falha com mensagem clara se o Pluggy não devolver o token', async () => {
+    const { fn } = fetchFalso([auth, { corpo: {} }])
+    await expect(criarClientePluggy({ config: credenciais, fetchFn: fn }).criarConnectToken()).rejects.toThrow(/token de conexão/)
+  })
+
+  it('renova a chave uma vez se o Pluggy responder 401', async () => {
+    const { fn, chamadas } = fetchFalso([auth, { status: 401, corpo: {} }, { corpo: { apiKey: 'chave-2' } }, { corpo: { accessToken: 'ok' } }])
+    expect(await criarClientePluggy({ config: credenciais, fetchFn: fn }).criarConnectToken()).toBe('ok')
+    expect(chamadas).toHaveLength(4)
+  })
+
+  it('sem itemId, ler uma conexão falha sem chamar a rede', async () => {
+    const { fn, chamadas } = fetchFalso([])
+    await expect(criarClientePluggy({ config: credenciais, fetchFn: fn }).buscarItem()).rejects.toThrow(/id da conexão/)
+    expect(chamadas).toHaveLength(0)
+  })
+})

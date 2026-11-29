@@ -10,6 +10,7 @@ const DIA = 86_400_000
 function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: string | null } = {}) {
   const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[], historico: [] as Linha[] }
   const repo: BancoRepo = {
+    listarItemIds: vi.fn(async () => []),
     obterCasaId: vi.fn(async () => 'casa-1'),
     salvarConexao: vi.fn(async () => ({ id: 'conx-1', leituraAnterior: opts.leituraAnterior ?? null })),
     marcarLeitura: vi.fn(async () => {}),

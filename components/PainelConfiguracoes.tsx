@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { ConectarBanco } from '@/components/ConectarBanco'
 import { FormApelidosBanco, type BancoParaNomear } from '@/components/FormApelidosBanco'
 import { FormFatura } from '@/components/FormFatura'
 import type { ConfigFatura, ContarFatura } from '@/lib/financas/fatura'
@@ -34,6 +35,14 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [] 
           <p className="mt-1 text-base text-zinc-600">Dê um nome curto às suas contas e cartões. Ele aparece em todas as telas.</p>
           <div className="mt-2">
             <FormApelidosBanco bancos={bancos} />
+          </div>
+        </section>
+
+        <section aria-label="Conectar banco" className={cartao}>
+          <h2 className="text-xl font-medium text-zinc-900">Conectar outro banco</h2>
+          <p className="mt-1 text-base text-zinc-600">Autorize no Meu Pluggy o banco que você quer ver no Lev. Os dados chegam na próxima atualização diária.</p>
+          <div className="mt-3">
+            <ConectarBanco />
           </div>
         </section>
 

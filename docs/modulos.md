@@ -256,6 +256,20 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 
 **Vários bancos:** `sincronizarTodas` lê cada conexão em paralelo; uma que falha ou vence a autorização não derruba as outras (a resposta do cron traz só a posição e o resultado de cada uma). O apelido da conexão vem do nome do banco informado pelo Pluggy. Janela: 90 dias na primeira leitura, 15 dias nas seguintes. Só faz upsert, nunca apaga. Guarda uma foto diária dos investimentos.
 
+### 8a. Conectar banco pelo app (feat/conectar-banco-no-app)
+
+| Camada | Arquivos |
+|---|---|
+| Tela | `PainelConfiguracoes` (seção "Conectar outro banco") → `components/ConectarBanco.tsx` (botão + widget `react-pluggy-connect`, carregado só no cliente) |
+| Hook | `hooks/useConectarBanco.ts` (`pedindo` → `aberto` → `guardando` → `pronto`; fechar o widget volta ao começo) |
+| Ações | `pedirTokenConexaoAcao`, `guardarConexaoAcao` em `app/contas/acoes.ts` |
+| Service | `services/conectar-banco.ts` (`pedirTokenConexao`, `guardarConexao`); `services/pluggy/cliente.ts` (`criarConnectToken`, aceita só credenciais) |
+| Lib | `lib/pluggy-connect.ts` (`CONECTOR_MEU_PLUGGY` = 200, `ehMeuPluggy`, `itemIdValido`, `mensagemErroWidget`), `lib/pluggy-config.ts` (`lerCredenciaisPluggy`, `juntarItemIds`) |
+| Banco | `conexoes_bancarias` (sem migration); `BancoRepo.listarItemIds` |
+| Testes | `ConectarBanco.test.tsx`, `services/conectar-banco.test.ts`, `services/pluggy/cliente.test.ts`, `lib/pluggy-connect.test.ts`, `lib/pluggy-config.test.ts` |
+
+Regras: só quem é da casa com segundo fator pede o token. O id que volta do navegador é conferido no Pluggy (existe nesta aplicação, é do Meu Pluggy) antes de guardar; guardar duas vezes é seguro (upsert). O cron sincroniza as conexões da Vercel e as guardadas, sem repetir.
+
 ## 9. Infraestrutura transversal
 
 | Assunto | Arquivos |

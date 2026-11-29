@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
-import { lerConfigPluggy } from '@/lib/pluggy-config'
+import { juntarItemIds, lerConfigPluggy } from '@/lib/pluggy-config'
 import { criarBancoRepo } from '@/services/banco-repo'
 import { criarClientePluggy } from '@/services/pluggy/cliente'
 import { sincronizarTodas } from '@/services/sincronizacao'
@@ -26,7 +26,9 @@ export async function GET(request: Request) {
   try {
     const config = lerConfigPluggy()
     const repo = criarBancoRepo(criarClienteAdmin())
-    const resultado = await sincronizarTodas(config, (itemId) => ({ cliente: criarClientePluggy({ config: { ...config, itemId } }), repo }))
+    // Além das conexões das variáveis da Vercel, lê as que foram conectadas pelo app.
+    const itemIds = juntarItemIds(config.itemIds, await repo.listarItemIds())
+    const resultado = await sincronizarTodas({ ...config, itemIds }, (itemId) => ({ cliente: criarClientePluggy({ config: { ...config, itemId } }), repo }))
     return Response.json(resultado)
   } catch (e) {
     // Mensagens dos nossos services não contêm segredos; mesmo assim, só o texto vai para o log.

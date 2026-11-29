@@ -1,4 +1,4 @@
-import type { ConfigPluggy } from '@/lib/pluggy-config'
+import type { CredenciaisPluggy } from '@/lib/pluggy-config'
 import type {
   ContaPluggy,
   FaturaPluggy,
@@ -37,7 +37,8 @@ type Pagina<T> = { results: T[]; totalPages?: number; page?: number }
 type PaginaCursor<T> = { results: T[]; next?: string | null }
 
 export type OpcoesCliente = {
-  config: ConfigPluggy
+  // Só as credenciais são obrigatórias; o itemId só é preciso para ler uma conexão.
+  config: CredenciaisPluggy & { itemId?: string }
   fetchFn?: typeof fetch
   agora?: () => number
   // Troca a pausa real por outra função (usado nos testes).
@@ -106,9 +107,13 @@ export function criarClientePluggy({
     return autenticar()
   }
 
-  async function get<T>(caminho: string): Promise<T> {
+  async function pedir<T>(metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<T> {
     const tentar = async () =>
-      chamar(caminho, { method: 'GET', headers: { 'X-API-KEY': await obterChave() } }) as Promise<T>
+      chamar(caminho, {
+        method: metodo,
+        headers: { 'X-API-KEY': await obterChave(), ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+      }) as Promise<T>
     try {
       return await tentar()
     } catch (e) {
@@ -120,6 +125,8 @@ export function criarClientePluggy({
       throw e
     }
   }
+
+  const get = <T>(caminho: string) => pedir<T>('GET', caminho)
 
   async function todasAsPaginas<T>(caminhoBase: string): Promise<T[]> {
     const itens: T[] = []
@@ -133,14 +140,26 @@ export function criarClientePluggy({
   }
 
   const q = encodeURIComponent
+  const itemDaConexao = () => {
+    if (!config.itemId) throw new ErroPluggy('Faltou o id da conexão para ler o Pluggy.', 0)
+    return q(config.itemId)
+  }
 
   return {
-    buscarItem: () => get<ItemPluggy>(`/items/${q(config.itemId)}`),
+    // Token curto (30 min) para o widget do Pluggy abrir no navegador. Só vale para criar UMA conexão.
+    // avoidDuplicates: se o mesmo banco já foi conectado, o Pluggy reaproveita em vez de criar outra.
+    async criarConnectToken(): Promise<string> {
+      const r = await pedir<{ accessToken?: string }>('POST', '/connect_token', { options: { avoidDuplicates: true } })
+      if (!r.accessToken) throw new ErroPluggy('O Pluggy não devolveu o token de conexão.', 200)
+      return r.accessToken
+    },
 
-    listarContas: () => todasAsPaginas<ContaPluggy>(`/accounts?itemId=${q(config.itemId)}`),
+    buscarItem: async () => get<ItemPluggy>(`/items/${itemDaConexao()}`),
 
-    listarInvestimentos: () =>
-      todasAsPaginas<InvestimentoPluggy>(`/investments?itemId=${q(config.itemId)}`),
+    listarContas: async () => todasAsPaginas<ContaPluggy>(`/accounts?itemId=${itemDaConexao()}`),
+
+    listarInvestimentos: async () =>
+      todasAsPaginas<InvestimentoPluggy>(`/investments?itemId=${itemDaConexao()}`),
 
     listarFaturas: (contaId: string) =>
       todasAsPaginas<FaturaPluggy>(`/bills?accountId=${q(contaId)}`),

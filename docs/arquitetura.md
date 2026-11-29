@@ -54,6 +54,19 @@ vercel.json (cron diário 09:00 UTC) → app/api/cron/sincronizar/route.ts   (co
        ├─ services/pluggy/mapeadores.ts converte o formato do Pluggy para o nosso
        └─ services/banco-repo.ts        upsert no banco (cliente admin). Nunca apaga
 ```
+O cron lê as conexões das variáveis da Vercel **mais** as guardadas em `conexoes_bancarias` (`juntarItemIds`, sem repetir).
+
+## Fluxo de "Conectar banco" (widget do Pluggy)
+
+```
+components/ConectarBanco (cliente; widget react-pluggy-connect só no navegador)
+  └─ hooks/useConectarBanco            passos: pedindo → aberto → guardando → pronto
+       └─ app/contas/acoes.ts          pedirTokenConexaoAcao / guardarConexaoAcao ('use server', conferem o login)
+            └─ services/conectar-banco.ts   confere casa + 2FA, valida o id (uuid), confere o item no Pluggy e que é Meu Pluggy
+                 ├─ services/pluggy/cliente.ts   criarConnectToken, buscarItem (só credenciais, sem itemId fixo)
+                 └─ services/banco-repo.ts       salvarConexao (upsert por pluggy_item_id, cliente admin)
+```
+O token é curto (30 min) e só serve para criar uma conexão; o `CLIENT_SECRET` nunca sai do servidor.
 
 ## Três clientes Supabase: qual usar
 
@@ -78,7 +91,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | Tabela | O que guarda | Quem escreve |
 |---|---|---|
 | `casas`, `casa_membros` | A casa e quem é membro | Manual (SQL) |
-| `conexoes_bancarias` | Item do Meu Pluggy, status, validade da autorização | Sincronização |
+| `conexoes_bancarias` | Item do Meu Pluggy, status, validade da autorização | Sincronização e "Conectar banco" |
 | `contas_bancarias` | Contas e cartões (`tipo` BANK ou CREDIT) | Sincronização |
 | `transacoes_bancarias` | Movimentações; no cartão traz `parcela_atual`, `parcela_total`, `valor_total_compra`, `fatura_pluggy_id`, `fatura_mes_previsto`, `fatura_fechamento` | Sincronização |
 | `faturas_cartao` | Faturas (hoje vêm vazias do Pluggy) | Sincronização |

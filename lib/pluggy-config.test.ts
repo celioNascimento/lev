@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { lerConfigPluggy } from './pluggy-config'
+import { juntarItemIds, lerConfigPluggy, lerCredenciaisPluggy } from './pluggy-config'
+
+describe('lerCredenciaisPluggy', () => {
+  it('lê só o id e o segredo, sem exigir conexão', () => {
+    expect(lerCredenciaisPluggy({ PLUGGY_CLIENT_ID: ' id ', PLUGGY_CLIENT_SECRET: 'segredo' })).toEqual({ clientId: 'id', clientSecret: 'segredo' })
+  })
+  it('diz só os NOMES do que falta, nunca os valores', () => {
+    expect(() => lerCredenciaisPluggy({ PLUGGY_CLIENT_SECRET: 'valor-secreto' })).toThrow(/PLUGGY_CLIENT_ID/)
+    try {
+      lerCredenciaisPluggy({ PLUGGY_CLIENT_SECRET: 'valor-secreto' })
+    } catch (e) {
+      expect(String(e)).not.toContain('valor-secreto')
+    }
+  })
+})
 
 describe('lerConfigPluggy', () => {
   it('lê as três variáveis e tira espaços das pontas', () => {
@@ -34,5 +48,15 @@ describe('lerConfigPluggy', () => {
   })
   it('só PLUGGY_ITEM_IDS também basta', () => {
     expect(lerConfigPluggy({ PLUGGY_CLIENT_ID: 'id', PLUGGY_CLIENT_SECRET: 's', PLUGGY_ITEM_IDS: 'x,y' }).itemIds).toEqual(['x', 'y'])
+  })
+})
+
+describe('juntarItemIds', () => {
+  it('une Vercel e guardadas sem repetir, com as da Vercel primeiro', () => {
+    expect(juntarItemIds(['a', 'b'], ['c', 'a', ' d '])).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('sem guardadas, fica só o que já existia; ignora vazios', () => {
+    expect(juntarItemIds(['a'], [])).toEqual(['a'])
+    expect(juntarItemIds(['a'], ['', ' '])).toEqual(['a'])
   })
 })
