@@ -4,8 +4,8 @@ import { PainelCartaoPrevisto } from '@/components/PainelCartaoPrevisto'
 import type { PedidoContas } from '@/components/ContasDoMes'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { montarPainelCartao } from '@/lib/financas/cartao'
-import { faturaDoCartao, transacoesDoCartao } from '@/lib/financas/cartao-fatura'
-import { configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
+import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
+import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteServidor } from '@/lib/supabase/server'
@@ -27,11 +27,14 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const rota = `/contas/cartao/${id}`
 
   const db = await criarClienteServidor()
-  const [cartoes, casa, porCartao] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db)])
+  const [cartoes, casa, porCartao, faturas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db)])
   const cartao = cartoes.find((c) => c.id === id)
   if (!cartao) notFound()
   // Datas deste cartão; sem elas, as da casa. O que o Pluggy informar vale mais.
-  const config = configEfetiva(porCartao[id] ?? casa, { fechamentoISO: cartao.fechamento, vencimentoISO: cartao.vencimento })
+  const config = comFechamentos(
+    configEfetiva(porCartao[id] ?? casa, { fechamentoISO: cartao.fechamento, vencimentoISO: cartao.vencimento }),
+    faturas.filter((f) => f.contaId === id),
+  )
   // A fatura aberta hoje (a que vence no próximo vencimento) é a que a tela abre; os meses são os do VENCIMENTO.
   const aberta = proximoVencimento(hojeDia, config).slice(0, 7)
   const mes = mesValido(pedido.mes) && pedido.mes <= limiteFuturo(hoje) ? pedido.mes : aberta
@@ -41,10 +44,9 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     return <PainelCartaoPrevisto previsao={montarPrevisao(transacoesDoCartao(todas, id), mes, hoje, regras)} mes={mes} mesAtual={aberta} rota={rota} />
   }
 
-  const [todas, categorias, faturas] = await Promise.all([
+  const [todas, categorias] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3))),
     carregarCategorias(db),
-    listarFaturasMes(db),
   ])
   const { regras } = categorias
   const transacoes = transacoesDoCartao(todas, id)
@@ -68,7 +70,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const mesesDaFaixa = [...new Set([-3, -2, -1, 0].map((d) => deslocarMes(aberta, d)).concat(mes))].sort()
   const faixa = mesesDaFaixa.map((m) => {
     const c = conferir(m)
-    return { mes: m, valor: c.totalApp ?? c.soma, status: c.status }
+    return { mes: m, valor: valorDaFatura(c, m === aberta ? cartao.faturaAtual : null).valor, status: c.status }
   })
 
   return (

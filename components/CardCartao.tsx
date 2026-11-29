@@ -18,7 +18,7 @@ export function CardCartao({ nome, conferencia: c, contaId, digitada, sugestaoPl
 
   return (
     <section aria-label={`Cartão ${nome}`} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-      <ResumoCartao nome={nome} conferencia={c} limite={limite} />
+      <ResumoCartao nome={nome} conferencia={c} limite={limite} banco={sugestaoPluggy} />
 
       <details className="mt-4 border-t border-zinc-100 pt-3" open={abrir}>
         <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-lev-azul">Conferir com o app do cartão</summary>

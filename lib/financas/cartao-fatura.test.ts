@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faturaDoCartao, limiteDoCartao, pagamentosDoCartao, transacoesDoCartao } from './cartao-fatura'
+import { faturaDoCartao, limiteDoCartao, pagamentosDoCartao, transacoesDoCartao, valorDaFatura } from './cartao-fatura'
 import type { PagamentoFatura } from './caixa'
 import type { TransacaoBruta } from './tipos'
 
@@ -52,5 +52,19 @@ describe('limiteDoCartao', () => {
   })
   it('sem o disponível, considera o limite todo livre', () => {
     expect(limiteDoCartao({ limite: 1500, limiteDisponivel: null })).toEqual({ limite: 1500, usado: 0, disponivel: 1500 })
+  })
+})
+
+describe('valorDaFatura', () => {
+  const lida = { mes: '2026-12', totalApp: null, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 2713.33, diferenca: null, situacao: 'sem_total' as const, status: 'aberta' as const, compras: [], vizinhas: [] }
+  it('o total digitado do app manda', () => {
+    expect(valorDaFatura({ ...lida, totalApp: 3472.86, diferenca: 759.53, situacao: 'falta' }, 3405.96)).toEqual({ valor: 3472.86, origem: 'app', diferenca: 759.53 })
+  })
+  it('sem total digitado, vale o saldo do banco e a diferença é para as compras do Lev', () => {
+    expect(valorDaFatura(lida, 3405.96)).toEqual({ valor: 3405.96, origem: 'banco', diferenca: 692.63 })
+  })
+  it('sem os dois (ou com saldo zerado), é a soma do Lev', () => {
+    expect(valorDaFatura(lida)).toEqual({ valor: 2713.33, origem: 'lev', diferenca: null })
+    expect(valorDaFatura(lida, 0).origem).toBe('lev')
   })
 })

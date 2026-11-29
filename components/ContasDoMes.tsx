@@ -3,13 +3,13 @@ import { PainelMes } from '@/components/PainelMes'
 import { PainelPrevisao } from '@/components/PainelPrevisao'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { resumoCaixa } from '@/lib/financas/caixa'
-import { configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
+import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarCartoes, listarContas, listarTransacoes } from '@/services/financas-repo'
+import { listarCartoes, listarContas, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao, listarRegras, listarRenda } from '@/services/personalizacao-repo'
 
 export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
@@ -36,10 +36,13 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   }
 
   // O cartão conta sempre no mês em que a fatura vence, e o pagamento pode ter sido feito até um mês antes.
-  const [cartoes, contas, categorias, configUsuario] = await Promise.all([listarCartoes(db), listarContas(db), carregarCategorias(db), listarConfigCartao(db)])
+  const [cartoes, contas, categorias, configUsuario, faturasDigitadas] = await Promise.all([listarCartoes(db), listarContas(db), carregarCategorias(db), listarConfigCartao(db), listarFaturasMes(db)])
   const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, -3)))
   const { regras } = categorias
-  const config = configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento })
+  const config = comFechamentos(
+    configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento }),
+    faturasDigitadas.filter((f) => f.contaId === cartoes[0]?.id),
+  )
   const hojeDia = diaDeHoje()
   const faturaAberta = cartoes.length > 0 ? cartoes.reduce((soma, c) => soma + c.faturaAtual, 0) : null
   return (

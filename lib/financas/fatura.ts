@@ -7,6 +7,9 @@ import { deslocarMes } from './periodo'
 export type ConfigFatura = {
   fechamento: number | null // dia do mês; null = último dia do mês
   vencimento: number // dia do mês
+  // Fechamento de faturas específicas, digitado da fatura do app: { mês do vencimento: 'AAAA-MM-DD' }.
+  // O fechamento muda de mês para mês; quando há um digitado, ele vale mais que o dia configurado.
+  fechamentos?: Record<string, string>
 }
 
 export const CONFIG_PADRAO: ConfigFatura = { fechamento: null, vencimento: 7 }
@@ -37,15 +40,30 @@ export function configEfetiva(
   return { fechamento: dia(pluggy.fechamentoISO) ?? base.fechamento, vencimento: dia(pluggy.vencimentoISO) ?? base.vencimento }
 }
 
+// Fechamento da fatura que vence em `mes` (AAAA-MM): o digitado para aquele mês, ou o calculado pelo dia configurado.
+export function fechamentoDaFatura(mes: string, config: ConfigFatura): string {
+  const digitado = config.fechamentos?.[mes]
+  if (digitado && /^\d{4}-\d{2}-\d{2}$/.test(digitado)) return digitado
+  const fecha = config.fechamento ?? 31
+  // Fecha no mesmo mês do vencimento só quando o dia de fechamento vem antes do vencimento.
+  const mesDoFechamento = config.vencimento > fecha ? mes : deslocarMes(mes, -1)
+  return dataNoMes(mesDoFechamento, fecha)
+}
+
+// Junta à configuração os fechamentos digitados das faturas de um cartão.
+export function comFechamentos(config: ConfigFatura, faturas: { mes: string; fechamento: string | null }[]): ConfigFatura {
+  const fechamentos = Object.fromEntries(faturas.flatMap((f) => (f.fechamento ? [[f.mes, f.fechamento]] : [])))
+  return Object.keys(fechamentos).length > 0 ? { ...config, fechamentos } : config
+}
+
 // Mês em que a compra sai da conta (quando a fatura vence). Se o Pluggy já disse o mês da fatura, vale ele.
+// A compra entra na primeira fatura que ainda não tinha fechado no dia dela; a feita NO dia do fechamento vai para a próxima.
 export function mesDoCaixa(dataISO: string, config: ConfigFatura, faturaMes?: string | null): string {
   if (mesValido(faturaMes)) return faturaMes
-  const mes = mesLocal(dataISO)
-  const dia = Number(diaLocal(dataISO).slice(8, 10))
-  const fecha = config.fechamento ?? 31
-  const mesDoFechamento = dia <= fecha ? mes : deslocarMes(mes, 1)
-  // Vence no mesmo mês do fechamento só quando o dia de vencimento vem depois do fechamento.
-  return config.vencimento > fecha ? mesDoFechamento : deslocarMes(mesDoFechamento, 1)
+  const dia = diaLocal(dataISO)
+  let fatura = deslocarMes(mesLocal(dataISO), -1)
+  for (let i = 0; i < 4 && dia >= fechamentoDaFatura(fatura, config); i++) fatura = deslocarMes(fatura, 1)
+  return fatura
 }
 
 // Próximo vencimento a partir de hoje (AAAA-MM-DD): o dia de vencimento deste mês, se ainda não passou, senão o do próximo.

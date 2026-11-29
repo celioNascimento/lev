@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29. Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (tarde). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -50,6 +50,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #32 | `feat/redesenho-cartao` | Redesenho do cartão: limite, barra, datas, status e faixa de faturas. Sem migration |
 | #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
 | (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
+| (novo) | `fix/fatura-fechamento` | Correção dos valores das faturas: fechamento por fatura (digitado ou dia configurado), compra no dia do fechamento vai para a próxima (como o Nubank) e saldo do banco no topo do cartão. Sem migration; empilhado sobre `feat/varios-cartoes` |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -58,6 +59,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - Esposa: precisa do próprio Meu Pluggy e de ajuste em `obterCasaId` (hoje assume uma casa e um item).
 - Fundo Nu Reserva Imediata (~R$ 10 mil) e BDR sem `valor_aplicado`: o lucro é calculado só nos 30 de 32 itens.
 - Cartão (conferido em 28/11): as 151 compras vêm todas como PENDING, sem `billId`, sem campos de parcela; a tabela de faturas está vazia; a conta do cartão não traz fechamento/vencimento. O Pluggy passou a enviar `billForecastDate` ("AAAA-MM") e `billClosingDate` só em conexões criadas depois de agosto/2026. Pagamentos da fatura na conta: 01/09, 03/10 e 31/10. Fecha no último dia do mês e vence dia 7 (informado pelo Célio); sobram ~R$ 1.850 acima da fatura sem explicação (parcelas futuras ou compras ainda não faturadas).
+- Conferido com o OFX da fatura de dezembro (29/11): o Nubank fecha em dias diferentes a cada mês (novembro em 30/10, dezembro em 30/11) e a compra no dia do fechamento vai para a próxima. As datas do OFX vêm 1 dia depois das do Pluggy (data de lançamento). Diferenças restantes são normais: compras do dia anterior que o Pluggy ainda não sincronizou (sync diário) e valores provisórios (ex.: compra internacional, 20,00 antes do IOF e câmbio, 119,49 final).
 - Parcelas: só preenchem após a próxima sincronização de cada compra (relê 15 dias).
 - A reserva de emergência ignora agosto (primeiro mês parcial).
 - A evolução de investimentos precisa de 2 ou mais fotos diárias.

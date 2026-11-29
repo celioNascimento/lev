@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { PainelCartoes } from '@/components/PainelCartoes'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { faturaDoCartao, limiteDoCartao } from '@/lib/financas/cartao-fatura'
-import { configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
+import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
@@ -25,10 +25,13 @@ export async function ContasCartoes() {
 
   const lista = cartoes.flatMap((c) => {
     if (!c.id) return []
-    const config = configEfetiva(porCartao[c.id] ?? casa, { fechamentoISO: c.fechamento, vencimentoISO: c.vencimento })
+    const config = comFechamentos(
+      configEfetiva(porCartao[c.id] ?? casa, { fechamentoISO: c.fechamento, vencimentoISO: c.vencimento }),
+      faturas.filter((f) => f.contaId === c.id),
+    )
     const mes = proximoVencimento(hojeDia, config).slice(0, 7)
     const digitada = faturas.find((f) => f.contaId === c.id && f.mes === mes) ?? null
-    return [{ id: c.id, nome: c.nome, limite: limiteDoCartao(c), conferencia: faturaDoCartao({ transacoes, cartaoId: c.id, totalCartoes: cartoes.length, mes, hoje: hojeDia, config, digitada }) }]
+    return [{ id: c.id, nome: c.nome, limite: limiteDoCartao(c), banco: c.faturaAtual, conferencia: faturaDoCartao({ transacoes, cartaoId: c.id, totalCartoes: cartoes.length, mes, hoje: hojeDia, config, digitada }) }]
   })
 
   return <PainelCartoes cartoes={lista} />

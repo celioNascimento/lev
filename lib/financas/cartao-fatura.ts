@@ -39,3 +39,18 @@ export function limiteDoCartao(c: { limite: number | null; limiteDisponivel: num
   const disponivel = c.limiteDisponivel ?? c.limite
   return { limite: c.limite, usado: Math.round((c.limite - disponivel) * 100) / 100, disponivel }
 }
+
+export type ValorFatura = {
+  valor: number
+  origem: 'app' | 'banco' | 'lev' // de onde vem o número mostrado como "a fatura"
+  diferenca: number | null // valor mostrado − compras que o Lev leu (positivo = faltam compras no Lev)
+}
+
+// Que número mostrar como a fatura: o total digitado do app manda; sem ele, o saldo que o banco informa
+// (passe-o só para a fatura aberta); sem os dois, a soma das compras que o Lev leu.
+export function valorDaFatura(c: ConferenciaFatura, banco: number | null = null): ValorFatura {
+  const centavos = (n: number) => Math.round(n * 100) / 100
+  if (c.totalApp !== null) return { valor: c.totalApp, origem: 'app', diferenca: c.diferenca }
+  if (banco !== null && banco > 0) return { valor: centavos(banco), origem: 'banco', diferenca: centavos(banco - c.soma) }
+  return { valor: c.soma, origem: 'lev', diferenca: null }
+}

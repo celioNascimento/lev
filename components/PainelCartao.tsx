@@ -5,6 +5,7 @@ import { EditorCategoria } from '@/components/EditorCategoria'
 import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
+import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
@@ -23,7 +24,8 @@ type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; 
 export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao' }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
-  const fatura = conf ? (conf.totalApp ?? conf.soma) : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
+  const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
+  const fatura = vf ? vf.valor : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
   const limite = cartoes.reduce((s, c) => s + (c.limite ?? 0), 0)
   const disponivel = cartoes.reduce((s, c) => s + (c.limiteDisponivel ?? 0), 0)
   const temLimite = limite > 0
@@ -34,7 +36,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
   return (
     <>
       <CabecalhoAzul
-        rotulo={conf ? (conf.totalApp === null ? `Fatura de ${nomeDoMes}, lida pelo Lev` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
+        rotulo={vf ? (vf.origem === 'lev' ? `Fatura de ${nomeDoMes}, lida pelo Lev` : vf.origem === 'banco' ? `Fatura de ${nomeDoMes}, segundo o banco` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
         valor={formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}

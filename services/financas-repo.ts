@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Investimento } from '@/lib/financas/investimentos'
 import { CATEGORIA_TRANSFERENCIA_PROPRIA, GRUPO_OUTROS } from '@/lib/financas/categorias'
 import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
-import { mesDoCaixa, type ConfigFatura } from '@/lib/financas/fatura'
+import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fatura'
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
@@ -60,7 +60,9 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   const { data, error } = await consulta
   if (error) falha('ler as movimentações', error)
-  const [notas, internas, ajustes, comprasFatura, configsCartao] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db)])
+  const [notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db)])
+  // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
+  const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []

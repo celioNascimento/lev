@@ -1,5 +1,5 @@
 import { classificar, diaLocal } from './classificar'
-import { diasNoMesDe, mesDoCaixa, type ConfigFatura } from './fatura'
+import { diasNoMesDe, fechamentoDaFatura, mesDoCaixa, type ConfigFatura } from './fatura'
 import { deslocarMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
 
@@ -36,13 +36,9 @@ export type ConferenciaFatura = {
 
 const dataNoMes = (mes: string, dia: number) => `${mes}-${String(Math.min(dia, diasNoMesDe(mes))).padStart(2, '0')}`
 
-// Fechamento e vencimento calculados pela configuração, para o mês de vencimento pedido.
+// Fechamento e vencimento da fatura que vence em `mes`: o fechamento digitado, se houver, senão o da configuração.
 export function datasDaFatura(mes: string, config: ConfigFatura): { fechamento: string; vencimento: string } {
-  const vencimento = dataNoMes(mes, config.vencimento)
-  const fecha = config.fechamento ?? 31
-  // Fecha no mesmo mês do vencimento só quando o dia de fechamento vem antes do vencimento.
-  const mesDoFechamento = config.vencimento > fecha ? mes : deslocarMes(mes, -1)
-  return { fechamento: dataNoMes(mesDoFechamento, fecha), vencimento }
+  return { fechamento: fechamentoDaFatura(mes, config), vencimento: dataNoMes(mes, config.vencimento) }
 }
 
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
@@ -55,6 +51,8 @@ export function conferirFatura(
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null,
   paga: boolean,
 ): ConferenciaFatura {
+  // O fechamento digitado desta fatura também decide quais compras entram nela.
+  if (digitada?.fechamento) config = { ...config, fechamentos: { ...config.fechamentos, [mes]: digitada.fechamento } }
   const calculadas = datasDaFatura(mes, config)
   const fechamento = digitada?.fechamento ?? calculadas.fechamento
   const vencimento = digitada?.vencimento ?? calculadas.vencimento
@@ -93,7 +91,7 @@ export function conferirFatura(
     soma,
     diferenca,
     situacao,
-    status: paga ? 'paga' : hoje > fechamento ? 'fechada' : 'aberta',
+    status: paga ? 'paga' : hoje >= fechamento ? 'fechada' : 'aberta',
     compras: compras.sort(ordenarPorDia).map((i) => marca(i, true)),
     vizinhas,
   }
