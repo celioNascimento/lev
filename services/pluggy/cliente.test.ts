@@ -129,6 +129,23 @@ describe('cliente Pluggy', () => {
     expect((erro as ErroPluggy).status).toBe(0)
     expect(String(erro)).not.toContain('csecret')
   })
+
+  it('diferencia tempo esgotado de falha de rede e registra só o tipo da falha, sem segredos', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const tempo = vi.fn(async () => { throw new DOMException('csecret', 'TimeoutError') }) as unknown as typeof fetch
+    const e1 = await criarClientePluggy({ config, fetchFn: tempo }).buscarItem().catch((e: unknown) => e)
+    expect(String(e1)).toMatch(/demorou demais/)
+
+    const rede = vi.fn(async () => { throw Object.assign(new TypeError('fetch failed csecret'), { cause: { code: 'ENOTFOUND' } }) }) as unknown as typeof fetch
+    const e2 = await criarClientePluggy({ config, fetchFn: rede }).buscarItem().catch((e: unknown) => e)
+    expect(String(e2)).toMatch(/falha de rede/)
+
+    const registrado = log.mock.calls.flat().join(' ')
+    expect(registrado).toMatch(/tempo esgotado/)
+    expect(registrado).toMatch(/rede, ENOTFOUND/)
+    expect(registrado).not.toContain('csecret')
+    log.mockRestore()
+  })
 })
 
 describe('tentar de novo em falhas passageiras', () => {

@@ -64,9 +64,15 @@ export function criarClientePluggy({
           signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
           cache: 'no-store',
         })
-      } catch {
-        // Não repassamos o erro original para não vazar cabeçalhos ou URLs.
-        throw new ErroPluggy('Não foi possível falar com o Pluggy (rede ou tempo esgotado).', 0)
+      } catch (e) {
+        // Não repassamos o erro original para não vazar cabeçalhos ou URLs; só o tipo da falha.
+        const tempo = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
+        const causa = (e as { cause?: { code?: unknown } } | null)?.cause?.code
+        console.error(`pluggy: ${init.method ?? 'GET'} ${caminho.split('?')[0]} falhou (${tempo ? 'tempo esgotado' : 'rede'}${typeof causa === 'string' ? `, ${causa}` : ''})`)
+        throw new ErroPluggy(
+          tempo ? 'O Pluggy demorou demais para responder (mais de 15 segundos).' : 'Não foi possível falar com o Pluggy (falha de rede).',
+          0,
+        )
       }
 
       if (resposta.ok) return resposta.json()
