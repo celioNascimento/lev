@@ -17,8 +17,8 @@ describe('PainelInvestimentos', () => {
     expect(screen.getByText('Investido no Nubank')).toBeTruthy()
     expect(screen.getAllByText('Fundos').length).toBeGreaterThan(0)
     expect(screen.getByText('Total investido (11)')).toBeTruthy()
-    expect(screen.getByText('Com valor aplicado (10)')).toBeTruthy()
-    expect(screen.getByText('Sem valor aplicado (1)')).toBeTruthy()
+    expect(screen.getByText('Lucro calculado em 10 de 11')).toBeTruthy()
+    expect(screen.getByText('Lucro não informado pelo banco (1)')).toBeTruthy()
     expect(screen.getAllByText(/^\+ R\$/).length).toBeGreaterThan(0)
   })
   it('seletor "Agrupar por" troca a divisão', () => {
