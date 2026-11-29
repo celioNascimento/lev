@@ -41,7 +41,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
 
   if (mes > aberta) {
     const [todas, { regras }] = await Promise.all([listarTransacoes(db, inicioBusca(deslocarMes(hoje, -3)), undefined), carregarCategorias(db)])
-    return <PainelCartaoPrevisto previsao={montarPrevisao(transacoesDoCartao(todas, id), mes, hoje, regras)} mes={mes} mesAtual={aberta} rota={rota} />
+    return <PainelCartaoPrevisto previsao={montarPrevisao(transacoesDoCartao(todas, id), mes, hoje, regras, null, config)} mes={mes} mesAtual={aberta} rota={rota} />
   }
 
   const [todas, categorias] = await Promise.all([
