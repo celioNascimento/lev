@@ -49,10 +49,11 @@ describe('PainelMes', () => {
     expect(screen.getByText(/Em aberto, vence 07\/12/)).toBeTruthy()
     expect(screen.getByText('Faltou no mês')).toBeTruthy()
   })
-  it('pagamento de fatura do mês aparece com a pergunta do mês', () => {
+  it('a aba Mês não mostra mais "Faturas pagas" nem a pergunta do mês (ela está na tela do cartão)', () => {
     const dados = [tx({ descricao: 'Pagamento de fatura', valor: -2587.67, categoria: 'Transfers', data: '2026-10-31T15:00:00Z' })]
     render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    expect(screen.getByText('Conta paga em outubro ou novembro?')).toBeTruthy()
+    expect(screen.queryByText('Faturas pagas')).toBeNull()
+    expect(screen.queryByText('Conta paga em outubro ou novembro?')).toBeNull()
   })
   it('o topo mostra os saldos inicial, atual e previsto, nessa ordem, no lugar do número grande', () => {
     const saldos = { inicial: 200, atual: 107.22, previsto: -3298.74, noFimDoMes: false }

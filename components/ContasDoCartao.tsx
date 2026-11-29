@@ -3,6 +3,7 @@ import { PainelCartao } from '@/components/PainelCartao'
 import { PainelCartaoPrevisto } from '@/components/PainelCartaoPrevisto'
 import type { PedidoContas } from '@/components/ContasDoMes'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { pagamentosDeFatura } from '@/lib/financas/caixa'
 import { montarPainelCartao } from '@/lib/financas/cartao'
 import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
@@ -76,8 +77,13 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     return { mes: m, valor: valorDaFatura(c, m === aberta ? cartao.faturaAtual : null).valor, status: c.status }
   })
 
+  // Pagamentos feitos na conta que contam neste mês e são deste cartão (ou ainda sem cartão escolhido).
+  const pagamentos = pagamentosDeFatura(todas, config).filter((p) => (p.mesFatura === mes || p.mesPago === mes) && (p.cartaoId === id || p.cartaoId === null))
+
   return (
     <PainelCartao
+      pagamentos={pagamentos}
+      opcoesCartao={cartoes.flatMap((c) => (c.id ? [{ id: c.id, nome: c.nome }] : []))}
       painel={painel}
       cartoes={[cartao]}
       mes={mes}

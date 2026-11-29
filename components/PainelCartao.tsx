@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { AcoesCartao } from '@/components/AcoesCartao'
+import { PagamentosFatura, type CartaoOpcao } from '@/components/PagamentosFatura'
+import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { CardCartao } from '@/components/CardCartao'
 import { EditorCategoria } from '@/components/EditorCategoria'
@@ -22,9 +24,9 @@ export type FaturaDoMes = {
   hoje?: string // dia de hoje (AAAA-MM-DD), para o "Registrar pagamento"
   pagaEm?: string | null // dia do pagamento marcado à mão
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao' }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [] }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
@@ -59,6 +61,8 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           />
         )}
         {faturaDoMes && <AcoesCartao />}
+        {/* Pagamentos feitos na conta que contam neste mês: aqui a pessoa diz em que mês cada um conta (e de qual cartão, se houver vários). */}
+        <PagamentosFatura pagamentos={pagamentos} cartoes={opcoesCartao} />
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (

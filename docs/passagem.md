@@ -57,10 +57,20 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | (novo) | `feat/saldos-no-topo` | Topo da aba Mês com Saldo inicial / atual / previsto (previsto = atual − fatura ainda não paga) e limpeza dos textos pequenos nas abas Mês e Cartão. Sem migration; empilhado sobre `feat/layout-cartao` |
 | (novo) | `feat/contas-em-lista` | Visão geral da aba Mês em lista: card Contas (com Total) e 4 blocos com ícone (Contas, Cartões de crédito, Receitas, Despesas). Sem migration; empilhado sobre `feat/saldos-no-topo` (#45) |
 | (novo) | `feat/investimentos-por-categoria` | Aba Investimentos: total consolidado (com/sem valor aplicado) e seletor "Agrupar por" (tipo, instituição, minhas categorias, valor). Migration `20261129200000_categoria_investimento.sql` aplicada em 29/11 (RLS ligado, 1 política de leitura, só SELECT, dados intactos); precisa estar aplicada antes do merge. Parte da `main`, independente do #47 |
+| (novo) | `feat/outra-conta` | "Faturas pagas" sai da aba Mês (vai para a tela do cartão); sincronização com vários bancos (`PLUGGY_ITEM_IDS`); "Total investido" sem o nome do banco. Sem migration |
 
 Ordem de merge: `fix/fatura-fechamento` → #38 → #41 → #43 → #45 (`feat/saldos-no-topo`) → `feat/contas-em-lista` (#47); `feat/investimentos-por-categoria` é independente.
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
+
+## Antes de conectar o 2º banco (revisão de 29/11)
+Como conectar: no Meu Pluggy, conectar o banco; copiar o Item ID dele; no Vercel (Production, Preview e Development) criar `PLUGGY_ITEM_IDS` com os ids separados por vírgula (o do Nubank + o novo). Nunca colar no chat.
+Riscos conhecidos, ainda não resolvidos:
+- **Renda em dobro:** hoje o salário chega no Nubank como "transferência da mesma pessoa" e o Célio marca **É renda**. Com o outro banco conectado, o salário aparece lá como entrada e a transferência para o Nubank vira "entre contas suas". Aí as marcas **É renda** antigas no Nubank passam a contar em dobro: desmarcar as dos meses que o outro banco cobrir.
+- **Primeira leitura do novo banco** pega 90 dias; entradas e saídas aparecem no mês certo de uma vez. Conferir o saldo inicial/atual do topo da aba Mês depois.
+- **Apelidos pelo nome do banco** (`apelidos_banco` usa `contas_bancarias.nome`): duas contas com o mesmo nome compartilham o apelido. Resolver com migration se acontecer.
+- **Cartão do outro banco:** a aba Mês usa as datas do primeiro cartão para a conta da casa (`cartoes[0]`); cada cartão novo precisa do fechamento e vencimento na tela de Configurações.
+- **Esposa:** continua exigindo mexer em `obterCasaId` (assume 1 casa). Fora deste PR.
 
 ## Achados sobre os dados (para não redescobrir)
 - A renda quase não está na conta conectada: chega como "transferência da mesma pessoa" de outro banco → o Célio vai conectar o outro banco no Meu Pluggy.

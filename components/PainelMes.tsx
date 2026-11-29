@@ -1,7 +1,6 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
-import { PagamentosFatura } from '@/components/PagamentosFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
@@ -61,8 +60,6 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} />
-
-        <PagamentosFatura pagamentos={caixa.pagamentos} cartoes={cartoes.flatMap((c) => (c.id ? [{ id: c.id, nome: c.nome }] : []))} />
 
         <SecaoRecolhivel titulo="Como chegamos nisso" inicialAberta={false}>
           <dl className="mt-3 flex flex-col gap-2 text-base">

@@ -16,7 +16,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
   return (
     <>
       <CabecalhoAzul
-        rotulo="Investido no Nubank"
+        rotulo="Total investido"
         valor={formatarReais(painel.total)}
         detalhes={[
           { rotulo: `Aplicado (lucro calculado em ${painel.comValor.quantidade} de ${painel.quantidade})`, valor: formatarReais(painel.aplicado) },

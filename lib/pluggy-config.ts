@@ -5,7 +5,8 @@
 export type ConfigPluggy = {
   clientId: string
   clientSecret: string
-  itemId: string
+  itemId: string // a primeira conexão (compatível com o que já existia)
+  itemIds: string[] // todas as conexões da casa, uma por banco
 }
 
 export function lerConfigPluggy(
@@ -13,16 +14,18 @@ export function lerConfigPluggy(
 ): ConfigPluggy {
   const clientId = env.PLUGGY_CLIENT_ID?.trim()
   const clientSecret = env.PLUGGY_CLIENT_SECRET?.trim()
-  const itemId = env.PLUGGY_ITEM_ID?.trim()
+  // Um banco: PLUGGY_ITEM_ID. Vários: PLUGGY_ITEM_IDS, separados por vírgula (vale também o PLUGGY_ITEM_ID, sem repetir).
+  const itemIds = [...new Set([...(env.PLUGGY_ITEM_ID ?? '').split(','), ...(env.PLUGGY_ITEM_IDS ?? '').split(',')].map((i) => i.trim()).filter(Boolean))]
+  const itemId = itemIds[0]
 
   const faltando = [
     !clientId && 'PLUGGY_CLIENT_ID',
     !clientSecret && 'PLUGGY_CLIENT_SECRET',
-    !itemId && 'PLUGGY_ITEM_ID',
+    !itemId && 'PLUGGY_ITEM_ID (ou PLUGGY_ITEM_IDS)',
   ].filter(Boolean)
 
   if (!clientId || !clientSecret || !itemId) {
     throw new Error(`Faltam variáveis do Pluggy: ${faltando.join(', ')}. Veja .env.example.`)
   }
-  return { clientId, clientSecret, itemId }
+  return { clientId, clientSecret, itemId, itemIds }
 }
