@@ -74,7 +74,7 @@ export type ItemPluggy = {
   executionStatus?: string | null
   consentExpiresAt?: string | null
   updatedAt?: string | null
-  connector?: { name?: string | null } | null // o banco desta conexão
+  connector?: { id?: number | null; name?: string | null } | null // o banco desta conexão
 }
 
 export type FiltroTransacoes = { dateFrom?: string; dateTo?: string; createdAtFrom?: string }

@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (tarde, após a verificação das faturas). Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (tarde, botão "Conectar banco" no app). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -16,7 +16,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Avisar quando for hora de abrir conversa nova, já com esta doc pronta.
 - Commits terminam com as linhas `Co-Authored-By` e `Claude-Session` indicadas pelo sistema.
 
-## Estado atual (2026-11-28)
+## Estado atual (2026-11-29)
 - Repositório `celioNascimento/lev`. Stack: Next.js 16, React 19, TypeScript, Tailwind 4, Supabase, Vercel. Clone de trabalho: `/home/claude/lev` (pode não existir; clonar de novo).
 - Supabase: organização "Lev - gestão pessoal", projeto `lev-homologacao` (`wnljqnsixssvyeochnud`). Todas as migrations aplicadas (inclui segundo fator no banco). Dados reais já sincronizados (214 transações, 32 investimentos na última conferência).
 - Sincronização Pluggy (Meu Pluggy) funcionando: cron diário na Vercel.
@@ -24,53 +24,39 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Visual: Geist (padrão do PQF) e degradê no topo azul.
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
 - Extrato por conta (toque na conta), tela de Configurações (fatura + como contar o cartão), tela de Categorias (criar, renomear, apagar), menu hambúrguer de categorias na aba Cartão, card "Onde o dinheiro foi" recolhível.
-- 261 testes passando; lint, tipos e build ok na última conferência.
+- 567 testes passando; lint, tipos e build ok na última conferência (29/11).
 
-### PRs empilhados (cada um sobre o anterior; o Célio faz o merge nesta ordem)
-| PR | Branch | O que traz |
-|---|---|---|
-| #8 | `feat/financas-classificacao` | Classificação, resumo do mês, exclusões |
-| #9 | `feat/tela-mes` | Primeira tela de Contas |
-| #10 | `feat/contas-abas` | Abas Mês, Cartão, Investimentos |
-| #11 | `feat/historico-e-parcelas` | Histórico de investimentos e parcelas (migration aplicada) |
-| #12 | `feat/categorias-e-saude` | Categorias editáveis, renda, orçamento, aba Saúde (migration aplicada) |
-| #13 | `feat/visual-geist-degrade` | Fonte Geist e degradê |
-| #14 | `docs/arquitetura` | Documentação (arquitetura, módulos, passagem) |
-| #15 | `feat/saldo-e-previsao` | Cards de saldo e fatura; previsão de meses futuros |
-| #16 | `feat/fatura-caixa` | Visão "pelo caixa" do cartão, configuração da fatura, filtros maiores (migration `fatura_cartao` aplicada em homologação) |
-| (novo) | `feat/extrato-config-categorias` | Extrato da conta, Configurações, Categorias, menu hambúrguer, card recolhível (migration `20261128191201_categorias_usuario_e_contar_fatura.sql` aplicada em homologação em 28/11) |
-| (novo) | `feat/logo-e-apelido-banco` | Logo sem fundo no topo e menor no login; nomes curtos para bancos (migration `20261128192114_apelidos_banco.sql` aplicada em 28/11, RLS ok) |
-| #21 a #23 | `feat/notas-e-ajustes` | Observação por compra, letras menores, sem seletor "Pelo caixa", correção do erro do Cartão (função passada do servidor para o cliente). Mesclados (migration `20261128221347_notas_transacao.sql` aplicada, RLS ok) |
-| #24 | `feat/renomear-no-cartao` | Lápis para renomear o banco na lista de contas; sem o card "Pelo caixa" |
-| (novo) | `feat/lancamentos-manuais` | Contas e lançamentos manuais (dinheiro). Migration `20261128225144_lancamentos_manuais.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a coluna `manual` |
-| #27 | `feat/transferencias-internas` | Saque e Pix para a casa deixam de contar como gasto (botão "Não foi gasto?" no extrato). Migration `20261128230551_transferencias_internas.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
-| #28 | `feat/conferencia-saude` | Conferência permanente na aba Saúde (sem migration). Mesclado |
-| (novo) | `feat/mes-pelo-caixa` | Aba Mês em 4 números pelo caixa (Entrou − Saiu − Fatura = Sobrou), botão "É renda" e pergunta "Conta paga em outubro ou novembro?". Migration `20261129000044_ajustes_caixa.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
-| (novo) | `feat/fatura-exata` | Fatura exata: o Célio digita o total do app por mês; o Lev compara com as compras e deixa marcar quais entram ou saem. Migration `20261129001253_fatura_exata.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê as tabelas `faturas_mes` e `compras_fatura` |
-| #32 | `feat/redesenho-cartao` | Redesenho do cartão: limite, barra, datas, status e faixa de faturas. Sem migration |
-| #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
-| (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
-| (novo) | `fix/fatura-fechamento` | Correção dos valores das faturas: fechamento por fatura (digitado ou dia configurado), compra no dia do fechamento vai para a próxima (como o Nubank) e saldo do banco no topo do cartão. Sem migration; empilhado sobre `feat/varios-cartoes` |
-| (novo) | `fix/faturas-bordas` | Verificação das faturas e correção das bordas: previsão de fatura futura soma as compras já feitas e as parcelas no mês da fatura (antes caíam um mês adiantadas); depois do fechamento vale o total digitado ou a soma do Lev, não o saldo do banco (aba Mês e Cartão); testes de que cada compra cai em uma única fatura. Sem migration; empilhado sobre `fix/fatura-fechamento` |
-| #41 | `feat/mes-na-lista-cartoes` | Troca de mês também na lista de cartões (mês do vencimento; futuro = já comprometido). Sem migration; empilhado sobre `fix/faturas-bordas` |
-| #43 | `feat/layout-cartao` | Layout da tela do cartão e da lista no estilo do app de referência (topo sem número grande, Limite/Em aberto/Disponível, atalhos Compras/Conferir/Faturas) e **Registrar pagamento** (marca a fatura como paga à mão). Migration `20261129180000_faturas_pagas.sql` aplicada em 29/11 (RLS ligado, 1 política de leitura, só SELECT para `authenticated`, dados intactos: 214 transações, 32 investimentos, 2 contas); precisa estar aplicada antes do merge (o app tolera a tabela ausente, mas não grava sem ela). Empilhado sobre `feat/mes-na-lista-cartoes` |
-| (novo) | `feat/saldos-no-topo` | Topo da aba Mês com Saldo inicial / atual / previsto (previsto = atual − fatura ainda não paga) e limpeza dos textos pequenos nas abas Mês e Cartão. Sem migration; empilhado sobre `feat/layout-cartao` |
-| (novo) | `feat/contas-em-lista` | Visão geral da aba Mês em lista: card Contas (com Total) e 4 blocos com ícone (Contas, Cartões de crédito, Receitas, Despesas). Sem migration; empilhado sobre `feat/saldos-no-topo` (#45) |
-| (novo) | `feat/investimentos-por-categoria` | Aba Investimentos: total consolidado (com/sem valor aplicado) e seletor "Agrupar por" (tipo, instituição, minhas categorias, valor). Migration `20261129200000_categoria_investimento.sql` aplicada em 29/11 (RLS ligado, 1 política de leitura, só SELECT, dados intactos); precisa estar aplicada antes do merge. Parte da `main`, independente do #47 |
-| (novo) | `feat/outra-conta` | "Faturas pagas" sai da aba Mês (vai para a tela do cartão); sincronização com vários bancos (`PLUGGY_ITEM_IDS`); "Total investido" sem o nome do banco. Sem migration |
+### PRs
+**Todos os PRs da fila (#8 a #50) já foram mesclados na `main` (último: #50, `feat/outra-conta`, 29/11 17:27).** Cada um está descrito no próprio PR; o que cada módulo faz está em [`modulos.md`](modulos.md). Todas as migrations estão aplicadas em homologação.
 
-Ordem de merge: `fix/fatura-fechamento` → #38 → #41 → #43 → #45 (`feat/saldos-no-topo`) → `feat/contas-em-lista` (#47); `feat/investimentos-por-categoria` é independente.
+Em andamento (sem PR ainda; precisa de "pode empurrar?"):
+| Branch | O que traz |
+|---|---|
+| `feat/conectar-banco-no-app` | Botão **Conectar banco** em Configurações (widget do Pluggy, só Meu Pluggy). O Lev guarda a conexão em `conexoes_bancarias` e o cron sincroniza também as guardadas. Sem migration. Falta o Célio testar no preview com o outro banco (ver abaixo) |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
 ## Antes de conectar o 2º banco (revisão de 29/11)
-Como conectar: no Meu Pluggy, conectar o banco; copiar o Item ID dele; no Vercel (Production, Preview e Development) criar `PLUGGY_ITEM_IDS` com os ids separados por vírgula (o do Nubank + o novo). Nunca colar no chat.
+Como conectar (dois caminhos). **Pelo app (novo, em teste):** Configurações → Conectar outro banco; autorizar no Meu Pluggy; o Lev guarda o id e o cron lê também as conexões guardadas. **Pela Vercel (já funciona):** no Meu Pluggy, conectar o banco; copiar o Item ID dele; no Vercel (Production, Preview e Development) criar `PLUGGY_ITEM_IDS` com os ids separados por vírgula (o do Nubank + o novo). Nunca colar no chat.
 Riscos conhecidos, ainda não resolvidos:
 - **Renda em dobro:** hoje o salário chega no Nubank como "transferência da mesma pessoa" e o Célio marca **É renda**. Com o outro banco conectado, o salário aparece lá como entrada e a transferência para o Nubank vira "entre contas suas". Aí as marcas **É renda** antigas no Nubank passam a contar em dobro: desmarcar as dos meses que o outro banco cobrir.
 - **Primeira leitura do novo banco** pega 90 dias; entradas e saídas aparecem no mês certo de uma vez. Conferir o saldo inicial/atual do topo da aba Mês depois.
 - **Apelidos pelo nome do banco** (`apelidos_banco` usa `contas_bancarias.nome`): duas contas com o mesmo nome compartilham o apelido. Resolver com migration se acontecer.
 - **Cartão do outro banco:** a aba Mês usa as datas do primeiro cartão para a conta da casa (`cartoes[0]`); cada cartão novo precisa do fechamento e vencimento na tela de Configurações.
 - **Esposa:** continua exigindo mexer em `obterCasaId` (assume 1 casa). Fora deste PR.
+
+### Decisões de 29/11 para o 2º banco (ainda por construir, depois de conectar)
+Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (só leitura) e calibra com exemplos de verdade.
+- **Salário:** detectar o par sozinho (saída num banco + entrada no outro, valor e data próximos, até 3 dias) e tratar como "entre contas suas"; a renda passa a ser a entrada original. Se o valor do par nem sempre for igual (o Célio não sabe), calibrar a tolerância com os dados reais.
+- **Marcas "É renda" antigas** no Nubank: o Lev passa a ignorá-las nos meses que o outro banco cobrir (sem apagar nada).
+- **Apelidos:** trocar a chave de `apelidos_banco` para o id da conta (migration nova, só com "pode aplicar"; migrar os apelidos atuais pelo nome).
+- **Cartão do outro banco** (existe, mas não é usado): esconder da lista, do total e do limite enquanto não tiver compras.
+- **Renda da Giselle:** vale o que o Pluggy trouxer; sem tratamento manual por ora.
+
+### Botão "Conectar banco" (feat/conectar-banco-no-app)
+- Fluxo: servidor pede um Connect Token curto (`POST /connect_token`, com `avoidDuplicates`); o widget (`react-pluggy-connect`) abre restrito ao conector **MeuPluggy (id 200)**, sem sandbox; no `onSuccess` o servidor confere o item no Pluggy (existe nesta aplicação e é do Meu Pluggy) antes de guardar. O id vindo do navegador nunca é confiado.
+- **Ainda não verificado com o Pluggy de verdade** (o ambiente do Claude não alcança o Pluggy): (1) se o widget mostra o conector MeuPluggy numa aplicação de desenvolvimento e sem custo; (2) se o Pluggy exige cadastrar o endereço do site no painel (erro `CONNECT_EMBED_ORIGIN_NOT_ALLOWED`; a tela já explica); (3) se o id 200 vale para a conta do Célio. Teste: abrir o preview da branch, Configurações → Conectar banco.
+- As variáveis `PLUGGY_ITEM_ID(S)` continuam obrigatórias por ora (o Nubank vem delas); as conexões guardadas se somam a elas, sem repetir.
 
 ## Achados sobre os dados (para não redescobrir)
 - A renda quase não está na conta conectada: chega como "transferência da mesma pessoa" de outro banco → o Célio vai conectar o outro banco no Meu Pluggy.
@@ -87,7 +73,8 @@ Riscos conhecidos, ainda não resolvidos:
 
 ## Pendências
 **Do Célio**
-- [ ] Merge dos PRs na ordem acima; conferir o preview da Vercel (fonte e degradê no celular).
+- [x] Merge dos PRs da fila (feito em 29/11).
+- [ ] Testar o botão "Conectar banco" no preview da branch `feat/conectar-banco-no-app` com o outro banco.
 - [ ] Conectar o outro banco (onde cai a renda) no Meu Pluggy.
 - [ ] Tornar o repositório privado, se ainda não for.
 - [ ] Ligar a proteção contra senhas vazadas no Supabase (Auth → Settings); é o único alerta de segurança aberto.
@@ -114,6 +101,8 @@ Riscos conhecidos, ainda não resolvidos:
 - [ ] Lembrar: só categorias criadas pelo usuário podem ser renomeadas/apagadas; o saldo do fim do dia no extrato é calculado.
 
 **Do Claude (próximas conversas)**
+- [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
+- [ ] Abrir o PR de `feat/conectar-banco-no-app` (com "pode empurrar?") e ajustar conforme o teste no preview.
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
 - [ ] Ferramentas 2 (planejar obra ou compra) e 3 (veículo), em `lib/ferramentas.ts`.
