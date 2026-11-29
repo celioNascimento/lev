@@ -29,9 +29,14 @@ export function criarCaixaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
       const { error } = await servicoDb.from('ajustes_caixa').delete().eq('transacao_id', transacaoId).eq('tipo', 'renda')
       if (error) falha('desmarcar a renda', error)
     },
-    async gravarMesFatura(casaId, transacaoId, mes) {
-      const { error } = await servicoDb.from('ajustes_caixa').upsert({ casa_id: casaId, transacao_id: transacaoId, tipo: 'mes_fatura', mes }, { onConflict: 'transacao_id,tipo' })
+    async gravarMesFatura(casaId, transacaoId, mes, contaId) {
+      const { error } = await servicoDb.from('ajustes_caixa').upsert({ casa_id: casaId, transacao_id: transacaoId, tipo: 'mes_fatura', mes, conta_id: contaId }, { onConflict: 'transacao_id,tipo' })
       if (error) falha('guardar o mês da fatura', error)
+    },
+    async cartaoExiste(id) {
+      const { data, error } = await usuarioDb.from('contas_bancarias').select('id').eq('id', id).eq('tipo', 'CREDIT').maybeSingle()
+      if (error) falha('ler o cartão', error)
+      return Boolean(data)
     },
   }
 }

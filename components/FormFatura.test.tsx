@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FormFatura } from './FormFatura'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarConfigCartaoContaAcao: vi.fn() }))
 
 describe('FormFatura', () => {
   it('mostra o que está salvo e envia o que a pessoa escolher (o cartão sempre conta no mês do vencimento)', async () => {
@@ -27,5 +27,13 @@ describe('FormFatura', () => {
     render(<FormFatura atual={{ fechamento: 25, vencimento: 7, contar: 'vencimento' }} acao={acao} />)
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/1 a 31/)
+  })
+  it('com um cartão, envia as datas junto com o cartão', async () => {
+    const acoes = await import('@/app/contas/acoes')
+    vi.mocked(acoes.salvarConfigCartaoContaAcao).mockResolvedValue({ ok: true })
+    render(<FormFatura contaId="k1" atual={{ fechamento: null, vencimento: 7, contar: 'vencimento' }} />)
+    await userEvent.selectOptions(screen.getByLabelText('A fatura fecha'), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(acoes.salvarConfigCartaoContaAcao).toHaveBeenCalledWith({ contaId: 'k1', fechamento: '1', vencimento: '7' })
   })
 })

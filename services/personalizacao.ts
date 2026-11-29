@@ -21,6 +21,9 @@ export interface PersonalizacaoRepo {
   salvarOrcamento(casaId: string, grupo: string, teto: number): Promise<void>
   removerOrcamento(casaId: string, grupo: string): Promise<void>
   salvarConfigCartao(casaId: string, config: ConfigFatura, contar: ContarFatura): Promise<void>
+  // Datas de UM cartão. O cartão tem de existir (RLS).
+  cartaoExiste(id: string): Promise<boolean>
+  salvarConfigCartaoConta(casaId: string, contaId: string, config: ConfigFatura): Promise<void>
   // Categorias que a pessoa criou (tabela própria + as que aparecem nas suas regras), sem as do Lev.
   listarCategoriasProprias(): Promise<string[]>
   // Nomes de contas e cartões como vêm do banco (para só aceitar apelido de algo que existe).
@@ -140,6 +143,26 @@ export function salvarConfigCartao(repo: PersonalizacaoRepo, e: { fechamento: un
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
     await repo.salvarConfigCartao(casaId, { fechamento, vencimento: vencimento.valor }, contar)
+    return { ok: true }
+  })
+}
+
+// Fechamento e vencimento de um cartão só (cada cartão tem os seus). Mesma validação da configuração da casa.
+export function salvarConfigCartaoConta(repo: PersonalizacaoRepo, e: { contaId: unknown; fechamento: unknown; vencimento: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (typeof e.contaId !== 'string' || !ID.test(e.contaId)) return { ok: false, erro: 'Cartão não encontrado.' }
+    const vencimento = validarDia(e.vencimento, 'de vencimento')
+    if (!vencimento.ok) return vencimento
+    let fechamento: number | null = null
+    if (e.fechamento !== 'ultimo') {
+      const f = validarDia(e.fechamento, 'de fechamento')
+      if (!f.ok) return f
+      fechamento = f.valor
+    }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    if (!(await repo.cartaoExiste(e.contaId))) return { ok: false, erro: 'Cartão não encontrado.' }
+    await repo.salvarConfigCartaoConta(casaId, e.contaId, { fechamento, vencimento: vencimento.valor })
     return { ok: true }
   })
 }

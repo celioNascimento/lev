@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-28. Substitui a versão de 27/11.
+Atualizada em 2026-11-29. Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -47,6 +47,9 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #28 | `feat/conferencia-saude` | Conferência permanente na aba Saúde (sem migration). Mesclado |
 | (novo) | `feat/mes-pelo-caixa` | Aba Mês em 4 números pelo caixa (Entrou − Saiu − Fatura = Sobrou), botão "É renda" e pergunta "Conta paga em outubro ou novembro?". Migration `20261129000044_ajustes_caixa.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
 | (novo) | `feat/fatura-exata` | Fatura exata: o Célio digita o total do app por mês; o Lev compara com as compras e deixa marcar quais entram ou saem. Migration `20261129001253_fatura_exata.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê as tabelas `faturas_mes` e `compras_fatura` |
+| #32 | `feat/redesenho-cartao` | Redesenho do cartão: limite, barra, datas, status e faixa de faturas. Sem migration |
+| #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
+| (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -80,10 +83,10 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [x] Lançamentos manuais: migration aplicada e testada em 28/11 (214 transações, 32 investimentos, 2 contas); falta o Célio conferir a tela com dados reais.
 - [x] Decisões de 28/11: o cartão conta sempre pelo vencimento (nunca no mês da compra); o salário vira renda com "É renda"; limite e datas do cartão vêm do Pluggy quando houver, e manuais quando não houver; fatura exata: o Célio digita o total do app e a tabela nova guarda total/fechamento/vencimento por mês (migration futura, só com "pode aplicar"). Fatura atual no app: R$ 3.402,86 (Pluggy: 3.405,96).
 - [x] Fatura exata (tela pronta em `feat/fatura-exata`, falta o Célio testar com dados reais): o Célio digita todo mês o total da fatura do app (fechamento e vencimento); o Lev compara com as compras, mostra a diferença e deixa marcar quais compras entram ou saem daquele mês. Sem CSV por enquanto. Só há o cartão Nubank.
-- [ ] Redesenho do Cartão (card com limite, em aberto e disponível em barra, fechamento, vencimento, status Aberta/Fechada) e depois visão geral, orçamentos por categoria e tabela de contas, usando as imagens de referência como norte (sem copiar).
+- [x] Redesenho do Cartão e Visão geral feitos (PR #32 e #34). Vários cartões em andamento (`feat/varios-cartoes`). Falta: orçamentos por categoria e tabela de contas. (card com limite, em aberto e disponível em barra, fechamento, vencimento, status Aberta/Fechada) e depois visão geral, orçamentos por categoria e tabela de contas, usando as imagens de referência como norte (sem copiar).
 - [x] Saque contava em dobro: resolvido com o botão "Foi um saque" no extrato (marca a saída e cria a entrada no Dinheiro). Pix para a Giselle: o Célio marca a pessoa uma vez em "Não foi gasto?" e todos os Pix com esse nome saem dos gastos.
 - [x] Conferência permanente na aba Saúde (branch `feat/conferencia-saude`, sem migration): repetidos, sinal, valor zerado, data futura, pagamento sem par. Os 2 pares Viacampo (R$ 18,80 em 19 e 22/11) vão aparecer; para sair da lista, escrever uma observação em uma das compras.
-- [ ] Dúvida aberta: as entradas "CAIXA ECONOMICA F" (R$ 1.558,26 em 01/09 e R$ 73,75 em 21/09) contam como renda; se for conta do próprio Célio, é transferência entre contas.
+- [x] As entradas "CAIXA ECONOMICA F" (R$ 1.558,26 em 01/09 e R$ 73,75 em 21/09) são saques do FGTS aniversário: entrada normal, não é salário.
 
 **Para fechar extrato / configurações / categorias**
 - [x] Migration `20261128191201_...` aplicada; RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); advisors sem novidades; dados intactos (214 transações, 32 investimentos, 2 contas).

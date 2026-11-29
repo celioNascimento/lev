@@ -25,7 +25,7 @@ describe('PainelMes', () => {
     expect(screen.getAllByText(/750,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Mercado')).toBeTruthy()
     expect(screen.getAllByText('Fatura do cartão').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+    expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao')
   })
   it('dá para avançar até 12 meses à frente, e não além', () => {
     const painel = montarPainel([], '2026-11')

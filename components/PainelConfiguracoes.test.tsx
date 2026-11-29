@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PainelConfiguracoes } from './PainelConfiguracoes'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarApelidoBancoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarConfigCartaoContaAcao: vi.fn(), salvarApelidoBancoAcao: vi.fn() }))
 
 describe('PainelConfiguracoes', () => {
   it('mostra o cartão com o que está salvo e o caminho para as categorias', () => {
@@ -12,5 +12,16 @@ describe('PainelConfiguracoes', () => {
     expect(screen.getByText(/Nenhuma conta conectada/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Gerenciar categorias/ }).getAttribute('href')).toBe('/contas/categorias')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas')
+  })
+  it('com vários cartões, cada um tem as suas datas', () => {
+    const cartoes = [
+      { id: 'k1', nome: 'Nubank', config: { fechamento: null, vencimento: 7 } },
+      { id: 'k2', nome: 'Inter', config: { fechamento: 8, vencimento: 15 } },
+    ]
+    render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" cartoes={cartoes} />)
+    expect(screen.getByRole('region', { name: 'Cartão Nubank' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Cartão Inter' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Cartão de crédito' })).toBeNull()
+    expect(screen.getAllByLabelText('A fatura vence no dia')).toHaveLength(2)
   })
 })
