@@ -54,21 +54,17 @@ vercel.json (cron diário 09:00 UTC) → app/api/cron/sincronizar/route.ts   (co
        ├─ services/pluggy/mapeadores.ts converte o formato do Pluggy para o nosso
        └─ services/banco-repo.ts        upsert no banco (cliente admin). Nunca apaga
 ```
-O cron lê as conexões das variáveis da Vercel **mais** as guardadas em `conexoes_bancarias` (`juntarItemIds`, sem repetir).
+O cron lê as conexões das variáveis da Vercel **mais** as guardadas em `conexoes_bancarias` (`sincronizarTudo`, sem repetir).
 
-## Fluxo de "Conectar banco" (widget do Pluggy)
+## Adicionar banco e carga dos dados
 
+Banco novo: a pessoa o adiciona no Meu Pluggy (link em Configurações) e toca em **Atualizar agora**.
 ```
-components/ConectarBanco (cliente; widget react-pluggy-connect só no navegador)
-  └─ hooks/useConectarBanco            passos: pedindo → aberto → guardando → pronto
-       └─ app/contas/acoes.ts          pedirTokenConexaoAcao / guardarConexaoAcao ('use server', conferem o login)
-            └─ services/conectar-banco.ts   confere casa + 2FA, valida o id (uuid), confere o item no Pluggy e que é Meu Pluggy
-                 ├─ services/pluggy/cliente.ts   criarConnectToken, buscarItem (só credenciais, sem itemId fixo)
-                 └─ services/banco-repo.ts       salvarConexao (upsert por pluggy_item_id, cliente admin)
+components/AtualizarAgora → hooks/useAtualizarAgora
+  └─ app/contas/acoes.ts  atualizarAgoraAcao ('use server': login + casa + 2FA; after() roda a leitura)
+       └─ services/sincronizar-tudo.ts   env (PLUGGY_ITEM_IDS) + conexoes_bancarias, sem repetir → sincronizarTodas
 ```
-Depois de guardar, `guardarConexaoAcao` agenda `sincronizar` com `after()`. Se o Pluggy ainda lê o banco, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-connect.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos dois crons é `lib/auth/cron.ts`. A tela de Configurações lê `listarConexoes` (RLS) e `lib/financas/conexoes.ts` dá o estado de cada banco; `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
-
-O token é curto (30 min) e só serve para criar uma conexão; o `CLIENT_SECRET` nunca sai do servidor.
+O cron diário usa o mesmo `sincronizarTudo`. Se o Pluggy ainda lê um banco na 1ª leitura, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-pendentes.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos crons é `lib/auth/cron.ts`. Configurações lê `listarConexoes` (RLS); `lib/financas/conexoes.ts` dá o estado de cada banco e `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
 
 ## Três clientes Supabase: qual usar
 
@@ -93,7 +89,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | Tabela | O que guarda | Quem escreve |
 |---|---|---|
 | `casas`, `casa_membros` | A casa e quem é membro | Manual (SQL) |
-| `conexoes_bancarias` | Item do Meu Pluggy, status, validade da autorização | Sincronização e "Conectar banco" |
+| `conexoes_bancarias` | Item do Meu Pluggy, status, validade da autorização | Sincronização |
 | `contas_bancarias` | Contas e cartões (`tipo` BANK ou CREDIT) | Sincronização |
 | `transacoes_bancarias` | Movimentações; no cartão traz `parcela_atual`, `parcela_total`, `valor_total_compra`, `fatura_pluggy_id`, `fatura_mes_previsto`, `fatura_fechamento` | Sincronização |
 | `faturas_cartao` | Faturas (hoje vêm vazias do Pluggy) | Sincronização |
@@ -187,7 +183,7 @@ Branch a partir da anterior se houver dependência; commit com as linhas `Co-Aut
 7. **`execute_sql` do Supabase** devolve só o resultado da última instrução.
 8. **Playwright:** usar `form p[role="alert"]` e `getByLabel(..., { exact: true })`; no ambiente do Claude, `E2E_CHROME_PATH=/usr/bin/google-chrome`.
 9. **O ambiente do Claude não alcança sites externos** (Pluggy, Supabase em runtime). Dados reais só se veem na máquina do Célio ou no preview.
-10. **Pluggy:** a API não lista itens (o `itemId` vem de variável da Vercel ou é guardado em `conexoes_bancarias` quando a conexão é feita pelo botão "Conectar banco"); autorização vale 1 ano; parcelas futuras só aparecem depois de faturadas e a parcela só preenche após a próxima sincronização da compra (relê os últimos 15 dias).
+10. **Pluggy:** a API não lista itens (o `itemId` vem de variável da Vercel ou já está guardado em `conexoes_bancarias`); autorização vale 1 ano; parcelas futuras só aparecem depois de faturadas e a parcela só preenche após a próxima sincronização da compra (relê os últimos 15 dias).
 11. **Telas com valor na tela:** `capitalize` estragou "de" no mês; use `primeiraMaiuscula`. Textos de comparação só quando há base (mês anterior > 0). Linhas com valores: `flex-wrap` + `whitespace-nowrap`.
 12. **Verificar visualmente:** renderizar com `renderToString` num teste temporário e fotografar com `google-chrome --headless=new --screenshot` (apagar o teste depois).
 13. **`upsert` + índice único parcial não combinam.** `regras_categoria` tem índices únicos só onde `trecho` ou `transacao_id` existe; `onConflict` falha com "no unique or exclusion constraint matching the ON CONFLICT". Use atualizar-e-criar (`gravarRegra` em `personalizacao-repo.ts`). `upsert` só em chave primária ou `unique` completo.

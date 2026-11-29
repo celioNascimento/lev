@@ -1,7 +1,7 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { lerConfigPluggy } from '@/lib/pluggy-config'
-import { itensPendentes } from '@/lib/pluggy-connect'
+import { itensPendentes } from '@/lib/pluggy-pendentes'
 import { criarBancoRepo } from '@/services/banco-repo'
 import { criarClientePluggy } from '@/services/pluggy/cliente'
 import { sincronizarTodas } from '@/services/sincronizacao'

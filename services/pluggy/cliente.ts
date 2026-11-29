@@ -152,14 +152,6 @@ export function criarClientePluggy({
   }
 
   return {
-    // Token curto (30 min) para o widget do Pluggy abrir no navegador. Só vale para criar UMA conexão.
-    // avoidDuplicates: se o mesmo banco já foi conectado, o Pluggy reaproveita em vez de criar outra.
-    async criarConnectToken(): Promise<string> {
-      const r = await pedir<{ accessToken?: string }>('POST', '/connect_token', { options: { avoidDuplicates: true } })
-      if (!r.accessToken) throw new ErroPluggy('O Pluggy não devolveu o token de conexão.', 200)
-      return r.accessToken
-    },
-
     buscarItem: async () => get<ItemPluggy>(`/items/${itemDaConexao()}`),
 
     listarContas: async () => todasAsPaginas<ContaPluggy>(`/accounts?itemId=${itemDaConexao()}`),
