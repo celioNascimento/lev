@@ -7,10 +7,10 @@ const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1', itemIds: ['
 const AGORA = Date.parse('2026-11-28T09:00:00Z')
 const DIA = 86_400_000
 
-function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: string | null } = {}) {
+function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: string | null; status?: string } = {}) {
   const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[], historico: [] as Linha[] }
   const repo: BancoRepo = {
-    listarItemIds: vi.fn(async () => []),
+    listarConexoes: vi.fn(async () => []),
     obterCasaId: vi.fn(async () => 'casa-1'),
     salvarConexao: vi.fn(async () => ({ id: 'conx-1', leituraAnterior: opts.leituraAnterior ?? null })),
     marcarLeitura: vi.fn(async () => {}),
@@ -27,7 +27,7 @@ function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: stri
     salvarHistoricoInvestimentos: vi.fn(async (l: Linha[]) => (gravado.historico.push(...l), l.length)),
   }
   const cliente = {
-    buscarItem: vi.fn(async () => ({ id: 'item-1', status: 'UPDATED', consentExpiresAt: opts.consentExpiresAt ?? new Date(AGORA + 200 * DIA).toISOString() })),
+    buscarItem: vi.fn(async () => ({ id: 'item-1', status: opts.status ?? 'UPDATED', consentExpiresAt: opts.consentExpiresAt ?? new Date(AGORA + 200 * DIA).toISOString() })),
     listarContas: vi.fn(async () => [
       { id: 'b1', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'CC', number: '1234', balance: 10, currencyCode: 'BRL', itemId: 'item-1' },
       { id: 'k1', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', number: '9999', balance: 5, currencyCode: 'BRL', itemId: 'item-1' },
@@ -69,6 +69,24 @@ describe('sincronizar', () => {
     const b = montar({ leituraAnterior: '2026-11-27T09:00:00Z' })
     await sincronizar({ cliente: b.cliente, repo: b.repo, config, agora: () => AGORA })
     expect(b.cliente.listarTransacoes).toHaveBeenCalledWith('b1', { dateFrom: '2026-11-13' })
+  })
+
+  it('conexão nova com o Pluggy ainda lendo: não lê, não grava e NÃO marca como lida (o cron de pendentes tenta de novo)', async () => {
+    for (const status of ['UPDATING', 'LOGIN_IN_PROGRESS']) {
+      const { repo, cliente } = montar({ status })
+      const r = await sincronizar({ cliente, repo, config, agora: () => AGORA })
+      expect(r).toEqual({ ok: false, motivo: 'aguardando_pluggy', status })
+      expect(cliente.listarContas).not.toHaveBeenCalled()
+      expect(repo.salvarContas).not.toHaveBeenCalled()
+      expect(repo.marcarLeitura).not.toHaveBeenCalled()
+    }
+  })
+
+  it('conexão que já foi lida segue sincronizando mesmo com o Pluggy atualizando (a leitura do dia não se perde)', async () => {
+    const { repo, cliente } = montar({ status: 'UPDATING', leituraAnterior: '2026-11-27T09:00:00Z' })
+    const r = await sincronizar({ cliente, repo, config, agora: () => AGORA })
+    expect(r.ok).toBe(true)
+    expect(repo.marcarLeitura).toHaveBeenCalled()
   })
 
   it('autorização vencida: avisa, registra o status e não lê nem grava dados', async () => {

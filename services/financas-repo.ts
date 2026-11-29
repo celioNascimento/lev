@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Investimento } from '@/lib/financas/investimentos'
 import { CATEGORIA_TRANSFERENCIA_PROPRIA, GRUPO_OUTROS } from '@/lib/financas/categorias'
 import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
+import type { ConexaoBruta } from '@/lib/financas/conexoes'
 import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fatura'
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
@@ -280,5 +281,28 @@ export async function listarHistoricoInvestimentos(db: SupabaseClient): Promise<
     dia: String(r.dia),
     saldo: Number(r.saldo),
     valorAplicado: r.valor_aplicado === null ? null : Number(r.valor_aplicado),
+  }))
+}
+
+// Bancos conectados (Meu Pluggy) com o estado da última leitura e os nomes das contas lidas. Leitura do usuário (RLS).
+export async function listarConexoes(db: SupabaseClient): Promise<ConexaoBruta[]> {
+  const conexoes = await db.from('conexoes_bancarias').select('id, apelido, status, ultima_leitura_em, autorizacao_expira_em').order('criada_em', { ascending: true })
+  if (conexoes.error) falha('ler as conexões', conexoes.error)
+  const contas = await db.from('contas_bancarias').select('conexao_id, nome').eq('manual', false).order('nome')
+  if (contas.error) falha('ler as contas das conexões', contas.error)
+  const apelidos = await listarApelidos(db)
+  const nomes = new Map<string, string[]>()
+  for (const c of contas.data ?? []) {
+    const nome = apelidos[String(c.nome)] ?? String(c.nome)
+    const lista = nomes.get(String(c.conexao_id)) ?? []
+    if (!lista.includes(nome)) nomes.set(String(c.conexao_id), [...lista, nome])
+  }
+  return (conexoes.data ?? []).map((c) => ({
+    id: String(c.id),
+    apelido: String(c.apelido),
+    status: c.status === null ? null : String(c.status),
+    ultimaLeituraEm: c.ultima_leitura_em === null ? null : String(c.ultima_leitura_em),
+    autorizacaoExpiraEm: c.autorizacao_expira_em === null ? null : String(c.autorizacao_expira_em),
+    contas: nomes.get(String(c.id)) ?? [],
   }))
 }

@@ -1,15 +1,18 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { lerCredenciaisPluggy } from '@/lib/pluggy-config'
+import { itemIdValido } from '@/lib/pluggy-connect'
 import { criarBancoRepo } from '@/services/banco-repo'
 import * as caixa from '@/services/caixa'
 import * as cb from '@/services/conectar-banco'
 import { criarClientePluggy } from '@/services/pluggy/cliente'
+import { sincronizar } from '@/services/sincronizacao'
 import * as ci from '@/services/categoria-investimento'
 import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investimento-repo'
 import { criarCaixaRepo } from '@/services/caixa-repo'
@@ -228,6 +231,17 @@ async function depsConectarBanco(): Promise<cb.ConectarBancoDeps | null> {
   }
 }
 
+function agendarPrimeiraLeitura(itemId: string) {
+  after(async () => {
+    try {
+      const config = { ...lerCredenciaisPluggy(), itemId, itemIds: [itemId] }
+      await sincronizar({ cliente: criarClientePluggy({ config }), repo: criarBancoRepo(criarClienteAdmin()), config })
+    } catch (e) {
+      console.error('falha na primeira leitura:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+  })
+}
+
 const FALHA_CONECTAR = 'A conexão com o Pluggy não está pronta. Tente de novo em instantes.'
 
 export async function pedirTokenConexaoAcao(): Promise<cb.RespostaToken> {
@@ -245,7 +259,12 @@ export async function guardarConexaoAcao(e: { itemId: unknown }): Promise<p.Resp
     const d = await depsConectarBanco()
     if (!d) return NEGADO
     const resposta = await cb.guardarConexao(d, e)
-    if (resposta.ok) revalidatePath('/contas', 'layout')
+    if (resposta.ok) {
+      revalidatePath('/contas', 'layout')
+      // Já começa a carregar os dados, sem a pessoa esperar. Se o Pluggy ainda estiver lendo o banco, o
+      // cron de pendentes (a cada 10 minutos) tenta de novo até dar certo.
+      if (itemIdValido(e.itemId)) agendarPrimeiraLeitura(e.itemId)
+    }
     return resposta
   } catch (erro) {
     console.error('falha ao guardar a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')

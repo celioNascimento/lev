@@ -23,3 +23,11 @@ export function mensagemErroWidget(codigo: string | undefined): string {
   if (codigo === 'CONNECT_CONFIG_UNAVAILABLE') return 'O Pluggy está indisponível agora. Tente de novo em instantes.'
   return 'Não foi possível concluir a conexão. Tente de novo.'
 }
+
+// Conexões que ainda precisam da primeira leitura: as guardadas que nunca foram lidas e as das variáveis
+// da Vercel que ainda não viraram conexão. O cron de pendentes cuida só destas.
+export function itensPendentes(daVercel: string[], conexoes: { itemId: string; lida: boolean }[]): string[] {
+  const guardadas = new Set(conexoes.map((c) => c.itemId))
+  const novasDaVercel = daVercel.filter((id) => !guardadas.has(id))
+  return [...new Set([...novasDaVercel, ...conexoes.filter((c) => !c.lida).map((c) => c.itemId)])]
+}

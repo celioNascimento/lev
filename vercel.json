@@ -5,6 +5,11 @@
       "schedule": "0 9 * * *",
       "path": "/api/cron/sincronizar",
       "requestMethod": "GET"
+    },
+    "sincronizar-pendentes": {
+      "schedule": "*/10 * * * *",
+      "path": "/api/cron/sincronizar-pendentes",
+      "requestMethod": "GET"
     }
   }
 }

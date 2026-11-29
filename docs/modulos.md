@@ -265,7 +265,9 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 | Ações | `pedirTokenConexaoAcao`, `guardarConexaoAcao` em `app/contas/acoes.ts` |
 | Service | `services/conectar-banco.ts` (`pedirTokenConexao`, `guardarConexao`); `services/pluggy/cliente.ts` (`criarConnectToken`, aceita só credenciais) |
 | Lib | `lib/pluggy-connect.ts` (`CONECTOR_MEU_PLUGGY` = 200, `ehMeuPluggy`, `itemIdValido`, `mensagemErroWidget`), `lib/pluggy-config.ts` (`lerCredenciaisPluggy`, `juntarItemIds`) |
-| Banco | `conexoes_bancarias` (sem migration); `BancoRepo.listarItemIds` |
+| Carga automática | `services/sincronizacao.ts` (`aguardando_pluggy`), `app/api/cron/sincronizar-pendentes/route.ts` + `vercel.json` (`*/10 * * * *`), `lib/auth/cron.ts`, `lib/pluggy-connect.ts` (`itensPendentes`) |
+| Estado na tela | `lib/financas/conexoes.ts`, `services/financas-repo.ts` (`listarConexoes`), `components/ListaConexoes.tsx`, `hooks/useRecarregarEnquanto.ts` |
+| Banco | `conexoes_bancarias` (sem migration); `BancoRepo.listarConexoes` (`{itemId, lida}`) |
 | Testes | `ConectarBanco.test.tsx`, `services/conectar-banco.test.ts`, `services/pluggy/cliente.test.ts`, `lib/pluggy-connect.test.ts`, `lib/pluggy-config.test.ts` |
 
 Regras: só quem é da casa com segundo fator pede o token. O id que volta do navegador é conferido no Pluggy (existe nesta aplicação, é do Meu Pluggy) antes de guardar; guardar duas vezes é seguro (upsert). O cron sincroniza as conexões da Vercel e as guardadas, sem repetir.
