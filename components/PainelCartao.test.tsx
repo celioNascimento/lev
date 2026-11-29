@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',
@@ -61,7 +61,9 @@ describe('PainelCartao', () => {
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: 3405.96,
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
-    expect(screen.getAllByText('Fatura de novembro').length).toBeGreaterThan(1)
+    // O topo azul fica só com o título; o número da fatura mora no card.
+    expect(screen.getByRole('heading', { name: 'Detalhes do cartão' })).toBeTruthy()
+    expect(screen.getByText('Fatura de novembro')).toBeTruthy()
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
     expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
@@ -72,7 +74,23 @@ describe('PainelCartao', () => {
       contaId: 'c1', digitada: null, sugestaoPluggy: 3405.96,
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
-    expect(screen.getByText('Fatura de novembro, segundo o banco')).toBeTruthy()
+    expect(screen.getByText(/Valor informado pelo banco/)).toBeTruthy()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
+  })
+  it('tem atalhos para compras, conferência e faturas, e o Conferir abre a conferência', async () => {
+    const fatura = {
+      conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 3402.86, diferenca: 0, situacao: 'confere' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: null, hoje: '2026-11-29', pagaEm: null,
+    }
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} faturas={[{ mes: '2026-11', valor: 3402.86, status: 'aberta' }]} />)
+    const atalhos = within(screen.getByRole('navigation', { name: 'Atalhos do cartão' }))
+    expect(atalhos.getByRole('link', { name: 'Compras' }).getAttribute('href')).toBe('#compras')
+    expect(atalhos.getByRole('link', { name: 'Faturas' }).getAttribute('href')).toBe('#faturas')
+    expect(document.getElementById('compras')).toBeTruthy()
+    expect(document.getElementById('faturas')).toBeTruthy()
+    const detalhes = document.getElementById('conferir') as HTMLDetailsElement
+    expect(detalhes.open).toBe(false)
+    await userEvent.click(atalhos.getByRole('link', { name: 'Conferir' }))
+    expect(detalhes.open).toBe(true)
   })
 })

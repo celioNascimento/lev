@@ -24,12 +24,14 @@ type Pedido = {
   hoje: string // AAAA-MM-DD
   config: ConfigFatura
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
+  pagaManual?: boolean // a pessoa marcou esta fatura como paga (pagamento fora da conta conectada)
 }
 
-// A fatura do mês de um cartão, conferida com o total digitado, com o status certo (paga quando há pagamento dele).
-export function faturaDoCartao({ transacoes, cartaoId, totalCartoes, mes, hoje, config, digitada }: Pedido): ConferenciaFatura {
+// A fatura do mês de um cartão, conferida com o total digitado, com o status certo
+// (paga quando há pagamento dele na conta conectada ou quando a pessoa marcou como paga).
+export function faturaDoCartao({ transacoes, cartaoId, totalCartoes, mes, hoje, config, digitada, pagaManual = false }: Pedido): ConferenciaFatura {
   const doCartao = transacoesDoCartao(transacoes, cartaoId)
-  const paga = pagamentosDoCartao(pagamentosDeFatura(doCartao, config), cartaoId, totalCartoes).some((p) => p.mesFatura === mes)
+  const paga = pagaManual || pagamentosDoCartao(pagamentosDeFatura(doCartao, config), cartaoId, totalCartoes).some((p) => p.mesFatura === mes)
   return conferirFatura(doCartao, mes, hoje, config, digitada, paga)
 }
 

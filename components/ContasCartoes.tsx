@@ -7,7 +7,7 @@ import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
+import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 
 // A aba Cartão: cada cartão com a fatura do mês escolhido (o do VENCIMENTO), pelas datas dele.
@@ -20,11 +20,12 @@ export async function ContasCartoes({ searchParams }: { searchParams: PedidoCont
   const hojeDia = diaDeHoje()
   const pedido = await searchParams
   const db = await criarClienteServidor()
-  const [cartoes, casa, porCartao, faturas, categorias] = await Promise.all([
+  const [cartoes, casa, porCartao, faturas, pagas, categorias] = await Promise.all([
     listarCartoes(db),
     listarConfigCartao(db),
     listarConfigCartoes(db),
     listarFaturasMes(db),
+    listarFaturasPagas(db),
     carregarCategorias(db),
   ])
 
@@ -54,7 +55,7 @@ export async function ContasCartoes({ searchParams }: { searchParams: PedidoCont
       return { id, nome: c.nome, conferencia: null, limite: null, previsto: { reais: p.totalReais, parcelas: p.totalParcelas }, href }
     }
     const digitada = faturas.find((f) => f.contaId === id && f.mes === mes) ?? null
-    const conferencia = faturaDoCartao({ transacoes, cartaoId: id, totalCartoes: cartoes.length, mes, hoje: hojeDia, config, digitada })
+    const conferencia = faturaDoCartao({ transacoes, cartaoId: id, totalCartoes: cartoes.length, mes, hoje: hojeDia, config, digitada, pagaManual: pagas.some((p) => p.contaId === id && p.mes === mes) })
     // Limite e saldo do banco são de agora: só fazem sentido na fatura aberta.
     const naAberta = mes === aberta
     return { id, nome: c.nome, limite: naAberta ? limiteDoCartao(c) : null, banco: naAberta ? c.faturaAtual : null, conferencia, href }

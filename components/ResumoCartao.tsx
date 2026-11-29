@@ -1,3 +1,5 @@
+import { CreditCard } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { diaMes } from '@/lib/financas/fatura'
 import type { ConferenciaFatura, StatusFatura } from '@/lib/financas/fatura-exata'
@@ -12,8 +14,18 @@ export const STATUS_FATURA: Record<StatusFatura, { rotulo: string; classe: strin
   paga: { rotulo: 'Paga', classe: 'bg-emerald-100 text-emerald-900' },
 }
 
-// O resumo de um cartão: limite e barra de uso, fecha/vence, fatura do mês e os chips. Serve para a lista e para a tela do cartão.
-export function ResumoCartao({ nome, conferencia: c, limite, banco = null }: { nome: string; conferencia: ConferenciaFatura; limite: LimiteCartao | null; banco?: number | null }) {
+type Props = {
+  nome: string
+  conferencia: ConferenciaFatura
+  limite: LimiteCartao | null
+  banco?: number | null
+  // Ao lado do status (a tela do cartão põe aqui o "Registrar pagamento"). Pode ocupar a linha toda.
+  acao?: ReactNode
+}
+
+// O resumo de um cartão: nome, limite em três números e barra de uso, fecha/vence, fatura do mês e o status.
+// Serve para a lista e para a tela do cartão.
+export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao }: Props) {
   const mes = rotuloMes(c.mes).split(' de ')[0]
   const status = STATUS_FATURA[c.status]
   const percentual = limite ? Math.min(100, Math.max(0, Math.round((limite.usado / limite.limite) * 100))) : 0
@@ -22,26 +34,31 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null }: { n
 
   return (
     <>
-      <h2 className="text-xl font-medium text-zinc-900">{nome}</h2>
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lev-azul/10 text-lev-azul">
+          <CreditCard size={22} />
+        </span>
+        <h2 className="min-w-0 truncate text-xl font-medium text-zinc-900">{nome}</h2>
+      </div>
 
       {limite && (
         <>
-          <dl className="mt-4 grid grid-cols-3 gap-2 text-base">
+          <dl className="mt-5 grid grid-cols-3 gap-2 text-base">
             <div>
               <dt className="text-sm text-zinc-600">Limite</dt>
-              <dd className="font-semibold text-zinc-900">{formatarReais(limite.limite)}</dd>
+              <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.limite)}</dd>
             </div>
             <div className="text-center">
-              <dt className="text-sm text-zinc-600">Usado</dt>
-              <dd className="font-semibold text-zinc-900">{formatarReais(limite.usado)}</dd>
+              <dt className="text-sm text-zinc-600">Em aberto</dt>
+              <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.usado)}</dd>
             </div>
             <div className="text-right">
               <dt className="text-sm text-zinc-600">Disponível</dt>
-              <dd className="font-semibold text-lev-verde">{formatarReais(limite.disponivel)}</dd>
+              <dd className="font-semibold tabular-nums text-lev-verde">{formatarReais(limite.disponivel)}</dd>
             </div>
           </dl>
-          <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-3 flex h-3 items-center overflow-hidden rounded-full bg-zinc-100">
-            <div className="h-3 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
+          <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-3 flex h-2.5 items-center overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-2.5 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
           </div>
           <p className="mt-1 text-right text-sm text-zinc-600">{percentual}% do limite</p>
         </>
@@ -60,7 +77,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null }: { n
 
       <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-4">
         <span className="text-base text-zinc-700">Fatura de {mes}</span>
-        <span className="text-2xl font-medium text-zinc-900">{formatarReais(valorFatura)}</span>
+        <span className="text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
       </div>
       <p className="mt-1 text-sm text-zinc-600">
         {origem === 'app' ? 'Total digitado do app do cartão.' : origem === 'banco' ? `Valor informado pelo banco. O Lev leu ${formatarReais(c.soma)} em compras.` : 'Soma das compras que o Lev leu. Digite o total do app para conferir.'}
@@ -72,6 +89,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null }: { n
             {confere ? 'Confere com as compras' : diferenca > 0 ? `Faltam ${formatarReais(diferenca)} no Lev` : `Sobram ${formatarReais(-diferenca)} no Lev`}
           </span>
         )}
+        {acao}
       </div>
     </>
   )

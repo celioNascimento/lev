@@ -113,12 +113,21 @@ Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA
 | Desenho | `PainelCartoes` (lista; total das faturas ainda não pagas no topo), `ResumoCartao` (limite, barra, fecha/vence, fatura, chips), `PainelCartao` (um cartão: compras por dia, parcelas, maiores compras; hambúrguer abre `MenuCategorias`) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
 | Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/cartao-fatura.ts` (`transacoesDoCartao`, `pagamentosDoCartao`, `faturaDoCartao`, `limiteDoCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
-| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura`, `config_cartao_conta` |
+| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura`, `config_cartao_conta`, `faturas_pagas` |
 | Testes | `lib/financas/cartao-investimentos.test.ts`, `cartao-fatura.test.ts`, `fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `PainelCartoes.test.tsx`, `CardCartao.test.tsx` |
 
 **Datas por cartão:** cada cartão tem o seu fechamento e vencimento (Configurações mostra um formulário por cartão; tabela `config_cartao_conta`). Ordem de prioridade: o que o Pluggy informar, as datas do cartão, as da casa (`config_cartao`), o padrão. A compra no cartão com datas próprias ganha o mês da fatura em `listarTransacoes` (`faturaMes`), então a aba Mês e a previsão já contam certo. Cada cartão tem a sua "fatura aberta" (próximo vencimento dele).
 
 **Pagamento de fatura:** com mais de um cartão, a pergunta "Conta paga em outubro ou novembro?" ganha "De qual cartão?" (`ajustes_caixa.conta_id`, `escolherMesFaturaAcao({ cartaoId })`). A fatura de um cartão só fica **Paga** quando o pagamento é dele; com um cartão só, vale o pagamento sem cartão informado.
+
+### 4d. Tela do cartão no estilo do app de referência (feat/layout-cartao)
+
+- **Topo azul:** só o título "Detalhes do cartão", o voltar, a troca de mês e a Configurações. O número grande saiu; a fatura aparece no card (`CabecalhoAzul` sem `valor`). Sem a fatura do mês (caso de reserva), o topo volta a mostrar o valor.
+- **Card do cartão** (`ResumoCartao`, igual na lista e na tela do cartão): ícone + nome; **Limite / Em aberto / Disponível** com barra e % do limite; Fecha em / Vence em; valor da fatura; chips de status e de diferença. Mantém o tema claro e a Geist.
+- **Atalhos** (`AcoesCartao`, só na tela do cartão): **Compras** (rola até as compras do mês, `#compras`), **Conferir** (abre "Conferir com o app do cartão", `#conferir`) e **Faturas** (`#faturas`, a faixa de faturas).
+- **Registrar pagamento** (`RegistrarPagamento`, ao lado do chip de status): abre um dia (padrão hoje) e marca a fatura como **Paga** para pagamento feito fora da conta conectada. **Não lança saída na conta**; só guarda o dia, e dá para **Desfazer**. Fatura já paga pela conta conectada não mostra o botão. Regra: `faturaDoCartao({ pagaManual })` (paga = pagamento do banco **ou** marca manual).
+- **Banco:** tabela `faturas_pagas` (cartão + mês do vencimento + dia; única por cartão e mês; RLS só leitura para a casa), migration `20261129180000_faturas_pagas.sql`. `listarFaturasPagas` devolve vazio se a tabela ainda não existir. Gravação: `marcarFaturaPaga` / `desmarcarFaturaPaga` (`services/fatura-exata.ts`), ações `marcarFaturaPagaAcao` / `desmarcarFaturaPagaAcao`.
+- Testes: `RegistrarPagamento.test.tsx`, `PainelCartao.test.tsx` (atalhos), `cartao-fatura.test.ts` (paga à mão), `services/fatura-exata.test.ts`.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 

@@ -40,6 +40,12 @@ describe('faturaDoCartao', () => {
     const dOutro = [compra({}), pagamento({ cartaoPago: 'inter', mesFatura: '2026-12' })]
     expect(faturaDoCartao({ ...pedido, transacoes: dOutro }).status).not.toBe('paga')
   })
+  it('fica Paga quando a pessoa marcou o pagamento à mão, sem lançamento no banco', () => {
+    const t = [compra({})]
+    expect(faturaDoCartao({ ...pedido, transacoes: t }).status).not.toBe('paga')
+    expect(faturaDoCartao({ ...pedido, transacoes: t, pagaManual: true }).status).toBe('paga')
+    expect(faturaDoCartao({ ...pedido, transacoes: t, pagaManual: false }).status).not.toBe('paga')
+  })
 })
 
 describe('limiteDoCartao', () => {
