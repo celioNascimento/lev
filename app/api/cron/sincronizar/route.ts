@@ -3,7 +3,7 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { lerConfigPluggy } from '@/lib/pluggy-config'
 import { criarBancoRepo } from '@/services/banco-repo'
 import { criarClientePluggy } from '@/services/pluggy/cliente'
-import { sincronizar } from '@/services/sincronizacao'
+import { sincronizarTodas } from '@/services/sincronizacao'
 
 // Chamada 1x por dia pelo cron da Vercel (vercel.json). A Vercel manda
 // "Authorization: Bearer <CRON_SECRET>"; sem esse segredo configurado, a rota recusa tudo.
@@ -25,11 +25,8 @@ export async function GET(request: Request) {
 
   try {
     const config = lerConfigPluggy()
-    const resultado = await sincronizar({
-      cliente: criarClientePluggy({ config }),
-      repo: criarBancoRepo(criarClienteAdmin()),
-      config,
-    })
+    const repo = criarBancoRepo(criarClienteAdmin())
+    const resultado = await sincronizarTodas(config, (itemId) => ({ cliente: criarClientePluggy({ config: { ...config, itemId } }), repo }))
     return Response.json(resultado)
   } catch (e) {
     // Mensagens dos nossos services não contêm segredos; mesmo assim, só o texto vai para o log.

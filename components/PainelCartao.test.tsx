@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',
@@ -92,5 +92,11 @@ describe('PainelCartao', () => {
     expect(detalhes.open).toBe(false)
     await userEvent.click(atalhos.getByRole('link', { name: 'Conferir' }))
     expect(detalhes.open).toBe(true)
+  })
+  it('mostra os pagamentos de fatura do mês com a pergunta do mês', () => {
+    const pagamentos = [{ id: 'p1', dia: '2026-10-31', valor: 2587.67, mesPago: '2026-10', mesFatura: '2026-11', mesSugerido: '2026-11', confirmado: false, cartaoId: null }]
+    render(<PainelCartao painel={montarPainelCartao([], '2026-11', null)} cartoes={[]} mes="2026-11" mesAtual="2026-11" grupo={null} pagamentos={pagamentos} />)
+    expect(screen.getByText('Faturas pagas')).toBeTruthy()
+    expect(screen.getByText('Conta paga em outubro ou novembro?')).toBeTruthy()
   })
 })

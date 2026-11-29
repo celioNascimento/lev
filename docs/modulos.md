@@ -51,6 +51,9 @@ O topo da aba Mês mostra **Entrou − Saiu da conta − Fatura = Sobrou**, num 
 - A lista "Onde o dinheiro foi" continua por categoria, com a compra do cartão no mês da fatura (3a). Em Configurações não há mais escolha de "contar o cartão": é sempre pelo vencimento.
 - Testes: `caixa.test.ts`, `services/caixa.test.ts`, `MarcarRenda.test.tsx`, `PagamentosFatura.test.tsx`, `PainelMes.test.tsx`; RLS em `supabase/tests/rls_ajustes_caixa.sql`.
 
+### 3g. "Faturas pagas" saiu da aba Mês (feat/outra-conta)
+O card "Faturas pagas" e a pergunta "Conta paga em outubro ou novembro?" (`PagamentosFatura`) agora ficam na **tela do cartão** (`/contas/cartao/[id]`), abaixo dos atalhos. `ContasDoCartao` calcula os pagamentos do mês (`pagamentosDeFatura`, só os deste cartão ou ainda sem cartão) e passa `pagamentos` e `opcoesCartao` ao `PainelCartao`. Nada muda no cálculo do caixa.
+
 ### 3f. Saldos no topo da aba Mês (feat/saldos-no-topo)
 
 O topo azul da aba Mês deixou de mostrar "Sobrou/Faltou no mês" e passou a mostrar **três saldos lado a lado**: **Saldo inicial** (esquerda), **Saldo atual** (meio) e **Saldo previsto** (direita). "Sobrou/Faltou" continua dentro de "Como chegamos nisso".
@@ -249,9 +252,9 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 | Lib | `lib/pluggy-config.ts` (lê variáveis; só servidor), `lib/supabase/admin.ts` |
 | Banco | `conexoes_bancarias`, `contas_bancarias`, `transacoes_bancarias`, `faturas_cartao`, `investimentos`, `historico_investimentos` |
 | Testes | `app/api/cron/sincronizar/route.test.ts`, `services/sincronizacao.test.ts`, `services/pluggy/*.test.ts`, `lib/pluggy-config.test.ts` |
-| Variáveis | `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_ID`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` (todas só de servidor) |
+| Variáveis | `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_ID` (um banco) ou `PLUGGY_ITEM_IDS` (vários, separados por vírgula), `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` (todas só de servidor) |
 
-Janela: 90 dias na primeira leitura, 15 dias nas seguintes. Só faz upsert, nunca apaga. Guarda uma foto diária dos investimentos.
+**Vários bancos:** `sincronizarTodas` lê cada conexão em paralelo; uma que falha ou vence a autorização não derruba as outras (a resposta do cron traz só a posição e o resultado de cada uma). O apelido da conexão vem do nome do banco informado pelo Pluggy. Janela: 90 dias na primeira leitura, 15 dias nas seguintes. Só faz upsert, nunca apaga. Guarda uma foto diária dos investimentos.
 
 ## 9. Infraestrutura transversal
 

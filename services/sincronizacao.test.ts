@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BancoRepo, Linha } from './banco-repo'
 import type { ClientePluggy } from './pluggy/cliente'
-import { sincronizar } from './sincronizacao'
+import { sincronizar, sincronizarTodas } from './sincronizacao'
 
-const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1' }
+const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1', itemIds: ['item-1'] }
 const AGORA = Date.parse('2026-11-28T09:00:00Z')
 const DIA = 86_400_000
 
@@ -86,5 +86,31 @@ describe('sincronizar', () => {
     ;(cliente.listarInvestimentos as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('falhou'))
     await expect(sincronizar({ cliente, repo, config, agora: () => AGORA })).rejects.toThrow('falhou')
     expect(repo.marcarLeitura).not.toHaveBeenCalled()
+  })
+  it('vários bancos: lê cada conexão, e uma que falha não derruba a outra', async () => {
+    const ok = montar()
+    const ruim = montar()
+    ;(ruim.cliente.listarContas as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('falhou'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const usados: string[] = []
+    const r = await sincronizarTodas({ ...config, itemIds: ['item-1', 'item-2'] }, (itemId) => {
+      usados.push(itemId)
+      return { ...(itemId === 'item-1' ? ok : ruim), agora: () => AGORA }
+    })
+    expect(usados).toEqual(['item-1', 'item-2'])
+    expect(r.ok).toBe(false)
+    expect(r.conexoes[0].resultado).toMatchObject({ ok: true, contas: 2 })
+    expect(r.conexoes[1].resultado).toEqual({ ok: false, motivo: 'falha' })
+    expect(ok.repo.marcarLeitura).toHaveBeenCalledTimes(1)
+    expect(ruim.repo.marcarLeitura).not.toHaveBeenCalled()
+  })
+  it('vários bancos, todos bem: ok geral; o apelido vem do nome do banco quando o Pluggy informa', async () => {
+    const a = montar()
+    ;(a.cliente.buscarItem as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ id: 'item-1', status: 'UPDATED', connector: { name: 'Banco X' } })
+    const b = montar()
+    const r = await sincronizarTodas({ ...config, itemIds: ['item-1', 'item-2'] }, (itemId) => ({ ...(itemId === 'item-1' ? a : b), agora: () => AGORA }))
+    expect(r.ok).toBe(true)
+    expect(a.repo.salvarConexao).toHaveBeenCalledWith('casa-1', expect.objectContaining({ apelido: 'Banco X', pluggyItemId: 'item-1' }))
+    expect(b.repo.salvarConexao).toHaveBeenCalledWith('casa-1', expect.objectContaining({ apelido: 'Meu Pluggy', pluggyItemId: 'item-2' }))
   })
 })

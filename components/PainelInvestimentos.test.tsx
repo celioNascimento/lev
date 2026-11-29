@@ -14,7 +14,7 @@ const lista = [
 describe('PainelInvestimentos', () => {
   it('mostra total consolidado: com valor aplicado, sem valor e lucro', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
-    expect(screen.getByText('Investido no Nubank')).toBeTruthy()
+    expect(screen.getByText('Total investido')).toBeTruthy()
     expect(screen.getAllByText('Fundos').length).toBeGreaterThan(0)
     expect(screen.getByText('Total investido (11)')).toBeTruthy()
     expect(screen.getByText('Lucro calculado em 10 de 11')).toBeTruthy()

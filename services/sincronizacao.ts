@@ -32,7 +32,7 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
   const casaId = await repo.obterCasaId(config.itemId)
   const conexao = await repo.salvarConexao(casaId, {
     pluggyItemId: config.itemId,
-    apelido: 'Meu Pluggy',
+    apelido: item.connector?.name?.trim() || 'Meu Pluggy',
     status: item.status,
     autorizacaoExpiraEm: item.consentExpiresAt ?? null,
   })
@@ -79,4 +79,24 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
 
   await repo.marcarLeitura(conexao.id, stamp)
   return { ok: true, contas: contas.length, transacoes, faturas, investimentos, diasParaVencer: dias }
+}
+
+export type ResultadoVariasConexoes = {
+  ok: boolean // só é true se TODAS as conexões foram lidas
+  conexoes: { posicao: number; resultado: ResultadoSync | { ok: false; motivo: 'falha' } }[]
+}
+
+// Uma conexão por banco, lidas em paralelo (cabe no tempo do cron). Se uma falhar ou vencer a autorização, as outras continuam.
+// Nunca devolve o id da conexão nem mensagens de erro: só a posição na lista e o resultado.
+export async function sincronizarTodas(
+  config: ConfigPluggy,
+  criar: (itemId: string) => Omit<Dependencias, 'config'>,
+): Promise<ResultadoVariasConexoes> {
+  const feitos = await Promise.allSettled(config.itemIds.map((itemId) => sincronizar({ ...criar(itemId), config: { ...config, itemId } })))
+  const conexoes = feitos.map((f, posicao) => {
+    if (f.status === 'fulfilled') return { posicao, resultado: f.value }
+    console.error(`Falha ao sincronizar a conexão ${posicao + 1}:`, f.reason instanceof Error ? f.reason.message : 'erro desconhecido')
+    return { posicao, resultado: { ok: false as const, motivo: 'falha' as const } }
+  })
+  return { ok: conexoes.every((c) => c.resultado.ok), conexoes }
 }

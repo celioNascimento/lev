@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { criarClientePluggy, diasParaVencerAutorizacao, ErroPluggy } from './cliente'
 
-const config = { clientId: 'cid', clientSecret: 'csecret', itemId: 'item-1' }
+const config = { clientId: 'cid', clientSecret: 'csecret', itemId: 'item-1', itemIds: ['item-1'] }
 
 type Resp = { status?: number; corpo: unknown }
 
