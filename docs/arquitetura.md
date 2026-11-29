@@ -1,6 +1,6 @@
 # Arquitetura do Lev
 
-Atualizada em 2026-11-28. Este é o mapa: onde cada coisa mora e quem pode falar com quem.
+Atualizada em 2026-11-29. Este é o mapa: onde cada coisa mora e quem pode falar com quem.
 Para achar uma tela ou um módulo específico, veja [`modulos.md`](modulos.md).
 Estado do projeto e pendências: [`passagem.md`](passagem.md). Visão e produto: [`visao.md`](visao.md).
 
@@ -185,7 +185,7 @@ Branch a partir da anterior se houver dependência; commit com as linhas `Co-Aut
 7. **`execute_sql` do Supabase** devolve só o resultado da última instrução.
 8. **Playwright:** usar `form p[role="alert"]` e `getByLabel(..., { exact: true })`; no ambiente do Claude, `E2E_CHROME_PATH=/usr/bin/google-chrome`.
 9. **O ambiente do Claude não alcança sites externos** (Pluggy, Supabase em runtime). Dados reais só se veem na máquina do Célio ou no preview.
-10. **Pluggy:** a API não lista itens (o `itemId` vem de variável); autorização vale 1 ano; parcelas futuras só aparecem depois de faturadas e a parcela só preenche após a próxima sincronização da compra (relê os últimos 15 dias).
+10. **Pluggy:** a API não lista itens (o `itemId` vem de variável da Vercel ou é guardado em `conexoes_bancarias` quando a conexão é feita pelo botão "Conectar banco"); autorização vale 1 ano; parcelas futuras só aparecem depois de faturadas e a parcela só preenche após a próxima sincronização da compra (relê os últimos 15 dias).
 11. **Telas com valor na tela:** `capitalize` estragou "de" no mês; use `primeiraMaiuscula`. Textos de comparação só quando há base (mês anterior > 0). Linhas com valores: `flex-wrap` + `whitespace-nowrap`.
 12. **Verificar visualmente:** renderizar com `renderToString` num teste temporário e fotografar com `google-chrome --headless=new --screenshot` (apagar o teste depois).
 13. **`upsert` + índice único parcial não combinam.** `regras_categoria` tem índices únicos só onde `trecho` ou `transacao_id` existe; `onConflict` falha com "no unique or exclusion constraint matching the ON CONFLICT". Use atualizar-e-criar (`gravarRegra` em `personalizacao-repo.ts`). `upsert` só em chave primária ou `unique` completo.
