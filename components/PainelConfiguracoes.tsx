@@ -42,7 +42,17 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
 
         <section aria-label="Conectar banco" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Conectar outro banco</h2>
-          <p className="mt-1 text-base text-zinc-600">Autorize no Meu Pluggy o banco que você quer ver no Lev. Depois de conectar, o Lev carrega os dados sozinho.</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-base text-zinc-600">
+            <li>
+              Adicione o banco no{' '}
+              <a href="https://meu.pluggy.ai/connections" target="_blank" rel="noopener noreferrer" className="font-medium text-lev-azul underline">
+                Meu Pluggy
+              </a>
+              .
+            </li>
+            <li>Volte aqui e toque em Conectar banco para autorizar o Lev.</li>
+          </ol>
+          <p className="mt-1 text-base text-zinc-600">Depois de conectar, o Lev carrega os dados sozinho.</p>
           <div className="mt-3">
             <ListaConexoes conexoes={conexoes} />
             <ConectarBanco />

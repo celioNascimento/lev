@@ -11,6 +11,10 @@ describe('PainelConfiguracoes', () => {
     expect(screen.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
     expect(screen.getByText(/Nenhuma conta conectada/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Conectar banco' })).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'Meu Pluggy' }) as HTMLAnchorElement
+    expect(link.href).toBe('https://meu.pluggy.ai/connections')
+    expect(link.target).toBe('_blank')
+    expect(link.rel).toContain('noopener')
     expect(screen.getByRole('link', { name: /Gerenciar categorias/ }).getAttribute('href')).toBe('/contas/categorias')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas')
   })
