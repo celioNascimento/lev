@@ -16,6 +16,7 @@ export type PagamentoFatura = {
   mesFatura: string // mês em que conta (o escolhido, ou a sugestão pelo vencimento)
   mesSugerido: string
   confirmado: boolean // a pessoa escolheu o mês
+  cartaoId: string | null // cartão que a pessoa disse que foi pago (vazio = não informado)
 }
 
 export type ResumoCaixa = {
@@ -43,7 +44,7 @@ export function pagamentosDeFatura(transacoes: TransacaoBruta[], config: ConfigF
     .map((t) => {
       const dia = diaLocal(t.data)
       const mesSugerido = mesSugeridoDoPagamento(dia, config)
-      return { id: t.id, dia, valor: centavos(-t.valor), mesPago: mesLocal(t.data), mesFatura: t.mesFatura ?? mesSugerido, mesSugerido, confirmado: Boolean(t.mesFatura) }
+      return { id: t.id, dia, valor: centavos(-t.valor), mesPago: mesLocal(t.data), mesFatura: t.mesFatura ?? mesSugerido, mesSugerido, confirmado: Boolean(t.mesFatura), cartaoId: t.cartaoPago ?? null }
     })
     .sort((a, b) => (a.dia < b.dia ? 1 : -1))
 }

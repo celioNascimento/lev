@@ -47,6 +47,9 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #28 | `feat/conferencia-saude` | Conferência permanente na aba Saúde (sem migration). Mesclado |
 | (novo) | `feat/mes-pelo-caixa` | Aba Mês em 4 números pelo caixa (Entrou − Saiu − Fatura = Sobrou), botão "É renda" e pergunta "Conta paga em outubro ou novembro?". Migration `20261129000044_ajustes_caixa.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê a tabela |
 | (novo) | `feat/fatura-exata` | Fatura exata: o Célio digita o total do app por mês; o Lev compara com as compras e deixa marcar quais entram ou saem. Migration `20261129001253_fatura_exata.sql` aplicada em 28/11 (RLS e regras ok, dados intactos); precisa estar aplicada antes do merge porque o app lê as tabelas `faturas_mes` e `compras_fatura` |
+| #32 | `feat/redesenho-cartao` | Redesenho do cartão: limite, barra, datas, status e faixa de faturas. Sem migration |
+| #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
+| (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129120000_varios_cartoes.sql` **preparada, NÃO aplicada** (espera "pode aplicar"); precisa estar aplicada antes do merge |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 

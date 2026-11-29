@@ -110,6 +110,17 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
         .upsert({ casa_id: casaId, dia_fechamento: config.fechamento, dia_vencimento: config.vencimento, contar_fatura: contar, atualizado_em: new Date().toISOString() }, { onConflict: 'casa_id' })
       if (error) falha('gravar a configuração do cartão', error)
     },
+    async cartaoExiste(id) {
+      const { data, error } = await usuarioDb.from('contas_bancarias').select('id').eq('id', id).eq('tipo', 'CREDIT').maybeSingle()
+      if (error) falha('ler o cartão', error)
+      return Boolean(data)
+    },
+    async salvarConfigCartaoConta(casaId, contaId, config) {
+      const { error } = await servicoDb
+        .from('config_cartao_conta')
+        .upsert({ casa_id: casaId, conta_id: contaId, dia_fechamento: config.fechamento, dia_vencimento: config.vencimento, atualizado_em: new Date().toISOString() }, { onConflict: 'conta_id' })
+      if (error) falha('gravar as datas do cartão', error)
+    },
     async listarCategoriasProprias() {
       const [nomes, regras] = await Promise.all([listarCategoriasUsuario(usuarioDb), listarRegras(usuarioDb)])
       return [...new Set([...nomes, ...regras.map((r) => r.grupo)])].filter((g) => !GRUPOS.includes(g))

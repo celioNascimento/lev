@@ -29,6 +29,10 @@ export type TransacaoBruta = {
   mesFatura?: string | null
   // Compra do cartão que a pessoa colocou à mão em outra fatura (faturaMes já traz o mês escolhido).
   faturaAjustada?: boolean
+  // Conta (ou cartão) de onde veio a movimentação.
+  contaId?: string
+  // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).
+  cartaoPago?: string | null
 }
 
 export type RegraUsuario = {

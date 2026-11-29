@@ -105,14 +105,20 @@ Cálculo: gasto previsto = parcelas lançadas (a mais recente de cada compra pro
 
 ## 4. Contas: aba "Cartão" (`/contas/cartao`)
 
+Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao`) mostra um resumo por cartão; tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, a faixa de faturas, as compras e a conferência.
+
 | Camada | Arquivos |
 |---|---|
-| Rota / loader | `app/contas/cartao/page.tsx`, `components/ContasDoCartao.tsx` |
-| Desenho | `PainelCartao` (compras por dia, parcelas futuras, maiores compras; hambúrguer ao lado de "Compras de …" abre `MenuCategorias`, uma lista com o total de cada categoria que filtra as compras) |
+| Rotas / loaders | `app/contas/cartao/page.tsx` + `components/ContasCartoes.tsx` (lista); `app/contas/cartao/[id]/page.tsx` + `components/ContasDoCartao.tsx` (um cartão; `id` inexistente = 404) |
+| Desenho | `PainelCartoes` (lista; total das faturas ainda não pagas no topo), `ResumoCartao` (limite, barra, fecha/vence, fatura, chips), `PainelCartao` (um cartão: compras por dia, parcelas, maiores compras; hambúrguer abre `MenuCategorias`) |
 | Hook | `useEditorCategoria` (via `EditorCategoria`) |
-| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
-| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura` |
-| Testes | `lib/financas/cartao-investimentos.test.ts`, `lib/financas/fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `components/CardCartao.test.tsx` |
+| Lib | `lib/financas/cartao.ts` (`detectarParcela`, `montarPainelCartao`), `lib/financas/cartao-fatura.ts` (`transacoesDoCartao`, `pagamentosDoCartao`, `faturaDoCartao`, `limiteDoCartao`), `lib/financas/fatura-exata.ts` (`conferirFatura`) |
+| Banco | `transacoes_bancarias` (campos de parcela), `faturas_cartao`, `faturas_mes`, `compras_fatura`, `config_cartao_conta` |
+| Testes | `lib/financas/cartao-investimentos.test.ts`, `cartao-fatura.test.ts`, `fatura-exata.test.ts`, `components/PainelCartao.test.tsx`, `PainelCartoes.test.tsx`, `CardCartao.test.tsx` |
+
+**Datas por cartão:** cada cartão tem o seu fechamento e vencimento (Configurações mostra um formulário por cartão; tabela `config_cartao_conta`). Ordem de prioridade: o que o Pluggy informar, as datas do cartão, as da casa (`config_cartao`), o padrão. A compra no cartão com datas próprias ganha o mês da fatura em `listarTransacoes` (`faturaMes`), então a aba Mês e a previsão já contam certo. Cada cartão tem a sua "fatura aberta" (próximo vencimento dele).
+
+**Pagamento de fatura:** com mais de um cartão, a pergunta "Conta paga em outubro ou novembro?" ganha "De qual cartão?" (`ajustes_caixa.conta_id`, `escolherMesFaturaAcao({ cartaoId })`). A fatura de um cartão só fica **Paga** quando o pagamento é dele; com um cartão só, vale o pagamento sem cartão informado.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 

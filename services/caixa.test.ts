@@ -13,6 +13,7 @@ function repo(t: Partial<Dados> | null = {}, casa: string | null = 'casa'): Caix
     gravarRenda: vi.fn(async () => {}),
     apagarRenda: vi.fn(async () => {}),
     gravarMesFatura: vi.fn(async () => {}),
+    cartaoExiste: vi.fn(async () => true),
   } as never
 }
 
@@ -59,7 +60,7 @@ describe('escolherMesFatura', () => {
     for (const mes of ['2026-10', '2026-11']) {
       const r = repo(pagamento)
       expect(await escolherMesFatura(r, { transacaoId: ID, mes })).toEqual({ ok: true })
-      expect(r.gravarMesFatura).toHaveBeenCalledWith('casa', ID, mes)
+      expect(r.gravarMesFatura).toHaveBeenCalledWith('casa', ID, mes, null)
     }
   })
   it('recusa outro mês, lixo e o que não é pagamento de fatura', async () => {
@@ -68,5 +69,15 @@ describe('escolherMesFatura', () => {
     expect(r.gravarMesFatura).not.toHaveBeenCalled()
     const compra = repo({ descricao: 'Mercado', valor: -50, categoria: 'Shopping' })
     expect((await escolherMesFatura(compra, { transacaoId: ID, mes: '2026-10' })).ok).toBe(false)
+  })
+  it('guarda qual cartão foi pago, só se o cartão existir', async () => {
+    const CARTAO = '22222222-2222-4222-8222-222222222222'
+    const r = repo(pagamento)
+    expect(await escolherMesFatura(r, { transacaoId: ID, mes: '2026-10', cartaoId: CARTAO })).toEqual({ ok: true })
+    expect(r.gravarMesFatura).toHaveBeenCalledWith('casa', ID, '2026-10', CARTAO)
+    const sem = repo(pagamento)
+    sem.cartaoExiste.mockResolvedValue(false)
+    expect((await escolherMesFatura(sem, { transacaoId: ID, mes: '2026-10', cartaoId: CARTAO })).ok).toBe(false)
+    expect((await escolherMesFatura(r, { transacaoId: ID, mes: '2026-10', cartaoId: 'xx' })).ok).toBe(false)
   })
 })

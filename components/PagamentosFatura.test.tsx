@@ -9,7 +9,7 @@ vi.mock('@/app/contas/acoes', () => ({ escolherMesFaturaAcao: vi.fn() }))
 import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { PagamentosFatura } from './PagamentosFatura'
 
-const pago: PagamentoFatura = { id: 'p1', dia: '2026-10-31', valor: 2587.67, mesPago: '2026-10', mesFatura: '2026-11', mesSugerido: '2026-11', confirmado: false }
+const pago: PagamentoFatura = { id: 'p1', dia: '2026-10-31', valor: 2587.67, mesPago: '2026-10', mesFatura: '2026-11', mesSugerido: '2026-11', confirmado: false, cartaoId: null }
 
 describe('PagamentosFatura', () => {
   it('não aparece sem pagamentos', () => {
@@ -37,5 +37,19 @@ describe('PagamentosFatura', () => {
     render(<PagamentosFatura pagamentos={[pago]} acao={async () => ({ ok: false, erro: 'Sem acesso.' })} />)
     await userEvent.click(screen.getByRole('button', { name: 'outubro' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Sem acesso.')
+  })
+  it('com mais de um cartão, pergunta qual cartão antes do mês e grava os dois', async () => {
+    const acao = vi.fn(async () => ({ ok: true as const }))
+    const cartoes = [{ id: 'k1', nome: 'Nubank' }, { id: 'k2', nome: 'Inter' }]
+    render(<PagamentosFatura pagamentos={[pago]} acao={acao} cartoes={cartoes} />)
+    expect(screen.getByText('De qual cartão?')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'outubro' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Inter' }))
+    await userEvent.click(screen.getByRole('button', { name: 'outubro' }))
+    expect(acao).toHaveBeenCalledWith({ transacaoId: 'p1', mes: '2026-10', cartaoId: 'k2' })
+  })
+  it('com um cartão só, não pergunta qual', () => {
+    render(<PagamentosFatura pagamentos={[pago]} cartoes={[{ id: 'k1', nome: 'Nubank' }]} />)
+    expect(screen.queryByText('De qual cartão?')).toBeNull()
   })
 })

@@ -18,9 +18,9 @@ export type FaturaDoMes = {
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
   sugestaoPluggy: number | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[] }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [] }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao' }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const fatura = conf ? (conf.totalApp ?? conf.soma) : cartoes.reduce((s, c) => s + c.faturaAtual, 0)
@@ -29,14 +29,15 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
   const temLimite = limite > 0
   const usado = limite - disponivel
   const alemDaFatura = Math.round((usado - fatura) * 100) / 100
-  const filtro = (g: string | null) => `/contas/cartao?mes=${mes}${g ? `&grupo=${encodeURIComponent(g)}` : ''}`
+  const filtro = (g: string | null) => `${rota}?mes=${mes}${g ? `&grupo=${encodeURIComponent(g)}` : ''}`
 
   return (
     <>
       <CabecalhoAzul
         rotulo={conf ? (conf.totalApp === null ? `Fatura de ${nomeDoMes}, lida pelo Lev` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
         valor={formatarReais(fatura)}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/cartao', limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
+        voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
+        mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
@@ -50,7 +51,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             limite={temLimite ? { limite, usado, disponivel } : null}
           />
         )}
-        <FaixaFaturas faturas={faturas} ativo={mes} />
+        <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">

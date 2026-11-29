@@ -47,7 +47,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} vencimento={proximoVencimento} />
 
-        <PagamentosFatura pagamentos={caixa.pagamentos} />
+        <PagamentosFatura pagamentos={caixa.pagamentos} cartoes={cartoes.flatMap((c) => (c.id ? [{ id: c.id, nome: c.nome }] : []))} />
 
         <SecaoRecolhivel titulo="Como chegamos nisso" inicialAberta={false}>
           <dl className="mt-3 flex flex-col gap-2 text-base">

@@ -4,19 +4,30 @@ import { FormApelidosBanco, type BancoParaNomear } from '@/components/FormApelid
 import { FormFatura } from '@/components/FormFatura'
 import type { ConfigFatura, ContarFatura } from '@/lib/financas/fatura'
 
-type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[] }
+// Com cartões conectados, cada um tem as suas datas; sem eles, vale a configuração da casa.
+export type CartaoConfig = { id: string; nome: string; config: ConfigFatura }
+type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[]; cartoes?: CartaoConfig[] }
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelConfiguracoes({ config, contar, bancos = [] }: Props) {
+export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [] }: Props) {
   return (
     <>
       <CabecalhoAzul rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
-        <section aria-label="Cartão de crédito" className={cartao}>
-          <h2 className="mb-4 text-xl font-medium text-zinc-900">Cartão de crédito</h2>
-          <FormFatura atual={{ ...config, contar }} />
-        </section>
+        {cartoes.length === 0 ? (
+          <section aria-label="Cartão de crédito" className={cartao}>
+            <h2 className="mb-4 text-xl font-medium text-zinc-900">Cartão de crédito</h2>
+            <FormFatura atual={{ ...config, contar }} />
+          </section>
+        ) : (
+          cartoes.map((c) => (
+            <section key={c.id} aria-label={`Cartão ${c.nome}`} className={cartao}>
+              <h2 className="mb-4 text-xl font-medium text-zinc-900">{c.nome}</h2>
+              <FormFatura contaId={c.id} atual={{ ...c.config, contar }} />
+            </section>
+          ))
+        )}
 
         <section aria-label="Nomes dos bancos" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Nomes dos bancos</h2>
