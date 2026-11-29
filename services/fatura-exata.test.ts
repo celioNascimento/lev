@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apagarFaturaMes, colocarCompraNaFatura, salvarFaturaMes, voltarCompraAoPadrao, type FaturaExataRepo } from './fatura-exata'
+import { apagarFaturaMes, colocarCompraNaFatura, desmarcarFaturaPaga, marcarFaturaPaga, salvarFaturaMes, voltarCompraAoPadrao, type FaturaExataRepo } from './fatura-exata'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 type Falso = { [K in keyof FaturaExataRepo]: ReturnType<typeof vi.fn> }
@@ -14,6 +14,8 @@ function repo(o: { casa?: string | null; conta?: { tipo: 'BANK' | 'CREDIT'; manu
     transacao: vi.fn(async () => (tx === null ? null : { ...compra, ...tx })),
     gravarFatura: vi.fn(async () => {}),
     apagarFatura: vi.fn(async () => {}),
+    gravarPaga: vi.fn(async () => {}),
+    apagarPaga: vi.fn(async () => {}),
     gravarCompra: vi.fn(async () => {}),
     apagarCompra: vi.fn(async () => {}),
   } as never
@@ -81,5 +83,39 @@ describe('voltarCompraAoPadrao', () => {
     const r = repo()
     expect(await voltarCompraAoPadrao(r, { transacaoId: ID })).toEqual({ ok: true })
     expect(r.apagarCompra).toHaveBeenCalledWith(ID)
+  })
+})
+
+describe('marcarFaturaPaga', () => {
+  it('marca o mês do cartão como pago no dia informado', async () => {
+    const r = repo()
+    expect(await marcarFaturaPaga(r, { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })).toEqual({ ok: true })
+    expect(r.gravarPaga).toHaveBeenCalledWith('casa', { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })
+  })
+  it('exige o dia, e recusa dia inexistente, mês ruim, conta que não é cartão e sem acesso', async () => {
+    for (const pagoEm of ['', null, undefined, '2026-02-31', 'ontem']) expect((await marcarFaturaPaga(repo(), { contaId: ID, mes: '2026-12', pagoEm })).ok).toBe(false)
+    expect((await marcarFaturaPaga(repo(), { contaId: ID, mes: '2026-13', pagoEm: '2026-12-05' })).ok).toBe(false)
+    expect((await marcarFaturaPaga(repo({ conta: { tipo: 'BANK', manual: false } }), { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })).ok).toBe(false)
+    expect((await marcarFaturaPaga(repo({ conta: null }), { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })).ok).toBe(false)
+    expect((await marcarFaturaPaga(repo({ casa: null }), { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })).ok).toBe(false)
+    expect((await marcarFaturaPaga(repo(), { contaId: 'x', mes: '2026-12', pagoEm: '2026-12-05' })).ok).toBe(false)
+  })
+  it('falha do banco vira mensagem em português, sem vazar detalhe', async () => {
+    const r = repo()
+    r.gravarPaga.mockRejectedValue(new Error('segredo'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await marcarFaturaPaga(r, { contaId: ID, mes: '2026-12', pagoEm: '2026-12-05' })
+    spy.mockRestore()
+    expect(res).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
+  })
+})
+
+describe('desmarcarFaturaPaga', () => {
+  it('desfaz a marca e exige acesso', async () => {
+    const r = repo()
+    expect(await desmarcarFaturaPaga(r, { contaId: ID, mes: '2026-12' })).toEqual({ ok: true })
+    expect(r.apagarPaga).toHaveBeenCalledWith(ID, '2026-12')
+    expect((await desmarcarFaturaPaga(repo({ casa: null }), { contaId: ID, mes: '2026-12' })).ok).toBe(false)
+    expect((await desmarcarFaturaPaga(repo(), { contaId: 'x', mes: '2026-12' })).ok).toBe(false)
   })
 })

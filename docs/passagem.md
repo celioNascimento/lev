@@ -52,6 +52,10 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
 | (novo) | `fix/fatura-fechamento` | Correção dos valores das faturas: fechamento por fatura (digitado ou dia configurado), compra no dia do fechamento vai para a próxima (como o Nubank) e saldo do banco no topo do cartão. Sem migration; empilhado sobre `feat/varios-cartoes` |
 | (novo) | `fix/faturas-bordas` | Verificação das faturas e correção das bordas: previsão de fatura futura soma as compras já feitas e as parcelas no mês da fatura (antes caíam um mês adiantadas); depois do fechamento vale o total digitado ou a soma do Lev, não o saldo do banco (aba Mês e Cartão); testes de que cada compra cai em uma única fatura. Sem migration; empilhado sobre `fix/fatura-fechamento` |
+| #41 | `feat/mes-na-lista-cartoes` | Troca de mês também na lista de cartões (mês do vencimento; futuro = já comprometido). Sem migration; empilhado sobre `fix/faturas-bordas` |
+| (novo) | `feat/layout-cartao` | Layout da tela do cartão e da lista no estilo do app de referência (topo sem número grande, Limite/Em aberto/Disponível, atalhos Compras/Conferir/Faturas) e **Registrar pagamento** (marca a fatura como paga à mão). Migration `20261129180000_faturas_pagas.sql` aplicada em 29/11 (RLS ligado, 1 política de leitura, só SELECT para `authenticated`, dados intactos: 214 transações, 32 investimentos, 2 contas); precisa estar aplicada antes do merge (o app tolera a tabela ausente, mas não grava sem ela). Empilhado sobre `feat/mes-na-lista-cartoes` |
+
+Ordem de merge: `fix/fatura-fechamento` → #38 → #41 → `feat/layout-cartao`.
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 

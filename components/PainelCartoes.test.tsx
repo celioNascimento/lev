@@ -27,4 +27,27 @@ describe('PainelCartoes', () => {
     render(<PainelCartoes cartoes={[]} />)
     expect(screen.getByText(/Nenhum cartão conectado/)).toBeTruthy()
   })
+  it('com o mês da lista, mostra a troca de mês', () => {
+    render(<PainelCartoes cartoes={cartoes} mes={{ atual: '2026-12', hoje: '2026-12', limite: '2027-11' }} />)
+    expect(screen.getByLabelText('Mês anterior').getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+    expect(screen.getByLabelText('Próximo mês').getAttribute('href')).toBe('/contas/cartao?mes=2027-01')
+  })
+  it('num mês que já fechou, o topo soma todas as faturas daquele mês, inclusive as pagas', () => {
+    render(<PainelCartoes cartoes={cartoes} modo="passada" mes={{ atual: '2026-11', hoje: '2026-12', limite: '2027-11' }} />)
+    expect(screen.getByText('Faturas de novembro')).toBeTruthy()
+    expect(screen.getAllByText(/3\.406,41/).length).toBeGreaterThan(0)
+  })
+  it('o toque leva o mês escolhido para a tela do cartão', () => {
+    const c: CartaoNaLista[] = [{ ...cartoes[0], href: '/contas/cartao/k1?mes=2026-11' }]
+    render(<PainelCartoes cartoes={c} modo="passada" mes={{ atual: '2026-11', hoje: '2026-12', limite: '2027-11' }} />)
+    expect(screen.getByRole('link', { name: 'Abrir Nubank' }).getAttribute('href')).toBe('/contas/cartao/k1?mes=2026-11')
+  })
+  it('num mês futuro, mostra o já comprado e as parcelas, sem limite nem status', () => {
+    const futuro: CartaoNaLista[] = [{ id: 'k1', nome: 'Nubank', conferencia: null, limite: null, previsto: { reais: 150, parcelas: 400 }, href: '/contas/cartao/k1?mes=2027-01' }]
+    render(<PainelCartoes cartoes={futuro} modo="futura" mes={{ atual: '2027-01', hoje: '2026-12', limite: '2027-11' }} />)
+    expect(screen.getByText('Já comprometido em janeiro')).toBeTruthy()
+    expect(screen.getAllByText(/550,00/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Ver parcelas')).toBeTruthy()
+    expect(screen.queryByText('Aberta')).toBeNull()
+  })
 })

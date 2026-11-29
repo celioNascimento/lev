@@ -172,6 +172,14 @@ export async function apagarFaturaMesAcao(e: { contaId: unknown; mes: unknown })
   return executarFatura((r) => fe.apagarFaturaMes(r, e))
 }
 
+export async function marcarFaturaPagaAcao(e: { contaId: unknown; mes: unknown; pagoEm: unknown }) {
+  return executarFatura((r) => fe.marcarFaturaPaga(r, e))
+}
+
+export async function desmarcarFaturaPagaAcao(e: { contaId: unknown; mes: unknown }) {
+  return executarFatura((r) => fe.desmarcarFaturaPaga(r, e))
+}
+
 export async function colocarCompraNaFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
   return executarFatura((r) => fe.colocarCompraNaFatura(r, e))
 }

@@ -37,6 +37,14 @@ export function criarFaturaExataRepo(usuarioDb: SupabaseClient, servicoDb: Supab
       const { error } = await servicoDb.from('faturas_mes').delete().eq('conta_id', contaId).eq('mes', mes)
       if (error) falha('apagar a fatura digitada', error)
     },
+    async gravarPaga(casaId, d) {
+      const { error } = await servicoDb.from('faturas_pagas').upsert({ casa_id: casaId, conta_id: d.contaId, mes: d.mes, pago_em: d.pagoEm }, { onConflict: 'conta_id,mes' })
+      if (error) falha('marcar a fatura como paga', error)
+    },
+    async apagarPaga(contaId, mes) {
+      const { error } = await servicoDb.from('faturas_pagas').delete().eq('conta_id', contaId).eq('mes', mes)
+      if (error) falha('desfazer o pagamento da fatura', error)
+    },
     async gravarCompra(casaId, transacaoId, mes) {
       const { error } = await servicoDb.from('compras_fatura').upsert({ casa_id: casaId, transacao_id: transacaoId, mes }, { onConflict: 'transacao_id' })
       if (error) falha('mudar a compra de fatura', error)

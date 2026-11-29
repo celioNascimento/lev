@@ -11,7 +11,7 @@ type Props = { faturas: ResumoFatura[]; ativo: string; rota?: string }
 export function FaixaFaturas({ faturas, ativo, rota = '/contas/cartao' }: Props) {
   if (faturas.length === 0) return null
   return (
-    <nav aria-label="Faturas" className="-mx-4 overflow-x-auto px-4">
+    <nav id="faturas" aria-label="Faturas" className="-mx-4 scroll-mt-4 overflow-x-auto px-4">
       <ul className="flex gap-3">
         {faturas.map((f) => {
           const atual = f.mes === ativo
