@@ -19,9 +19,9 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
         rotulo="Investido no Nubank"
         valor={formatarReais(painel.total)}
         detalhes={[
-          { rotulo: `Aplicado (${painel.comValor.quantidade} de ${painel.quantidade})`, valor: formatarReais(painel.aplicado) },
+          { rotulo: `Aplicado (lucro calculado em ${painel.comValor.quantidade} de ${painel.quantidade})`, valor: formatarReais(painel.aplicado) },
           {
-            rotulo: `Lucro nessas ${painel.comValor.quantidade}`,
+            rotulo: `Lucro (nas ${painel.comValor.quantidade})`,
             valor: `${comSinal(painel.lucro)}${painel.lucroPct === null ? '' : ` (${formatarPct(painel.lucroPct)})`}`,
             tom: painel.lucro >= 0 ? 'bom' : 'ruim',
           },
@@ -43,7 +43,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
                   <dd className="font-semibold text-zinc-900">{formatarReais(painel.total)}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-700">Com valor aplicado ({painel.comValor.quantidade})</dt>
+                  <dt className="text-zinc-700">Lucro calculado em {painel.comValor.quantidade} de {painel.quantidade}</dt>
                   <dd className="font-semibold text-zinc-900">{formatarReais(painel.comValor.saldo)}</dd>
                 </div>
                 <div className="flex justify-between gap-3 pl-4 text-sm">
@@ -59,12 +59,12 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
                 </div>
                 {painel.semValor.quantidade > 0 && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-zinc-700">Sem valor aplicado ({painel.semValor.quantidade})</dt>
+                    <dt className="text-zinc-700">Lucro não informado pelo banco ({painel.semValor.quantidade})</dt>
                     <dd className="font-semibold text-zinc-900">{formatarReais(painel.semValor.saldo)}</dd>
                   </div>
                 )}
               </dl>
-              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">O banco não informa o valor aplicado de fundos e ações, então o lucro deles não aparece.</p>}
+              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Tudo isso está investido no Nubank. O banco só não informa quanto você colocou em fundos e ações, então o lucro deles não dá para calcular.</p>}
             </section>
 
             <AgruparInvestimentos grupos={painel.grupos} />
