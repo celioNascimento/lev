@@ -55,8 +55,9 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #41 | `feat/mes-na-lista-cartoes` | Troca de mês também na lista de cartões (mês do vencimento; futuro = já comprometido). Sem migration; empilhado sobre `fix/faturas-bordas` |
 | #43 | `feat/layout-cartao` | Layout da tela do cartão e da lista no estilo do app de referência (topo sem número grande, Limite/Em aberto/Disponível, atalhos Compras/Conferir/Faturas) e **Registrar pagamento** (marca a fatura como paga à mão). Migration `20261129180000_faturas_pagas.sql` aplicada em 29/11 (RLS ligado, 1 política de leitura, só SELECT para `authenticated`, dados intactos: 214 transações, 32 investimentos, 2 contas); precisa estar aplicada antes do merge (o app tolera a tabela ausente, mas não grava sem ela). Empilhado sobre `feat/mes-na-lista-cartoes` |
 | (novo) | `feat/saldos-no-topo` | Topo da aba Mês com Saldo inicial / atual / previsto (previsto = atual − fatura ainda não paga) e limpeza dos textos pequenos nas abas Mês e Cartão. Sem migration; empilhado sobre `feat/layout-cartao` |
+| (novo) | `feat/contas-em-lista` | Visão geral da aba Mês em lista: card Contas (com Total) e 4 blocos com ícone (Contas, Cartões de crédito, Receitas, Despesas). Sem migration; empilhado sobre `feat/saldos-no-topo` (#45) |
 
-Ordem de merge: `fix/fatura-fechamento` → #38 → #41 → #43 (`feat/layout-cartao`) → `feat/saldos-no-topo`.
+Ordem de merge: `fix/fatura-fechamento` → #38 → #41 → #43 → #45 (`feat/saldos-no-topo`) → `feat/contas-em-lista`.
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
