@@ -101,6 +101,8 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] Lembrar: só categorias criadas pelo usuário podem ser renomeadas/apagadas; o saldo do fim do dia no extrato é calculado.
 
 **Do Claude (próximas conversas)**
+- [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
+- [ ] Abrir o PR de `feat/conectar-banco-no-app` (com "pode empurrar?") e ajustar conforme o teste no preview.
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
 - [ ] Ferramentas 2 (planejar obra ou compra) e 3 (veículo), em `lib/ferramentas.ts`.
