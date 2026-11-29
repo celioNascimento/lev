@@ -34,7 +34,7 @@ export async function ContasDoCartao({ searchParams }: { searchParams: PedidoCon
     return <PainelCartaoPrevisto previsao={montarPrevisao(transacoes, mes, hoje, regras)} mes={mes} mesAtual={aberta} />
   }
 
-  const [transacoes, categorias, faturas] = await Promise.all([listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))), carregarCategorias(db), listarFaturasMes(db)])
+  const [transacoes, categorias, faturas] = await Promise.all([listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3))), carregarCategorias(db), listarFaturasMes(db)])
   const { regras } = categorias
 
   let painel = montarPainelCartao(transacoes, mes, grupoPedido, regras, config)
@@ -55,5 +55,15 @@ export async function ContasDoCartao({ searchParams }: { searchParams: PedidoCon
       }
     : null
 
-  return <PainelCartao painel={painel} cartoes={cartoes} mes={mes} mesAtual={aberta} grupo={grupo} grupos={categorias.grupos} fatura={fatura} />
+  // As últimas quatro faturas até a aberta, para abrir com um toque; o mês aberto pela pessoa entra se for mais antigo.
+  const pagos = pagamentosDeFatura(transacoes, config)
+  const mesesDaFaixa = [...new Set([-3, -2, -1, 0].map((d) => deslocarMes(aberta, d)).concat(mes))].sort()
+  const faixa = cartao?.id
+    ? mesesDaFaixa.map((m) => {
+        const c = conferirFatura(transacoes, m, hojeDia, config, faturas.find((f) => f.contaId === cartao.id && f.mes === m) ?? null, pagos.some((p) => p.mesFatura === m))
+        return { mes: m, valor: c.totalApp ?? c.soma, status: c.status }
+      })
+    : []
+
+  return <PainelCartao painel={painel} cartoes={cartoes} mes={mes} mesAtual={aberta} grupo={grupo} grupos={categorias.grupos} fatura={fatura} faturas={faixa} />
 }
