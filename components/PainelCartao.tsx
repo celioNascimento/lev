@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AcoesCartao } from '@/components/AcoesCartao'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { CardCartao } from '@/components/CardCartao'
 import { EditorCategoria } from '@/components/EditorCategoria'
@@ -18,6 +19,8 @@ export type FaturaDoMes = {
   contaId: string
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
   sugestaoPluggy: number | null
+  hoje?: string // dia de hoje (AAAA-MM-DD), para o "Registrar pagamento"
+  pagaEm?: string | null // dia do pagamento marcado à mão
 }
 type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string }
 
@@ -36,8 +39,8 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
   return (
     <>
       <CabecalhoAzul
-        rotulo={vf ? (vf.origem === 'lev' ? `Fatura de ${nomeDoMes}, lida pelo Lev` : vf.origem === 'banco' ? `Fatura de ${nomeDoMes}, segundo o banco` : `Fatura de ${nomeDoMes}`) : 'Fatura atual do cartão'}
-        valor={formatarReais(fatura)}
+        rotulo={vf ? 'Detalhes do cartão' : 'Fatura atual do cartão'}
+        valor={vf ? undefined : formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
       />
@@ -51,8 +54,11 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             digitada={faturaDoMes.digitada}
             sugestaoPluggy={faturaDoMes.sugestaoPluggy}
             limite={temLimite ? { limite, usado, disponivel } : null}
+            hoje={faturaDoMes.hoje}
+            pagaEm={faturaDoMes.pagaEm}
           />
         )}
+        {faturaDoMes && <AcoesCartao />}
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
@@ -71,7 +77,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           </section>
         )}
 
-        <section aria-label="Compras do mês" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+        <section id="compras" aria-label="Compras do mês" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl font-medium text-zinc-900">{conf ? `Compras da fatura de ${nomeDoMes}` : `Compras de ${nomeDoMes}`}</h2>
             <div className="flex items-center gap-3">

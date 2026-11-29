@@ -9,6 +9,8 @@ vi.mock('@/app/contas/acoes', () => ({
   apagarFaturaMesAcao: vi.fn(),
   colocarCompraNaFaturaAcao: vi.fn(),
   voltarCompraAoPadraoAcao: vi.fn(),
+  marcarFaturaPagaAcao: vi.fn(),
+  desmarcarFaturaPagaAcao: vi.fn(),
 }))
 
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'

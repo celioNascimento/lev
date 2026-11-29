@@ -9,7 +9,7 @@ import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
+import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -27,7 +27,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const rota = `/contas/cartao/${id}`
 
   const db = await criarClienteServidor()
-  const [cartoes, casa, porCartao, faturas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db)])
+  const [cartoes, casa, porCartao, faturas, pagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const cartao = cartoes.find((c) => c.id === id)
   if (!cartao) notFound()
   // Datas deste cartão; sem elas, as da casa. O que o Pluggy informar vale mais.
@@ -57,13 +57,16 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   if (grupo !== grupoPedido) painel = montarPainelCartao(transacoes, mes, null, regras, config)
 
   const daFatura = (m: string) => faturas.find((f) => f.contaId === id && f.mes === m) ?? null
-  const conferir = (m: string) => faturaDoCartao({ transacoes: todas, cartaoId: id, totalCartoes: cartoes.length, mes: m, hoje: hojeDia, config, digitada: daFatura(m) })
+  const pagaDe = (m: string) => pagas.find((p) => p.contaId === id && p.mes === m) ?? null
+  const conferir = (m: string) => faturaDoCartao({ transacoes: todas, cartaoId: id, totalCartoes: cartoes.length, mes: m, hoje: hojeDia, config, digitada: daFatura(m), pagaManual: pagaDe(m) !== null })
   const digitada = daFatura(mes)
   const fatura = {
     conferencia: conferir(mes),
     contaId: id,
     digitada: digitada ? { total: digitada.total, fechamento: digitada.fechamento, vencimento: digitada.vencimento } : null,
     sugestaoPluggy: mes === aberta ? cartao.faturaAtual : null,
+    hoje: hojeDia,
+    pagaEm: pagaDe(mes)?.pagoEm ?? null,
   }
 
   // As últimas quatro faturas até a aberta, para abrir com um toque; o mês aberto pela pessoa entra se for mais antigo.

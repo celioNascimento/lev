@@ -103,6 +103,18 @@ export async function listarFaturasMes(db: SupabaseClient): Promise<FaturaMes[]>
   return (data ?? []).map((l) => ({ contaId: String(l.conta_id), mes: String(l.mes), total: Number(l.total_app), fechamento: l.fechamento ? String(l.fechamento) : null, vencimento: l.vencimento ? String(l.vencimento) : null }))
 }
 
+// Faturas que a pessoa marcou como pagas à mão: { cartão, mês do vencimento, dia do pagamento }.
+// Se a tabela ainda não existe (migration não aplicada), é como se não houvesse marcas.
+export type FaturaPaga = { contaId: string; mes: string; pagoEm: string }
+export async function listarFaturasPagas(db: SupabaseClient): Promise<FaturaPaga[]> {
+  const { data, error } = await db.from('faturas_pagas').select('conta_id, mes, pago_em').limit(500)
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') return []
+    falha('ler as faturas pagas', error)
+  }
+  return (data ?? []).map((l) => ({ contaId: String(l.conta_id), mes: String(l.mes), pagoEm: String(l.pago_em) }))
+}
+
 // Escolhas da pessoa sobre o caixa: entradas marcadas como renda e o mês de cada pagamento de fatura.
 export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string>; cartaoPago: Record<string, string> }> {
   const { data, error } = await db.from('ajustes_caixa').select('transacao_id, tipo, mes, conta_id').limit(5000)

@@ -12,6 +12,8 @@ export type FaturaExataRepo = {
   transacao(id: string): Promise<{ descricao: string; valor: number; dataISO: string; categoria: string | null; contaTipo: 'BANK' | 'CREDIT'; manual: boolean } | null>
   gravarFatura(casaId: string, d: { contaId: string; mes: string; total: number; fechamento: string | null; vencimento: string | null }): Promise<void>
   apagarFatura(contaId: string, mes: string): Promise<void>
+  gravarPaga(casaId: string, d: { contaId: string; mes: string; pagoEm: string }): Promise<void>
+  apagarPaga(contaId: string, mes: string): Promise<void>
   gravarCompra(casaId: string, transacaoId: string, mes: string): Promise<void>
   apagarCompra(transacaoId: string): Promise<void>
 }
@@ -79,6 +81,32 @@ export function voltarCompraAoPadrao(repo: FaturaExataRepo, e: { transacaoId: un
     if (!idValido(e.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
     if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
     await repo.apagarCompra(e.transacaoId)
+    return { ok: true }
+  })
+}
+
+// Fatura paga fora da conta conectada: marca o mês do cartão como pago, no dia informado. Não cria saída na conta.
+export function marcarFaturaPaga(repo: FaturaExataRepo, e: { contaId: unknown; mes: unknown; pagoEm: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.contaId)) return { ok: false, erro: 'Cartão não encontrado.' }
+    if (!mesValido(e.mes)) return { ok: false, erro: 'Escolha um mês válido.' }
+    const pagoEm = validarDataOpcional(e.pagoEm, 'o pagamento')
+    if (!pagoEm.ok) return pagoEm
+    if (pagoEm.valor === null) return { ok: false, erro: 'Escolha o dia do pagamento.' }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const conta = await repo.conta(e.contaId)
+    if (!conta || conta.tipo !== 'CREDIT') return { ok: false, erro: 'Cartão não encontrado.' }
+    await repo.gravarPaga(casaId, { contaId: e.contaId, mes: e.mes, pagoEm: pagoEm.valor })
+    return { ok: true }
+  })
+}
+
+export function desmarcarFaturaPaga(repo: FaturaExataRepo, e: { contaId: unknown; mes: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.contaId) || !mesValido(e.mes)) return { ok: false, erro: 'Fatura não encontrada.' }
+    if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
+    await repo.apagarPaga(e.contaId, e.mes)
     return { ok: true }
   })
 }
