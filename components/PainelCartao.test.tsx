@@ -66,4 +66,13 @@ describe('PainelCartao', () => {
     expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
     expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
   })
+  it('sem total digitado, o topo mostra o valor do banco para a fatura aberta', () => {
+    const fatura = {
+      conferencia: { mes: '2026-11', totalApp: null, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 420, diferenca: null, situacao: 'sem_total' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: null, sugestaoPluggy: 3405.96,
+    }
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
+    expect(screen.getByText('Fatura de novembro, segundo o banco')).toBeTruthy()
+    expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
+  })
 })

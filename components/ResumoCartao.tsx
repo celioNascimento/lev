@@ -1,3 +1,4 @@
+import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { diaMes } from '@/lib/financas/fatura'
 import type { ConferenciaFatura, StatusFatura } from '@/lib/financas/fatura-exata'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -12,11 +13,12 @@ export const STATUS_FATURA: Record<StatusFatura, { rotulo: string; classe: strin
 }
 
 // O resumo de um cartão: limite e barra de uso, fecha/vence, fatura do mês e os chips. Serve para a lista e para a tela do cartão.
-export function ResumoCartao({ nome, conferencia: c, limite }: { nome: string; conferencia: ConferenciaFatura; limite: LimiteCartao | null }) {
+export function ResumoCartao({ nome, conferencia: c, limite, banco = null }: { nome: string; conferencia: ConferenciaFatura; limite: LimiteCartao | null; banco?: number | null }) {
   const mes = rotuloMes(c.mes).split(' de ')[0]
   const status = STATUS_FATURA[c.status]
   const percentual = limite ? Math.min(100, Math.max(0, Math.round((limite.usado / limite.limite) * 100))) : 0
-  const valorFatura = c.totalApp ?? c.soma
+  const { valor: valorFatura, origem, diferenca } = valorDaFatura(c, banco)
+  const confere = diferenca !== null && Math.abs(diferenca) < 0.005
 
   return (
     <>
@@ -60,12 +62,14 @@ export function ResumoCartao({ nome, conferencia: c, limite }: { nome: string; c
         <span className="text-base text-zinc-700">Fatura de {mes}</span>
         <span className="text-2xl font-medium text-zinc-900">{formatarReais(valorFatura)}</span>
       </div>
-      <p className="mt-1 text-sm text-zinc-600">{c.totalApp === null ? 'Soma das compras que o Lev leu. Digite o total do app para conferir.' : 'Total digitado do app do cartão.'}</p>
+      <p className="mt-1 text-sm text-zinc-600">
+        {origem === 'app' ? 'Total digitado do app do cartão.' : origem === 'banco' ? `Valor informado pelo banco. O Lev leu ${formatarReais(c.soma)} em compras.` : 'Soma das compras que o Lev leu. Digite o total do app para conferir.'}
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
-        {c.diferenca !== null && (
-          <span className={`rounded-full px-3 py-1 text-sm font-medium ${c.situacao === 'confere' ? 'bg-emerald-100 text-emerald-900' : 'bg-red-50 text-lev-vermelho'}`}>
-            {c.situacao === 'confere' ? 'Confere com as compras' : c.situacao === 'falta' ? `Faltam ${formatarReais(c.diferenca)} no Lev` : `Sobram ${formatarReais(-c.diferenca)} no Lev`}
+        {diferenca !== null && (
+          <span className={`rounded-full px-3 py-1 text-sm font-medium ${confere ? 'bg-emerald-100 text-emerald-900' : 'bg-red-50 text-lev-vermelho'}`}>
+            {confere ? 'Confere com as compras' : diferenca > 0 ? `Faltam ${formatarReais(diferenca)} no Lev` : `Sobram ${formatarReais(-diferenca)} no Lev`}
           </span>
         )}
       </div>
