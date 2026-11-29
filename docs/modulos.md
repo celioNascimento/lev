@@ -33,13 +33,13 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 |---|---|
 | Rota | `app/contas/page.tsx`, `layout.tsx` (fundo, barra de abas, `pb-24`) |
 | Loader (servidor) | `components/ContasDoMes.tsx` |
-| Desenho | `PainelMes`, `CartoesSaldoFatura` (dois cards: saldo das contas, que abre a lista por conta, e fatura), `CabecalhoAzul`, `BarraAbas`, `EsqueletoContas`, `EditorCategoria` (lista "Para revisar") |
+| Desenho | `PainelMes`, `VisaoGeral` (4 blocos: saldo das contas, que abre a lista por conta, fatura do mês, entrou e saiu da conta), `CabecalhoAzul`, `BarraAbas`, `EsqueletoContas`, `EditorCategoria` (lista "Para revisar") |
 | Hooks | `useEditorCategoria`, `useAlternar` (abre/fecha a lista de contas) |
 | Services | `financas-repo.ts` (`listarTransacoes`, `listarCartoes`, `listarContas`), `personalizacao-repo.ts` (`listarRegras`) |
 | Lib (`lib/financas/`) | `tipos.ts`, `categorias.ts`, `classificar.ts`, `resumo-mes.ts` (`resumoDoMes`), `painel.ts` (`montarPainel`), `periodo.ts`, `formatar.ts` (`formatarAtualizacao`) |
 | Banco | `transacoes_bancarias`, `contas_bancarias`, `regras_categoria` |
 | Banco extra | `contas_bancarias` (saldo das contas BANK, da última sincronização) |
-| Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `CartoesSaldoFatura.test.tsx`, `BarraAbas.test.tsx` |
+| Testes | `lib/financas/financas.test.ts`, `painel.test.ts`, `periodo.test.ts`; `components/PainelMes.test.tsx`, `VisaoGeral.test.tsx`, `BarraAbas.test.tsx` |
 
 ### 3e. Mês em 4 números, pelo caixa (`lib/financas/caixa.ts`)
 
@@ -55,7 +55,7 @@ O topo da aba Mês mostra **Entrou − Saiu da conta − Fatura = Sobrou**, num 
 
 | Camada | Arquivos |
 |---|---|
-| Desenho | `PainelMes` (rótulo "Saiu da conta"; sem card de explicação), `CartoesSaldoFatura` ("Vence 07/12"), `FormFatura` (Configurações) |
+| Desenho | `PainelMes` (rótulo "Saiu da conta"; sem card de explicação), `VisaoGeral` ("Vence 07/12"), `FormFatura` (Configurações) |
 | Ação / service | `salvarConfigCartaoAcao` → `personalizacao.ts` (`salvarConfigCartao`) → `personalizacao-repo.ts` (`listarConfigCartao`, gravação) |
 | Lib | `lib/financas/fatura.ts` (`mesDoCaixa`, `configEfetiva`, `proximoVencimento`), `resumo-mes.ts` e `painel.ts` (parâmetro `caixa`), `validar.ts` (`validarDia`) |
 | Banco | `config_cartao`; `transacoes_bancarias.fatura_mes_previsto` e `fatura_fechamento`; `contas_bancarias.fechamento_fatura`/`vencimento_fatura` |
@@ -68,7 +68,7 @@ Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prio
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/lancamento/page.tsx`, `components/ContasLancamento.tsx` |
-| Desenho | `PainelLancamento`, `FormLancamento` (novo e editar), `ListaLancamentos` (editar em janela, apagar com confirmação), `FormContaManual` (criar/apagar conta), `NomeBanco` (lápis para renomear banco em `CartoesSaldoFatura`) |
+| Desenho | `PainelLancamento`, `FormLancamento` (novo e editar), `ListaLancamentos` (editar em janela, apagar com confirmação), `FormContaManual` (criar/apagar conta), `NomeBanco` (lápis para renomear banco em `VisaoGeral`) |
 | Hooks | `useFormLancamento` |
 | Ações / service | `criarContaManualAcao`, `apagarContaManualAcao`, `criarLancamentoAcao`, `atualizarLancamentoAcao`, `apagarLancamentoAcao` → `services/manual.ts` (regras) → `services/manual-repo.ts` (banco) |
 | Leitura | `financas-repo.ts` (`listarContas` calcula o saldo das manuais; `listarLancamentosManuais`) |
