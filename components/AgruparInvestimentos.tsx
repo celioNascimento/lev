@@ -54,14 +54,14 @@ export function AgruparInvestimentos({ grupos }: { grupos: Record<ModoAgrupar, G
             </div>
             <p className="mt-0.5 pl-[22px] text-sm text-zinc-600">
               {g.quantidade} {g.quantidade === 1 ? 'aplicação' : 'aplicações'}
-              {g.lucro === null ? ' · sem valor aplicado' : ` · Aplicado ${formatarReais(g.aplicado)} · `}
+              {g.lucro === null ? ' · lucro não informado pelo banco' : ` · Aplicado ${formatarReais(g.aplicado)} · `}
               {g.lucro !== null && (
                 <span className={g.lucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}>
                   Lucro {comSinal(g.lucro)}
                   {g.lucroPct !== null && ` (${formatarPct(g.lucroPct)})`}
                 </span>
               )}
-              {g.lucro !== null && g.semValor > 0 && ` · ${g.semValor} sem valor`}
+              {g.lucro !== null && g.semValor > 0 && ` · ${g.semValor} sem lucro informado`}
             </p>
           </li>
         ))}
