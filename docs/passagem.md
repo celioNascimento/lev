@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (tarde). Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (tarde, após a verificação das faturas). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -51,6 +51,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 | #34 | `feat/visao-geral` | Aba Mês com 4 blocos (saldo, fatura, entrou, saiu). Sem migration |
 | (novo) | `feat/varios-cartoes` | Lista de cartões + tela por cartão (`/contas/cartao/[id]`), datas por cartão, "de qual cartão?" no pagamento. Migration `20261129135410_varios_cartoes.sql` aplicada em 29/11; precisa estar aplicada antes do merge |
 | (novo) | `fix/fatura-fechamento` | Correção dos valores das faturas: fechamento por fatura (digitado ou dia configurado), compra no dia do fechamento vai para a próxima (como o Nubank) e saldo do banco no topo do cartão. Sem migration; empilhado sobre `feat/varios-cartoes` |
+| (novo) | `fix/faturas-bordas` | Verificação das faturas e correção das bordas: previsão de fatura futura soma as compras já feitas e as parcelas no mês da fatura (antes caíam um mês adiantadas); depois do fechamento vale o total digitado ou a soma do Lev, não o saldo do banco (aba Mês e Cartão); testes de que cada compra cai em uma única fatura. Sem migration; empilhado sobre `fix/fatura-fechamento` |
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
@@ -59,6 +60,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - Esposa: precisa do próprio Meu Pluggy e de ajuste em `obterCasaId` (hoje assume uma casa e um item).
 - Fundo Nu Reserva Imediata (~R$ 10 mil) e BDR sem `valor_aplicado`: o lucro é calculado só nos 30 de 32 itens.
 - Cartão (conferido em 28/11): as 151 compras vêm todas como PENDING, sem `billId`, sem campos de parcela; a tabela de faturas está vazia; a conta do cartão não traz fechamento/vencimento. O Pluggy passou a enviar `billForecastDate` ("AAAA-MM") e `billClosingDate` só em conexões criadas depois de agosto/2026. Pagamentos da fatura na conta: 01/09, 03/10 e 31/10. Fecha no último dia do mês e vence dia 7 (informado pelo Célio); sobram ~R$ 1.850 acima da fatura sem explicação (parcelas futuras ou compras ainda não faturadas).
+- Verificação das faturas (29/11, só leitura): com fechamento dia 30 o Lev reproduz exatamente as faturas pagas (outubro = compras de 30/08 a 28/09; novembro = 30/09 a 29/10) e a soma das faturas bate com a soma das compras. O banco estava com "fecha no último dia" (novembro saía R$ 284,35 a mais, as compras de 30/10); em 29/11 foi gravado `config_cartao.dia_fechamento = 30` na homologação (com "pode aplicar"). Para meses sem fechamento digitado vale o dia 30 (fevereiro: último dia).
 - Conferido com o OFX da fatura de dezembro (29/11): o Nubank fecha em dias diferentes a cada mês (novembro em 30/10, dezembro em 30/11) e a compra no dia do fechamento vai para a próxima. As datas do OFX vêm 1 dia depois das do Pluggy (data de lançamento). Diferenças restantes são normais: compras do dia anterior que o Pluggy ainda não sincronizou (sync diário) e valores provisórios (ex.: compra internacional, 20,00 antes do IOF e câmbio, 119,49 final).
 - Parcelas: só preenchem após a próxima sincronização de cada compra (relê 15 dias).
 - A reserva de emergência ignora agosto (primeiro mês parcial).
@@ -79,7 +81,7 @@ Depois do merge, conferir as telas com dados reais (login exige 2FA, então só 
 - [x] Migration `20261128183931_fatura_cartao.sql` aplicada em homologação em 28/11; teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada); dados intactos (214 transações, 32 investimentos).
 - [ ] Depois da próxima sincronização, conferir se `fatura_mes_previsto` veio preenchido e se o mês bate com a data de vencimento (a semântica exata do `billForecastDate` ainda não foi verificada; se vier o mês de fechamento, e não o de vencimento, ajustar `mesDoCaixa`).
 - [x] Bug corrigido: `upsert` com `onConflict` não funciona nos índices únicos parciais de `regras_categoria` (erro "no unique or exclusion constraint matching the ON CONFLICT"); agora `gravarRegra` atualiza e, se não houver, cria. Evitar `upsert` em índice parcial.
-- [ ] Cadastrar o fechamento e o vencimento (dia 7) em Configurações (engrenagem no topo).
+- [x] Fechamento (dia 30) e vencimento (dia 7) gravados na homologação em 29/11. Falta o Célio, todo mês, conferir o dia de fechamento no app do cartão e digitar a fatura em "Conferir com o app do cartão" quando o dia for outro (ex.: janeiro e fevereiro).
 
 **Próximos passos combinados (ordem: manuais, fatura exata, redesenho do Cartão)**
 - [x] Lançamentos manuais: migration aplicada e testada em 28/11 (214 transações, 32 investimentos, 2 contas); falta o Célio conferir a tela com dados reais.

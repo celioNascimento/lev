@@ -1,13 +1,18 @@
 import { classificar } from './classificar'
 import { detectarParcela } from './cartao'
+import { mesDoCaixa, type ConfigFatura } from './fatura'
 import { deslocarMes } from './periodo'
 import { resumoDoMes } from './resumo-mes'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 // Previsão de meses futuros. Funções puras, sem banco nem rede.
 //
-// Gasto previsto = parcelas que ainda vão chegar (valor certo) + média, por categoria, do que
-// NÃO é parcela nos últimos meses fechados. Parcelas ficam fora da média para não contar em dobro.
+// Gasto previsto = compras do cartão que já foram feitas para aquela fatura + parcelas que ainda vão chegar
+// (valor certo) + o que falta da média, por categoria, do que NÃO é parcela nos últimos meses fechados.
+// Parcelas ficam fora da média e o que já foi comprado é descontado dela, para não contar em dobro.
+//
+// Com `caixa` (fechamento e vencimento do cartão), o mês de uma compra no cartão é o da FATURA (mês do vencimento),
+// o mesmo critério da aba Mês e da aba Cartão. Sem `caixa`, vale o mês do calendário.
 
 export const MESES_A_FRENTE = 12
 const MESES_NA_MEDIA = 3
@@ -20,12 +25,19 @@ export type ParcelaPrevista = {
   total: number
 }
 
-export type LinhaPrevisao = { grupo: string; parcelas: number; media: number; total: number }
+export type LinhaPrevisao = {
+  grupo: string
+  parcelas: number
+  reais: number // compras do cartão já feitas para esta fatura
+  media: number // o que falta da média
+  total: number
+}
 
 export type Previsao = {
   mes: string
   parcelas: ParcelaPrevista[]
   totalParcelas: number
+  totalReais: number // compras do cartão já feitas e que pertencem a esta fatura (só com `caixa`)
   totalMedia: number
   gastoPrevisto: number
   renda: number | null
@@ -46,6 +58,11 @@ export function semSufixoParcela(descricao: string): string {
 
 const parcelaDe = (t: TransacaoBruta) => t.parcela ?? detectarParcela(t.descricao)
 
+// Mês em que a movimentação pesa: no cartão, o da fatura (se houver configuração); no resto, o do calendário.
+function mesDaMovimentacao(t: TransacaoBruta, regras: RegraUsuario[], caixa?: ConfigFatura): string {
+  return caixa && t.contaTipo === 'CREDIT' ? mesDoCaixa(t.data, caixa, t.faturaMes) : classificar(t, regras).mes
+}
+
 // Compra parcelada = compra no cartão com parcela. Estorno não entra.
 function ehParcela(t: TransacaoBruta, regras: RegraUsuario[]): boolean {
   if (t.contaTipo !== 'CREDIT' || !parcelaDe(t)) return false
@@ -56,7 +73,7 @@ type ParcelaVista = { chave: string; mes: string; dia: string; atual: number; to
 
 // Uma compra parcelada aparece uma vez por mês ("2/5", "3/5"...). Fica só a parcela mais
 // recente de cada compra e projeta as que faltam a partir dela.
-function ultimasParcelas(transacoes: TransacaoBruta[], regras: RegraUsuario[]): ParcelaVista[] {
+function ultimasParcelas(transacoes: TransacaoBruta[], regras: RegraUsuario[], caixa?: ConfigFatura): ParcelaVista[] {
   const porCompra = new Map<string, ParcelaVista>()
   for (const t of transacoes) {
     const p = parcelaDe(t)
@@ -65,17 +82,17 @@ function ultimasParcelas(transacoes: TransacaoBruta[], regras: RegraUsuario[]): 
     const descricao = semSufixoParcela(t.descricao)
     const valor = centavos(-c.fluxo)
     const chave = `${descricao.toLowerCase()}|${p.total}|${Math.round(valor)}`
-    const vista: ParcelaVista = { chave, mes: c.mes, dia: t.data, atual: p.atual, total: p.total, valor, descricao, grupo: c.grupo }
+    const vista: ParcelaVista = { chave, mes: mesDaMovimentacao(t, regras, caixa), dia: t.data, atual: p.atual, total: p.total, valor, descricao, grupo: c.grupo }
     const atual = porCompra.get(chave)
     if (!atual || vista.atual > atual.atual || (vista.atual === atual.atual && vista.dia > atual.dia)) porCompra.set(chave, vista)
   }
   return [...porCompra.values()]
 }
 
-export function parcelasDoMes(transacoes: TransacaoBruta[], mes: string, hoje: string, regras: RegraUsuario[] = []): ParcelaPrevista[] {
+export function parcelasDoMes(transacoes: TransacaoBruta[], mes: string, hoje: string, regras: RegraUsuario[] = [], caixa?: ConfigFatura): ParcelaPrevista[] {
   if (mes <= hoje) return []
   const lista: ParcelaPrevista[] = []
-  for (const v of ultimasParcelas(transacoes, regras)) {
+  for (const v of ultimasParcelas(transacoes, regras, caixa)) {
     for (let k = 1; v.atual + k <= v.total; k++) {
       const mesDaParcela = deslocarMes(v.mes, k)
       if (mesDaParcela === mes) lista.push({ descricao: v.descricao, grupo: v.grupo, valor: v.valor, atual: v.atual + k, total: v.total })
@@ -86,9 +103,9 @@ export function parcelasDoMes(transacoes: TransacaoBruta[], mes: string, hoje: s
 
 // Meses fechados (antes do atual) que têm dados. O primeiro mês com dados pode ser parcial
 // (a leitura começa no meio do mês), então só entra se houver outro mês depois dele.
-export function mesesDaMedia(transacoes: TransacaoBruta[], hoje: string, regras: RegraUsuario[] = []): string[] {
+export function mesesDaMedia(transacoes: TransacaoBruta[], hoje: string, regras: RegraUsuario[] = [], caixa?: ConfigFatura): string[] {
   const comDados = new Set<string>()
-  for (const t of transacoes) comDados.add(classificar(t, regras).mes)
+  for (const t of transacoes) comDados.add(mesDaMovimentacao(t, regras, caixa))
   const ordenados = [...comDados].sort()
   const primeiro = ordenados[0]
   const candidatos: string[] = []
@@ -99,26 +116,48 @@ export function mesesDaMedia(transacoes: TransacaoBruta[], hoje: string, regras:
   return candidatos.sort()
 }
 
+type ComprasFeitas = { total: Map<string, number>; semParcela: Map<string, number> }
+
+// Compras do cartão que já foram feitas e pertencem à fatura de `mes` (por categoria). Só existe com `caixa`:
+// sem as datas do cartão não há como saber a que fatura uma compra pertence.
+function comprasJaFeitas(transacoes: TransacaoBruta[], mes: string, regras: RegraUsuario[], caixa?: ConfigFatura): ComprasFeitas {
+  const total = new Map<string, number>()
+  const semParcela = new Map<string, number>()
+  if (!caixa) return { total, semParcela }
+  for (const t of transacoes) {
+    if (t.contaTipo !== 'CREDIT') continue
+    const c = classificar(t, regras)
+    if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
+    if (mesDoCaixa(t.data, caixa, t.faturaMes) !== mes) continue
+    total.set(c.grupo, (total.get(c.grupo) ?? 0) - c.fluxo)
+    if (!ehParcela(t, regras)) semParcela.set(c.grupo, (semParcela.get(c.grupo) ?? 0) - c.fluxo)
+  }
+  return { total, semParcela }
+}
+
 export function montarPrevisao(
   transacoes: TransacaoBruta[],
   mes: string,
   hoje: string,
   regras: RegraUsuario[] = [],
   renda: number | null = null,
+  caixa?: ConfigFatura,
 ): Previsao {
-  const parcelas = parcelasDoMes(transacoes, mes, hoje, regras)
-  const meses = mesesDaMedia(transacoes, hoje, regras)
+  const parcelas = parcelasDoMes(transacoes, mes, hoje, regras, caixa)
+  const meses = mesesDaMedia(transacoes, hoje, regras, caixa)
+  const feitas = comprasJaFeitas(transacoes, mes, regras, caixa)
 
   // Média por categoria do que não é parcela, dividida pelo número de meses usados (mês sem gasto conta zero).
   const semParcelas = transacoes.filter((t) => !ehParcela(t, regras))
   const somaPorGrupo = new Map<string, number>()
   for (const m of meses) {
-    for (const g of resumoDoMes(semParcelas, m, regras).porGrupo) somaPorGrupo.set(g.grupo, (somaPorGrupo.get(g.grupo) ?? 0) + g.total)
+    for (const g of resumoDoMes(semParcelas, m, regras, caixa).porGrupo) somaPorGrupo.set(g.grupo, (somaPorGrupo.get(g.grupo) ?? 0) + g.total)
   }
+  // O que falta da média: a média menos o que já foi comprado (fora parcelas) para esta fatura. Nunca negativo.
   const mediaPorGrupo = new Map<string, number>()
   if (meses.length > 0) {
     for (const [g, soma] of somaPorGrupo) {
-      const media = centavos(soma / meses.length)
+      const media = centavos(Math.max(0, soma / meses.length - (feitas.semParcela.get(g) ?? 0)))
       if (media >= 1) mediaPorGrupo.set(g, media)
     }
   }
@@ -126,22 +165,25 @@ export function montarPrevisao(
   const parcelasPorGrupo = new Map<string, number>()
   for (const p of parcelas) parcelasPorGrupo.set(p.grupo, (parcelasPorGrupo.get(p.grupo) ?? 0) + p.valor)
 
-  const grupos = new Set([...mediaPorGrupo.keys(), ...parcelasPorGrupo.keys()])
+  const grupos = new Set([...mediaPorGrupo.keys(), ...parcelasPorGrupo.keys(), ...feitas.total.keys()])
   const porGrupo = [...grupos]
     .map((grupo) => {
       const p = centavos(parcelasPorGrupo.get(grupo) ?? 0)
+      const reais = centavos(feitas.total.get(grupo) ?? 0)
       const media = mediaPorGrupo.get(grupo) ?? 0
-      return { grupo, parcelas: p, media, total: centavos(p + media) }
+      return { grupo, parcelas: p, reais, media, total: centavos(p + reais + media) }
     })
     .sort((a, b) => b.total - a.total)
 
   const totalParcelas = centavos(parcelas.reduce((s, p) => s + p.valor, 0))
+  const totalReais = centavos([...feitas.total.values()].reduce((s, v) => s + v, 0))
   const totalMedia = centavos([...mediaPorGrupo.values()].reduce((s, v) => s + v, 0))
-  const gastoPrevisto = centavos(totalParcelas + totalMedia)
+  const gastoPrevisto = centavos(totalParcelas + totalReais + totalMedia)
   return {
     mes,
     parcelas,
     totalParcelas,
+    totalReais,
     totalMedia,
     gastoPrevisto,
     renda,

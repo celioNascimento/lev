@@ -46,11 +46,33 @@ export type ValorFatura = {
   diferenca: number | null // valor mostrado − compras que o Lev leu (positivo = faltam compras no Lev)
 }
 
-// Que número mostrar como a fatura: o total digitado do app manda; sem ele, o saldo que o banco informa
-// (passe-o só para a fatura aberta); sem os dois, a soma das compras que o Lev leu.
+// Que número mostrar como a fatura: o total digitado do app manda; sem ele, o saldo que o banco informa, mas
+// SÓ enquanto a fatura está aberta (depois do fechamento o saldo mistura a fatura fechada com compras novas, que
+// já são da próxima); sem os dois, a soma das compras que o Lev leu.
 export function valorDaFatura(c: ConferenciaFatura, banco: number | null = null): ValorFatura {
   const centavos = (n: number) => Math.round(n * 100) / 100
   if (c.totalApp !== null) return { valor: c.totalApp, origem: 'app', diferenca: c.diferenca }
-  if (banco !== null && banco > 0) return { valor: centavos(banco), origem: 'banco', diferenca: centavos(banco - c.soma) }
+  if (banco !== null && banco > 0 && c.status === 'aberta') return { valor: centavos(banco), origem: 'banco', diferenca: centavos(banco - c.soma) }
   return { valor: c.soma, origem: 'lev', diferenca: null }
+}
+
+type PedidoCasa = {
+  transacoes: TransacaoBruta[]
+  cartoes: { id: string; faturaAtual: number }[]
+  mes: string // mês do vencimento da fatura aberta
+  hoje: string // AAAA-MM-DD
+  config: ConfigFatura
+  digitadas: { contaId: string; mes: string; total: number; fechamento: string | null; vencimento: string | null }[]
+}
+
+// Fatura em aberto da casa (soma dos cartões), com a mesma regra do número da fatura em cada cartão.
+// Sem cartão: null.
+export function faturaEmAbertoDaCasa({ transacoes, cartoes, mes, hoje, config, digitadas }: PedidoCasa): number | null {
+  if (cartoes.length === 0) return null
+  const soma = cartoes.reduce((s, c) => {
+    const d = digitadas.find((f) => f.contaId === c.id && f.mes === mes) ?? null
+    const conferencia = faturaDoCartao({ transacoes, cartaoId: c.id, totalCartoes: cartoes.length, mes, hoje, config, digitada: d })
+    return s + valorDaFatura(conferencia, c.faturaAtual).valor
+  }, 0)
+  return Math.round(soma * 100) / 100
 }

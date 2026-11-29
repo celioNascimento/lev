@@ -11,7 +11,7 @@ const nomeDoMes = (m: string) => rotuloMes(m).split(' de ')[0]
 
 // Mês futuro: uma estimativa, não um extrato. Só apresenta o que a lib de previsão calculou.
 export function PainelPrevisao({ previsao, mes, mesAtual }: Props) {
-  const { parcelas, porGrupo, renda, sobraPrevista, gastoPrevisto, totalParcelas, totalMedia, mesesNaMedia } = previsao
+  const { parcelas, porGrupo, renda, sobraPrevista, gastoPrevisto, totalParcelas, totalReais, totalMedia, mesesNaMedia } = previsao
   const maior = Math.max(1, ...porGrupo.map((g) => g.total))
   const base = mesesNaMedia.map((m) => nomeDoMes(m).slice(0, 3)).join(', ')
 
@@ -22,7 +22,11 @@ export function PainelPrevisao({ previsao, mes, mesAtual }: Props) {
         valor={formatarReais(sobraPrevista === null ? gastoPrevisto : Math.abs(sobraPrevista))}
         detalhes={
           renda === null
-            ? [{ rotulo: 'Parcelas', valor: formatarReais(totalParcelas) }, { rotulo: 'Média das categorias', valor: formatarReais(totalMedia) }]
+            ? [
+                ...(totalReais > 0 ? [{ rotulo: 'Já comprado no cartão', valor: formatarReais(totalReais) }] : []),
+                { rotulo: 'Parcelas', valor: formatarReais(totalParcelas) },
+                { rotulo: 'Média das categorias', valor: formatarReais(totalMedia) },
+              ]
             : [{ rotulo: 'Renda da casa', valor: formatarReais(renda), tom: 'bom' }, { rotulo: 'Gasto previsto', valor: formatarReais(gastoPrevisto) }]
         }
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
@@ -31,8 +35,8 @@ export function PainelPrevisao({ previsao, mes, mesAtual }: Props) {
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
           {mesesNaMedia.length > 0
-            ? `Estimativa: parcelas que já estão lançadas somadas à média dos últimos ${mesesNaMedia.length === 1 ? 'mês' : `${mesesNaMedia.length} meses`} fechados (${base}), sem contar as parcelas duas vezes. Compras grandes pontuais podem pesar na média.`
-            : 'Ainda não há um mês fechado para calcular a média. Por enquanto, a previsão mostra só as parcelas já lançadas.'}
+            ? `Estimativa: ${totalReais > 0 ? 'compras do cartão que já foram feitas para esta fatura, mais ' : ''}parcelas que já estão lançadas somadas ao que falta da média dos últimos ${mesesNaMedia.length === 1 ? 'mês' : `${mesesNaMedia.length} meses`} fechados (${base}), sem contar nada duas vezes. Compras grandes pontuais podem pesar na média.`
+            : `Ainda não há um mês fechado para calcular a média. Por enquanto, a previsão mostra só ${totalReais > 0 ? 'o que já foi comprado no cartão e ' : ''}as parcelas já lançadas.`}
         </p>
 
         {renda === null && (

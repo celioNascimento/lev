@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faturaDoCartao, limiteDoCartao, pagamentosDoCartao, transacoesDoCartao, valorDaFatura } from './cartao-fatura'
+import { faturaDoCartao, faturaEmAbertoDaCasa, limiteDoCartao, pagamentosDoCartao, transacoesDoCartao, valorDaFatura } from './cartao-fatura'
 import type { PagamentoFatura } from './caixa'
 import type { TransacaoBruta } from './tipos'
 
@@ -66,5 +66,48 @@ describe('valorDaFatura', () => {
   it('sem os dois (ou com saldo zerado), é a soma do Lev', () => {
     expect(valorDaFatura(lida)).toEqual({ valor: 2713.33, origem: 'lev', diferenca: null })
     expect(valorDaFatura(lida, 0).origem).toBe('lev')
+  })
+})
+
+describe('valor da fatura depois do fechamento', () => {
+  const C30 = { fechamento: 30, vencimento: 7 }
+  const base = { cartaoId: 'nu', totalCartoes: 1, mes: '2026-12', config: C30, digitada: null }
+  // Compras de 14/11 e 20/11 são da fatura de dezembro; a de 01/12 já é da de janeiro.
+  const t = [compra({ valor: 100, data: '2026-11-14T15:00:00Z' }), compra({ valor: 200, data: '2026-11-20T15:00:00Z' }), compra({ valor: 40, data: '2026-12-01T15:00:00Z' })]
+
+  it('antes do fechamento, o saldo do banco vale como a fatura', () => {
+    const c = faturaDoCartao({ ...base, transacoes: t, hoje: '2026-11-29' })
+    expect(c.status).toBe('aberta')
+    expect(valorDaFatura(c, 340)).toMatchObject({ valor: 340, origem: 'banco' })
+  })
+  it('depois do fechamento, o saldo (que já tem a compra de 01/12) é ignorado: vale a soma do Lev', () => {
+    const c = faturaDoCartao({ ...base, transacoes: t, hoje: '2026-12-03' })
+    expect(c.status).toBe('fechada')
+    expect(c.soma).toBe(300)
+    expect(valorDaFatura(c, 340)).toMatchObject({ valor: 300, origem: 'lev' })
+  })
+  it('depois do fechamento, o total digitado do app manda', () => {
+    const c = faturaDoCartao({ ...base, transacoes: t, hoje: '2026-12-03', digitada: { total: 310, fechamento: null, vencimento: null } })
+    expect(valorDaFatura(c, 340)).toMatchObject({ valor: 310, origem: 'app' })
+  })
+})
+
+describe('faturaEmAbertoDaCasa', () => {
+  const C30 = { fechamento: 30, vencimento: 7 }
+  const t = [compra({ valor: 100, data: '2026-11-14T15:00:00Z' }), compra({ valor: 40, data: '2026-12-01T15:00:00Z' })]
+  const pedido = { transacoes: t, mes: '2026-12', config: C30, digitadas: [] }
+  it('sem cartão, não há fatura', () => {
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [], hoje: '2026-12-03' })).toBeNull()
+  })
+  it('depois do fechamento usa a soma do Lev, não o saldo que mistura a próxima fatura', () => {
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [{ id: 'nu', faturaAtual: 140 }], hoje: '2026-12-03' })).toBe(100)
+  })
+  it('antes do fechamento usa o saldo do banco', () => {
+    expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [{ id: 'nu', faturaAtual: 105 }], hoje: '2026-11-29' })).toBe(105)
+  })
+  it('o total digitado manda e os cartões somam', () => {
+    const digitadas = [{ contaId: 'nu', mes: '2026-12', total: 300, fechamento: null, vencimento: null }]
+    const r = faturaEmAbertoDaCasa({ ...pedido, digitadas, cartoes: [{ id: 'nu', faturaAtual: 105 }, { id: 'inter', faturaAtual: 50 }], hoje: '2026-11-29' })
+    expect(r).toBe(350)
   })
 })
