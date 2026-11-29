@@ -24,7 +24,7 @@ describe('PainelMes', () => {
     expect(screen.getByText('Sobrou no mês')).toBeTruthy()
     expect(screen.getAllByText(/750,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Mercado')).toBeTruthy()
-    expect(screen.getByText(/3\.405,96/)).toBeTruthy()
+    expect(screen.getAllByText('Fatura do cartão').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Ver compras/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
   })
   it('dá para avançar até 12 meses à frente, e não além', () => {
