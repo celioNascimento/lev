@@ -2,11 +2,12 @@ import { redirect } from 'next/navigation'
 import { PainelMes } from '@/components/PainelMes'
 import { PainelPrevisao } from '@/components/PainelPrevisao'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
-import { resumoCaixa } from '@/lib/financas/caixa'
+import { mesDaFaturaAberta, resumoCaixa } from '@/lib/financas/caixa'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { saldosDoMes } from '@/lib/financas/saldos'
+import { saldoBaseDaPrevisao, saldosFuturos } from '@/lib/financas/saldos-futuros'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
@@ -35,29 +36,38 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     faturasDigitadas.filter((f) => f.contaId === cartoes[0]?.id),
   )
 
+  const hojeDia = diaDeHoje()
+  // Fatura em aberto: o total digitado, senão o saldo do banco (só antes do fechamento), senão a soma do Lev.
+  const faturaAbertaDe = (transacoes: Awaited<ReturnType<typeof listarTransacoes>>) =>
+    faturaEmAbertoDaCasa({
+      transacoes,
+      cartoes: cartoes.flatMap((c) => (c.id ? [{ id: c.id, faturaAtual: c.faturaAtual }] : [])),
+      mes: proximoVencimento(hojeDia, config).slice(0, 7),
+      hoje: hojeDia,
+      config,
+      digitadas: faturasDigitadas,
+      pagas: faturasPagas,
+    })
+
   if (mes > hoje) {
-    const [transacoes, regras, rendas] = await Promise.all([
+    const [contas, transacoes, regras, rendas] = await Promise.all([
+      listarContas(db),
       listarTransacoes(db, inicioBusca(deslocarMes(hoje, -3))),
       listarRegras(db),
       listarRenda(db),
     ])
-    return <PainelPrevisao previsao={montarPrevisao(transacoes, mes, hoje, regras, rendaDoMes(rendas, mes), config)} mes={mes} mesAtual={hoje} />
+    // Uma previsão por mês, do seguinte ao atual até o pedido: o saldo de cada mês parte do previsto do anterior.
+    const previsoes = []
+    for (let m = deslocarMes(hoje, 1); m <= mes; m = deslocarMes(m, 1)) previsoes.push(montarPrevisao(transacoes, m, hoje, regras, rendaDoMes(rendas, m), config))
+    const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
+    const saldos = contas.length > 0 ? saldosFuturos(saldoBaseDaPrevisao(saldoAtual, faturaAbertaDe(transacoes) ?? 0, mesDaFaturaAberta(hojeDia, config), hoje), previsoes) : null
+    return <PainelPrevisao previsao={previsoes[previsoes.length - 1]} mes={mes} mesAtual={hoje} saldos={saldos} />
   }
 
   const [contas, categorias] = await Promise.all([listarContas(db), carregarCategorias(db)])
   const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, -3)))
   const { regras } = categorias
-  const hojeDia = diaDeHoje()
-  // Fatura em aberto: o total digitado, senão o saldo do banco (só antes do fechamento), senão a soma do Lev.
-  const faturaAberta = faturaEmAbertoDaCasa({
-    transacoes,
-    cartoes: cartoes.flatMap((c) => (c.id ? [{ id: c.id, faturaAtual: c.faturaAtual }] : [])),
-    mes: proximoVencimento(hojeDia, config).slice(0, 7),
-    hoje: hojeDia,
-    config,
-    digitadas: faturasDigitadas,
-    pagas: faturasPagas,
-  })
+  const faturaAberta = faturaAbertaDe(transacoes)
   const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
   return (
     <PainelMes

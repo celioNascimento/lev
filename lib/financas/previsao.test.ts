@@ -138,3 +138,46 @@ describe('montarPrevisao pelo mês da fatura', () => {
     expect(montarPrevisao(ts, '2027-01', '2026-12').totalReais).toBe(0)
   })
 })
+
+describe('montarPrevisao: o que sai da conta e o que vai para a fatura', () => {
+  const caixa = { fechamento: 30, vencimento: 7 }
+  const base = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: Math.random().toString(), descricao: 'X', valor: -100, tipo: 'DEBIT', data: '2026-09-10T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
+  const cartao = (o: Partial<TransacaoBruta>) => base({ contaTipo: 'CREDIT', valor: 50, ...o })
+  // Agosto só existe para o primeiro mês com dados não valer (pode ser parcial).
+  const dados = [
+    base({ data: '2026-08-10T15:00:00Z' }),
+    base({ valor: -200, data: '2026-09-10T15:00:00Z' }),
+    base({ valor: -400, data: '2026-10-10T15:00:00Z' }),
+    cartao({ valor: 90, data: '2026-08-12T15:00:00Z', categoria: 'Eating out' }),
+    cartao({ valor: 300, data: '2026-09-12T15:00:00Z', categoria: 'Eating out' }),
+    cartao({ valor: 600, data: '2026-10-12T15:00:00Z', categoria: 'Eating out' }),
+  ]
+
+  it('separa a média da conta (Mercado) da média do cartão (Comer fora)', () => {
+    const p = montarPrevisao(dados, '2026-12', '2026-11', [], 5000, caixa)
+    expect(p.saiDaConta).toBe(300)
+    const rest = p.porGrupo.find((g) => g.grupo === 'Comer fora')
+    const merc = p.porGrupo.find((g) => g.grupo === 'Mercado')
+    expect(merc).toMatchObject({ mediaConta: 300, mediaCartao: 0 })
+    expect(rest).toMatchObject({ mediaConta: 0 })
+    expect(rest!.mediaCartao).toBeGreaterThan(0)
+  })
+
+  it('fatura = parcelas + compras já feitas + média do cartão, e conta + fatura = gasto previsto', () => {
+    const feita = cartao({ valor: 80, data: '2026-11-05T15:00:00Z', categoria: 'Eating out' })
+    const p = montarPrevisao([...dados, feita], '2026-12', '2026-11', [], 5000, caixa)
+    expect(p.totalReais).toBe(80)
+    expect(p.fatura).toBe(Math.round((p.totalParcelas + p.totalReais + (p.totalMedia - p.saiDaConta)) * 100) / 100)
+    expect(p.saiDaConta + p.fatura).toBeCloseTo(p.gastoPrevisto, 2)
+    expect(p.sobraPrevista).toBeCloseTo(5000 - p.saiDaConta - p.fatura, 2)
+  })
+
+  it('compra já feita no cartão desconta só a média do cartão, não a da conta', () => {
+    const grande = cartao({ valor: 5000, data: '2026-11-05T15:00:00Z', categoria: 'Groceries' })
+    const p = montarPrevisao([...dados, grande], '2026-12', '2026-11', [], null, caixa)
+    const merc = p.porGrupo.find((g) => g.grupo === 'Mercado')!
+    expect(merc.mediaCartao).toBe(0)
+    expect(merc.mediaConta).toBe(300)
+    expect(merc.reais).toBe(5000)
+  })
+})

@@ -59,7 +59,7 @@ O card "Faturas pagas" e a pergunta "Conta paga em outubro ou novembro?" (`Pagam
 O topo azul da aba Mês deixou de mostrar "Sobrou/Faltou no mês" e passou a mostrar **três saldos lado a lado**: **Saldo inicial** (esquerda), **Saldo atual** (meio) e **Saldo previsto** (direita). "Sobrou/Faltou" continua dentro de "Como chegamos nisso".
 - **Inicial** = saldo de hoje das contas (banco + manuais) menos tudo o que se movimentou desde o dia 1º do mês escolhido. Sai das movimentações já lidas (mesmo critério do extrato), sem tabela nova. Só movimentações de conta (não do cartão) entram; o pagamento da fatura é saída da conta e entra.
 - **Atual** = soma dos saldos de hoje. **Previsto** = atual − a fatura em aberto que ainda não foi paga (no banco ou à mão); não prevê renda nem gastos. Pode ficar negativo (vermelho).
-- Mês que já acabou: vira **Saldo inicial** e **Saldo no fim** (saldo do último dia do mês), sem previsto. Mês futuro continua com a previsão própria (`PainelPrevisao`), sem os três saldos.
+- Mês que já acabou: vira **Saldo inicial** e **Saldo no fim** (saldo do último dia do mês), sem previsto. Mês futuro usa o mesmo esqueleto com valores **previstos** (`PainelPrevisao`): topo com **Saldo inicial** (= previsto do mês anterior; no mês seguinte, o saldo de hoje menos a fatura em aberto só se ela vence neste mês) e **Saldo previsto** (inicial + o que deve sobrar), os blocos Contas/Fatura/Receitas/Despesas, "Como chegamos nisso" (deve entrar − sai da conta − fatura) e "Onde o dinheiro deve ir" tocável. Sem renda cadastrada em algum mês do caminho, os saldos não são estimados e o topo mostra só o gasto previsto.
 - Camadas: lib `lib/financas/saldos.ts` (`saldosDoMes`), `cartao-fatura.ts` (`faturaEmAbertoDaCasa` agora ignora cartão com fatura paga e aceita `pagas`), `ContasDoMes.tsx` monta, `PainelMes` → `CabecalhoAzul` (prop `colunas`). Testes: `saldos.test.ts`, `PainelMes.test.tsx`, `cartao-fatura.test.ts`.
 - **Visão geral em lista (feat/contas-em-lista):** a `VisaoGeral` virou o card **Contas** (cada conta com círculo colorido e a inicial do banco, saldo, lápis para renomear e toque para o extrato; linha **Total**; sempre visível, sem "Ver por conta") e, abaixo, **4 blocos com ícone**: Contas (saldo; leva ao card), Cartões de crédito (fatura do mês; abre a aba Cartão), Receitas (entrou) e Despesas (saiu da conta). Visual claro; o Lev não tem logos de banco, por isso a inicial colorida (cor fixa por nome). `useAlternar` deixou de ser usado ali.
 - Limpeza visual: sem o título "Visão geral", sem os textos "Ver por conta", "Paga neste mês ›" e "Ver extrato ›" (os blocos e linhas continuam tocáveis); no Cartão, sem "Cartões: 1", "% do limite", texto de origem da fatura, chip "Faltam/Sobram/Confere" e "Ver fatura e compras". A diferença com o app continua em "Conferir com o app do cartão".
@@ -110,9 +110,9 @@ Regras: o dado do banco nunca é alterado; a marca só muda como o Lev conta (vi
 |---|---|
 | Loader | `ContasDoMes.tsx` (mês > hoje vira previsão), `ContasDoCartao.tsx` (mês futuro mostra só as parcelas) |
 | Desenho | `PainelPrevisao`, `PainelCartaoPrevisto`, `ListaParcelas` |
-| Lib | `lib/financas/previsao.ts` (`montarPrevisao`, `parcelasDoMes`, `mesesDaMedia`, `limiteFuturo`); `periodo.ts` (`resolverMes` com `limite`) |
+| Lib | `lib/financas/previsao.ts` (`montarPrevisao`, que separa **o que sai da conta** (média do calendário) da **fatura** (parcelas + já comprado + média do cartão), `parcelasDoMes`, `mesesDaMedia`, `limiteFuturo`); `saldos-futuros.ts` (`saldoBaseDaPrevisao`, `saldosFuturos`); `previsao-categoria.ts` (`origemDaCategoria`: parcelas, compras já feitas e média de uma categoria); `periodo.ts` (`resolverMes` com `limite`) |
 | Banco | `transacoes_bancarias` (parcelas), `renda_casa` |
-| Testes | `lib/financas/previsao.test.ts`, `components/PainelPrevisao.test.tsx` |
+| Testes | `lib/financas/previsao.test.ts`, `saldos-futuros.test.ts`, `previsao-categoria.test.ts`, `components/PainelPrevisao.test.tsx` (inclui `PainelCategoriaPrevista`) |
 
 Cálculo: gasto previsto = compras do cartão **já feitas para aquela fatura** (ex.: compras de 01/12 são da fatura de janeiro) + parcelas lançadas (a mais recente de cada compra projeta as que faltam) + **o que falta** da média por categoria do que NÃO é parcela nos últimos 3 meses fechados (a média desconta o que já foi comprado, nunca fica negativa). Com as datas do cartão (`caixa`, parâmetro de `montarPrevisao`/`parcelasDoMes`/`mesesDaMedia`), o mês de cada compra no cartão é o da **fatura**, o mesmo critério das abas Mês e Cartão; sem `caixa`, vale o mês da compra e não há "compras já feitas". `ContasDoMes` e `ContasDoCartao` passam a configuração. O mês atual e o primeiro mês com dados (pode ser parcial) ficam fora da média. Sobra prevista = renda cadastrada (aba Saúde) − gasto previsto; sem renda, só o gasto. Compras parceladas novas só entram depois de feitas; compras grandes pontuais pesam na média.
 
@@ -167,7 +167,7 @@ Abre ao tocar numa categoria do card "Onde o dinheiro foi" da aba Mês.
 | Lib | `lib/financas/gastos-categoria.ts` (`gastosDaCategoria`): mesmo critério de `resumoDoMes` (cartão pelo mês da fatura, mesmas naturezas e regras), então a soma da lista **sempre bate** com o total do card |
 | Testes | `lib/financas/gastos-categoria.test.ts` (inclui a conferência soma da lista = total do card), `components/PainelCategoria.test.tsx` |
 
-Só vale para mês atual e passados. Meses futuros (previsão) terão a própria visão de onde vem o valor.
+Em mês futuro a mesma rota mostra `PainelCategoriaPrevista`: de onde vem o previsto (parcelas que chegam, compras já feitas no cartão e média, separada em conta e fatura), via `origemDaCategoria`.
 
 ## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
 
