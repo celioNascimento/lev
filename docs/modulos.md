@@ -290,7 +290,7 @@ Plano completo e decisões em [`projetos.md`](projetos.md). Aparece na home como
 |---|---|
 | Rotas / loaders | `app/projetos/page.tsx` + `components/ProjetosLista.tsx` (lista); `app/projetos/[id]/page.tsx` + `components/ProjetoDetalhe.tsx` (um projeto; id inexistente = 404) |
 | Desenho | `PainelProjetos` (lista e "Novo projeto"), `PainelProjeto` (orçamento previsto, previsto por mês, dados do projeto), `ItemOrcamento` (um item: meses, salvar/tirar previsto, apagar item) |
-| Formulários | `FormNovoProjeto`, `FormNovoItem`, `FormEditarProjeto` (nome, situação, observação, apagar projeto com confirmação); reaproveitam `useEnvioSaude`, `useAcaoRapida` e `camposForm` |
+| Formulários | `FormNovoProjeto`, `FormNovoItem`, `FormEditarProjeto` (nome, situação, observação), `ZonaPerigosaProjeto` (fim da tela: única forma de apagar o projeto, com confirmação); reaproveitam `useEnvioSaude`, `useAcaoRapida` e `camposForm` |
 | Ações | `app/projetos/acoes.ts`: `criarProjetoAcao`, `atualizarProjetoAcao`, `apagarProjetoAcao`, `criarItemProjetoAcao`, `apagarItemProjetoAcao`, `salvarPrevistoAcao`, `removerPrevistoAcao` |
 | Services | `services/projetos.ts` (regras, via `ProjetosRepo`), `services/projetos-repo.ts` (banco; leituras `listarProjetos`, `listarItensProjeto`, `listarPrevistos`) |
 | Lib (`lib/projetos/`) | `tipos.ts` (tipos, situações, rótulos; `TIPOS_PARA_CRIAR` sem a meta), `validar.ts`, `orcamento.ts` (`montarOrcamento`, `totalPrevistoPorProjeto`) |

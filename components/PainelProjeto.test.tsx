@@ -26,6 +26,14 @@ describe('PainelProjeto', () => {
     expect(porMes.getByText(/2\.800,00/)).toBeTruthy()
   })
 
+  it('a zona de perigo é a última seção e é o único lugar com "Apagar projeto"', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
+    const secoes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(secoes[secoes.length - 1]).toBe('Zona de perigo')
+    expect(screen.getAllByRole('button', { name: 'Apagar projeto' })).toHaveLength(1)
+    expect(within(screen.getByRole('region', { name: 'Dados do projeto' })).queryByRole('button', { name: /Apagar/ })).toBeNull()
+  })
+
   it('projeto sem itens explica e não mostra "Previsto por mês"', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento([], [])} mesAtual="2026-12" />)
     expect(screen.getByText(/Nenhum item ainda/)).toBeTruthy()
