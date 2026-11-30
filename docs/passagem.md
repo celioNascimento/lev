@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (tarde, botão "Conectar banco" no app). Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (noite, "Adicionar banco" pelo Meu Pluggy + "Atualizar agora"). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -29,15 +29,12 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 ### PRs
 **Todos os PRs da fila (#8 a #50) já foram mesclados na `main` (último: #50, `feat/outra-conta`, 29/11 17:27).** Cada um está descrito no próprio PR; o que cada módulo faz está em [`modulos.md`](modulos.md). Todas as migrations estão aplicadas em homologação.
 
-Em andamento (sem PR ainda; precisa de "pode empurrar?"):
-| Branch | O que traz |
-|---|---|
-| `feat/conectar-banco-no-app` | Botão **Conectar banco** em Configurações (widget do Pluggy, só Meu Pluggy). O Lev guarda a conexão em `conexoes_bancarias` e o cron sincroniza também as guardadas. Sem migration. Falta o Célio testar no preview com o outro banco (ver abaixo) |
+Em andamento: branch `feat/adicionar-banco-meu-pluggy` (troca o widget pelo link do Meu Pluggy; ver abaixo). PRs #51, #52 (carga automática) e #53 (erro do Pluggy mais claro) já estão na `main`.
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
 ## Antes de conectar o 2º banco (revisão de 29/11)
-Como conectar (dois caminhos). **Pelo app (novo, em teste):** Configurações → Conectar outro banco; autorizar no Meu Pluggy; o Lev guarda o id e o cron lê também as conexões guardadas. **Pela Vercel (já funciona):** no Meu Pluggy, conectar o banco; copiar o Item ID dele; no Vercel (Production, Preview e Development) criar `PLUGGY_ITEM_IDS` com os ids separados por vírgula (o do Nubank + o novo). Nunca colar no chat.
+Como adicionar um banco: **(1)** em Configurações, "Adicionar banco no Meu Pluggy" abre `meu.pluggy.ai/connections`; adicione o banco lá; **(2)** volte e toque em **Atualizar agora**. Se o banco novo vier como item separado (e não dentro do item que o Lev já lê), copie o Item ID dele e some em `PLUGGY_ITEM_IDS` na Vercel (Production, Preview e Development), separado por vírgula. Nunca colar no chat. **Ainda não verificado:** se o banco novo aparece dentro do item atual ou como item separado.
 Riscos conhecidos, ainda não resolvidos:
 - **Renda em dobro:** hoje o salário chega no Nubank como "transferência da mesma pessoa" e o Célio marca **É renda**. Com o outro banco conectado, o salário aparece lá como entrada e a transferência para o Nubank vira "entre contas suas". Aí as marcas **É renda** antigas no Nubank passam a contar em dobro: desmarcar as dos meses que o outro banco cobrir.
 - **Primeira leitura do novo banco** pega 90 dias; entradas e saídas aparecem no mês certo de uma vez. Conferir o saldo inicial/atual do topo da aba Mês depois.
@@ -53,11 +50,10 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - **Cartão do outro banco** (existe, mas não é usado): esconder da lista, do total e do limite enquanto não tiver compras.
 - **Renda da Giselle:** vale o que o Pluggy trouxer; sem tratamento manual por ora.
 
-### Botão "Conectar banco" (feat/conectar-banco-no-app)
-- Fluxo: servidor pede um Connect Token curto (`POST /connect_token`, com `avoidDuplicates`); o widget (`react-pluggy-connect`) abre restrito ao conector **MeuPluggy (id 200)**, sem sandbox; no `onSuccess` o servidor confere o item no Pluggy (existe nesta aplicação e é do Meu Pluggy) antes de guardar. O id vindo do navegador nunca é confiado.
-- **Ainda não verificado com o Pluggy de verdade** (o ambiente do Claude não alcança o Pluggy): (1) se o widget mostra o conector MeuPluggy numa aplicação de desenvolvimento e sem custo; (2) se o Pluggy exige cadastrar o endereço do site no painel (erro `CONNECT_EMBED_ORIGIN_NOT_ALLOWED`; a tela já explica); (3) se o id 200 vale para a conta do Célio. Teste: abrir o preview da branch, Configurações → Conectar banco.
-- **Carga automática (sem esperar na tela):** ao guardar a conexão, o Lev já começa a primeira leitura em segundo plano (`after()`). Se o Pluggy ainda está lendo o banco (UPDATING/LOGIN_IN_PROGRESS) na 1ª leitura, o Lev não marca como lida (`aguardando_pluggy`) e o cron `/api/cron/sincronizar-pendentes` (a cada 10 min, Vercel Pro) tenta de novo só nas conexões sem leitura, até ficar "Pronto". Configurações mostra o estado de cada banco (Carregando / Pronto / Reconectar / vencida) e se atualiza sozinha a cada 15 s enquanto algum carrega. Sem migration.
-- As variáveis `PLUGGY_ITEM_ID(S)` continuam obrigatórias por ora (o Nubank vem delas); as conexões guardadas se somam a elas, sem repetir.
+### Adicionar banco e carga automática
+- O widget do Pluggy foi removido (pedir o token falhava sempre: "não foi possível falar com o Pluggy"; nunca se soube a causa, a mensagem passou a separar tempo esgotado de falha de rede, PR #53). O botão agora abre o Meu Pluggy e **Atualizar agora** lê tudo em segundo plano (`after()`), sem a pessoa esperar; a tela se recarrega por cerca de 1 minuto.
+- Conexões guardadas em `conexoes_bancarias` continuam valendo. Na primeira leitura, se o Pluggy ainda lê o banco (UPDATING/LOGIN_IN_PROGRESS), o Lev não marca como lida (`aguardando_pluggy`) e o cron `/api/cron/sincronizar-pendentes` (a cada 10 min, Vercel Pro) repete até dar certo. Configurações mostra o estado de cada banco (Carregando / Pronto / Reconectar / vencida).
+- As variáveis `PLUGGY_ITEM_ID(S)` continuam obrigatórias por ora (o Nubank vem delas).
 
 ## Achados sobre os dados (para não redescobrir)
 - A renda quase não está na conta conectada: chega como "transferência da mesma pessoa" de outro banco → o Célio vai conectar o outro banco no Meu Pluggy.
@@ -75,7 +71,7 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 ## Pendências
 **Do Célio**
 - [x] Merge dos PRs da fila (feito em 29/11).
-- [ ] Testar o botão "Conectar banco" no preview da branch `feat/conectar-banco-no-app` com o outro banco.
+- [ ] Adicionar o outro banco no Meu Pluggy e tocar em **Atualizar agora** (depois do merge da branch `feat/adicionar-banco-meu-pluggy`); ver se o banco novo aparece sozinho ou como item separado.
 - [ ] Conectar o outro banco (onde cai a renda) no Meu Pluggy.
 - [ ] Tornar o repositório privado, se ainda não for.
 - [ ] Ligar a proteção contra senhas vazadas no Supabase (Auth → Settings); é o único alerta de segurança aberto.
@@ -103,7 +99,6 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 
 **Do Claude (próximas conversas)**
 - [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
-- [ ] Abrir o PR de `feat/conectar-banco-no-app` (com "pode empurrar?") e ajustar conforme o teste no preview.
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
 - [ ] Ferramentas 2 (planejar obra ou compra) e 3 (veículo), em `lib/ferramentas.ts`.

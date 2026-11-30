@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
-import { ConectarBanco } from '@/components/ConectarBanco'
+import { AtualizarAgora } from '@/components/AtualizarAgora'
+import { botao } from '@/components/camposForm'
 import { FormApelidosBanco, type BancoParaNomear } from '@/components/FormApelidosBanco'
 import { FormFatura } from '@/components/FormFatura'
 import { ListaConexoes } from '@/components/ListaConexoes'
@@ -40,12 +41,18 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
           </div>
         </section>
 
-        <section aria-label="Conectar banco" className={cartao}>
-          <h2 className="text-xl font-medium text-zinc-900">Conectar outro banco</h2>
-          <p className="mt-1 text-base text-zinc-600">Autorize no Meu Pluggy o banco que você quer ver no Lev. Depois de conectar, o Lev carrega os dados sozinho.</p>
+        <section aria-label="Adicionar banco" className={cartao}>
+          <h2 className="text-xl font-medium text-zinc-900">Adicionar outro banco</h2>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-base text-zinc-600">
+            <li>Adicione o banco no Meu Pluggy, pelo botão abaixo.</li>
+            <li>Volte aqui e toque em Atualizar agora.</li>
+          </ol>
           <div className="mt-3">
             <ListaConexoes conexoes={conexoes} />
-            <ConectarBanco />
+            <a href="https://meu.pluggy.ai/connections" target="_blank" rel="noopener noreferrer" className={`${botao} mb-2 flex items-center justify-center`}>
+              Adicionar banco no Meu Pluggy
+            </a>
+            <AtualizarAgora />
           </div>
         </section>
 
