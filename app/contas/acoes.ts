@@ -188,6 +188,11 @@ export async function desmarcarFaturaPagaAcao(e: { contaId: unknown; mes: unknow
   return executarFatura((r) => fe.desmarcarFaturaPaga(r, e))
 }
 
+// Confirma a fatura que fechou: trocas de compra + total do app + dia do fechamento (ver services/fatura-exata.ts).
+export async function confirmarFaturaAcao(e: { contaId: unknown; mes: unknown; total: unknown; fechamento: unknown; trocas: unknown }) {
+  return executarFatura((r) => fe.confirmarFatura(r, e))
+}
+
 export async function colocarCompraNaFaturaAcao(e: { transacaoId: unknown; mes: unknown }) {
   return executarFatura((r) => fe.colocarCompraNaFatura(r, e))
 }

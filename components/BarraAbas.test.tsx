@@ -29,6 +29,17 @@ describe('BarraAbas', () => {
     expect(screen.getAllByRole('link')).toHaveLength(4)
     expect(screen.getByRole('link', { name: /Saúde/ }).getAttribute('href')).toBe('/contas/saude')
   })
+  it('sem marcas, nenhuma aba ganha ponto', () => {
+    render(<BarraAbas />)
+    expect(screen.queryByRole('img', { name: 'Há algo para confirmar' })).toBeNull()
+  })
+  it('põe o ponto só na aba marcada, sem mudar o nome do link', () => {
+    render(<BarraAbas marcas={['/contas/cartao']} />)
+    const pontos = screen.getAllByRole('img', { name: 'Há algo para confirmar' })
+    expect(pontos).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Cartão/ }).contains(pontos[0])).toBe(true)
+    expect(screen.getByRole('link', { name: /Mês/ }).querySelector('[role="img"][aria-label="Há algo para confirmar"]')).toBeNull()
+  })
   it('leva o mês escolhido para Mês, mas não para Cartão (que abre a lista de cartões) nem Investimentos', () => {
     estado.consulta = 'mes=2026-10'
     render(<BarraAbas />)

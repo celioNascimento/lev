@@ -1,6 +1,6 @@
 # Arquitetura do Lev
 
-Atualizada em 2026-11-29. Este é o mapa: onde cada coisa mora e quem pode falar com quem.
+Atualizada em 2026-11-30. Este é o mapa: onde cada coisa mora e quem pode falar com quem.
 Para achar uma tela ou um módulo específico, veja [`modulos.md`](modulos.md).
 Estado do projeto e pendências: [`passagem.md`](passagem.md). Visão e produto: [`visao.md`](visao.md).
 
@@ -127,7 +127,7 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Pluggy: em conta BANK, débito é negativo e crédito positivo. No cartão (CREDIT) é o contrário. Por isso `fluxoNormalizado` (`fluxo = -valor` nos cartões).
 - Ficam fora do "gastou": pagamento de fatura, transferência entre contas próprias e investimentos. Estorno abate da categoria.
 - Categoria: categoria do Pluggy (inglês) → grupo em português (`lib/financas/categorias.ts`) → regra da pessoa. A regra por compra vence a regra por nome.
-- Cartão: **sempre pelo caixa** (decisão do Célio em 28/11): nunca no mês da compra; conta no mês em que a fatura vence. O topo da aba Mês é Entrou − Saiu da conta − Fatura = Sobrou (`modulos.md`, seção 3e). Detalhe da visão "pelo caixa" por compra: fecha (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
+- Cartão: **sempre pelo caixa** (decisão do Célio em 28/11): nunca no mês da compra; conta no mês em que a fatura vence. O topo da aba Mês é Entrou − Saiu da conta − Fatura = Sobrou (`modulos.md`, seção 3e). Detalhe da visão "pelo caixa" por compra: fecha (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Ao fechar, a fatura pede confirmação do total e das compras perto do fechamento (`modulos.md`, 4e). Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
 - Previsão (mês futuro): parcelas lançadas + média por categoria do que não é parcela (3 meses fechados). Ver `modulos.md`, seção 3b.
 - Saldo das contas: vem da última sincronização (1x por dia); a tela diz "atualizado hoje às ...".
 - Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado. O Lev não a conta sozinho (podia ser movimento entre contas suas); o Célio marca com "É renda" no extrato (`ajustes_caixa`).
@@ -196,3 +196,4 @@ Branch a partir da anterior se houver dependência; commit com as linhas `Co-Aut
 13. **`upsert` + índice único parcial não combinam.** `regras_categoria` tem índices únicos só onde `trecho` ou `transacao_id` existe; `onConflict` falha com "no unique or exclusion constraint matching the ON CONFLICT". Use atualizar-e-criar (`gravarRegra` em `personalizacao-repo.ts`). `upsert` só em chave primária ou `unique` completo.
 14. **Componente de cliente não recebe função do servidor.** Erro em produção: "Functions cannot be passed directly to Client Components" (os testes de tela não pegam, rodam tudo no navegador). Passe texto/dados (ex.: `base` em `MenuCategorias`) e monte a função dentro do cliente. `tests/props-serializaveis.test.ts` barra função obrigatória nas props de cliente usadas pelo servidor.
 15. **Velocidade das telas de Contas.** O banco fica em São Paulo (`sa-east-1`), então a função da Vercel também (`"regions": ["gru1"]` em `vercel.json`, barrado por `tests/regiao-vercel.test.ts`); no padrão da Vercel (Washington) cada consulta paga uma viagem longa. Consultas que não dependem umas das outras saem juntas num `Promise.all` (veja `ContasDoMes`, `ContasCategoria` e `listarTransacoes`), nunca uma esperando a outra. Ao trocar de mês a seta pisca (`SetaDoMes`, com `useLinkStatus`) para a pessoa ver que o toque valeu. Ainda existem duas conferências de login por pedido (`proxy.ts` e `obterUsuarioAtual`), mantidas de propósito por segurança.
+16. **`try/catch` em componente de servidor engole erros internos do Next** (`redirect`, `notFound` e sinais de API dinâmica), como explica `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/unstable_rethrow.md`. Dentro do `catch`, chame `unstable_rethrow(erro)` antes de tratar o erro (ver `BarraAbasContas`), e mantenha `obterUsuarioAtual()` e `criarClienteServidor()` fora do `try`.

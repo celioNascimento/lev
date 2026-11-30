@@ -1,6 +1,6 @@
 # Mapa dos módulos do Lev
 
-Atualizado em 2026-11-28. Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
+Atualizado em 2026-11-30 (acrescenta 4e, Confirmar a fatura que fechou). Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
 A regra das camadas está em [`arquitetura.md`](arquitetura.md). Testes ficam ao lado do arquivo (`x.test.ts`), salvo os indicados.
 
 ## 1. Entrada e segurança (login + segundo fator)
@@ -141,6 +141,26 @@ Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA
 - **Registrar pagamento** (`RegistrarPagamento`, ao lado do chip de status): abre um dia (padrão hoje) e marca a fatura como **Paga** para pagamento feito fora da conta conectada. **Não lança saída na conta**; só guarda o dia, e dá para **Desfazer**. Fatura já paga pela conta conectada não mostra o botão. Regra: `faturaDoCartao({ pagaManual })` (paga = pagamento do banco **ou** marca manual).
 - **Banco:** tabela `faturas_pagas` (cartão + mês do vencimento + dia; única por cartão e mês; RLS só leitura para a casa), migration `20261129180000_faturas_pagas.sql`. `listarFaturasPagas` devolve vazio se a tabela ainda não existir. Gravação: `marcarFaturaPaga` / `desmarcarFaturaPaga` (`services/fatura-exata.ts`), ações `marcarFaturaPagaAcao` / `desmarcarFaturaPagaAcao`.
 - Testes: `RegistrarPagamento.test.tsx`, `PainelCartao.test.tsx` (atalhos), `cartao-fatura.test.ts` (paga à mão), `services/fatura-exata.test.ts`.
+
+### 4e. Confirmar a fatura que fechou (feat/confirmar-fatura-fechada)
+
+Quando a fatura aberta **fecha** (hoje ≥ fechamento) e o total do app ainda não foi informado, o Lev pede a confirmação em vez de trocar o número em silêncio (depois do fechamento o saldo do banco deixa de valer e a soma do Lev pode estar incompleta: compra de 30/10 no mês errado, valor provisório, compra ainda não sincronizada).
+
+| Camada | Arquivos |
+|---|---|
+| Regra pura | `lib/financas/confirmar-fatura.ts`: `faturasParaConfirmar` (quando há pendência), `itensDaConfirmacao` (compras de 3 dias antes a 3 dias depois do fechamento), `marcadasIniciais`, `resumirConfirmacao` (soma e diferença ao vivo), `trocasDaConfirmacao` (só o que mudou) |
+| Service / ação | `services/fatura-exata.ts` (`confirmarFatura`), `confirmarFaturaAcao` em `app/contas/acoes.ts` |
+| Hook | `hooks/useConfirmarFatura.ts` (tiques, total, dia do fechamento) |
+| Desenho | `ConfirmarFatura` (card no topo da tela do cartão), aviso em `PainelCartoes` (`confirmar`), ponto na aba Cartão (`BarraAbas` prop `marcas`, alimentada por `BarraAbasContas`, que usa `faturasParaConfirmar`) |
+| Banco | **sem migration**: grava em `compras_fatura` (troca de fatura por compra) e `faturas_mes` (total do app + dia do fechamento) |
+| Testes | `confirmar-fatura.test.ts`, `services/fatura-exata.test.ts`, `ConfirmarFatura.test.tsx`, `PainelCartao.test.tsx`, `PainelCartoes.test.tsx`, `BarraAbas.test.tsx` |
+
+Regras:
+- **Pendência** = fatura aberta já fechada, sem linha em `faturas_mes` para o mês e sem marca de paga à mão, com o cartão em uso (saldo > 0). Só a fatura aberta mais recente conta; passado o vencimento a cobrança acaba. Quando o banco registra o pagamento, o card some na tela do cartão (status Paga); a marca da aba só considera o pagamento à mão e o vencimento (não lê compras, para ser barata).
+- **Tiques:** vêm marcadas as compras que o Lev já conta na fatura; **desmarcada = vai para a próxima fatura** (a compra do dia do fechamento já nasce na próxima). Nada grava ao tocar; só **Confirmar**.
+- **Grava só o que mudou.** Se o destino é o que a regra do fechamento já daria e havia escolha antiga, a escolha é apagada (volta ao padrão). A gravação confere tudo antes, grava as trocas e **por último** o total (se falhar no meio, a fatura continua pendente e repetir é seguro). Máximo de 40 trocas por envio; cada compra só pode ir para a fatura atual ou a seguinte.
+- **O total do app manda.** Se, mesmo com os tiques certos, a soma não chega ao total (valor provisório, compra não sincronizada), a tela mostra "Faltam/Sobram R$ X"; o destaque de compra provisória não existe ainda (o banco não guarda a moeda por lançamento).
+- O dia do fechamento digitado fica em `faturas_mes.fechamento` e passa a valer para aquele mês (`comFechamentos`), então o Lev sabe onde a próxima fatura começa.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 

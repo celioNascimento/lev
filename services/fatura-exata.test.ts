@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apagarFaturaMes, colocarCompraNaFatura, desmarcarFaturaPaga, marcarFaturaPaga, salvarFaturaMes, voltarCompraAoPadrao, type FaturaExataRepo } from './fatura-exata'
+import { apagarFaturaMes, colocarCompraNaFatura, confirmarFatura, desmarcarFaturaPaga, marcarFaturaPaga, salvarFaturaMes, voltarCompraAoPadrao, MAX_TROCAS, type FaturaExataRepo } from './fatura-exata'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 type Falso = { [K in keyof FaturaExataRepo]: ReturnType<typeof vi.fn> }
@@ -117,5 +117,76 @@ describe('desmarcarFaturaPaga', () => {
     expect(r.apagarPaga).toHaveBeenCalledWith(ID, '2026-12')
     expect((await desmarcarFaturaPaga(repo({ casa: null }), { contaId: ID, mes: '2026-12' })).ok).toBe(false)
     expect((await desmarcarFaturaPaga(repo(), { contaId: 'x', mes: '2026-12' })).ok).toBe(false)
+  })
+})
+
+describe('confirmarFatura', () => {
+  const ID2 = '22222222-2222-4222-8222-222222222222'
+  const ID3 = '33333333-3333-4333-8333-333333333333'
+  const pedido = (o: Record<string, unknown> = {}) => ({ contaId: ID, mes: '2026-12', total: '3.402,86', fechamento: '2026-11-30', trocas: [] as unknown, ...o })
+
+  it('sem trocas, grava só o total e o dia do fechamento', async () => {
+    const r = repo()
+    expect(await confirmarFatura(r, pedido())).toEqual({ ok: true })
+    expect(r.gravarFatura).toHaveBeenCalledWith('casa', { contaId: ID, mes: '2026-12', total: 3402.86, fechamento: '2026-11-30', vencimento: null })
+    expect(r.gravarCompra).not.toHaveBeenCalled()
+    expect(r.apagarCompra).not.toHaveBeenCalled()
+  })
+  it('grava as trocas (escolha e "voltar ao padrão") e só depois o total', async () => {
+    const r = repo()
+    const trocas = [{ transacaoId: ID2, mes: '2027-01' }, { transacaoId: ID3, mes: null }]
+    expect(await confirmarFatura(r, pedido({ trocas }))).toEqual({ ok: true })
+    expect(r.gravarCompra).toHaveBeenCalledWith('casa', ID2, '2027-01')
+    expect(r.apagarCompra).toHaveBeenCalledWith(ID3)
+    const ordem = (f: ReturnType<typeof vi.fn>) => f.mock.invocationCallOrder[0]
+    expect(ordem(r.gravarFatura)).toBeGreaterThan(ordem(r.gravarCompra))
+    expect(ordem(r.gravarFatura)).toBeGreaterThan(ordem(r.apagarCompra))
+  })
+  it('aceita só esta fatura ou a seguinte para cada compra', async () => {
+    for (const mes of ['2026-11', '2027-02', '2026-13', 'x', undefined]) {
+      const r = repo()
+      expect((await confirmarFatura(r, pedido({ trocas: [{ transacaoId: ID2, mes }] }))).ok).toBe(false)
+      expect(r.gravarFatura).not.toHaveBeenCalled()
+    }
+    expect((await confirmarFatura(repo(), pedido({ trocas: [{ transacaoId: ID2, mes: '2026-12' }] }))).ok).toBe(true)
+  })
+  it('exige o total e o dia do fechamento', async () => {
+    for (const total of ['', 'abc', '-5', null]) expect((await confirmarFatura(repo(), pedido({ total }))).ok).toBe(false)
+    for (const fechamento of ['', null, undefined, '2026-02-31', 'ontem']) expect((await confirmarFatura(repo(), pedido({ fechamento }))).ok).toBe(false)
+  })
+  it('recusa pedido malformado: cartão, mês, lista de trocas, id repetido ou lista grande demais', async () => {
+    expect((await confirmarFatura(repo(), pedido({ contaId: 'x' }))).ok).toBe(false)
+    expect((await confirmarFatura(repo(), pedido({ mes: '2026-13' }))).ok).toBe(false)
+    expect((await confirmarFatura(repo(), pedido({ trocas: 'tudo' }))).ok).toBe(false)
+    expect((await confirmarFatura(repo(), pedido({ trocas: [null] }))).ok).toBe(false)
+    expect((await confirmarFatura(repo(), pedido({ trocas: [{ transacaoId: 'x', mes: '2026-12' }] }))).ok).toBe(false)
+    expect((await confirmarFatura(repo(), pedido({ trocas: [{ transacaoId: ID2, mes: '2026-12' }, { transacaoId: ID2, mes: '2027-01' }] }))).ok).toBe(false)
+    const muitas = Array.from({ length: MAX_TROCAS + 1 }, (_, i) => ({ transacaoId: `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`, mes: '2026-12' }))
+    expect((await confirmarFatura(repo(), pedido({ trocas: muitas }))).ok).toBe(false)
+  })
+  it('nada é gravado se alguma compra não puder trocar de fatura', async () => {
+    const r = repo({ tx: { contaTipo: 'BANK' } })
+    expect((await confirmarFatura(r, pedido({ trocas: [{ transacaoId: ID2, mes: '2026-12' }] }))).ok).toBe(false)
+    const sem = repo({ tx: null })
+    expect((await confirmarFatura(sem, pedido({ trocas: [{ transacaoId: ID2, mes: null }] }))).ok).toBe(false)
+    for (const x of [r, sem]) {
+      expect(x.gravarCompra).not.toHaveBeenCalled()
+      expect(x.apagarCompra).not.toHaveBeenCalled()
+      expect(x.gravarFatura).not.toHaveBeenCalled()
+    }
+  })
+  it('recusa quem não tem acesso e conta que não é cartão', async () => {
+    expect((await confirmarFatura(repo({ casa: null }), pedido())).ok).toBe(false)
+    expect((await confirmarFatura(repo({ conta: null }), pedido())).ok).toBe(false)
+    expect((await confirmarFatura(repo({ conta: { tipo: 'BANK', manual: false } }), pedido())).ok).toBe(false)
+  })
+  it('se uma troca falhar no meio, o total não é gravado e a mensagem não vaza detalhe', async () => {
+    const r = repo()
+    r.gravarCompra.mockRejectedValue(new Error('segredo'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await confirmarFatura(r, pedido({ trocas: [{ transacaoId: ID2, mes: '2027-01' }] }))
+    spy.mockRestore()
+    expect(res).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
+    expect(r.gravarFatura).not.toHaveBeenCalled()
   })
 })

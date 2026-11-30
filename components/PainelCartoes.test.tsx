@@ -23,6 +23,14 @@ describe('PainelCartoes', () => {
     expect(screen.getAllByText(/2\.906,41/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/3\.406,41/)).toBeNull()
   })
+  it('avisa no cartão quando a fatura fechou e falta confirmar o total', () => {
+    render(<PainelCartoes cartoes={[{ ...cartoes[0], confirmar: true }, cartoes[1]]} />)
+    expect(screen.getAllByText(/A fatura fechou\. Toque para confirmar o total\./)).toHaveLength(1)
+  })
+  it('sem pendência, não mostra o aviso', () => {
+    render(<PainelCartoes cartoes={cartoes} />)
+    expect(screen.queryByText(/Toque para confirmar o total/)).toBeNull()
+  })
   it('sem cartões, explica', () => {
     render(<PainelCartoes cartoes={[]} />)
     expect(screen.getByText(/Nenhum cartão conectado/)).toBeTruthy()

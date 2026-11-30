@@ -1,4 +1,5 @@
 import { classificar } from '@/lib/financas/classificar'
+import { deslocarMes } from '@/lib/financas/periodo'
 import { validarDataOpcional, validarTotalFatura } from '@/lib/financas/validar'
 import type { RespostaAcao } from './personalizacao'
 
@@ -60,18 +61,72 @@ export function apagarFaturaMes(repo: FaturaExataRepo, e: { contaId: unknown; me
   })
 }
 
-// Só compras do cartão (gasto ou estorno) podem trocar de fatura.
+// Só compras do cartão (gasto ou estorno) podem trocar de fatura. Devolve o erro, ou null se a compra serve.
+async function erroDaCompra(repo: FaturaExataRepo, transacaoId: string): Promise<RespostaAcao | null> {
+  const t = await repo.transacao(transacaoId)
+  if (!t) return { ok: false, erro: 'Compra não encontrada.' }
+  const natureza = classificar({ id: transacaoId, descricao: t.descricao, valor: t.valor, tipo: t.valor > 0 ? 'DEBIT' : 'CREDIT', data: t.dataISO, categoria: t.categoria, contaTipo: t.contaTipo, manual: t.manual }).natureza
+  if (t.contaTipo !== 'CREDIT' || (natureza !== 'gasto' && natureza !== 'estorno')) return { ok: false, erro: 'Só compras do cartão podem mudar de fatura.' }
+  return null
+}
+
 export function colocarCompraNaFatura(repo: FaturaExataRepo, e: { transacaoId: unknown; mes: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
     if (!idValido(e.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
     if (!mesValido(e.mes)) return { ok: false, erro: 'Escolha um mês válido.' }
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
-    const t = await repo.transacao(e.transacaoId)
-    if (!t) return { ok: false, erro: 'Compra não encontrada.' }
-    const natureza = classificar({ id: e.transacaoId, descricao: t.descricao, valor: t.valor, tipo: t.valor > 0 ? 'DEBIT' : 'CREDIT', data: t.dataISO, categoria: t.categoria, contaTipo: t.contaTipo, manual: t.manual }).natureza
-    if (t.contaTipo !== 'CREDIT' || (natureza !== 'gasto' && natureza !== 'estorno')) return { ok: false, erro: 'Só compras do cartão podem mudar de fatura.' }
+    const erro = await erroDaCompra(repo, e.transacaoId)
+    if (erro) return erro
     await repo.gravarCompra(casaId, e.transacaoId, e.mes)
+    return { ok: true }
+  })
+}
+
+// mes = null: a compra volta ao padrão (apaga a escolha da pessoa).
+export type TrocaCompra = { transacaoId: string; mes: string | null }
+export const MAX_TROCAS = 40
+
+function lerTrocas(entrada: unknown, mes: string): { ok: true; trocas: TrocaCompra[] } | { ok: false; erro: string } {
+  if (!Array.isArray(entrada) || entrada.length > MAX_TROCAS) return { ok: false, erro: 'Não foi possível ler as compras escolhidas.' }
+  const permitidos = [mes, deslocarMes(mes, 1)] // esta fatura ou a seguinte, as duas escolhas da conferência
+  const vistos = new Set<string>()
+  const trocas: TrocaCompra[] = []
+  for (const x of entrada) {
+    const o = (typeof x === 'object' && x !== null ? x : {}) as { transacaoId?: unknown; mes?: unknown }
+    if (!idValido(o.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
+    if (vistos.has(o.transacaoId)) return { ok: false, erro: 'Uma compra apareceu duas vezes. Recarregue a tela e tente de novo.' }
+    vistos.add(o.transacaoId)
+    if (o.mes !== null && !(mesValido(o.mes) && permitidos.includes(o.mes))) return { ok: false, erro: 'Escolha esta fatura ou a seguinte para cada compra.' }
+    trocas.push({ transacaoId: o.transacaoId, mes: o.mes })
+  }
+  return { ok: true, trocas }
+}
+
+// Confirma a fatura que fechou: grava as compras trocadas de fatura e, por último, o total do app e o dia em
+// que fechou. Tudo é conferido ANTES de gravar. Se uma gravação falhar no meio, o total não é gravado (a
+// fatura continua "para confirmar") e repetir é seguro: cada troca é um upsert/delete por compra.
+export function confirmarFatura(repo: FaturaExataRepo, e: { contaId: unknown; mes: unknown; total: unknown; fechamento: unknown; trocas: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.contaId)) return { ok: false, erro: 'Cartão não encontrado.' }
+    if (!mesValido(e.mes)) return { ok: false, erro: 'Escolha um mês válido.' }
+    const total = validarTotalFatura(e.total)
+    if (!total.ok) return total
+    const fechamento = validarDataOpcional(e.fechamento, 'o fechamento')
+    if (!fechamento.ok) return fechamento
+    if (fechamento.valor === null) return { ok: false, erro: 'Informe o dia em que a fatura fechou.' }
+    const lidas = lerTrocas(e.trocas, e.mes)
+    if (!lidas.ok) return lidas
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const conta = await repo.conta(e.contaId)
+    if (!conta || conta.tipo !== 'CREDIT') return { ok: false, erro: 'Cartão não encontrado.' }
+    for (const erro of await Promise.all(lidas.trocas.map((t) => erroDaCompra(repo, t.transacaoId)))) if (erro) return erro
+    for (const t of lidas.trocas) {
+      if (t.mes === null) await repo.apagarCompra(t.transacaoId)
+      else await repo.gravarCompra(casaId, t.transacaoId, t.mes)
+    }
+    await repo.gravarFatura(casaId, { contaId: e.contaId, mes: e.mes, total: total.valor, fechamento: fechamento.valor, vencimento: null })
     return { ok: true }
   })
 }
