@@ -1,5 +1,6 @@
 import { normalizarTexto } from '@/lib/financas/classificar'
 import { validarValor } from '@/lib/financas/validar'
+import { MAX_LINKS_POR_ENVIO, MAX_LINKS_POR_ITEM, validarLinhaLink, type LinkValido } from '@/lib/projetos/links'
 import { validarMesPrevisto, validarNomeItem, validarNomeProjeto, validarObservacaoProjeto, validarStatusProjeto, validarTipoProjeto } from '@/lib/projetos/validar'
 import type { StatusProjeto, TipoProjeto } from '@/lib/projetos/tipos'
 import type { RespostaAcao } from './personalizacao'
@@ -22,6 +23,10 @@ export type ProjetosRepo = {
   apagarItem(id: string): Promise<void>
   salvarPrevisto(casaId: string, itemId: string, mes: string, valor: number): Promise<void>
   removerPrevisto(itemId: string, mes: string): Promise<void>
+  linkVisivel(id: string): Promise<boolean>
+  contarLinksDoItem(itemId: string): Promise<number>
+  criarLinks(casaId: string, itemId: string, links: LinkValido[]): Promise<void>
+  apagarLink(id: string): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -134,6 +139,38 @@ export function removerPrevisto(repo: ProjetosRepo, e: { itemId: unknown; mes: u
     if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
     if (!(await repo.itemVisivel(e.itemId))) return NAO_ENCONTRADO_ITEM
     await repo.removerPrevisto(e.itemId, mes.valor)
+    return { ok: true }
+  })
+}
+
+// Guarda de uma vez as linhas de link preenchidas de um item. Se alguma linha estiver errada, nada é salvo
+// e a mensagem diz qual linha corrigir. O preço é só referência: não mexe no previsto.
+export function adicionarLinks(repo: ProjetosRepo, e: { itemId: unknown; links: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!ehId(e.itemId)) return NAO_ENCONTRADO_ITEM
+    if (!Array.isArray(e.links) || e.links.length === 0) return { ok: false, erro: 'Preencha ao menos um link.' }
+    if (e.links.length > MAX_LINKS_POR_ENVIO) return { ok: false, erro: `Salve até ${MAX_LINKS_POR_ENVIO} links por vez.` }
+    const validos: LinkValido[] = []
+    for (const [i, l] of e.links.entries()) {
+      const r = validarLinhaLink(l && typeof l === 'object' ? (l as { titulo: unknown; url: unknown; preco?: unknown }) : { titulo: '', url: '' })
+      if (!r.ok) return { ok: false, erro: e.links.length > 1 ? `Link ${i + 1}: ${r.erro}` : r.erro }
+      validos.push(r.valor)
+    }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    if (!(await repo.itemVisivel(e.itemId))) return NAO_ENCONTRADO_ITEM
+    if ((await repo.contarLinksDoItem(e.itemId)) + validos.length > MAX_LINKS_POR_ITEM) return { ok: false, erro: `Um item pode ter até ${MAX_LINKS_POR_ITEM} links.` }
+    await repo.criarLinks(casaId, e.itemId, validos)
+    return { ok: true }
+  })
+}
+
+export function apagarLink(repo: ProjetosRepo, id: unknown): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!ehId(id)) return { ok: false, erro: 'Link não encontrado.' }
+    if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
+    if (!(await repo.linkVisivel(id))) return { ok: false, erro: 'Link não encontrado.' }
+    await repo.apagarLink(id)
     return { ok: true }
   })
 }

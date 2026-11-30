@@ -20,6 +20,8 @@ Tipos: **obra ou reforma**, **compra grande**, **viagem** e **meta de poupança*
 - **Cotações:** por item (várias cotações, uma vencedora que vira o previsto) **e** por fornecedor inteiro (total de cada fornecedor lado a lado).
 - **Etapas:** lista simples (nome, data prevista, status a fazer / fazendo / feita, observação).
 - **Anexos:** só links e notas. Fotos e pastas ficam no Google Drive; o Lev guarda o endereço colado. Sem login Google, sem upload, sem segredo novo.
+- **Links de referência por item (30/11, pedido do Célio, adiantado da entrega 5):** em cada item, linhas de link com **título + endereço + preço opcional** (ex.: dois modelos de piso que agradaram). Começa com uma linha pronta e o botão "+ Adicionar link" abre outra. O preço é só referência, não entra no previsto. Links do projeto inteiro (ex.: pasta do Drive) ainda não existem; usariam a mesma estrutura numa tabela própria.
+- **Apagar projeto (30/11):** fica só na **zona de perigo**, no fim da tela do projeto (vermelho, aviso do que some, confirmação).
 - **Meta de poupança:** o progresso vem do saldo real das contas e investimentos escolhidos como fonte.
 - **Quem usa:** Célio e Giselle, projetos da casa (todos veem e editam). A Giselle ainda não tem login; o desenho já usa `casa_id`, então não precisa mudar quando ela entrar.
 - **Sem projeto real em mente:** a estrutura é testada com exemplos criados à mão em homologação.
@@ -35,7 +37,8 @@ Todas com RLS só de `select` para membro com `aal2`; gravação só por ação 
 | `projeto_gastos` | marca de uma transação como do projeto (e, opcional, de um item); **única por transação** | 2 |
 | `projeto_fornecedores`, `projeto_cotacoes` | quem orça e o valor por item (sem item = orçamento fechado do fornecedor); cotação vencedora do item | 5 |
 | `projeto_etapas` | nome, data prevista, situação, observação | 4 |
-| `projeto_links` | título, endereço (Drive ou outro) e nota | 5 |
+| `projeto_item_links` | links de referência de um item: título, endereço, preço opcional | 1 (código pronto; migration `20261130015500` **não aplicada**) |
+| `projeto_links` | links do projeto inteiro (ex.: pasta do Drive) e notas | 5 |
 | `projeto_fontes` e colunas de meta em `projetos` | (meta) valor-alvo, data-alvo e contas/investimentos cujo saldo conta | 5 |
 
 Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.

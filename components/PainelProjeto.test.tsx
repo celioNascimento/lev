@@ -8,7 +8,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
 vi.mock('@/app/projetos/acoes', () => ({
   criarItemProjetoAcao: vi.fn(), apagarItemProjetoAcao: vi.fn(), salvarPrevistoAcao: vi.fn(), removerPrevistoAcao: vi.fn(),
-  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(),
+  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(), adicionarLinksItemAcao: vi.fn(), apagarLinkItemAcao: vi.fn(),
 }))
 
 const projeto = { id: 'p1', nome: 'Reforma', tipo: 'obra', status: 'planejando', observacao: null } as const

@@ -289,13 +289,15 @@ Plano completo e decisões em [`projetos.md`](projetos.md). Aparece na home como
 | Camada | Arquivos |
 |---|---|
 | Rotas / loaders | `app/projetos/page.tsx` + `components/ProjetosLista.tsx` (lista); `app/projetos/[id]/page.tsx` + `components/ProjetoDetalhe.tsx` (um projeto; id inexistente = 404) |
-| Desenho | `PainelProjetos` (lista e "Novo projeto"), `PainelProjeto` (orçamento previsto, previsto por mês, dados do projeto), `ItemOrcamento` (um item: meses, salvar/tirar previsto, apagar item) |
+| Desenho | `PainelProjetos` (lista e "Novo projeto"), `PainelProjeto` (orçamento previsto, previsto por mês, dados do projeto), `ItemOrcamento` (um item: meses, salvar/tirar previsto, apagar item), `LinksItem` (links de referência do item; hook `useLinhasLink`) |
 | Formulários | `FormNovoProjeto`, `FormNovoItem`, `FormEditarProjeto` (nome, situação, observação), `ZonaPerigosaProjeto` (fim da tela: única forma de apagar o projeto, com confirmação); reaproveitam `useEnvioSaude`, `useAcaoRapida` e `camposForm` |
-| Ações | `app/projetos/acoes.ts`: `criarProjetoAcao`, `atualizarProjetoAcao`, `apagarProjetoAcao`, `criarItemProjetoAcao`, `apagarItemProjetoAcao`, `salvarPrevistoAcao`, `removerPrevistoAcao` |
+| Ações | `app/projetos/acoes.ts`: `criarProjetoAcao`, `atualizarProjetoAcao`, `apagarProjetoAcao`, `criarItemProjetoAcao`, `apagarItemProjetoAcao`, `salvarPrevistoAcao`, `removerPrevistoAcao`, `adicionarLinksItemAcao`, `apagarLinkItemAcao` |
 | Services | `services/projetos.ts` (regras, via `ProjetosRepo`), `services/projetos-repo.ts` (banco; leituras `listarProjetos`, `listarItensProjeto`, `listarPrevistos`) |
-| Lib (`lib/projetos/`) | `tipos.ts` (tipos, situações, rótulos; `TIPOS_PARA_CRIAR` sem a meta), `validar.ts`, `orcamento.ts` (`montarOrcamento`, `totalPrevistoPorProjeto`) |
-| Banco | `projetos`, `projeto_itens`, `projeto_previsto` (migration `20261130014336_projetos.sql`) |
-| Testes | `lib/projetos/*.test.ts`, `services/projetos.test.ts`, `components/FormNovoProjeto.test.tsx`, `PainelProjetos.test.tsx`, `PainelProjeto.test.tsx`; RLS em `supabase/tests/rls_projetos.sql` |
+| Lib (`lib/projetos/`) | `tipos.ts` (tipos, situações, rótulos; `TIPOS_PARA_CRIAR` sem a meta), `validar.ts`, `orcamento.ts` (`montarOrcamento`, `totalPrevistoPorProjeto`), `links.ts` (`validarLinhaLink`, `normalizarEndereco`: só http/https, sem esquema vira https) |
+| Banco | `projetos`, `projeto_itens`, `projeto_previsto` (migration `20261130014336_projetos.sql`); `projeto_item_links` (migration `20261130015500_projeto_item_links.sql`, **ainda não aplicada**) |
+| Testes | `lib/projetos/*.test.ts`, `services/projetos.test.ts`, `components/FormNovoProjeto.test.tsx`, `PainelProjetos.test.tsx`, `PainelProjeto.test.tsx`, `ZonaPerigosaProjeto.test.tsx`, `LinksItem.test.tsx`; RLS em `supabase/tests/rls_projetos.sql` e `rls_projeto_item_links.sql` |
+
+Links: cada item guarda links de referência (título + endereço + preço opcional; até 20 por item, 10 por envio). O preço é só referência e **não** entra no previsto. Começa com uma linha pronta, "+ Adicionar link" abre outra, "Tirar esta linha" remove; linhas em branco são ignoradas e, se uma linha tiver erro, nada é salvo e a mensagem cita o número. Se a migration dos links não estiver aplicada, a tela abre normalmente sem links.
 
 Regras: o previsto é por item e por mês (única por item + mês; repetir o mês troca o valor); nome de item não repete no projeto (sem diferenciar acento ou maiúscula; até 50 itens); apagar um projeto leva só itens e previsto dele, nunca as movimentações do banco. A meta de poupança já existe no banco (`tipo = 'meta'`) mas só aparece como opção quando a tela dela for feita. **Ainda não faz parte desta entrega:** gastos reais, linha na previsão, etapas, cotações, links e meta.
 
