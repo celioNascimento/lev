@@ -1,5 +1,6 @@
 import { Settings } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { SetaDoMes } from '@/components/SetaDoMes'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -48,16 +49,12 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
 
         {mes && (
           <nav aria-label="Escolher o mês" className="mt-4 flex items-center justify-between rounded-full bg-white/10 p-1">
-            <Link href={link(deslocarMes(mes.atual, -1))} aria-label="Mês anterior" className="rounded-full px-4 py-1.5 text-lg hover:bg-white/10">
-              ‹
-            </Link>
+            <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" simbolo="‹" />
             <span className="text-base">{primeiraMaiuscula(rotuloMes(mes.atual))}</span>
             {mes.atual < (mes.limite ?? mes.hoje) ? (
-              <Link href={link(deslocarMes(mes.atual, 1))} aria-label="Próximo mês" className="rounded-full px-4 py-1.5 text-lg hover:bg-white/10">
-                ›
-              </Link>
+              <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" simbolo="›" />
             ) : (
-              <span aria-hidden className="px-4 py-1.5 text-lg text-white/25">
+              <span aria-hidden className="min-w-14 px-4 py-1.5 text-center text-lg text-white/25">
                 ›
               </span>
             )}

@@ -59,9 +59,9 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     .order('data', { ascending: false })
     .limit(5000)
   if (contaId) consulta = consulta.eq('conta_id', contaId)
-  const { data, error } = await consulta
+  // As consultas auxiliares não dependem da principal: saem juntas, em vez de uma esperar a outra (cada ida ao banco custa tempo).
+  const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db)])
   if (error) falha('ler as movimentações', error)
-  const [notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas] = await Promise.all([listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db)])
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
   const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
   return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
