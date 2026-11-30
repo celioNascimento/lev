@@ -32,7 +32,7 @@ function LinhaMes({ itemId, mes, valor, remover }: { itemId: string; mes: string
   )
 }
 
-// Um item do orçamento: o que se planeja gastar em cada mês, mais o formulário para acrescentar um mês.
+// Um item do orçamento, num cartão só dele: o que se planeja gastar em cada mês, mais o formulário para acrescentar um mês.
 export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS }: { item: LinhaOrcamento; mesAtual: string; acoes?: AcoesItem }) {
   const [mes, setMes] = useState(mesAtual)
   const [valor, setValor] = useState('')
@@ -40,7 +40,7 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS }: { item: L
   const previsto = useEnvioSaude(acoes.salvarPrevisto)
   const apagar = useEnvioSaude(acoes.apagarItem)
   return (
-    <li className="py-4">
+    <li className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 text-base font-medium text-zinc-900">{item.nome}</h3>
         <span className="whitespace-nowrap text-base font-semibold tabular-nums text-zinc-900">{formatarReais(item.total)}</span>
