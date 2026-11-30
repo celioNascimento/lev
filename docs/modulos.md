@@ -1,6 +1,6 @@
 # Mapa dos módulos do Lev
 
-Atualizado em 2026-11-30 (acrescenta 4e, Confirmar a fatura que fechou). Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
+Atualizado em 2026-11-30 (acrescenta 4f, Fatura aberta separada da fechada). Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
 A regra das camadas está em [`arquitetura.md`](arquitetura.md). Testes ficam ao lado do arquivo (`x.test.ts`), salvo os indicados.
 
 ## 1. Entrada e segurança (login + segundo fator)
@@ -136,7 +136,7 @@ Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA
 ### 4d. Tela do cartão no estilo do app de referência (feat/layout-cartao)
 
 - **Topo azul:** só o título "Detalhes do cartão", o voltar, a troca de mês e a Configurações. O número grande saiu; a fatura aparece no card (`CabecalhoAzul` sem `valor`). Sem a fatura do mês (caso de reserva), o topo volta a mostrar o valor.
-- **Card do cartão** (`ResumoCartao`, igual na lista e na tela do cartão): ícone + nome; **Limite / Em aberto / Disponível** com barra e % do limite; Fecha em / Vence em; valor da fatura; chips de status e de diferença. Mantém o tema claro e a Geist.
+- **Card do cartão** (`ResumoCartao`, igual na lista e na tela do cartão): ícone + nome; **Limite / Limite usado / Disponível** com barra e % do limite; Fecha em / Vence em; valor da fatura; chips de status e de diferença. Mantém o tema claro e a Geist.
 - **Atalhos** (`AcoesCartao`, só na tela do cartão): **Compras** (rola até as compras do mês, `#compras`), **Conferir** (abre "Conferir com o app do cartão", `#conferir`) e **Faturas** (`#faturas`, a faixa de faturas).
 - **Registrar pagamento** (`RegistrarPagamento`, ao lado do chip de status): abre um dia (padrão hoje) e marca a fatura como **Paga** para pagamento feito fora da conta conectada. **Não lança saída na conta**; só guarda o dia, e dá para **Desfazer**. Fatura já paga pela conta conectada não mostra o botão. Regra: `faturaDoCartao({ pagaManual })` (paga = pagamento do banco **ou** marca manual).
 - **Banco:** tabela `faturas_pagas` (cartão + mês do vencimento + dia; única por cartão e mês; RLS só leitura para a casa), migration `20261129180000_faturas_pagas.sql`. `listarFaturasPagas` devolve vazio se a tabela ainda não existir. Gravação: `marcarFaturaPaga` / `desmarcarFaturaPaga` (`services/fatura-exata.ts`), ações `marcarFaturaPagaAcao` / `desmarcarFaturaPagaAcao`.
@@ -161,6 +161,14 @@ Regras:
 - **Grava só o que mudou.** Se o destino é o que a regra do fechamento já daria e havia escolha antiga, a escolha é apagada (volta ao padrão). A gravação confere tudo antes, grava as trocas e **por último** o total (se falhar no meio, a fatura continua pendente e repetir é seguro). Máximo de 40 trocas por envio; cada compra só pode ir para a fatura atual ou a seguinte.
 - **O total do app manda.** Se, mesmo com os tiques certos, a soma não chega ao total (valor provisório, compra não sincronizada), a tela mostra "Faltam/Sobram R$ X"; o destaque de compra provisória não existe ainda (o banco não guarda a moeda por lançamento).
 - O dia do fechamento digitado fica em `faturas_mes.fechamento` e passa a valer para aquele mês (`comFechamentos`), então o Lev sabe onde a próxima fatura começa.
+
+### 4f. Fatura aberta separada da fechada (feat/fatura-aberta-separada)
+
+O banco mostra duas linhas que o Lev misturava: a **fatura fechada** (ex.: R$ 3.402,86) e o **limite usado** (ex.: R$ 3.472,86, que soma a fechada e o que já foi comprado para a próxima). Agora o card do cartão (lista e tela do cartão, mesmo `ResumoCartao`) mostra as três: fatura fechada, **Fatura de <mês seguinte> (aberta)** e **Limite usado** (antes rotulado "Em aberto", que confundia).
+
+- **Regra** (`proximaFatura` em `lib/financas/cartao-fatura.ts`): aberta = limite usado − fatura fechada. Só aparece com a fatura **fechada** e o **total do app confirmado** (origem `app`); sem ele a soma do Lev carregaria a diferença (valor provisório etc.) e a conta sairia errada. Fatura aberta, paga, sem limite ou sem sobra: não mostra.
+- Vem do saldo do banco (ao vivo), sem lista de compras: os lançamentos chegam com atraso na sincronização. Sem migration.
+- Testes: `cartao-fatura.test.ts`, `CardCartao.test.tsx`, `PainelCartoes.test.tsx`.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 

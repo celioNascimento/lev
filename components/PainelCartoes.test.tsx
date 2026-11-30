@@ -23,6 +23,12 @@ describe('PainelCartoes', () => {
     expect(screen.getAllByText(/2\.906,41/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/3\.406,41/)).toBeNull()
   })
+  it('na lista, a fatura fechada e confirmada mostra a aberta separada', () => {
+    const fechada: CartaoNaLista = { ...cartoes[0], conferencia: conf({ totalApp: 3402.86, soma: 3303.37, status: 'fechada', mes: '2026-12' }), limite: { limite: 8450, usado: 3472.86, disponivel: 4977.14 } }
+    render(<PainelCartoes cartoes={[fechada]} />)
+    expect(screen.getByText(/Fatura de janeiro \(aberta\)/)).toBeTruthy()
+    expect(screen.getByText('Limite usado')).toBeTruthy()
+  })
   it('avisa no cartão quando a fatura fechou e falta confirmar o total', () => {
     render(<PainelCartoes cartoes={[{ ...cartoes[0], confirmar: true }, cartoes[1]]} />)
     expect(screen.getAllByText(/A fatura fechou\. Toque para confirmar o total\./)).toHaveLength(1)

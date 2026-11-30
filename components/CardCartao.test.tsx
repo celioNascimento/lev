@@ -37,7 +37,7 @@ describe('CardCartao', () => {
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByText('Aberta')).toBeTruthy()
     expect(screen.getByText(/3\.402,86/, { selector: 'span.text-2xl' })).toBeTruthy()
-    expect(screen.getByText('Em aberto')).toBeTruthy()
+    expect(screen.getByText('Limite usado')).toBeTruthy()
     expect(screen.queryByText(/Faltam/)).toBeNull()
     expect(screen.queryByText(/% do limite$/)).toBeNull()
     expect(screen.getByText('Fecha a diferença')).toBeTruthy()
@@ -54,6 +54,16 @@ describe('CardCartao', () => {
     render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }))
     expect(screen.getByText(/3\.405,96/, { selector: 'span.text-2xl' })).toBeTruthy()
     expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
+  })
+  it('com a fatura fechada e confirmada, mostra a aberta separada: limite usado menos a fechada', () => {
+    const fechada: ConferenciaFatura = { ...base, status: 'fechada' }
+    render(cartao(fechada, { total: 3402.86, fechamento: null, vencimento: null }, { limite: 8450, usado: 3472.86, disponivel: 4977.14 }))
+    expect(screen.getByText(/Fatura de janeiro \(aberta\)/)).toBeTruthy()
+    expect(screen.getByText(/70,00/, { selector: 'span.text-xl' })).toBeTruthy()
+  })
+  it('sem total confirmado ou com a fatura ainda aberta, não mostra a aberta separada', () => {
+    render(cartao({ ...base, status: 'fechada', totalApp: null, diferenca: null, situacao: 'sem_total' }))
+    expect(screen.queryByText(/\(aberta\)/)).toBeNull()
   })
   it('quando confere e está paga, mostra o status Paga', () => {
     render(cartao({ ...base, soma: 3402.86, diferenca: 0, situacao: 'confere', status: 'paga' }))

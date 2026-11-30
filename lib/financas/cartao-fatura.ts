@@ -1,6 +1,7 @@
 import { pagamentosDeFatura, type PagamentoFatura } from './caixa'
 import type { ConfigFatura } from './fatura'
 import { conferirFatura, type ConferenciaFatura } from './fatura-exata'
+import { deslocarMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
 
 // Peças para olhar UM cartão entre vários. Funções puras.
@@ -56,6 +57,22 @@ export function valorDaFatura(c: ConferenciaFatura, banco: number | null = null)
   if (c.totalApp !== null) return { valor: c.totalApp, origem: 'app', diferenca: c.diferenca }
   if (banco !== null && banco > 0 && c.status === 'aberta') return { valor: centavos(banco), origem: 'banco', diferenca: centavos(banco - c.soma) }
   return { valor: c.soma, origem: 'lev', diferenca: null }
+}
+
+export type ProximaFatura = {
+  mes: string // mês do vencimento da fatura que está aberta
+  valor: number
+}
+
+// A fatura que já está aberta enquanto a anterior espera o pagamento: o limite usado no banco (que soma as duas)
+// menos a fatura fechada. Só vale quando o total da fechada foi confirmado (digitado do app); sem ele, a diferença
+// carregaria o erro da soma do Lev. Fatura aberta ou paga, sem limite ou sem sobra: null.
+export function proximaFatura(c: ConferenciaFatura, usado: number | null): ProximaFatura | null {
+  if (usado === null || c.status !== 'fechada') return null
+  const fechada = valorDaFatura(c)
+  if (fechada.origem !== 'app') return null
+  const resto = Math.round((usado - fechada.valor) * 100) / 100
+  return resto > 0 ? { mes: deslocarMes(c.mes, 1), valor: resto } : null
 }
 
 type PedidoCasa = {
