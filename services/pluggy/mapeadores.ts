@@ -32,13 +32,22 @@ export function mapearConta(c: ContaPluggy, casaId: string, conexaoId: string, a
   }
 }
 
+// Valor em reais. Compra em moeda estrangeira (ex.: US$ 20,00) vem em `amount` na moeda original; quando o Pluggy
+// informa o valor convertido, é ele que vale (mantém o sinal de `amount`). Sem o convertido, fica o `amount`.
+export function valorEmReais(t: Pick<TransacaoPluggy, 'amount' | 'currencyCode' | 'amountInAccountCurrency'>): number {
+  const estrangeira = Boolean(t.currencyCode) && t.currencyCode !== 'BRL'
+  const convertido = t.amountInAccountCurrency
+  if (!estrangeira || typeof convertido !== 'number' || !Number.isFinite(convertido) || convertido === 0) return t.amount
+  return t.amount < 0 ? -Math.abs(convertido) : Math.abs(convertido)
+}
+
 export function mapearTransacao(t: TransacaoPluggy, casaId: string, contaId: string, agora: string) {
   return {
     casa_id: casaId,
     conta_id: contaId,
     pluggy_id: t.id,
     descricao: t.description || t.descriptionRaw || '(sem descrição)',
-    valor: t.amount,
+    valor: valorEmReais(t),
     tipo: t.type,
     data: t.date,
     categoria: t.category ?? null,
