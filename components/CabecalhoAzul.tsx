@@ -40,8 +40,8 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
             <Link href="/contas/configuracoes" aria-label="Configurações" className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/80 hover:text-white">
               <Settings aria-hidden size={22} />
             </Link>
-            <Link href="/" aria-label="Lev, início" className="flex min-h-11 items-center rounded-full bg-white/90 px-3">
-              <Logo variante="nome" largura={56} />
+            <Link href="/" aria-label="Lev, início" className="flex min-h-11 items-center rounded-full px-2">
+              <Logo variante="nome-branco" largura={56} />
             </Link>
           </div>
         </div>

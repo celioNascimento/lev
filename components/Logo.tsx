@@ -3,14 +3,15 @@ import Image from 'next/image'
 type Props = {
   largura?: number
   className?: string
-  // 'completo' = vela + nome (telas de entrada e início); 'nome' = só "Lev", para o topo azul.
-  variante?: 'completo' | 'nome'
+  // 'completo' = vela + nome (telas de entrada e início); 'nome-branco' = só "Lev" em branco, para o topo azul.
+  variante?: 'completo' | 'nome' | 'nome-branco'
 }
 
 // Medidas reais das imagens em /public, para a altura sair na proporção certa.
 const IMAGENS = {
   completo: { src: '/logo.png', largura: 364, altura: 453 },
   nome: { src: '/logo-nome.png', largura: 619, altura: 270 },
+  'nome-branco': { src: '/logo-nome-branco.png', largura: 619, altura: 270 },
 } as const
 
 // Logo do Lev. Decorativo: o nome acessível fica no título da tela.
