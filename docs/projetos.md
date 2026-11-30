@@ -4,7 +4,9 @@ Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): serv
 
 ## Estado
 - **Entrega 1 (projeto e orçamento previsto): pronta**, branch `feat/projetos-orcamento`. Lint, testes e build passando. Migration `20261130014336_projetos.sql` **aplicada em homologação em 29/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=3, aal1=0, estranho=0, anon erro, escrita negada, regras negadas, apagar projeto leva itens); advisors sem novidades (só os 2 avisos antigos); dados intactos (217 transações, 32 investimentos, 2 contas).
-- Entregas 2 a 5: não começadas.
+- **PR da entrega 1: #59** (`feat/projetos-orcamento`), aberto e empurrado em 29/11, aguardando o merge do Célio.
+- **Entrega 2 (gastos reais): planejada, nenhum código escrito.** Branch `feat/projetos-gastos` criada a partir da entrega 1 (só local). Ver "Entrega 2: decisões e desenho" abaixo.
+- Entregas 3 a 5: não começadas.
 
 ## O que é
 Uma ferramenta na home (`lib/ferramentas.ts`, id `planejamento`, rota `/projetos`) para planejar coisas que custam dinheiro e levam tempo, ligada às Contas: o gasto real vem das compras do banco e do cartão; o gasto planejado entra na previsão dos meses futuros.
@@ -59,8 +61,27 @@ Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.
 4. **Etapas e prazos.**
 5. **Cotações** (por item e por fornecedor), depois **links e notas**, depois **meta de poupança** (cada uma pode virar PR próprio).
 
+## Entrega 2: decisões e desenho (29/11 noite)
+Respostas do Célio:
+- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão, na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher) e na aba Mês.
+- **Parcelada:** marca **todas** as parcelas, as já lidas e as que chegarem depois.
+- **Item:** opcional (escolhe o item do orçamento ou deixa em "Sem item").
+- **Compra marcada sai da média por categoria** da previsão (decisão anterior; entra nesta entrega junto da marca).
+
+Achado ao ler o código (**dúvida aberta, perguntar ao Célio antes de construir**): a aba Mês só mostra **categorias** ("Onde o dinheiro foi"); compras individuais só aparecem na lista "Para revisar". Opções: (a) botão só em "Para revisar"; (b) pular a aba Mês, já que a mesma compra se marca no extrato e no cartão; (c) levar a categoria a uma lista de compras (mais trabalho, outra entrega).
+
+Desenho proposto (segue o padrão de `transferencias_internas`):
+- Tabela `projeto_gastos` (casa, projeto, item opcional, **`transacao_id` OU `chave_parcela`**). Índices únicos **parciais** (um por transação; um por chave): gravar conferindo antes, **sem `upsert`** (lição 13 de `arquitetura.md`).
+- `chave_parcela` = descrição sem o sufixo "n/m" (normalizada) + total de parcelas + conta. Marcar uma parcela grava a chave; a leitura (`listarTransacoes`) dá a mesma marca a toda compra com a chave, inclusive as que chegarem depois. Valor da parcela não entra na chave (pode variar em centavos). Compra sem parcela usa só `transacao_id`.
+- Leitura: `TransacaoBruta.projeto?: { projetoId, itemId | null }`, preenchido em `listarTransacoes` (junta `projeto_gastos`, como faz com notas e ajustes).
+- Componente único `MarcarProjeto` (janela: escolher projeto e item opcional; desfazer), hook `useMarcarProjeto`, ações `marcarCompraProjetoAcao` / `desmarcarCompraProjetoAcao`, service `services/projetos-gastos.ts` + repo.
+- Só compras de verdade (gasto ou estorno), do banco ou lançadas à mão; não vale para pagamento de fatura, transferência entre contas suas nem investimento.
+- Tela do projeto: previsto x gasto por item e total (o que falta), mais "Sem item". Gasto no **mês do caixa**.
+- Média da previsão (`mesesDaMedia`/`montarPrevisao`): ignorar compras marcadas. A linha "Projetos" na previsão é a entrega 3.
+- Testes: lib pura da chave e do gasto por projeto, service com repo falso, componentes, RLS (`supabase/tests/rls_projetos_gastos.sql`), e os de extrato/cartão que já existem.
+
 ## A decidir durante a construção
-- **Compra parcelada:** marcar uma parcela marca as outras da mesma compra? (usar `detectarParcela`; as parcelas futuras só aparecem depois de faturadas).
+- **Compra parcelada:** decidido (marca todas, via `chave_parcela`); falta só conferir com dados reais se a descrição sem o "n/m" é estável de uma parcela para outra.
 - **Meta com fonte compartilhada:** o saldo inteiro da fonte conta; se duas metas usarem a mesma conta, o Lev avisa.
 - **Depois de criar um projeto**, hoje ele aparece na lista e o Célio toca para abrir; avaliar abrir direto na tela dele.
 - **Lembretes** de etapa atrasada: fora do primeiro corte.
