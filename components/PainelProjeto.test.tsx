@@ -26,6 +26,17 @@ describe('PainelProjeto', () => {
     expect(plano.getByText(/2\.800,00/)).toBeTruthy()
   })
 
+  it('cada item fica no seu próprio cartão, abaixo do botão de adicionar item', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
+    const lista = screen.getByRole('list', { name: 'Itens do orçamento' })
+    expect(lista.children).toHaveLength(2)
+    expect(within(lista.children[0] as HTMLElement).getByRole('heading', { name: 'Pintura' })).toBeTruthy()
+    expect(within(lista.children[1] as HTMLElement).getByRole('heading', { name: 'Piso' })).toBeTruthy()
+    for (const cartao of Array.from(lista.children)) expect(cartao.className).toContain('rounded-2xl')
+    const adicionar = screen.getByRole('button', { name: '+ Adicionar item' })
+    expect(adicionar.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('dados do projeto e zona de perigo ficam dentro de "Configurações", recolhida no começo', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
     const botao = screen.getByRole('button', { name: /Mostrar/ })
@@ -45,6 +56,8 @@ describe('PainelProjeto', () => {
   it('projeto sem itens explica e o plano mensal fica vazio, mas com "Adicionar mês"', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento([], [])} mesAtual="2026-12" />)
     expect(screen.getByText(/Nenhum item ainda/)).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Itens do orçamento' })).toBeNull()
+    expect(screen.getByRole('button', { name: '+ Adicionar item' })).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Plano por mês' })).getByText(/Nenhum mês ainda/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Adicionar mês' })).toBeTruthy()
   })
