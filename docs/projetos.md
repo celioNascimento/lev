@@ -3,7 +3,7 @@
 Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): service fala com o banco, lib é regra pura, hook é estado, componente é desenho. O mapa do que já existe está em [`modulos.md`](modulos.md) (seção 10 para este módulo).
 
 ## Estado
-- **Entrega 1 (projeto e orçamento previsto): pronta no código**, branch `feat/projetos-orcamento`. Lint, testes e build passando. **Migration ainda não aplicada**: o Célio precisa dar "pode aplicar" para `20261130013000_projetos.sql`; depois rodar `supabase/tests/rls_projetos.sql` (esperado no topo do arquivo) e conferir `get_advisors`.
+- **Entrega 1 (projeto e orçamento previsto): pronta**, branch `feat/projetos-orcamento`. Lint, testes e build passando. Migration `20261130014336_projetos.sql` **aplicada em homologação em 29/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=3, aal1=0, estranho=0, anon erro, escrita negada, regras negadas, apagar projeto leva itens); advisors sem novidades (só os 2 avisos antigos); dados intactos (217 transações, 32 investimentos, 2 contas).
 - Entregas 2 a 5: não começadas.
 
 ## O que é
