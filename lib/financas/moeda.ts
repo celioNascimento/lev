@@ -10,6 +10,11 @@ export const chaveCotacao = (moeda: string, dia: string) => `${moeda}:${dia}`
 
 export const emMoedaEstrangeira = (t: Pick<TransacaoBruta, 'moeda'>): boolean => Boolean(t.moeda) && t.moeda !== 'BRL'
 
+// "US$ 20,00": o valor original de uma compra em moeda estrangeira, para mostrar ao lado do estimado.
+export function rotuloOriginal(e: { moeda: string; original: number }): string {
+  return `${e.moeda === 'USD' ? 'US$' : e.moeda} ${e.original.toFixed(2).replace('.', ',')}`
+}
+
 const centavos = (n: number) => Math.round(n * 100) / 100
 
 // Pares moeda + dia que precisam de cotação, sem repetir.

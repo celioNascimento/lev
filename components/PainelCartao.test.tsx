@@ -120,3 +120,12 @@ describe('PainelCartao', () => {
     expect(screen.getByText('Conta paga em outubro ou novembro?')).toBeTruthy()
   })
 })
+
+describe('PainelCartao: compra em dólar estimada', () => {
+  it('mostra "≈" no valor e o original em dólar', () => {
+    const t = compra({ descricao: 'Loja Dólar', valor: 119, estimativa: { moeda: 'USD', original: 20, cotacao: 5.95 } })
+    render(<PainelCartao painel={montarPainelCartao([t], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    expect(screen.getByText(/US\$ 20,00, valor estimado/)).toBeTruthy()
+    expect(screen.getByText(/^≈\s*R\$\s*119,00/)).toBeTruthy()
+  })
+})

@@ -1,4 +1,5 @@
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
+import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
 import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -8,6 +9,7 @@ export type LinhaExtrato = {
   id: string
   descricao: string
   hora?: string | null // HH:MM; vazio em lançamento manual
+  estimada?: string // compra em moeda estrangeira com valor em reais estimado: o valor original (ex.: 'US$ 20,00')
   nota: string | null
   grupo: string
   fluxo: number // positivo = entrou, negativo = saiu
@@ -70,6 +72,7 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           id: t.id,
           descricao: t.descricao,
           hora: horaDoLancamento(t),
+          estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined,
           nota: t.nota ?? null,
           grupo: c.grupo,
           fluxo: centavos(c.fluxo),

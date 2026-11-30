@@ -146,10 +146,11 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
                             <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota }} grupos={grupos} />
                             {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
+                            {c.estimada && <span>{c.estimada}, valor estimado</span>}
                           </span>
                         </span>
                         <span className={`shrink-0 text-base font-semibold ${c.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
-                          {c.valor < 0 ? `+ ${formatarReais(-c.valor)}` : formatarReais(c.valor)}
+                          {c.estimada ? '≈ ' : ''}{c.valor < 0 ? `+ ${formatarReais(-c.valor)}` : formatarReais(c.valor)}
                         </span>
                       </li>
                     ))}

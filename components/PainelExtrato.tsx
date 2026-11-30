@@ -44,12 +44,13 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
                           <span className="block truncate text-base text-zinc-900">{l.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{l.hora}</span>}{l.descricao}</span>
                           {l.nota && <span className="block text-sm text-zinc-700">{l.nota}</span>}
                           <span className="block text-sm text-zinc-600">
+                            {l.estimada && <span className="mr-2">{l.estimada}, valor estimado</span>}
                             {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}
                           </span>
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
                           {l.rendavel && <MarcarRenda linha={{ id: l.id, descricao: l.descricao, renda: l.renda }} />}
                         </span>
-                        <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{sinal(l.fluxo)}</span>
+                        <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>
                       </li>
                     ))}
                   </ul>
