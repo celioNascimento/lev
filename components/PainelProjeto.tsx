@@ -2,6 +2,7 @@ import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { FormEditarProjeto } from '@/components/FormEditarProjeto'
 import { FormNovoItem } from '@/components/FormNovoItem'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
+import { ZonaPerigosaProjeto } from '@/components/ZonaPerigosaProjeto'
 import { formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import type { Orcamento } from '@/lib/projetos/orcamento'
@@ -51,6 +52,8 @@ export function PainelProjeto({ projeto, orcamento, mesAtual }: { projeto: Proje
           <h2 className="mb-3 text-xl font-medium text-zinc-900">Dados do projeto</h2>
           <FormEditarProjeto projeto={projeto} />
         </section>
+
+        <ZonaPerigosaProjeto projeto={{ id: projeto.id, nome: projeto.nome }} />
       </main>
     </>
   )

@@ -8,7 +8,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
 vi.mock('@/app/projetos/acoes', () => ({
   criarItemProjetoAcao: vi.fn(), apagarItemProjetoAcao: vi.fn(), salvarPrevistoAcao: vi.fn(), removerPrevistoAcao: vi.fn(),
-  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(),
+  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(), adicionarLinksItemAcao: vi.fn(), apagarLinkItemAcao: vi.fn(),
 }))
 
 const projeto = { id: 'p1', nome: 'Reforma', tipo: 'obra', status: 'planejando', observacao: null } as const
@@ -24,6 +24,14 @@ describe('PainelProjeto', () => {
     const porMes = within(screen.getByRole('region', { name: 'Previsto por mês' }))
     expect(porMes.getByText('Fevereiro de 2027')).toBeTruthy()
     expect(porMes.getByText(/2\.800,00/)).toBeTruthy()
+  })
+
+  it('a zona de perigo é a última seção e é o único lugar com "Apagar projeto"', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
+    const secoes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(secoes[secoes.length - 1]).toBe('Zona de perigo')
+    expect(screen.getAllByRole('button', { name: 'Apagar projeto' })).toHaveLength(1)
+    expect(within(screen.getByRole('region', { name: 'Dados do projeto' })).queryByRole('button', { name: /Apagar/ })).toBeNull()
   })
 
   it('projeto sem itens explica e não mostra "Previsto por mês"', () => {
