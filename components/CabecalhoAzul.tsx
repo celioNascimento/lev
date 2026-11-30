@@ -1,5 +1,5 @@
-import { Settings } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { MenuTopo } from '@/components/MenuTopo'
 import { SetaDesligada, SetaDoMes } from '@/components/SetaDoMes'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -22,30 +22,39 @@ type Props = {
   mes?: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
   // Entre o seletor do mês e os números: o gráfico do saldo.
   grafico?: ReactNode
-  // Link de volta no canto esquerdo (padrão: Início).
+  // Link de volta no canto esquerdo. Sem ele, o canto esquerdo é o logo (que leva ao Início) e o Lev passa para perto do menu nas telas com volta.
   voltar?: { href: string; rotulo: string }
   children?: ReactNode
+}
+
+// O logo leva ao Início.
+function LogoDoLev({ className = '' }: { className?: string }) {
+  return (
+    <Link href="/" aria-label="Lev, início" className={`flex min-h-11 items-center rounded-full px-2 ${className}`}>
+      <Logo variante="nome-branco" largura={56} />
+    </Link>
+  )
 }
 
 const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 
 // Topo azul das telas de Contas: o número principal em destaque, com a mesma fonte das demais telas.
-export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar = { href: '/', rotulo: 'Início' }, children }: Props) {
+export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
     <header className="bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pb-14 pt-5 text-white">
       <div className="mx-auto w-full max-w-2xl">
         <div className="flex items-center justify-between">
-          <Link href={voltar.href} className="-ml-2 flex min-h-11 items-center rounded-full px-2 text-base text-white/80 hover:text-white">
-            ‹ {voltar.rotulo}
-          </Link>
+          {voltar ? (
+            <Link href={voltar.href} className="-ml-2 flex min-h-11 items-center rounded-full px-2 text-base text-white/80 hover:text-white">
+              ‹ {voltar.rotulo}
+            </Link>
+          ) : (
+            <LogoDoLev className="-ml-2" />
+          )}
           <div className="flex items-center gap-1">
-            <Link href="/contas/configuracoes" aria-label="Configurações" className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/80 hover:text-white">
-              <Settings aria-hidden size={22} />
-            </Link>
-            <Link href="/" aria-label="Lev, início" className="flex min-h-11 items-center rounded-full px-2">
-              <Logo variante="nome-branco" largura={56} />
-            </Link>
+            {voltar && <LogoDoLev />}
+            <MenuTopo />
           </div>
         </div>
 

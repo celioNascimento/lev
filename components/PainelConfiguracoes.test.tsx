@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PainelConfiguracoes } from './PainelConfiguracoes'
+import { SECOES_MENU } from '@/lib/menu-topo'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarConfigCartaoContaAcao: vi.fn(), salvarApelidoBancoAcao: vi.fn(), atualizarAgoraAcao: vi.fn(), guardarItemIdAcao: vi.fn(), removerConexaoAcao: vi.fn() }))
 
 describe('PainelConfiguracoes', () => {
+  it('cada atalho do menu que aponta para uma parte das Configurações tem o id dela na tela', () => {
+    const { container } = render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" />)
+    const ancoras = SECOES_MENU.flatMap((s) => s.itens).flatMap((i) => (i.href?.startsWith('/contas/configuracoes#') ? [i.href.split('#')[1]] : []))
+    expect(ancoras.length).toBeGreaterThan(0)
+    for (const id of ancoras) expect(container.querySelector(`#${id}`), id).not.toBeNull()
+  })
+
   it('mostra o cartão com o que está salvo e o caminho para as categorias', () => {
     render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" />)
     expect(screen.getByRole('heading', { name: 'Configurações' })).toBeTruthy()

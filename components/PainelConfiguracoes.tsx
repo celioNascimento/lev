@@ -21,20 +21,20 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
       <CabecalhoAzul rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
         {cartoes.length === 0 ? (
-          <section aria-label="Cartão de crédito" className={cartao}>
+          <section id="cartao" aria-label="Cartão de crédito" className={`${cartao} scroll-mt-4`}>
             <h2 className="mb-4 text-xl font-medium text-zinc-900">Cartão de crédito</h2>
             <FormFatura atual={{ ...config, contar }} />
           </section>
         ) : (
-          cartoes.map((c) => (
-            <section key={c.id} aria-label={`Cartão ${c.nome}`} className={cartao}>
+          cartoes.map((c, i) => (
+            <section key={c.id} id={i === 0 ? 'cartao' : undefined} aria-label={`Cartão ${c.nome}`} className={`${cartao} scroll-mt-4`}>
               <h2 className="mb-4 text-xl font-medium text-zinc-900">{c.nome}</h2>
               <FormFatura contaId={c.id} atual={{ ...c.config, contar }} />
             </section>
           ))
         )}
 
-        <section aria-label="Nomes dos bancos" className={cartao}>
+        <section id="nomes-dos-bancos" aria-label="Nomes dos bancos" className={`${cartao} scroll-mt-4`}>
           <h2 className="text-xl font-medium text-zinc-900">Nomes dos bancos</h2>
           <p className="mt-1 text-base text-zinc-600">Dê um nome curto às suas contas e cartões. Ele aparece em todas as telas.</p>
           <div className="mt-2">
@@ -42,7 +42,7 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
           </div>
         </section>
 
-        <section aria-label="Adicionar banco" className={cartao}>
+        <section id="adicionar-banco" aria-label="Adicionar banco" className={`${cartao} scroll-mt-4`}>
           <h2 className="text-xl font-medium text-zinc-900">Adicionar outro banco</h2>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-base text-zinc-600">
             <li>Conecte o banco ou a corretora no dashboard do Pluggy, pelo botão abaixo.</li>
