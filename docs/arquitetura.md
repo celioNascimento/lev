@@ -66,6 +66,9 @@ components/AtualizarAgora → hooks/useAtualizarAgora
 ```
 Quem já tem o Item ID cola em Configurações (`FormItemId` → `guardarItemIdAcao` → `services/item-manual.ts`, que confere no Pluggy e guarda em `conexoes_bancarias`); conexão que nunca carregou pode ser removida (`removerConexaoAcao`). O cron diário usa o mesmo `sincronizarTudo`. Se o Pluggy ainda lê um banco na 1ª leitura, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-pendentes.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos crons é `lib/auth/cron.ts`. Configurações lê `listarConexoes` (RLS); `lib/financas/conexoes.ts` dá o estado de cada banco e `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
 
+## Importação de extratos
+Mesma regra de camadas, com um cuidado extra: a prévia **não grava nem guarda nada**. O aparelho lê o arquivo (texto) e manda para a ação do servidor; `previaImportacao` só compara com o que a conta já tem. `confirmarImportacao` lê os mesmos arquivos de novo e grava um lote por arquivo (`importacoes` + linhas com `lote_id`); desfazer apaga o lote (cascata). Leitura usa o cliente do usuário (RLS), gravação o de serviço, depois de `obterCasaId()`. A parte pura (ler, repetidas, sugerir, prévia) fica em `lib/financas/importar/`.
+
 ## Três clientes Supabase: qual usar
 
 | Cliente | Arquivo | Quando | RLS |

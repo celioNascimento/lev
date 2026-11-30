@@ -16,9 +16,9 @@ describe('menu do topo', () => {
     expect(new Set(itens.map((i) => i.rotulo)).size).toBe(itens.length)
   })
 
-  it('o que ainda não existe fica sem caminho e com uma nota', () => {
+  it('o que ainda não existe fica sem caminho e com uma nota (hoje tudo existe)', () => {
     const faltando = itens.filter((i) => i.href === null)
-    expect(faltando.map((i) => i.rotulo)).toEqual(['Importar extratos'])
     for (const i of faltando) expect(i.nota).toBeTruthy()
+    expect(itens.find((i) => i.rotulo === 'Importar extratos')?.href).toBe('/contas/importar')
   })
 })

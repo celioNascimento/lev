@@ -14,6 +14,10 @@ describe('PainelConfiguracoes', () => {
     for (const id of ancoras) expect(container.querySelector(`#${id}`), id).not.toBeNull()
   })
 
+  it('tem o caminho para importar extratos', () => {
+    render(<PainelConfiguracoes config={{ fechamento: 30, vencimento: 7 }} contar="vencimento" />)
+    expect(screen.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+  })
   it('mostra o cartão com o que está salvo e o caminho para as categorias', () => {
     render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" />)
     expect(screen.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
