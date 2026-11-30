@@ -1,0 +1,84 @@
+# Módulo 2 do Lev: Projetos e planejamentos
+
+Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): service fala com o banco, lib é regra pura, hook é estado, componente é desenho. O mapa do que já existe está em [`modulos.md`](modulos.md) (seção 10 para este módulo).
+
+## Estado
+- **Entrega 1 (projeto e orçamento previsto): pronta**, branch `feat/projetos-orcamento`. Lint, testes e build passando. Migration `20261130014336_projetos.sql` **aplicada em homologação em 29/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=3, aal1=0, estranho=0, anon erro, escrita negada, regras negadas, apagar projeto leva itens); advisors sem novidades (só os 2 avisos antigos); dados intactos (217 transações, 32 investimentos, 2 contas).
+- **PR da entrega 1: #59** (`feat/projetos-orcamento`), aberto e empurrado em 29/11, aguardando o merge do Célio.
+- **Entrega 2 (gastos reais): planejada, nenhum código escrito.** Branch `feat/projetos-gastos` criada a partir da entrega 1 (só local). Ver "Entrega 2: decisões e desenho" abaixo.
+- Entregas 3 a 5: não começadas.
+
+## O que é
+Uma ferramenta na home (`lib/ferramentas.ts`, id `planejamento`, rota `/projetos`) para planejar coisas que custam dinheiro e levam tempo, ligada às Contas: o gasto real vem das compras do banco e do cartão; o gasto planejado entra na previsão dos meses futuros.
+
+Tipos: **obra ou reforma**, **compra grande**, **viagem** e **meta de poupança**. Um modelo só, com o campo `tipo`. A meta de poupança tem um pedaço próprio (alvo, data e fontes de saldo) e só aparece ao criar projeto quando a tela dela existir (`TIPOS_PARA_CRIAR`).
+
+## Decisões (29/11, do Célio)
+- **Cada projeto acompanha:** orçamento previsto x gasto, etapas e prazos, comparação de orçamentos, anexos e notas.
+- **Gasto real vem das Contas:** o Célio marca uma compra do banco/cartão como "do projeto" (mesmo jeito do "É renda" e do "Não foi gasto?"); o Lev soma. Dinheiro vivo entra pelo lançamento manual das Contas e é marcado do mesmo jeito. Não há tela de gasto digitado dentro do projeto.
+- **Previsto por mês:** em cada item do orçamento, o Célio diz quanto e em que mês vai sair (ex.: R$ 2.000 em março).
+- **Entra na previsão** dos meses futuros da aba Mês.
+- **Compra marcada sai da média por categoria** usada na previsão (para não contar duas vezes). Vale para todos os projetos, sem chave por projeto.
+- **Cotações:** por item (várias cotações, uma vencedora que vira o previsto) **e** por fornecedor inteiro (total de cada fornecedor lado a lado).
+- **Etapas:** lista simples (nome, data prevista, status a fazer / fazendo / feita, observação).
+- **Anexos:** só links e notas. Fotos e pastas ficam no Google Drive; o Lev guarda o endereço colado. Sem login Google, sem upload, sem segredo novo.
+- **Meta de poupança:** o progresso vem do saldo real das contas e investimentos escolhidos como fonte.
+- **Quem usa:** Célio e Giselle, projetos da casa (todos veem e editam). A Giselle ainda não tem login; o desenho já usa `casa_id`, então não precisa mudar quando ela entrar.
+- **Sem projeto real em mente:** a estrutura é testada com exemplos criados à mão em homologação.
+
+## Modelo de dados
+Todas com RLS só de `select` para membro com `aal2`; gravação só por ação do servidor depois de `obterCasaId()` (receita "Adicionar uma gravação").
+
+| Tabela | O que guarda | Entrega |
+|---|---|---|
+| `projetos` | casa, nome, tipo, situação (planejando, andando, concluído, cancelado), observação | 1 (feita) |
+| `projeto_itens` | itens do orçamento (ex.: Pintura) | 1 (feita) |
+| `projeto_previsto` | valor previsto de um item em um mês (AAAA-MM); única por item + mês | 1 (feita) |
+| `projeto_gastos` | marca de uma transação como do projeto (e, opcional, de um item); **única por transação** | 2 |
+| `projeto_fornecedores`, `projeto_cotacoes` | quem orça e o valor por item (sem item = orçamento fechado do fornecedor); cotação vencedora do item | 5 |
+| `projeto_etapas` | nome, data prevista, situação, observação | 4 |
+| `projeto_links` | título, endereço (Drive ou outro) e nota | 5 |
+| `projeto_fontes` e colunas de meta em `projetos` | (meta) valor-alvo, data-alvo e contas/investimentos cujo saldo conta | 5 |
+
+Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.
+
+## Regras de conta
+- **Mês do gasto marcado = mês do caixa** (o da fatura, no cartão), o mesmo critério da aba Mês. O previsto do projeto também é por mês de caixa.
+- **Previsto x gasto:** por item e total, com o que falta. Gasto sem item entra no total do projeto, em "Sem item".
+- **Na previsão (`montarPrevisao`):** nova linha "Projetos" = previsto do mês menos o que já foi comprado e marcado naquela fatura (nunca negativa), igual à lógica do "o que falta" da média. `mesesDaMedia` passa a ignorar compras marcadas. Sobra prevista = renda − gasto previsto (agora com projetos).
+- **Cotações:** vencedora do item vira o previsto sugerido (o Célio confirma). Total por fornecedor soma as cotações dele; se ele não cobriu todos os itens, o Lev avisa "faltam itens".
+- **Meta:** progresso = soma do saldo das fontes; mostra % e "faltam R$ X"; aporte mensal sugerido = (alvo − atual) ÷ meses até a data (só informativo). Meta **não** entra na previsão de gasto.
+- **Links:** só `https://` e `http://`; rejeitar qualquer outro esquema.
+- **Itens:** nome único por projeto (sem diferenciar acento ou maiúscula), até 50 por projeto.
+
+## Entregas (um PR cada, empilhados; homologação antes de tudo; migration só com "pode aplicar")
+1. **Projeto e orçamento:** migration, lista e criação de projetos, itens com previsto por mês, card na home. *(pronta no código)*
+2. **Gastos reais:** migration `projeto_gastos`, botão para marcar a compra, previsto x gasto, compra marcada fora da média.
+3. **Previsão:** linha "Projetos" nos meses futuros e ajuste da média.
+4. **Etapas e prazos.**
+5. **Cotações** (por item e por fornecedor), depois **links e notas**, depois **meta de poupança** (cada uma pode virar PR próprio).
+
+## Entrega 2: decisões e desenho (29/11 noite)
+Respostas do Célio:
+- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão, na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher) e na aba Mês.
+- **Parcelada:** marca **todas** as parcelas, as já lidas e as que chegarem depois.
+- **Item:** opcional (escolhe o item do orçamento ou deixa em "Sem item").
+- **Compra marcada sai da média por categoria** da previsão (decisão anterior; entra nesta entrega junto da marca).
+
+Achado ao ler o código (**dúvida aberta, perguntar ao Célio antes de construir**): a aba Mês só mostra **categorias** ("Onde o dinheiro foi"); compras individuais só aparecem na lista "Para revisar". Opções: (a) botão só em "Para revisar"; (b) pular a aba Mês, já que a mesma compra se marca no extrato e no cartão; (c) levar a categoria a uma lista de compras (mais trabalho, outra entrega).
+
+Desenho proposto (segue o padrão de `transferencias_internas`):
+- Tabela `projeto_gastos` (casa, projeto, item opcional, **`transacao_id` OU `chave_parcela`**). Índices únicos **parciais** (um por transação; um por chave): gravar conferindo antes, **sem `upsert`** (lição 13 de `arquitetura.md`).
+- `chave_parcela` = descrição sem o sufixo "n/m" (normalizada) + total de parcelas + conta. Marcar uma parcela grava a chave; a leitura (`listarTransacoes`) dá a mesma marca a toda compra com a chave, inclusive as que chegarem depois. Valor da parcela não entra na chave (pode variar em centavos). Compra sem parcela usa só `transacao_id`.
+- Leitura: `TransacaoBruta.projeto?: { projetoId, itemId | null }`, preenchido em `listarTransacoes` (junta `projeto_gastos`, como faz com notas e ajustes).
+- Componente único `MarcarProjeto` (janela: escolher projeto e item opcional; desfazer), hook `useMarcarProjeto`, ações `marcarCompraProjetoAcao` / `desmarcarCompraProjetoAcao`, service `services/projetos-gastos.ts` + repo.
+- Só compras de verdade (gasto ou estorno), do banco ou lançadas à mão; não vale para pagamento de fatura, transferência entre contas suas nem investimento.
+- Tela do projeto: previsto x gasto por item e total (o que falta), mais "Sem item". Gasto no **mês do caixa**.
+- Média da previsão (`mesesDaMedia`/`montarPrevisao`): ignorar compras marcadas. A linha "Projetos" na previsão é a entrega 3.
+- Testes: lib pura da chave e do gasto por projeto, service com repo falso, componentes, RLS (`supabase/tests/rls_projetos_gastos.sql`), e os de extrato/cartão que já existem.
+
+## A decidir durante a construção
+- **Compra parcelada:** decidido (marca todas, via `chave_parcela`); falta só conferir com dados reais se a descrição sem o "n/m" é estável de uma parcela para outra.
+- **Meta com fonte compartilhada:** o saldo inteiro da fonte conta; se duas metas usarem a mesma conta, o Lev avisa.
+- **Depois de criar um projeto**, hoje ele aparece na lista e o Célio toca para abrir; avaliar abrir direto na tela dele.
+- **Lembretes** de etapa atrasada: fora do primeiro corte.

@@ -282,6 +282,23 @@ Regras: ler de novo é seguro (só grava e atualiza). O Item ID colado é confer
 | Estilo | `app/globals.css` (tema Tailwind 4), `app/layout.tsx` (Geist) |
 | Guardas de qualidade | `tests/padrao-visual.test.ts`, `tests/migrations.test.ts` |
 
+## 10. Projetos (`/projetos`) — módulo 2 (entrega 1: projeto e orçamento previsto)
+
+Plano completo e decisões em [`projetos.md`](projetos.md). Aparece na home como "Projetos e planejamento" (`lib/ferramentas.ts`, id `planejamento`).
+
+| Camada | Arquivos |
+|---|---|
+| Rotas / loaders | `app/projetos/page.tsx` + `components/ProjetosLista.tsx` (lista); `app/projetos/[id]/page.tsx` + `components/ProjetoDetalhe.tsx` (um projeto; id inexistente = 404) |
+| Desenho | `PainelProjetos` (lista e "Novo projeto"), `PainelProjeto` (orçamento previsto, previsto por mês, dados do projeto), `ItemOrcamento` (um item: meses, salvar/tirar previsto, apagar item) |
+| Formulários | `FormNovoProjeto`, `FormNovoItem`, `FormEditarProjeto` (nome, situação, observação, apagar projeto com confirmação); reaproveitam `useEnvioSaude`, `useAcaoRapida` e `camposForm` |
+| Ações | `app/projetos/acoes.ts`: `criarProjetoAcao`, `atualizarProjetoAcao`, `apagarProjetoAcao`, `criarItemProjetoAcao`, `apagarItemProjetoAcao`, `salvarPrevistoAcao`, `removerPrevistoAcao` |
+| Services | `services/projetos.ts` (regras, via `ProjetosRepo`), `services/projetos-repo.ts` (banco; leituras `listarProjetos`, `listarItensProjeto`, `listarPrevistos`) |
+| Lib (`lib/projetos/`) | `tipos.ts` (tipos, situações, rótulos; `TIPOS_PARA_CRIAR` sem a meta), `validar.ts`, `orcamento.ts` (`montarOrcamento`, `totalPrevistoPorProjeto`) |
+| Banco | `projetos`, `projeto_itens`, `projeto_previsto` (migration `20261130014336_projetos.sql`) |
+| Testes | `lib/projetos/*.test.ts`, `services/projetos.test.ts`, `components/FormNovoProjeto.test.tsx`, `PainelProjetos.test.tsx`, `PainelProjeto.test.tsx`; RLS em `supabase/tests/rls_projetos.sql` |
+
+Regras: o previsto é por item e por mês (única por item + mês; repetir o mês troca o valor); nome de item não repete no projeto (sem diferenciar acento ou maiúscula; até 50 itens); apagar um projeto leva só itens e previsto dele, nunca as movimentações do banco. A meta de poupança já existe no banco (`tipo = 'meta'`) mas só aparece como opção quando a tela dela for feita. **Ainda não faz parte desta entrega:** gastos reais, linha na previsão, etapas, cotações, links e meta.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
@@ -294,4 +311,5 @@ Regras: ler de novo é seguro (só grava e atualiza). O Item ID colado é confer
 | "Novo campo vindo do banco" | migration + `services/pluggy/mapeadores.ts` + `banco-repo.ts` + `financas-repo.ts` |
 | "Nova gravação do usuário" | receita "Adicionar uma gravação" em `arquitetura.md` |
 | "Cor, fonte ou degradê" | `app/globals.css`, `components/CabecalhoAzul.tsx` |
+| "Projetos, itens e previsto do projeto" | `lib/projetos/`, `services/projetos.ts`, `components/PainelProjeto.tsx` |
 | "Outra pessoa/casa" | `obterCasaId` em `services/personalizacao-repo.ts` e `banco-repo.ts` (hoje assume uma casa) |

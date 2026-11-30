@@ -1,0 +1,76 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ItemOrcamento } from './ItemOrcamento'
+import { PainelProjeto } from './PainelProjeto'
+import { montarOrcamento } from '@/lib/projetos/orcamento'
+
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
+vi.mock('@/app/projetos/acoes', () => ({
+  criarItemProjetoAcao: vi.fn(), apagarItemProjetoAcao: vi.fn(), salvarPrevistoAcao: vi.fn(), removerPrevistoAcao: vi.fn(),
+  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(),
+}))
+
+const projeto = { id: 'p1', nome: 'Reforma', tipo: 'obra', status: 'planejando', observacao: null } as const
+const itens = [{ id: 'i1', projetoId: 'p1', nome: 'Pintura' }, { id: 'i2', projetoId: 'p1', nome: 'Piso' }]
+const previstos = [{ itemId: 'i1', mes: '2027-01', valor: 1200 }, { itemId: 'i1', mes: '2027-02', valor: 800 }, { itemId: 'i2', mes: '2027-02', valor: 2000 }]
+
+describe('PainelProjeto', () => {
+  it('mostra o total no topo, os itens e o previsto por mês', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
+    expect(screen.getByText('Previsto em Reforma')).toBeTruthy()
+    expect(screen.getByText(/4\.000,00/, { selector: 'p' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Pintura' })).toBeTruthy()
+    const porMes = within(screen.getByRole('region', { name: 'Previsto por mês' }))
+    expect(porMes.getByText('Fevereiro de 2027')).toBeTruthy()
+    expect(porMes.getByText(/2\.800,00/)).toBeTruthy()
+  })
+
+  it('projeto sem itens explica e não mostra "Previsto por mês"', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento([], [])} mesAtual="2026-12" />)
+    expect(screen.getByText(/Nenhum item ainda/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Previsto por mês' })).toBeNull()
+  })
+})
+
+describe('ItemOrcamento', () => {
+  const item = montarOrcamento(itens, previstos).itens[0]
+  const acoes = () => ({
+    salvarPrevisto: vi.fn(async () => ({ ok: true as const })),
+    removerPrevisto: vi.fn(async () => ({ ok: true as const })),
+    apagarItem: vi.fn(async () => ({ ok: true as const })),
+  })
+
+  it('salva o previsto do mês escolhido e limpa o valor', async () => {
+    const a = acoes()
+    render(<ul><ItemOrcamento item={item} mesAtual="2026-12" acoes={a} /></ul>)
+    fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2027-03' } })
+    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '1.500,00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar previsto' }))
+    await waitFor(() => expect(a.salvarPrevisto).toHaveBeenCalledWith({ itemId: 'i1', mes: '2027-03', valor: '1.500,00' }))
+    await waitFor(() => expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe(''))
+  })
+
+  it('tira o previsto de um mês', async () => {
+    const a = acoes()
+    render(<ul><ItemOrcamento item={item} mesAtual="2026-12" acoes={a} /></ul>)
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar o previsto de janeiro de 2027' }))
+    await waitFor(() => expect(a.removerPrevisto).toHaveBeenCalledWith({ itemId: 'i1', mes: '2027-01' }))
+  })
+
+  it('só apaga o item depois de confirmar', async () => {
+    const a = acoes()
+    render(<ul><ItemOrcamento item={item} mesAtual="2026-12" acoes={a} /></ul>)
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar o item Pintura' }))
+    expect(a.apagarItem).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, apagar o item' }))
+    await waitFor(() => expect(a.apagarItem).toHaveBeenCalledWith('i1'))
+  })
+
+  it('mostra o erro devolvido ao salvar', async () => {
+    const a = { ...acoes(), salvarPrevisto: vi.fn(async () => ({ ok: false as const, erro: 'Informe um valor maior que zero.' })) }
+    render(<ul><ItemOrcamento item={item} mesAtual="2026-12" acoes={a} /></ul>)
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar previsto' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Informe um valor maior que zero.')
+  })
+})
