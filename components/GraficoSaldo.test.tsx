@@ -29,6 +29,27 @@ describe('GraficoSaldo', () => {
     expect(futura.container.querySelectorAll('circle')).toHaveLength(0)
   })
 
+  it('a linha cheia é curva (só com os pontos amostrados) e a tracejada continua reta', () => {
+    // mês fechado de 31 dias com saldo todo dia: o gráfico usa só começo, 5 em 5 dias e fim (8 pontos = 7 curvas)
+    const diario = Array.from({ length: 32 }, (_, dia) => ({ dia, saldo: 1000 + (dia % 7) * 10 }))
+    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: diario, previstos: [] }} mes="2026-10" />)
+    const cheia = container.querySelector('path[stroke-width="2"]:not([stroke-dasharray])')?.getAttribute('d') ?? ''
+    expect(cheia).toMatch(/^M[\d.]+ [\d.]+ C/)
+    expect(cheia.match(/C/g)?.length).toBeLessThan(31)
+    const comPrevisto = render(<GraficoSaldo serie={real} mes="2026-11" />)
+    const tracejada = comPrevisto.container.querySelector('path[stroke-dasharray]')?.getAttribute('d') ?? ''
+    expect(tracejada).not.toContain('C')
+    expect(tracejada).toMatch(/^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/)
+  })
+
+  it('o pico de um dia entre duas amostras continua no desenho (o ponto mais alto e o mais baixo entram sempre)', () => {
+    const diario = Array.from({ length: 32 }, (_, dia) => ({ dia, saldo: dia === 12 ? 5000 : 100 }))
+    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: diario, previstos: [] }} mes="2026-10" />)
+    const d = container.querySelector('path[stroke-width="2"]')?.getAttribute('d') ?? ''
+    // x do dia 12 em 300 de largura: 12/31*300 = 116.1 — e está no topo (y = margem)
+    expect(d).toContain('116.1 8.0')
+  })
+
   it('saldo parado (mesmo valor o mês todo) não quebra o desenho', () => {
     const { container } = render(<GraficoSaldo serie={{ diasNoMes: 30, reais: [{ dia: 0, saldo: 100 }, { dia: 30, saldo: 100 }], previstos: [] }} mes="2026-11" />)
     expect(container.innerHTML).not.toMatch(/NaN/)
