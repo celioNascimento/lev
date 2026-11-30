@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (noite, "Conectar pelo dashboard do Pluggy + Item ID no app + "Atualizar agora"). Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (noite; acrescenta o módulo 2, Projetos: ver `projetos.md`). Substitui a versão anterior.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -25,6 +25,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
 - Extrato por conta (toque na conta), tela de Configurações (fatura + como contar o cartão), tela de Categorias (criar, renomear, apagar), menu hambúrguer de categorias na aba Cartão, card "Onde o dinheiro foi" recolhível.
 - 567 testes passando; lint, tipos e build ok na última conferência (29/11).
+- **Módulo 2, Projetos (`/projetos`), entrega 1 pronta** no PR #59 (`feat/projetos-orcamento`, aguarda merge do Célio): criar projeto (obra, compra, viagem), itens do orçamento com previsto por mês, links de referência por item (título + endereço + preço opcional), zona de perigo para apagar. 664 testes, lint, tipos e build ok. Migrations `20261130014336_projetos` e `20261130020115_projeto_item_links` **aplicadas e testadas (RLS) em homologação**. Nenhuma migration pendente.
 
 ### PRs
 **Todos os PRs da fila (#8 a #50) já foram mesclados na `main` (último: #50, `feat/outra-conta`, 29/11 17:27).** Cada um está descrito no próprio PR; o que cada módulo faz está em [`modulos.md`](modulos.md). Todas as migrations estão aplicadas em homologação.
@@ -109,6 +110,7 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] Dúvida em aberto: o nome "Lev" conflita com o assistente pessoal (Jarvis)? (ver `visao.md`)
 
 ## Como começar uma conversa nova
+0. **Próximo trabalho combinado: entrega 2 do módulo Projetos (gastos reais marcados).** Ler `projetos.md` (seção "Entrega 2"): sem dúvidas abertas. Antes de codar, conferir se o PR #59 já foi mesclado (se sim, partir da `main`; se não, empilhar na `feat/projetos-orcamento`). Migration `projeto_gastos` só com "pode aplicar" e "pode empurrar" antes do push.
 1. Ler esta doc, `arquitetura.md` e `modulos.md`.
 2. `git clone` do repo e `git log` para ver em qual branch parou.
 3. Conferir o que já foi mergeado antes de abrir novo PR (os PRs são empilhados).
