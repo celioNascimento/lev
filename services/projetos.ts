@@ -26,6 +26,9 @@ export type ProjetosRepo = {
   linkVisivel(id: string): Promise<boolean>
   contarLinksDoItem(itemId: string): Promise<number>
   criarLinks(casaId: string, itemId: string, links: LinkValido[]): Promise<void>
+  // Preço do link (nulo = sem preço) ou null se o link não existe/não é da casa (confere com o login, RLS).
+  obterLink(id: string): Promise<{ preco: number | null } | null>
+  marcarLinkEscolhido(id: string, escolhido: boolean): Promise<void>
   apagarLink(id: string): Promise<void>
   salvarNotaMes(casaId: string, projetoId: string, mes: string, nota: string): Promise<void>
   removerNotaMes(projetoId: string, mes: string): Promise<void>
@@ -168,6 +171,20 @@ export function adicionarLinks(repo: ProjetosRepo, e: { itemId: unknown; links: 
     if (!(await repo.itemVisivel(e.itemId))) return NAO_ENCONTRADO_ITEM
     if ((await repo.contarLinksDoItem(e.itemId)) + validos.length > MAX_LINKS_POR_ITEM) return { ok: false, erro: `Um item pode ter até ${MAX_LINKS_POR_ITEM} links.` }
     await repo.criarLinks(casaId, e.itemId, validos)
+    return { ok: true }
+  })
+}
+
+// Marca ou desmarca uma opção (link) para a soma do projeto. Só dá para escolher opção que tenha preço.
+export function escolherLink(repo: ProjetosRepo, e: { id: unknown; escolhido: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!ehId(e.id)) return { ok: false, erro: 'Link não encontrado.' }
+    if (typeof e.escolhido !== 'boolean') return { ok: false, erro: 'Escolha entre marcar ou desmarcar.' }
+    if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
+    const link = await repo.obterLink(e.id)
+    if (!link) return { ok: false, erro: 'Link não encontrado.' }
+    if (e.escolhido && link.preco === null) return { ok: false, erro: 'Só dá para escolher uma opção que tenha preço.' }
+    await repo.marcarLinkEscolhido(e.id, e.escolhido)
     return { ok: true }
   })
 }

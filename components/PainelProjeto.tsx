@@ -17,7 +17,12 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
       <CabecalhoAzul
         rotulo={`Previsto em ${projeto.nome}`}
         valor={formatarReais(orcamento.total)}
-        detalhes={[{ rotulo: 'Tipo', valor: ROTULO_TIPO[projeto.tipo] }, { rotulo: 'Situação', valor: ROTULO_STATUS[projeto.status] }]}
+        detalhes={[
+          { rotulo: 'Tipo', valor: ROTULO_TIPO[projeto.tipo] },
+          { rotulo: 'Situação', valor: ROTULO_STATUS[projeto.status] },
+          // Soma das opções (links com preço) que a pessoa marcou; à parte do previsto.
+          ...(orcamento.opcoesEscolhidas > 0 ? [{ rotulo: 'Opções escolhidas', valor: formatarReais(orcamento.totalEscolhido) }] : []),
+        ]}
         voltar={{ href: '/projetos', rotulo: 'Projetos' }}
       />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-28">
@@ -26,7 +31,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
             <h2 className="text-xl font-medium text-zinc-900">Orçamento previsto</h2>
             <AdicionarItem projetoId={projeto.id} />
           </div>
-          <p className="mt-1 text-base text-zinc-600">Liste os itens e diga quanto pretende gastar em cada mês.</p>
+          <p className="mt-1 text-base text-zinc-600">Liste os itens e diga quanto pretende gastar em cada mês. Toque num item para abrir ou recolher.</p>
           {orcamento.itens.length === 0 && <p className="mt-3 text-base text-zinc-600">Nenhum item ainda. Toque em &quot;+ Adicionar item&quot; para começar.</p>}
         </section>
 

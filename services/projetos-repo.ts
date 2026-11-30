@@ -42,15 +42,26 @@ export async function listarPrevistos(db: SupabaseClient, itemIds?: string[]): P
 // Links de referência dos itens (do mais antigo ao mais novo). `itemIds` limita aos itens de um projeto.
 export async function listarLinksItens(db: SupabaseClient, itemIds?: string[]): Promise<LinkItem[]> {
   if (itemIds && itemIds.length === 0) return []
-  let q = db.from('projeto_item_links').select('id, item_id, titulo, url, preco').order('criada_em', { ascending: true })
-  if (itemIds) q = q.in('item_id', itemIds)
-  const { data, error } = await q
+  const ler = (colunas: string) => {
+    const q = db.from('projeto_item_links').select(colunas).order('criada_em', { ascending: true })
+    return itemIds ? q.in('item_id', itemIds) : q
+  }
+  let { data, error } = await ler('id, item_id, titulo, url, preco, escolhido')
+  // Se a migration das opções escolhidas ainda não foi aplicada (coluna inexistente), lê sem ela: nada vem escolhido.
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) ({ data, error } = await ler('id, item_id, titulo, url, preco'))
   if (error) {
     // Se a migration dos links ainda não foi aplicada, a tela segue funcionando, sem links.
     if (error.code === '42P01' || error.code === 'PGRST205') return []
     falha('ler os links dos itens', error)
   }
-  return (data ?? []).map((l) => ({ id: String(l.id), itemId: String(l.item_id), titulo: String(l.titulo), url: String(l.url), preco: l.preco === null ? null : Number(l.preco) }))
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((l) => ({
+    id: String(l.id),
+    itemId: String(l.item_id),
+    titulo: String(l.titulo),
+    url: String(l.url),
+    preco: l.preco === null ? null : Number(l.preco),
+    escolhido: l.escolhido === true,
+  }))
 }
 
 // Notas por mês do plano de um projeto.
@@ -124,6 +135,15 @@ export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: Supabase
     async criarLinks(casaId, itemId, links: LinkValido[]) {
       const { error } = await servicoDb.from('projeto_item_links').insert(links.map((l) => ({ casa_id: casaId, item_id: itemId, titulo: l.titulo, url: l.url, preco: l.preco })))
       if (error) falha('guardar os links', error)
+    },
+    async obterLink(id) {
+      const { data, error } = await usuarioDb.from('projeto_item_links').select('preco').eq('id', id).maybeSingle()
+      if (error) falha('ler o link', error)
+      return data ? { preco: data.preco === null ? null : Number(data.preco) } : null
+    },
+    async marcarLinkEscolhido(id, escolhido) {
+      const { error } = await servicoDb.from('projeto_item_links').update({ escolhido }).eq('id', id)
+      if (error) falha('marcar a opção escolhida', error)
     },
     async apagarLink(id) {
       const { error } = await servicoDb.from('projeto_item_links').delete().eq('id', id)

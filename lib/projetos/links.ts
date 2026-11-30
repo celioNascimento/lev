@@ -1,12 +1,20 @@
 import { validarValor, type Resultado } from '@/lib/financas/validar'
 
 // Links de referência dentro de um item (ex.: dois modelos de piso). Texto em português; nada aqui fala com o banco.
-// O preço é só referência: não entra sozinho no previsto do projeto.
+// O preço é só referência: não entra no previsto do projeto. A pessoa pode marcar as opções que quer (`escolhido`,
+// só vale com preço); a soma delas aparece à parte, ao lado do previsto (ver `orcamento.ts`).
 
-export type LinkItem = { id: string; itemId: string; titulo: string; url: string; preco: number | null }
+export type LinkItem = { id: string; itemId: string; titulo: string; url: string; preco: number | null; escolhido: boolean }
 
 // O que a pessoa digita numa linha de link (tudo texto, como vem do formulário).
 export type LinhaLinkEntrada = { titulo: string; url: string; preco: string }
+
+// Soma (em centavos, sem erro de ponto flutuante) das opções escolhidas. Só conta opção com preço.
+export function somarOpcoesEscolhidas(links: readonly LinkItem[]): { valor: number; quantidade: number } {
+  const escolhidas = links.filter((l) => l.escolhido && l.preco !== null)
+  const centavos = escolhidas.reduce((soma, l) => soma + Math.round((l.preco ?? 0) * 100), 0)
+  return { valor: centavos / 100, quantidade: escolhidas.length }
+}
 
 export const MAX_LINKS_POR_ITEM = 20
 export const MAX_LINKS_POR_ENVIO = 10
