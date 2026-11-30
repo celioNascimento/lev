@@ -91,3 +91,14 @@ describe('PainelMes', () => {
     expect(screen.getAllByText(/mês passado/)).toHaveLength(1)
   })
 })
+
+describe('seletor do mês', () => {
+  it('mostra o mês e o ano, com as setas como links de 44 px', () => {
+    const dados = [tx({ valor: -250 })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" />)
+    const nav = within(screen.getByRole('navigation', { name: 'Escolher o mês' }))
+    expect(nav.getByText('Novembro')).toBeTruthy()
+    expect(nav.getByText('2026')).toBeTruthy()
+    expect(nav.getByRole('link', { name: 'Mês anterior' }).className).toMatch(/size-11/)
+  })
+})
