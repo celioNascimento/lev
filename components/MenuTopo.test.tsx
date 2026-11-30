@@ -25,12 +25,11 @@ describe('MenuTopo', () => {
     expect(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('o que ainda não existe aparece apagado, sem link, com "em breve"', () => {
+  it('Importar extratos leva para a tela de importação', () => {
     render(<MenuTopo />)
     abrir()
-    expect(screen.queryByRole('link', { name: /Importar extratos/ })).toBeNull()
-    expect(screen.getByText('Importar extratos').closest('[aria-disabled="true"]')).toBeTruthy()
-    expect(screen.getByText('em breve')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+    expect(screen.queryByText('em breve')).toBeNull()
   })
 
   it('fecha com Fechar, com Esc, tocando no fundo e ao escolher uma linha; tocar dentro da folha não fecha', () => {

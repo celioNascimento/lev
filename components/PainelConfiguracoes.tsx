@@ -68,6 +68,15 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
           </div>
         </section>
 
+        <section aria-label="Importar extratos" className={cartao}>
+          <h2 className="text-xl font-medium text-zinc-900">Importar extratos</h2>
+          <p className="mt-1 text-base text-zinc-600">Traga meses anteriores com os arquivos do app do Nubank. O Lev mostra o que é novo antes de gravar e dá para desfazer.</p>
+          <Link href="/contas/importar" className="mt-3 flex min-h-12 items-center justify-between rounded-xl bg-lev-azul/10 px-4 text-base font-semibold text-lev-azul">
+            Importar extratos
+            <span aria-hidden>›</span>
+          </Link>
+        </section>
+
         <section aria-label="Categorias" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Categorias</h2>
           <p className="mt-1 text-base text-zinc-600">Crie, renomeie ou apague as categorias que você usa para organizar os gastos.</p>

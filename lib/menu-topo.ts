@@ -27,7 +27,7 @@ export const SECOES_MENU: SecaoMenu[] = [
     titulo: 'Dados',
     itens: [
       { rotulo: 'Adicionar outro banco', href: '/contas/configuracoes#adicionar-banco', icone: 'adicionar' },
-      { rotulo: 'Importar extratos', href: null, icone: 'importar', nota: 'em breve' },
+      { rotulo: 'Importar extratos', href: '/contas/importar', icone: 'importar' },
     ],
   },
 ]
