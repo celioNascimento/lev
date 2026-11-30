@@ -1,0 +1,60 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { PainelCategoria } from './PainelCategoria'
+import { PainelMes } from './PainelMes'
+import { gastosDaCategoria } from '@/lib/financas/gastos-categoria'
+import { montarPainel } from '@/lib/financas/painel'
+import { resumoCaixa } from '@/lib/financas/caixa'
+import type { TransacaoBruta } from '@/lib/financas/tipos'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
+
+const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
+  id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',
+  data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o,
+})
+const GRUPOS = ['Mercado', 'Casa']
+
+describe('PainelCategoria', () => {
+  it('lista as compras do maior para o menor, com a origem, e o total no topo', () => {
+    const dados = [tx({ descricao: 'Padaria', valor: -15 }), tx({ descricao: 'Mercado grande', valor: -300 })]
+    render(<PainelCategoria dados={gastosDaCategoria(dados, '2026-11', 'Mercado')} mesAtual="2026-11" grupos={GRUPOS} />)
+    const itens = within(screen.getByRole('region', { name: 'Compras de Mercado' })).getAllByRole('listitem')
+    expect(itens[0].textContent).toMatch(/Mercado grande/)
+    expect(itens[1].textContent).toMatch(/Padaria/)
+    expect(itens[0].textContent).toMatch(/05\/11 · Conta/)
+    expect(screen.getAllByText(/315,00/).length).toBeGreaterThan(0)
+  })
+
+  it('cada compra tem o botão para mudar a categoria', () => {
+    const dados = [tx({ descricao: 'Padaria', valor: -15 })]
+    render(<PainelCategoria dados={gastosDaCategoria(dados, '2026-11', 'Mercado')} mesAtual="2026-11" grupos={GRUPOS} />)
+    expect(screen.getByRole('button', { name: /Mudar categoria/ })).toBeTruthy()
+  })
+
+  it('mostra parcela e estorno, e avisa quando a categoria está vazia', () => {
+    const dados = [tx({ descricao: 'Sofá 2/10', valor: 300, contaTipo: 'CREDIT', data: '2026-10-20T15:00:00Z' }), tx({ descricao: 'Estorno', valor: -40, contaTipo: 'CREDIT', data: '2026-10-21T15:00:00Z' })]
+    const cfg = { fechamento: 30, vencimento: 7 }
+    const { unmount } = render(<PainelCategoria dados={gastosDaCategoria(dados, '2026-11', 'Mercado', [], cfg)} mesAtual="2026-11" grupos={GRUPOS} />)
+    expect(screen.getByText(/parcela 2\/10/)).toBeTruthy()
+    expect(screen.getByText(/Cartão · estorno/)).toBeTruthy()
+    unmount()
+    render(<PainelCategoria dados={gastosDaCategoria([], '2026-11', 'Viagem')} mesAtual="2026-11" grupos={GRUPOS} />)
+    expect(screen.getByText('Nenhum gasto nesta categoria neste mês.')).toBeTruthy()
+  })
+
+  it('o voltar leva ao mês certo', () => {
+    render(<PainelCategoria dados={gastosDaCategoria([], '2026-10', 'Mercado')} mesAtual="2026-11" grupos={GRUPOS} />)
+    expect(screen.getAllByRole('link').some((l) => l.getAttribute('href') === '/contas?mes=2026-10')).toBe(true)
+  })
+})
+
+describe('Onde o dinheiro foi (PainelMes)', () => {
+  it('cada categoria é um link para a lista dela, mantendo o mês', () => {
+    const dados = [tx({ valor: -250 })]
+    const cfg = { fechamento: null, vencimento: 7 }
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={resumoCaixa(dados, '2026-11', '2026-11-28', cfg, null)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByRole('link', { name: 'Ver os gastos de Mercado' }).getAttribute('href')).toBe('/contas/categoria?grupo=Mercado&mes=2026-11')
+  })
+})
