@@ -13,7 +13,7 @@ import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
-import { carregarCategorias, listarConfigCartao, listarRegras, listarRenda } from '@/services/personalizacao-repo'
+import { carregarCategorias, listarConfigCartao, listarRenda } from '@/services/personalizacao-repo'
 
 export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
 
@@ -29,8 +29,20 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
 
   const db = await criarClienteServidor()
 
+  // Tudo o que a tela precisa sai de uma vez só: as consultas não dependem umas das outras, e cada ida ao banco custa tempo.
+  // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.
+  const futuro = mes > hoje
+  const [cartoes, configUsuario, faturasDigitadas, faturasPagas, contas, categorias, transacoes, rendas] = await Promise.all([
+    listarCartoes(db),
+    listarConfigCartao(db),
+    listarFaturasMes(db),
+    listarFaturasPagas(db),
+    listarContas(db),
+    carregarCategorias(db),
+    listarTransacoes(db, inicioBusca(deslocarMes(futuro ? hoje : mes, -3))),
+    futuro ? listarRenda(db) : Promise.resolve([]),
+  ])
   // O cartão conta sempre no mês em que a fatura vence, e o pagamento pode ter sido feito até um mês antes.
-  const [cartoes, configUsuario, faturasDigitadas, faturasPagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const config = comFechamentos(
     configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento }),
     faturasDigitadas.filter((f) => f.contaId === cartoes[0]?.id),
@@ -49,13 +61,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       pagas: faturasPagas,
     })
 
-  if (mes > hoje) {
-    const [contas, transacoes, regras, rendas] = await Promise.all([
-      listarContas(db),
-      listarTransacoes(db, inicioBusca(deslocarMes(hoje, -3))),
-      listarRegras(db),
-      listarRenda(db),
-    ])
+  if (futuro) {
+    const { regras } = categorias
     // Uma previsão por mês, do seguinte ao atual até o pedido: o saldo de cada mês parte do previsto do anterior.
     const previsoes = []
     for (let m = deslocarMes(hoje, 1); m <= mes; m = deslocarMes(m, 1)) previsoes.push(montarPrevisao(transacoes, m, hoje, regras, rendaDoMes(rendas, m), config))
@@ -64,8 +71,6 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     return <PainelPrevisao previsao={previsoes[previsoes.length - 1]} mes={mes} mesAtual={hoje} saldos={saldos} />
   }
 
-  const [contas, categorias] = await Promise.all([listarContas(db), carregarCategorias(db)])
-  const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, -3)))
   const { regras } = categorias
   const faturaAberta = faturaAbertaDe(transacoes)
   const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)

@@ -26,17 +26,23 @@ export async function ContasCategoria({ searchParams }: { searchParams: PedidoCa
   if (grupo === '' || grupo.length > 80) redirect(`/contas?mes=${mes}`)
 
   const db = await criarClienteServidor()
-  // Mesmos dados e mesma configuração do cartão da aba Mês, para a lista bater com o total do card.
-  const [cartoes, configUsuario, faturasDigitadas, categorias] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarFaturasMes(db), carregarCategorias(db)])
+  // Tudo sai numa só etapa (as consultas não dependem umas das outras). Mesmos dados e mesma configuração do cartão da aba Mês, para a lista bater com o total do card.
+  // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.
+  const futuro = mes > hoje
+  const [cartoes, configUsuario, faturasDigitadas, categorias, transacoes] = await Promise.all([
+    listarCartoes(db),
+    listarConfigCartao(db),
+    listarFaturasMes(db),
+    carregarCategorias(db),
+    listarTransacoes(db, inicioBusca(deslocarMes(futuro ? hoje : mes, -3))),
+  ])
   const config = comFechamentos(
     configEfetiva(configUsuario, { fechamentoISO: cartoes[0]?.fechamento, vencimentoISO: cartoes[0]?.vencimento }),
     faturasDigitadas.filter((f) => f.contaId === cartoes[0]?.id),
   )
   // Mês futuro: a base da previsão são os últimos meses fechados, como na tela do mês.
-  if (mes > hoje) {
-    const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(hoje, -3)))
+  if (futuro) {
     return <PainelCategoriaPrevista origem={origemDaCategoria(transacoes, mes, hoje, grupo, categorias.regras, config)} mesAtual={hoje} />
   }
-  const transacoes = await listarTransacoes(db, inicioBusca(deslocarMes(mes, -3)))
   return <PainelCategoria dados={gastosDaCategoria(transacoes, mes, grupo, categorias.regras, config)} mesAtual={hoje} grupos={categorias.grupos} />
 }
