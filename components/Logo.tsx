@@ -1,13 +1,25 @@
 import Image from 'next/image'
 
-type Props = { largura?: number; className?: string }
+type Props = {
+  largura?: number
+  className?: string
+  // 'completo' = vela + nome (telas de entrada e início); 'nome' = só "Lev", para o topo azul.
+  variante?: 'completo' | 'nome'
+}
 
-// Logo do Lev (símbolo + nome). Decorativo: o nome acessível fica no título da tela.
-export function Logo({ largura = 120, className }: Props) {
-  const altura = Math.round((largura * 764) / 600)
+// Medidas reais das imagens em /public, para a altura sair na proporção certa.
+const IMAGENS = {
+  completo: { src: '/logo.png', largura: 364, altura: 453 },
+  nome: { src: '/logo-nome.png', largura: 619, altura: 270 },
+} as const
+
+// Logo do Lev. Decorativo: o nome acessível fica no título da tela.
+export function Logo({ largura = 120, className, variante = 'completo' }: Props) {
+  const imagem = IMAGENS[variante]
+  const altura = Math.round((largura * imagem.altura) / imagem.largura)
   return (
     <Image
-      src="/logo.png"
+      src={imagem.src}
       alt=""
       aria-hidden="true"
       width={largura}
