@@ -24,6 +24,16 @@ export function diaLocal(iso: string, fuso = FUSO): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
 }
 
+// Hora do lançamento no fuso da casa (HH:MM). O banco informa a hora da compra; serve para distinguir compras iguais.
+export function horaLocal(iso: string, fuso = FUSO): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
+}
+
+// Lançamento feito à mão não tem hora de verdade (a data é só o dia): sem hora.
+export function horaDoLancamento(t: { data: string; manual?: boolean }): string | null {
+  return t.manual ? null : horaLocal(t.data)
+}
+
 // Conta corrente: o Pluggy já manda negativo para saída. Cartão: compra vem positiva
 // e estorno/pagamento negativo, o oposto. Aqui tudo vira "positivo = entrou".
 export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>): number {

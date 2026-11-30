@@ -1,6 +1,6 @@
 # Mapa dos módulos do Lev
 
-Atualizado em 2026-11-30 (acrescenta 4f, Fatura aberta separada da fechada). Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
+Atualizado em 2026-11-30 (acrescenta 4g, Hora nos lançamentos). Para cada módulo: tela → componente → hook → service → lib → tabelas → testes.
 A regra das camadas está em [`arquitetura.md`](arquitetura.md). Testes ficam ao lado do arquivo (`x.test.ts`), salvo os indicados.
 
 ## 1. Entrada e segurança (login + segundo fator)
@@ -169,6 +169,15 @@ O banco mostra duas linhas que o Lev misturava: a **fatura fechada** (ex.: R$ 3.
 - **Regra** (`proximaFatura` em `lib/financas/cartao-fatura.ts`): aberta = limite usado − fatura fechada. Só aparece com a fatura **fechada** e o **total do app confirmado** (origem `app`); sem ele a soma do Lev carregaria a diferença (valor provisório etc.) e a conta sairia errada. Fatura aberta, paga, sem limite ou sem sobra: não mostra.
 - Vem do saldo do banco (ao vivo), sem lista de compras: os lançamentos chegam com atraso na sincronização. Sem migration.
 - Testes: `cartao-fatura.test.ts`, `CardCartao.test.tsx`, `PainelCartoes.test.tsx`.
+
+### 4g. Hora nos lançamentos (feat/hora-nos-lancamentos)
+
+O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum vem com hora zerada). As telas mostravam só o dia; agora mostram também `HH:MM` (fuso de Brasília) para distinguir compras iguais (ex.: Viacampo R$ 18,80 às 16:06 e às 17:23) e ver quando cada uma caiu em relação ao fechamento.
+
+- `horaLocal` e `horaDoLancamento` em `lib/financas/classificar.ts`; lançamento **manual** não tem hora (a data é só o dia) e fica sem.
+- Onde aparece: card "Confirme a fatura", conferência de compras da fatura, compras do cartão, extrato da conta e a lista de "lançamentos merecem uma olhada". O aviso de **possível lançamento repetido** passa a trazer as horas ("2 lançamentos iguais no mesmo dia (às 16:06, 17:23)"); a regra que decide o que é repetido **não mudou** (mesma conta, texto, valor e dia).
+- Na ordem do card de confirmação, no mesmo dia a compra mais tarde vem primeiro.
+- Testes: `classificar-hora.test.ts`, `cartao-hora.test.ts`, `conferencia.test.ts`, `extrato.test.ts`, `confirmar-fatura.test.ts`, `ConfirmarFatura.test.tsx`, `CardConferencia.test.tsx`.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 

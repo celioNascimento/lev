@@ -13,6 +13,12 @@ describe('CardConferencia', () => {
     render(<CardConferencia alertas={[]} />)
     expect(screen.getByText(/Nada estranho/)).toBeTruthy()
   })
+  it('mostra a hora de cada lançamento quando existe', () => {
+    const comHora: Alerta = { ...alerta, itens: alerta.itens.map((i, k) => ({ ...i, hora: k === 0 ? '16:06' : '17:23' })) }
+    render(<CardConferencia alertas={[comHora]} />)
+    expect(screen.getByText(/10\/11 16:06 · Viacampo/)).toBeTruthy()
+    expect(screen.getByText(/10\/11 17:23 · Viacampo/)).toBeTruthy()
+  })
   it('com alertas, mostra título, motivo, linhas e como sair da lista', () => {
     render(<CardConferencia alertas={[alerta]} />)
     expect(screen.getByText('1 lançamento merece uma olhada.', { exact: false })).toBeTruthy()

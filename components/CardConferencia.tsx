@@ -23,7 +23,7 @@ export function CardConferencia({ alertas }: { alertas: Alerta[] }) {
                   {a.itens.map((i) => (
                     <li key={i.id} className="flex items-baseline justify-between gap-3 text-base text-zinc-900">
                       <span className="min-w-0 truncate">
-                        {dataCurta(i.dia)} · {i.descricao}
+                        {dataCurta(i.dia)}{i.hora ? ` ${i.hora}` : ''} · {i.descricao}
                       </span>
                       <span className="whitespace-nowrap">{formatarReais(i.valor)}</span>
                     </li>

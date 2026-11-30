@@ -9,6 +9,23 @@ const t = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
 })
 const tipos = (l: TransacaoBruta[]) => conferirLancamentos(l, HOJE).map((a) => a.tipo)
 
+describe('conferirLancamentos: repetidas com hora', () => {
+  it('o aviso mostra a hora de cada lançamento, para distinguir compras diferentes', () => {
+    const a = t({ contaTipo: 'CREDIT', valor: 18.8, descricao: 'Viacampo', data: '2026-11-22T16:06:00-03:00' })
+    const b = t({ contaTipo: 'CREDIT', valor: 18.8, descricao: 'Viacampo', data: '2026-11-22T17:23:00-03:00' })
+    const [alerta] = conferirLancamentos([b, a], HOJE)
+    expect(alerta.tipo).toBe('duplicada')
+    expect(alerta.motivo).toContain('(às 16:06, 17:23)')
+    expect(alerta.itens.map((i) => i.hora).sort()).toEqual(['16:06', '17:23'])
+  })
+  it('com lançamento manual no grupo, não mostra horas (a data manual é só o dia)', () => {
+    const a = t({ contaTipo: 'CREDIT', valor: 5, data: '2026-11-22T16:06:00-03:00' })
+    const m = t({ contaTipo: 'CREDIT', valor: 5, data: '2026-11-22T12:00:00-03:00', manual: true })
+    const r = conferirLancamentos([a, m], HOJE)
+    expect(r.every((x) => x.tipo !== 'duplicada' || !x.motivo.includes('(às'))).toBe(true)
+  })
+})
+
 describe('conferirLancamentos', () => {
   it('não acusa nada em lançamentos normais', () => {
     expect(tipos([t({}), t({ valor: 50, tipo: 'CREDIT' }), t({ contaTipo: 'CREDIT', valor: 30 }), t({ contaTipo: 'CREDIT', valor: -5, tipo: 'CREDIT', descricao: 'Estorno' })])).toEqual([])

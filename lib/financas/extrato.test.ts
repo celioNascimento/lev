@@ -14,6 +14,15 @@ const dados = [
   tx({ id: 'd', descricao: 'FARMACIA', valor: -50, categoria: 'Pharmacy', data: '2026-11-10T15:00:00Z' }),
 ]
 
+describe('montarExtrato: hora', () => {
+  it('cada linha traz a hora local; lançamento manual não tem', () => {
+    const e = montarExtrato([tx({ id: 'h1', data: '2026-11-29T01:16:17Z' }), tx({ id: 'h2', manual: true, data: '2026-11-29T12:00:00Z' })], '2026-11', null)
+    const linhas = e.dias.flatMap((d) => d.linhas)
+    expect(linhas.find((l) => l.id === 'h1')?.hora).toBe('22:16')
+    expect(linhas.find((l) => l.id === 'h2')?.hora).toBeNull()
+  })
+})
+
 describe('montarExtrato', () => {
   it('agrupa por dia, do mais recente ao mais antigo, e soma entradas e saídas', () => {
     const e = montarExtrato(dados, '2026-11', 550)

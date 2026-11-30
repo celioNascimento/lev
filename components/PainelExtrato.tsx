@@ -41,7 +41,7 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
                     {d.linhas.map((l) => (
                       <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
                         <span className="min-w-0">
-                          <span className="block truncate text-base text-zinc-900">{l.descricao}</span>
+                          <span className="block truncate text-base text-zinc-900">{l.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{l.hora}</span>}{l.descricao}</span>
                           {l.nota && <span className="block text-sm text-zinc-700">{l.nota}</span>}
                           <span className="block text-sm text-zinc-600">
                             {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}

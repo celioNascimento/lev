@@ -1,4 +1,4 @@
-import { classificar, diaLocal } from './classificar'
+import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { comFechamentos, configEfetiva, fechamentoDaFatura, mesDoCaixa, proximoVencimento, type ConfigFatura } from './fatura'
 import { datasDaFatura } from './fatura-exata'
 import { deslocarMes } from './periodo'
@@ -55,6 +55,7 @@ export type ItemConfirmacao = {
   descricao: string
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
+  hora?: string | null // HH:MM; vazio em lançamento manual
   atual: string // fatura (mês do vencimento) em que o Lev está contando hoje
   padrao: string // fatura em que a regra do fechamento colocaria a compra, sem escolha da pessoa
   ajustada: boolean // a pessoa já tinha escolhido a fatura desta compra
@@ -77,9 +78,9 @@ export function itensDaConfirmacao(transacoes: TransacaoBruta[], mes: string, co
     if (Math.abs(diasEntre(dia, fechamento)) > JANELA_DIAS) continue
     const atual = mesDoCaixa(t.data, config, t.faturaMes)
     if (atual !== mes && atual !== proxima) continue
-    itens.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia, atual, padrao: mesDoCaixa(t.data, config), ajustada: Boolean(t.faturaAjustada) })
+    itens.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia, hora: horaDoLancamento(t), atual, padrao: mesDoCaixa(t.data, config), ajustada: Boolean(t.faturaAjustada) })
   }
-  itens.sort((a, b) => (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : a.id < b.id ? -1 : 1))
+  itens.sort((a, b) => (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : (a.hora ?? '') < (b.hora ?? '') ? 1 : (a.hora ?? '') > (b.hora ?? '') ? -1 : a.id < b.id ? -1 : 1))
   return { fechamento, itens }
 }
 
