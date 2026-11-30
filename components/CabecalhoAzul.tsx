@@ -1,6 +1,6 @@
 import { Settings } from 'lucide-react'
 import { Logo } from '@/components/Logo'
-import { SetaDoMes } from '@/components/SetaDoMes'
+import { SetaDesligada, SetaDoMes } from '@/components/SetaDoMes'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -48,16 +48,12 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
         </div>
 
         {mes && (
-          <nav aria-label="Escolher o mês" className="mt-4 flex items-center justify-between rounded-full bg-white/10 p-1">
-            <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" simbolo="‹" />
-            <span className="text-base">{primeiraMaiuscula(rotuloMes(mes.atual))}</span>
-            {mes.atual < (mes.limite ?? mes.hoje) ? (
-              <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" simbolo="›" />
-            ) : (
-              <span aria-hidden className="min-w-14 px-4 py-1.5 text-center text-lg text-white/25">
-                ›
-              </span>
-            )}
+          <nav aria-label="Escolher o mês" className="mt-4 flex items-center justify-between border-b border-lev-ouro/50 pb-1">
+            <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
+            <span className="text-xl font-medium">
+              {primeiraMaiuscula(rotuloMes(mes.atual).split(' de ')[0])} <span className="font-normal text-white/60">{mes.atual.slice(0, 4)}</span>
+            </span>
+            {mes.atual < (mes.limite ?? mes.hoje) ? <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" sentido="proximo" /> : <SetaDesligada sentido="proximo" />}
           </nav>
         )}
 

@@ -1,28 +1,47 @@
 'use client'
 
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link, { useLinkStatus } from 'next/link'
 
 // Enquanto o mês novo carrega, a seta pisca e vira "…": a pessoa vê que o toque valeu, em vez de achar que a tela travou.
 // useLinkStatus só funciona dentro do Link, por isso esta parte é separada.
-function Simbolo({ simbolo }: { simbolo: string }) {
+function Simbolo({ sentido }: { sentido: Sentido }) {
   const { pending } = useLinkStatus()
+  const Icone = sentido === 'anterior' ? ChevronLeft : ChevronRight
   return (
     <>
-      <span aria-hidden className={pending ? 'animate-pulse' : undefined}>
-        {pending ? '…' : simbolo}
-      </span>
+      {pending ? (
+        <span aria-hidden className="animate-pulse text-xl leading-none">
+          …
+        </span>
+      ) : (
+        <Icone aria-hidden size={24} strokeWidth={1.75} />
+      )}
       {pending && <span className="sr-only" role="status">Carregando o mês</span>}
     </>
   )
 }
 
-type Props = { href: string; rotulo: string; simbolo: string }
+type Sentido = 'anterior' | 'proximo'
+type Props = { href: string; rotulo: string; sentido: Sentido }
 
-// Seta de ir ao mês anterior ou ao seguinte.
-export function SetaDoMes({ href, rotulo, simbolo }: Props) {
+const alvo = 'flex size-11 items-center justify-center rounded-full'
+
+// Seta de ir ao mês anterior ou ao seguinte (alvo de toque de 44 px).
+export function SetaDoMes({ href, rotulo, sentido }: Props) {
   return (
-    <Link href={href} aria-label={rotulo} className="min-w-14 rounded-full px-4 py-1.5 text-center text-lg hover:bg-white/10">
-      <Simbolo simbolo={simbolo} />
+    <Link href={href} aria-label={rotulo} className={`${alvo} text-white/80 hover:bg-white/10 hover:text-white`}>
+      <Simbolo sentido={sentido} />
     </Link>
+  )
+}
+
+// No último mês que se pode abrir: o espaço da seta continua lá, só apagado.
+export function SetaDesligada({ sentido }: { sentido: Sentido }) {
+  const Icone = sentido === 'anterior' ? ChevronLeft : ChevronRight
+  return (
+    <span aria-hidden className={`${alvo} text-white/20`}>
+      <Icone size={24} strokeWidth={1.75} />
+    </span>
   )
 }
