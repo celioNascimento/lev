@@ -7,13 +7,14 @@ import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { saldosDoMes } from '@/lib/financas/saldos'
+import { comInvestimentos, historicoDesde } from '@/lib/financas/saldo-com-investimentos'
 import { serieDoMes, serieFutura } from '@/lib/financas/serie-saldo'
 import { saldoBaseDaPrevisao, saldosFuturos } from '@/lib/financas/saldos-futuros'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
+import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarHistoricoInvestimentos, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao, listarRenda } from '@/services/personalizacao-repo'
 
 export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | string[] }>
@@ -33,7 +34,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   // Tudo o que a tela precisa sai de uma vez só: as consultas não dependem umas das outras, e cada ida ao banco custa tempo.
   // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.
   const futuro = mes > hoje
-  const [cartoes, configUsuario, faturasDigitadas, faturasPagas, contas, categorias, transacoes, rendas] = await Promise.all([
+  const [cartoes, configUsuario, faturasDigitadas, faturasPagas, contas, categorias, transacoes, rendas, retratos] = await Promise.all([
     listarCartoes(db),
     listarConfigCartao(db),
     listarFaturasMes(db),
@@ -42,6 +43,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     carregarCategorias(db),
     listarTransacoes(db, inicioBusca(deslocarMes(futuro ? hoje : mes, -3))),
     futuro ? listarRenda(db) : Promise.resolve([]),
+    // A foto diária dos investimentos só entra no gráfico dos meses que já começaram.
+    futuro ? Promise.resolve([]) : listarHistoricoInvestimentos(db),
   ])
   // O cartão conta sempre no mês em que a fatura vence, e o pagamento pode ter sido feito até um mês antes.
   const config = comFechamentos(
@@ -90,6 +93,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       grupos={categorias.grupos}
       saldos={saldos}
       serie={serie}
+      comInvestimentos={saldos && serie ? comInvestimentos({ serie, saldos, mes, retratos }) : null}
+      historicoInvestimentosDesde={historicoDesde(retratos)}
     />
   )
 }
