@@ -64,12 +64,12 @@ Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.
 
 ## Entrega 2: decisões e desenho (29/11 noite)
 Respostas do Célio:
-- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão, na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher) e na aba Mês.
+- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão e na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher). Aba Mês: fora (ver abaixo).
 - **Parcelada:** marca **todas** as parcelas, as já lidas e as que chegarem depois.
 - **Item:** opcional (escolhe o item do orçamento ou deixa em "Sem item").
 - **Compra marcada sai da média por categoria** da previsão (decisão anterior; entra nesta entrega junto da marca).
 
-Achado ao ler o código (**dúvida aberta, perguntar ao Célio antes de construir**): a aba Mês só mostra **categorias** ("Onde o dinheiro foi"); compras individuais só aparecem na lista "Para revisar". Opções: (a) botão só em "Para revisar"; (b) pular a aba Mês, já que a mesma compra se marca no extrato e no cartão; (c) levar a categoria a uma lista de compras (mais trabalho, outra entrega).
+Achado ao ler o código, **decidido pelo Célio em 29/11 (opção b)**: a aba Mês só mostra categorias ("Onde o dinheiro foi"); compras individuais só aparecem em "Para revisar". **A aba Mês fica de fora** da marcação: a mesma compra se marca no extrato da conta, na tela do cartão e na tela do projeto ("Adicionar compra"). Uma lista de compras por categoria na aba Mês só se o Célio pedir no futuro.
 
 Desenho proposto (segue o padrão de `transferencias_internas`):
 - Tabela `projeto_gastos` (casa, projeto, item opcional, **`transacao_id` OU `chave_parcela`**). Índices únicos **parciais** (um por transação; um por chave): gravar conferindo antes, **sem `upsert`** (lição 13 de `arquitetura.md`).
