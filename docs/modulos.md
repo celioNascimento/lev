@@ -260,7 +260,7 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 
 | Camada | Arquivos |
 |---|---|
-| Tela | `PainelConfiguracoes` (seção "Adicionar outro banco": link para `meu.pluggy.ai/connections`, `ListaConexoes`, `AtualizarAgora`) |
+| Tela | `PainelConfiguracoes` (seção "Adicionar outro banco": botão para o dashboard do Pluggy (`PLUGGY_DASHBOARD_URL`, lido por `lerEnderecoDashboard`), `ListaConexoes`, `FormItemId`, `AtualizarAgora`) |
 | Hooks | `useAtualizarAgora` (pede a leitura e recarrega a tela em 10, 30 e 60 s), `useRecarregarEnquanto` (a cada 15 s enquanto algum banco carrega) |
 | Ação | `atualizarAgoraAcao` em `app/contas/acoes.ts` (`after()`; só quem é da casa com 2FA) |
 | Services | `services/sincronizar-tudo.ts` (usado pelo cron diário e pelo botão), `services/sincronizacao.ts` (`aguardando_pluggy`), `services/financas-repo.ts` (`listarConexoes`) |

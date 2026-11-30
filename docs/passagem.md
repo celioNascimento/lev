@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (noite, "Adicionar banco" pelo Meu Pluggy + "Atualizar agora"). Substitui a versão de 27/11.
+Atualizada em 2026-11-29 (noite, "Conectar pelo dashboard do Pluggy + Item ID no app + "Atualizar agora"). Substitui a versão de 27/11.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -29,12 +29,12 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 ### PRs
 **Todos os PRs da fila (#8 a #50) já foram mesclados na `main` (último: #50, `feat/outra-conta`, 29/11 17:27).** Cada um está descrito no próprio PR; o que cada módulo faz está em [`modulos.md`](modulos.md). Todas as migrations estão aplicadas em homologação.
 
-Em andamento: branch `feat/adicionar-banco-meu-pluggy` (troca o widget pelo link do Meu Pluggy; ver abaixo). PRs #51, #52 (carga automática) e #53 (erro do Pluggy mais claro) já estão na `main`.
+Em andamento (empilhados): #54 `feat/adicionar-banco-meu-pluggy` (remove o widget, Atualizar agora), #55 `feat/item-id-na-tela` (campo do Item ID e remover) e `feat/dashboard-pluggy` (botão para o dashboard do Pluggy; ainda sem PR). PRs #51, #52 (carga automática) e #53 (erro do Pluggy mais claro) já estão na `main`.
 
 Depois do merge, conferir as telas com dados reais (login exige 2FA, então só o Célio vê).
 
 ## Antes de conectar o 2º banco (revisão de 29/11)
-Como adicionar um banco: **(1)** em Configurações, "Adicionar banco no Meu Pluggy" abre `meu.pluggy.ai/connections`; adicione o banco lá; **(2)** volte e toque em **Atualizar agora**. Se o banco novo vier como item separado (e não dentro do item que o Lev já lê), copie o Item ID dele e some em `PLUGGY_ITEM_IDS` na Vercel (Production, Preview e Development), separado por vírgula. Nunca colar no chat. **Ainda não verificado:** se o banco novo aparece dentro do item atual ou como item separado.
+Como adicionar um banco: em Configurações, "Conectar no dashboard do Pluggy" abre a página demo da aplicação; conecte lá, copie o Item ID da URL e cole no campo do Lev (ver abaixo). Pela Vercel, ainda dá para somar o id em `PLUGGY_ITEM_IDS`. Nunca colar no chat.
 Riscos conhecidos, ainda não resolvidos:
 - **Renda em dobro:** hoje o salário chega no Nubank como "transferência da mesma pessoa" e o Célio marca **É renda**. Com o outro banco conectado, o salário aparece lá como entrada e a transferência para o Nubank vira "entre contas suas". Aí as marcas **É renda** antigas no Nubank passam a contar em dobro: desmarcar as dos meses que o outro banco cobrir.
 - **Primeira leitura do novo banco** pega 90 dias; entradas e saídas aparecem no mês certo de uma vez. Conferir o saldo inicial/atual do topo da aba Mês depois.
@@ -51,9 +51,10 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - **Renda da Giselle:** vale o que o Pluggy trouxer; sem tratamento manual por ora.
 
 ### Adicionar banco e carga automática
-- O widget do Pluggy foi removido (pedir o token falhava sempre: "não foi possível falar com o Pluggy"; nunca se soube a causa, a mensagem passou a separar tempo esgotado de falha de rede, PR #53). O botão agora abre o Meu Pluggy e **Atualizar agora** lê tudo em segundo plano (`after()`), sem a pessoa esperar; a tela se recarrega por cerca de 1 minuto.
+- O widget do Pluggy foi removido (pedir o token falhava sempre: "não foi possível falar com o Pluggy"; nunca se soube a causa, a mensagem passou a separar tempo esgotado de falha de rede, PR #53). O botão abre o dashboard do Pluggy e **Atualizar agora** lê tudo em segundo plano (`after()`), sem a pessoa esperar; a tela se recarrega por cerca de 1 minuto.
 - Conexões guardadas em `conexoes_bancarias` continuam valendo. Na primeira leitura, se o Pluggy ainda lê o banco (UPDATING/LOGIN_IN_PROGRESS), o Lev não marca como lida (`aguardando_pluggy`) e o cron `/api/cron/sincronizar-pendentes` (a cada 10 min, Vercel Pro) repete até dar certo. Configurações mostra o estado de cada banco (Carregando / Pronto / Reconectar / vencida).
-- **Item ID colado no app** (branch `feat/item-id-na-tela`): campo "Já tem o Item ID?" em Configurações; o servidor confere no Pluggy e guarda em `conexoes_bancarias` (sem mexer na Vercel). **Remover** só aparece para conexão que nunca carregou (sem leitura e sem contas) e que não vem das variáveis da Vercel; o banco apaga em cascata contas/lançamentos/investimentos da conexão (`on delete cascade`), por isso nada que já carregou pode ser removido por aqui. Parar de ler um banco já carregado exigiria migration (coluna nova) e não foi feito.
+- **Como conectar um banco ou corretora (29/11, noite):** o Meu Pluggy (meu.pluggy.ai) NÃO serve: o que se conecta lá não aparece como item da aplicação (ex.: uma corretora só apareceu no overview do Meu Pluggy). Vale o **dashboard do Pluggy**, página demo da aplicação (`dashboard.pluggy.ai/applications/<id>/demo`): conectar lá, copiar o `itemId=` da URL e colar no Lev. O endereço fica na variável `PLUGGY_DASHBOARD_URL` na Vercel (sem o `?itemId=`; Production, Preview e Development); sem ela o botão não aparece e a tela avisa.
+- **Item ID colado no app** (branch `feat/item-id-na-tela`, aceita também o endereço inteiro da página): campo "Já tem o Item ID?" em Configurações; o servidor confere no Pluggy e guarda em `conexoes_bancarias` (sem mexer na Vercel). **Remover** só aparece para conexão que nunca carregou (sem leitura e sem contas) e que não vem das variáveis da Vercel; o banco apaga em cascata contas/lançamentos/investimentos da conexão (`on delete cascade`), por isso nada que já carregou pode ser removido por aqui. Parar de ler um banco já carregado exigiria migration (coluna nova) e não foi feito.
 - As variáveis `PLUGGY_ITEM_ID(S)` continuam obrigatórias por ora (o Nubank vem delas).
 
 ## Achados sobre os dados (para não redescobrir)
@@ -72,8 +73,9 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 ## Pendências
 **Do Célio**
 - [x] Merge dos PRs da fila (feito em 29/11).
-- [ ] Adicionar o outro banco no Meu Pluggy e tocar em **Atualizar agora** (depois do merge da branch `feat/adicionar-banco-meu-pluggy`); ver se o banco novo aparece sozinho ou como item separado.
-- [ ] Conectar o outro banco (onde cai a renda) no Meu Pluggy.
+- [ ] Criar a variável `PLUGGY_DASHBOARD_URL` na Vercel (endereço da página demo da aplicação no dashboard do Pluggy, sem o `?itemId=`; Production, Preview e Development).
+- [ ] Conectar o banco/corretora no dashboard do Pluggy, copiar o `itemId=` da URL e colar em Configurações → "Já tem o Item ID?".
+- [ ] Conectar o outro banco (onde cai a renda) do mesmo jeito.
 - [ ] Tornar o repositório privado, se ainda não for.
 - [ ] Ligar a proteção contra senhas vazadas no Supabase (Auth → Settings); é o único alerta de segurança aberto.
 - [ ] Exportar os dados de tempos em tempos (plano grátis).

@@ -58,7 +58,7 @@ O cron lê as conexões das variáveis da Vercel **mais** as guardadas em `conex
 
 ## Adicionar banco e carga dos dados
 
-Banco novo: a pessoa o adiciona no Meu Pluggy (link em Configurações) e toca em **Atualizar agora**.
+Banco novo: a pessoa o conecta no dashboard do Pluggy (botão em Configurações, endereço em `PLUGGY_DASHBOARD_URL`), copia o Item ID da URL e cola em Configurações (`extrairItemId` aceita o id ou o endereço inteiro); **Atualizar agora** lê tudo de novo.
 ```
 components/AtualizarAgora → hooks/useAtualizarAgora
   └─ app/contas/acoes.ts  atualizarAgoraAcao ('use server': login + casa + 2FA; after() roda a leitura)
