@@ -32,7 +32,7 @@ export function FormEditarProjeto({ projeto, acoes = ACOES_REAIS }: { projeto: P
         </label>
         <label className="block text-base text-zinc-800">
           Observação (opcional)
-          <textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={500} rows={3} className={campo} />
+          <textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={2000} rows={6} className={`${campo} min-h-40 field-sizing-content`} />
         </label>
         <Mensagem erro={salvar.erro} salvou={salvar.salvou} />
         <button type="submit" disabled={salvar.enviando} className={botao}>{salvar.enviando ? 'Salvando…' : 'Salvar'}</button>

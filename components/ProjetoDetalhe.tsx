@@ -4,7 +4,7 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { mesDeHoje } from '@/lib/financas/periodo'
 import { montarOrcamento } from '@/lib/projetos/orcamento'
 import { criarClienteServidor } from '@/lib/supabase/server'
-import { listarItensProjeto, listarLinksItens, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
+import { listarItensProjeto, listarLinksItens, listarNotasMes, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -20,6 +20,6 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
   if (!projeto) notFound()
   const itens = await listarItensProjeto(db, id)
   const itemIds = itens.map((i) => i.id)
-  const [previstos, links] = await Promise.all([listarPrevistos(db, itemIds), listarLinksItens(db, itemIds)])
-  return <PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos, links)} mesAtual={mesDeHoje()} />
+  const [previstos, links, notas] = await Promise.all([listarPrevistos(db, itemIds), listarLinksItens(db, itemIds), listarNotasMes(db, id)])
+  return <PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos, links)} notas={notas} mesAtual={mesDeHoje()} />
 }

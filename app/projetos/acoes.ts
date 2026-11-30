@@ -56,3 +56,7 @@ export async function adicionarLinksItemAcao(e: { itemId: unknown; links: unknow
 export async function apagarLinkItemAcao(id: string) {
   return executar((r) => pj.apagarLink(r, id))
 }
+
+export async function salvarNotaMesAcao(e: { projetoId: unknown; mes: unknown; nota: unknown }) {
+  return executar((r) => pj.salvarNotaMes(r, e))
+}

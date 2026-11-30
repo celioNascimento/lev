@@ -8,7 +8,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
 vi.mock('@/app/projetos/acoes', () => ({
   criarItemProjetoAcao: vi.fn(), apagarItemProjetoAcao: vi.fn(), salvarPrevistoAcao: vi.fn(), removerPrevistoAcao: vi.fn(),
-  atualizarProjetoAcao: vi.fn(), apagarProjetoAcao: vi.fn(), adicionarLinksItemAcao: vi.fn(), apagarLinkItemAcao: vi.fn(),
+  atualizarProjetoAcao: vi.fn(), salvarNotaMesAcao: vi.fn(), apagarProjetoAcao: vi.fn(), adicionarLinksItemAcao: vi.fn(), apagarLinkItemAcao: vi.fn(),
 }))
 
 const projeto = { id: 'p1', nome: 'Reforma', tipo: 'obra', status: 'planejando', observacao: null } as const
@@ -21,9 +21,9 @@ describe('PainelProjeto', () => {
     expect(screen.getByText('Previsto em Reforma')).toBeTruthy()
     expect(screen.getByText(/4\.000,00/, { selector: 'p' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Pintura' })).toBeTruthy()
-    const porMes = within(screen.getByRole('region', { name: 'Previsto por mês' }))
-    expect(porMes.getByText('Fevereiro de 2027')).toBeTruthy()
-    expect(porMes.getByText(/2\.800,00/)).toBeTruthy()
+    const plano = within(screen.getByRole('region', { name: 'Plano por mês' }))
+    expect(plano.getByText('Fevereiro de 2027')).toBeTruthy()
+    expect(plano.getByText(/2\.800,00/)).toBeTruthy()
   })
 
   it('dados do projeto e zona de perigo ficam dentro de "Configurações", recolhida no começo', () => {
@@ -42,10 +42,11 @@ describe('PainelProjeto', () => {
     expect(secoes[secoes.length - 1]).toBe('Zona de perigo')
   })
 
-  it('projeto sem itens explica e não mostra "Previsto por mês"', () => {
+  it('projeto sem itens explica e o plano mensal fica vazio, mas com "Adicionar mês"', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento([], [])} mesAtual="2026-12" />)
     expect(screen.getByText(/Nenhum item ainda/)).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Previsto por mês' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Plano por mês' })).getByText(/Nenhum mês ainda/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Adicionar mês' })).toBeTruthy()
   })
 })
 

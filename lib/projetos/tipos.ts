@@ -39,3 +39,6 @@ export type ItemProjeto = { id: string; projetoId: string; nome: string }
 
 // Quanto se planeja gastar em um item em um mês (AAAA-MM).
 export type PrevistoItem = { itemId: string; mes: string; valor: number }
+
+// Nota livre de um mês do plano do projeto.
+export type NotaMes = { projetoId: string; mes: string; nota: string }

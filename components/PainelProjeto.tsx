@@ -2,15 +2,16 @@ import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
 import { FormNovoItem } from '@/components/FormNovoItem'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
-import { formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
-import { rotuloMes } from '@/lib/financas/periodo'
+import { PlanoMensal } from '@/components/PlanoMensal'
+import { formatarReais } from '@/lib/financas/formatar'
 import type { Orcamento } from '@/lib/projetos/orcamento'
-import { ROTULO_STATUS, ROTULO_TIPO, type Projeto } from '@/lib/projetos/tipos'
+import { montarPlano } from '@/lib/projetos/plano'
+import { ROTULO_STATUS, ROTULO_TIPO, type NotaMes, type Projeto } from '@/lib/projetos/tipos'
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
 // Tela de um projeto: orçamento previsto (itens e meses) e, no fim, as configurações. Só desenha.
-export function PainelProjeto({ projeto, orcamento, mesAtual }: { projeto: Projeto; orcamento: Orcamento; mesAtual: string }) {
+export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string }) {
   return (
     <>
       <CabecalhoAzul
@@ -33,19 +34,7 @@ export function PainelProjeto({ projeto, orcamento, mesAtual }: { projeto: Proje
           <FormNovoItem projetoId={projeto.id} />
         </section>
 
-        {orcamento.porMes.length > 0 && (
-          <section aria-label="Previsto por mês" className={cartao}>
-            <h2 className="text-xl font-medium text-zinc-900">Previsto por mês</h2>
-            <ul className="mt-2 divide-y divide-zinc-100">
-              {orcamento.porMes.map((m) => (
-                <li key={m.mes} className="flex items-center justify-between gap-3 py-2">
-                  <span className="text-base text-zinc-800">{primeiraMaiuscula(rotuloMes(m.mes))}</span>
-                  <span className="whitespace-nowrap text-base font-semibold tabular-nums text-zinc-900">{formatarReais(m.valor)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <PlanoMensal projetoId={projeto.id} plano={montarPlano(orcamento, notas)} mesAtual={mesAtual} />
 
         <ConfiguracaoProjeto projeto={projeto} />
       </main>

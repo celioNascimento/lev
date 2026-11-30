@@ -1,7 +1,7 @@
 import { normalizarTexto } from '@/lib/financas/classificar'
 import { validarValor } from '@/lib/financas/validar'
 import { MAX_LINKS_POR_ENVIO, MAX_LINKS_POR_ITEM, validarLinhaLink, type LinkValido } from '@/lib/projetos/links'
-import { validarMesPrevisto, validarNomeItem, validarNomeProjeto, validarObservacaoProjeto, validarStatusProjeto, validarTipoProjeto } from '@/lib/projetos/validar'
+import { validarMesPrevisto, validarNomeItem, validarNotaMes, validarNomeProjeto, validarObservacaoProjeto, validarStatusProjeto, validarTipoProjeto } from '@/lib/projetos/validar'
 import type { StatusProjeto, TipoProjeto } from '@/lib/projetos/tipos'
 import type { RespostaAcao } from './personalizacao'
 
@@ -27,6 +27,8 @@ export type ProjetosRepo = {
   contarLinksDoItem(itemId: string): Promise<number>
   criarLinks(casaId: string, itemId: string, links: LinkValido[]): Promise<void>
   apagarLink(id: string): Promise<void>
+  salvarNotaMes(casaId: string, projetoId: string, mes: string, nota: string): Promise<void>
+  removerNotaMes(projetoId: string, mes: string): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -171,6 +173,23 @@ export function apagarLink(repo: ProjetosRepo, id: unknown): Promise<RespostaAca
     if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
     if (!(await repo.linkVisivel(id))) return { ok: false, erro: 'Link não encontrado.' }
     await repo.apagarLink(id)
+    return { ok: true }
+  })
+}
+
+// Nota livre de um mês do plano. Nota vazia remove a nota daquele mês.
+export function salvarNotaMes(repo: ProjetosRepo, e: { projetoId: unknown; mes: unknown; nota: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!ehId(e.projetoId)) return NAO_ENCONTRADO_PROJETO
+    const mes = validarMesPrevisto(e.mes)
+    if (!mes.ok) return mes
+    const nota = validarNotaMes(e.nota)
+    if (!nota.ok) return nota
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    if (!(await repo.projetoVisivel(e.projetoId))) return NAO_ENCONTRADO_PROJETO
+    if (nota.valor === null) await repo.removerNotaMes(e.projetoId, mes.valor)
+    else await repo.salvarNotaMes(casaId, e.projetoId, mes.valor, nota.valor)
     return { ok: true }
   })
 }
