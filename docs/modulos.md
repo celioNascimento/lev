@@ -169,6 +169,8 @@ Abre ao tocar numa categoria do card "Onde o dinheiro foi" da aba Mês.
 
 Em mês futuro a mesma rota mostra `PainelCategoriaPrevista`: de onde vem o previsto (parcelas que chegam, compras já feitas no cartão e média, separada em conta e fatura), via `origemDaCategoria`.
 
+**Gráfico do saldo no topo** (aba Mês, só com contas conectadas): entre o seletor do mês e os saldos, `GraficoSaldo` desenha o saldo das contas do começo ao fim do mês. Linha cheia = o que já aconteceu (dia a dia, mesmo critério do extrato: saldo de hoje menos o que se movimentou depois); tracejada = até o previsto do fim do mês; ponto dourado = hoje. Mês futuro: só a tracejada do inicial ao previsto. Lib: `lib/financas/serie-saldo.ts` (`serieDoMes`, `serieFutura`); testes `serie-saldo.test.ts` (inclui conferir com `saldosDoMes`) e `GraficoSaldo.test.tsx`.
+
 ## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
 
 Abre ao tocar numa conta na lista de saldos da aba Mês ("Ver extrato ›").

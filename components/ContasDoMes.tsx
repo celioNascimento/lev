@@ -7,6 +7,7 @@ import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { saldosDoMes } from '@/lib/financas/saldos'
+import { serieDoMes, serieFutura } from '@/lib/financas/serie-saldo'
 import { saldoBaseDaPrevisao, saldosFuturos } from '@/lib/financas/saldos-futuros'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
@@ -68,12 +69,14 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
     for (let m = deslocarMes(hoje, 1); m <= mes; m = deslocarMes(m, 1)) previsoes.push(montarPrevisao(transacoes, m, hoje, regras, rendaDoMes(rendas, m), config))
     const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
     const saldos = contas.length > 0 ? saldosFuturos(saldoBaseDaPrevisao(saldoAtual, faturaAbertaDe(transacoes) ?? 0, mesDaFaturaAberta(hojeDia, config), hoje), previsoes) : null
-    return <PainelPrevisao previsao={previsoes[previsoes.length - 1]} mes={mes} mesAtual={hoje} saldos={saldos} />
+    return <PainelPrevisao previsao={previsoes[previsoes.length - 1]} mes={mes} mesAtual={hoje} saldos={saldos} serie={saldos ? serieFutura(mes, saldos) : null} />
   }
 
   const { regras } = categorias
   const faturaAberta = faturaAbertaDe(transacoes)
   const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
+  const saldos = contas.length > 0 ? saldosDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, faturaAPagar: faturaAberta ?? 0 }) : null
+  const serie = saldos ? serieDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, hoje: hojeDia, previsto: saldos.previsto }) : null
   return (
     <PainelMes
       painel={montarPainel(transacoes, mes, regras, config)}
@@ -85,7 +88,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       hoje={hojeDia}
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
-      saldos={contas.length > 0 ? saldosDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, faturaAPagar: faturaAberta ?? 0 }) : null}
+      saldos={saldos}
+      serie={serie}
     />
   )
 }

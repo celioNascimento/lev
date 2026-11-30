@@ -1,6 +1,7 @@
 import { CreditCard, Landmark, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { ListaParcelas } from '@/components/ListaParcelas'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { Bloco } from '@/components/VisaoGeral'
@@ -8,16 +9,17 @@ import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo, type Previsao } from '@/lib/financas/previsao'
 import type { SaldosFuturos } from '@/lib/financas/saldos-futuros'
+import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 
 // `saldos`: saldo inicial e previsto do mês. Sem ele (sem conta conectada ou sem renda), o topo mostra só o que deve sobrar ou o gasto previsto.
-type Props = { previsao: Previsao; mes: string; mesAtual: string; saldos?: SaldosFuturos | null }
+type Props = { previsao: Previsao; mes: string; mesAtual: string; saldos?: SaldosFuturos | null; serie?: SerieSaldo | null }
 
 const nomeDoMes = (m: string) => rotuloMes(m).split(' de ')[0]
 const tom = (v: number) => (v < 0 ? ('ruim' as const) : undefined)
 
 // Mês futuro: o mesmo esqueleto do mês atual, só que com valores previstos. É uma estimativa, não um extrato.
 // Só apresenta o que a lib de previsão calculou.
-export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null }: Props) {
+export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie = null }: Props) {
   const { parcelas, porGrupo, renda, sobraPrevista, gastoPrevisto, saiDaConta, fatura, totalParcelas, totalReais, mesesNaMedia } = previsao
   const maior = Math.max(1, ...porGrupo.map((g) => g.total))
   const base = mesesNaMedia.map((m) => nomeDoMes(m).slice(0, 3)).join(', ')
@@ -29,6 +31,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null }: Props
         rotulo={saldos ? 'Saldos previstos das contas' : sobraPrevista === null ? `Previsão de gastos em ${nomeDoMes(mes)}` : sobra >= 0 ? 'Previsão: deve sobrar' : 'Previsão: deve faltar'}
         valor={saldos ? undefined : formatarReais(sobraPrevista === null ? gastoPrevisto : Math.abs(sobra))}
         colunas={saldos ? [{ rotulo: 'Saldo inicial', valor: formatarReais(saldos.inicial), tom: tom(saldos.inicial) }, { rotulo: 'Saldo previsto', valor: formatarReais(saldos.previsto), tom: tom(saldos.previsto) }] : undefined}
+        grafico={saldos && serie ? <GraficoSaldo serie={serie} mes={mes} /> : undefined}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 

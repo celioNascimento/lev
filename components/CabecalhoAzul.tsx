@@ -20,6 +20,8 @@ type Props = {
   // Quando informado, mostra a troca de mês e mantém o resto da URL em `consulta`.
   // `limite` é o último mês que se pode abrir (padrão: o mês de hoje). A previsão vai até 12 meses à frente.
   mes?: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
+  // Entre o seletor do mês e os números: o gráfico do saldo.
+  grafico?: ReactNode
   // Link de volta no canto esquerdo (padrão: Início).
   voltar?: { href: string; rotulo: string }
   children?: ReactNode
@@ -28,7 +30,7 @@ type Props = {
 const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 
 // Topo azul das telas de Contas: o número principal em destaque, com a mesma fonte das demais telas.
-export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, voltar = { href: '/', rotulo: 'Início' }, children }: Props) {
+export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar = { href: '/', rotulo: 'Início' }, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
     <header className="bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pb-14 pt-5 text-white">
@@ -56,6 +58,8 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
             {mes.atual < (mes.limite ?? mes.hoje) ? <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" sentido="proximo" /> : <SetaDesligada sentido="proximo" />}
           </nav>
         )}
+
+        {grafico && <div className="mt-4">{grafico}</div>}
 
         {colunas ? (
           <>
