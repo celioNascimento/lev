@@ -105,17 +105,22 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
               {linhas.map((l) => {
                 const dif = mesAnteriorTemDados ? diferenca(l.total, l.anterior) : null
                 return (
-                  <li key={l.grupo} className="py-3 first:pt-0 last:pb-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-base text-zinc-900">
-                        {l.grupo} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, resumo.gastou)) * 100)}</span>
+                  <li key={l.grupo} className="py-1 first:pt-0 last:pb-0">
+                    <Link href={`/contas/categoria?grupo=${encodeURIComponent(l.grupo)}&mes=${mes}`} aria-label={`Ver os gastos de ${l.grupo}`} className="block rounded-xl py-2">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-base text-zinc-900">
+                          {l.grupo} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, resumo.gastou)) * 100)}</span>
+                        </span>
+                        <span className="flex items-baseline gap-1 text-base font-semibold text-zinc-900">
+                          {formatarReais(l.total)}
+                          <span aria-hidden className="text-zinc-400">›</span>
+                        </span>
                       </span>
-                      <span className="text-base font-semibold text-zinc-900">{formatarReais(l.total)}</span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">
-                      <div className="h-1.5 rounded-full bg-lev-azul" style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
-                    </div>
-                    {dif && <p className="mt-1 text-sm text-zinc-600">{dif}</p>}
+                      <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
+                        <span className="block h-1.5 rounded-full bg-lev-azul" style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
+                      </span>
+                      {dif && <span className="mt-1 block text-sm text-zinc-600">{dif}</span>}
+                    </Link>
                   </li>
                 )
               })}

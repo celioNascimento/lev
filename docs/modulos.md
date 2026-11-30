@@ -156,6 +156,19 @@ O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura 
 | Serviço | `services/fatura-exata.ts`, `services/fatura-exata-repo.ts`; ações `salvarFaturaMesAcao`, `apagarFaturaMesAcao`, `colocarCompraNaFaturaAcao`, `voltarCompraAoPadraoAcao` |
 | Regras | O total digitado manda; a escolha de fatura de cada compra vive em `compras_fatura` e vale em todo o app (`faturaMes`) |
 
+## 4b. Contas: gastos de uma categoria (`/contas/categoria?grupo=NOME&mes=AAAA-MM`)
+
+Abre ao tocar numa categoria do card "Onde o dinheiro foi" da aba Mês.
+
+| Camada | Arquivos |
+|---|---|
+| Rota / loader | `app/contas/categoria/page.tsx`, `components/ContasCategoria.tsx` (sem `grupo` no endereço volta para `/contas?mes=`) |
+| Desenho | `PainelCategoria` (compras do maior para o menor, com dia, conta/cartão, parcela e estorno); reaproveita `EditorCategoria` em cada compra |
+| Lib | `lib/financas/gastos-categoria.ts` (`gastosDaCategoria`): mesmo critério de `resumoDoMes` (cartão pelo mês da fatura, mesmas naturezas e regras), então a soma da lista **sempre bate** com o total do card |
+| Testes | `lib/financas/gastos-categoria.test.ts` (inclui a conferência soma da lista = total do card), `components/PainelCategoria.test.tsx` |
+
+Só vale para mês atual e passados. Meses futuros (previsão) terão a própria visão de onde vem o valor.
+
 ## 4a. Contas: extrato da conta (`/contas/extrato?conta=ID&mes=AAAA-MM`)
 
 Abre ao tocar numa conta na lista de saldos da aba Mês ("Ver extrato ›").
