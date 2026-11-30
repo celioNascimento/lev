@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { amostrarReais } from '@/lib/financas/amostrar-saldo'
 import { caminhoSuave } from '@/lib/financas/curva'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -5,15 +6,18 @@ import { rotuloMes } from '@/lib/financas/periodo'
 import type { PontoSaldo, SerieSaldo } from '@/lib/financas/serie-saldo'
 
 // `rotulo` diz o que a linha soma (padrão: só as contas); vai para a descrição do leitor de tela.
-type Props = { serie: SerieSaldo; mes: string; rotulo?: string }
+// `nota` é uma frase curta no meio da linha dos dias (ex.: quando os investimentos entram).
+type Props = { serie: SerieSaldo; mes: string; rotulo?: string; nota?: string }
 
 const L = 300
-const A = 64
-const MARGEM = 8
+const A = 96
+const MARGEM = 10
 
 // A linha do saldo das contas no topo da tela do mês: curva suave até hoje (poucos pontos: começo, de 5 em 5 dias, fim e extremos),
-// tracejada e reta até o previsto. Só desenha; os números já estão logo abaixo.
-export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas' }: Props) {
+// com o preenchimento esmaecendo para baixo e uma linha pontilhada no saldo do começo do mês; tracejada e reta até o previsto.
+// Só desenha; os números já estão logo abaixo.
+export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas', nota }: Props) {
+  const idDegrade = `degrade-${useId().replace(/:/g, '')}`
   const { diasNoMes, reais, previstos } = serie
   const pontos = amostrarReais(reais)
   const todos = [...pontos, ...previstos]
@@ -35,14 +39,23 @@ export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas' }: Props)
   return (
     <figure className="m-0">
       <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={descricao} className="block h-auto w-full overflow-visible">
-        {pontos.length > 1 && <path d={`${curva} L${x(pontos[pontos.length - 1]).toFixed(1)} ${A} L${x(pontos[0]).toFixed(1)} ${A} Z`} className="fill-white/10" />}
+        <defs>
+          <linearGradient id={idDegrade} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity={0.28} />
+            <stop offset="1" stopColor="#fff" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        {pontos.length > 1 && <line x1={0} x2={L} y1={y(pontos[0])} y2={y(pontos[0])} strokeWidth={1} strokeDasharray="2 4" className="stroke-white/20" />}
+        {pontos.length > 1 && <path d={`${curva} L${x(pontos[pontos.length - 1]).toFixed(1)} ${A} L${x(pontos[0]).toFixed(1)} ${A} Z`} fill={`url(#${idDegrade})`} />}
         {pontos.length > 1 && <path d={curva} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-white" />}
         {previstos.length > 1 && <path d={reta(previstos)} fill="none" strokeWidth={2} strokeDasharray="4 5" strokeLinecap="round" className="stroke-white/70" />}
+        {hoje && <circle cx={x(hoje)} cy={y(hoje)} r={7} className="fill-lev-ouro/25" />}
         {hoje && <circle cx={x(hoje)} cy={y(hoje)} r={3.5} className="fill-lev-ouro" />}
       </svg>
-      <figcaption className="mt-1 flex justify-between text-sm text-white/60">
-        <span>1 {abrev}</span>
-        <span>{diasNoMes} {abrev}</span>
+      <figcaption className="mt-1 flex items-baseline justify-between gap-2 text-sm text-white/60">
+        <span className="shrink-0">1 {abrev}</span>
+        {nota && <span className="min-w-0 text-center">{nota}</span>}
+        <span className="shrink-0">{diasNoMes} {abrev}</span>
       </figcaption>
     </figure>
   )

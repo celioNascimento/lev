@@ -50,12 +50,21 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, graf
         </div>
 
         {mes && (
-          <nav aria-label="Escolher o mês" className="mt-4 flex items-center justify-between border-b border-lev-ouro/50 pb-1">
-            <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
+          <nav aria-label="Escolher o mês" className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center border-b border-lev-ouro/50 pb-1">
+            <div className="flex justify-start">
+              <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
+            </div>
             <span className="text-xl font-medium">
               {primeiraMaiuscula(rotuloMes(mes.atual).split(' de ')[0])} <span className="font-normal text-white/60">{mes.atual.slice(0, 4)}</span>
             </span>
-            {mes.atual < (mes.limite ?? mes.hoje) ? <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" sentido="proximo" /> : <SetaDesligada sentido="proximo" />}
+            <div className="flex items-center justify-end gap-1">
+              {mes.atual !== mes.hoje && (
+                <Link href={link(mes.hoje)} className="flex min-h-9 items-center rounded-full bg-white/15 px-3 text-sm font-medium text-white hover:bg-white/25">
+                  Hoje
+                </Link>
+              )}
+              {mes.atual < (mes.limite ?? mes.hoje) ? <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" sentido="proximo" /> : <SetaDesligada sentido="proximo" />}
+            </div>
           </nav>
         )}
 
