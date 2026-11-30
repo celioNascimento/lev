@@ -30,6 +30,8 @@ export type TransacaoPluggy = {
   status?: string | null
   category?: string | null
   currencyCode?: string
+  // Compra internacional: o valor já convertido para a moeda da conta (reais). Pode faltar enquanto a compra está pendente.
+  amountInAccountCurrency?: number | null
   accountId: string
   creditCardMetadata?: {
     installmentNumber?: number | null

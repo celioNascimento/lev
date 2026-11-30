@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao } from './mapeadores'
+import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao, valorEmReais } from './mapeadores'
 
 const AGORA = '2026-11-28T09:00:00.000Z'
 
@@ -55,5 +55,27 @@ describe('mapeadores', () => {
     expect(f).toMatchObject({ vencimento: '2026-12-10', valor_total: 300, fechamento: null })
     const i = mapearInvestimento({ id: 'i', name: 'CDB', type: 'FIXED_INCOME', balance: 100, amountOriginal: 90, amountProfit: 10, itemId: 'x' }, 'casa', 'conx', AGORA)
     expect(i).toMatchObject({ saldo: 100, valor_aplicado: 90, lucro: 10, conexao_id: 'conx' })
+  })
+
+  describe('valor em reais de compra internacional', () => {
+    const base = { id: 'v', description: 'Vercel Inc.', date: '2026-11-26T14:13:03Z', type: 'DEBIT', accountId: 'a' }
+    it('em dólar com o valor convertido: vale o convertido (US$ 20,00 -> R$ 119,49)', () => {
+      expect(valorEmReais({ amount: 20, currencyCode: 'USD', amountInAccountCurrency: 119.49 })).toBe(119.49)
+      expect(mapearTransacao({ ...base, amount: 20, currencyCode: 'USD', amountInAccountCurrency: 119.49 }, 'casa', 'conta', AGORA).valor).toBe(119.49)
+    })
+    it('mantém o sinal do valor original (estorno em dólar)', () => {
+      expect(valorEmReais({ amount: -20, currencyCode: 'USD', amountInAccountCurrency: 119.49 })).toBe(-119.49)
+      expect(valorEmReais({ amount: -20, currencyCode: 'USD', amountInAccountCurrency: -119.49 })).toBe(-119.49)
+    })
+    it('em dólar sem o valor convertido (pendente): fica o valor original', () => {
+      expect(valorEmReais({ amount: 20, currencyCode: 'USD' })).toBe(20)
+      expect(valorEmReais({ amount: 20, currencyCode: 'USD', amountInAccountCurrency: null })).toBe(20)
+      expect(valorEmReais({ amount: 20, currencyCode: 'USD', amountInAccountCurrency: 0 })).toBe(20)
+    })
+    it('compra em reais ou sem moeda informada não muda, mesmo com o campo preenchido', () => {
+      expect(valorEmReais({ amount: 50, currencyCode: 'BRL', amountInAccountCurrency: 99 })).toBe(50)
+      expect(valorEmReais({ amount: 50, amountInAccountCurrency: 99 })).toBe(50)
+      expect(valorEmReais({ amount: -25.9, currencyCode: 'BRL' })).toBe(-25.9)
+    })
   })
 })
