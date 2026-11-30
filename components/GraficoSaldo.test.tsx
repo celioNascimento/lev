@@ -22,7 +22,7 @@ describe('GraficoSaldo', () => {
   it('linha cheia + tracejada + ponto de hoje; mês futuro só tem a tracejada e nenhum ponto', () => {
     const { container, unmount } = render(<GraficoSaldo serie={real} mes="2026-11" />)
     expect(container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
-    expect(container.querySelectorAll('circle')).toHaveLength(1)
+    expect(container.querySelectorAll('circle')).toHaveLength(2) // o ponto de hoje e o halo dele
     unmount()
     const futura = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] }} mes="2026-12" />)
     expect(futura.container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
@@ -46,8 +46,22 @@ describe('GraficoSaldo', () => {
     const diario = Array.from({ length: 32 }, (_, dia) => ({ dia, saldo: dia === 12 ? 5000 : 100 }))
     const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: diario, previstos: [] }} mes="2026-10" />)
     const d = container.querySelector('path[stroke-width="2"]')?.getAttribute('d') ?? ''
-    // x do dia 12 em 300 de largura: 12/31*300 = 116.1 — e está no topo (y = margem)
-    expect(d).toContain('116.1 8.0')
+    // x do dia 12 em 300 de largura: 12/31*300 = 116.1 — e está no topo (y = margem de 10)
+    expect(d).toContain('116.1 10.0')
+  })
+
+  it('desenha a linha pontilhada do saldo inicial, o degradê do preenchimento e a nota ao lado dos dias', () => {
+    const { container } = render(<GraficoSaldo serie={real} mes="2026-11" nota="Com investimentos a partir de dezembro" />)
+    expect(container.querySelectorAll('line[stroke-dasharray]')).toHaveLength(1)
+    const degrade = container.querySelector('linearGradient')?.getAttribute('id') ?? ''
+    expect(degrade).not.toBe('')
+    expect(container.innerHTML).toContain(`url(#${degrade})`)
+    expect(screen.getByText('Com investimentos a partir de dezembro')).toBeTruthy()
+  })
+
+  it('mês futuro não tem a linha do saldo inicial (não há linha cheia)', () => {
+    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] }} mes="2026-12" />)
+    expect(container.querySelectorAll('line')).toHaveLength(0)
   })
 
   it('saldo parado (mesmo valor o mês todo) não quebra o desenho', () => {

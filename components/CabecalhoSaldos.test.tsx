@@ -34,14 +34,19 @@ describe('CabecalhoSaldos', () => {
     const botao = screen.getByRole('button', { name: 'Com investimentos' }) as HTMLButtonElement
     expect(botao.disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Só contas' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(/Sem histórico dos investimentos neste mês \(começa em 28\/11\)/)).toBeTruthy()
+    expect(screen.getByText('Com investimentos a partir de dezembro')).toBeTruthy()
     fireEvent.click(botao)
     expect(screen.getByText(/500,00/)).toBeTruthy()
   })
 
+  it('o aviso cita o ano quando o primeiro mês com histórico é de outro ano', () => {
+    render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} soContas={contas} comInvestimentos={null} historicoDesde="2026-12-15" />)
+    expect(screen.getByText('Com investimentos a partir de janeiro de 2027')).toBeTruthy()
+  })
+
   it('sem nenhum retrato ainda, avisa sem data', () => {
     render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} soContas={contas} comInvestimentos={null} historicoDesde={null} />)
-    expect(screen.getByText(/Ainda não há histórico dos investimentos/)).toBeTruthy()
+    expect(screen.getByText('Sem histórico dos investimentos ainda')).toBeTruthy()
   })
 
   it('mês que já acabou mostra "Saldo no fim" nas duas versões', () => {

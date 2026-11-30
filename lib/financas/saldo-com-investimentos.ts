@@ -1,4 +1,5 @@
 import { evolucaoInvestimentos } from './investimentos'
+import { deslocarMes } from './periodo'
 import type { SaldosDoMes } from './saldos'
 import type { PontoSaldo, SerieSaldo } from './serie-saldo'
 
@@ -26,6 +27,12 @@ export function investidoEm(porDia: SaldoDoDia[], dia: string): number | null {
 // O dia do primeiro retrato (AAAA-MM-DD), ou null se ainda não há nenhum.
 export function historicoDesde(retratos: Retrato[]): string | null {
   return retratos.reduce<string | null>((menor, r) => (menor === null || r.dia < menor ? r.dia : menor), null)
+}
+
+// Primeiro mês (AAAA-MM) que pode ter a versão com investimentos: precisa de retrato até o último dia do mês anterior,
+// então é sempre o mês seguinte ao do primeiro retrato. null se ainda não há retrato.
+export function primeiroMesComInvestimentos(desde: string | null): string | null {
+  return desde === null ? null : deslocarMes(desde.slice(0, 7), 1)
 }
 
 // O dia anterior ao dia 1 do mês: o saldo "do comeco do mês" é o do fim desse dia.

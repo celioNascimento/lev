@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comInvestimentos, historicoDesde, investidoEm } from './saldo-com-investimentos'
+import { comInvestimentos, historicoDesde, investidoEm, primeiroMesComInvestimentos } from './saldo-com-investimentos'
 import type { SaldosDoMes } from './saldos'
 import type { SerieSaldo } from './serie-saldo'
 
@@ -24,6 +24,15 @@ describe('historicoDesde', () => {
   it('é o dia do primeiro retrato, ou null sem nenhum', () => {
     expect(historicoDesde([retrato('2026-11-30', 1), retrato('2026-11-28', 2)])).toBe('2026-11-28')
     expect(historicoDesde([])).toBeNull()
+  })
+})
+
+describe('primeiroMesComInvestimentos', () => {
+  it('é o mês seguinte ao do primeiro retrato (precisa de retrato até o fim do mês anterior)', () => {
+    expect(primeiroMesComInvestimentos('2026-11-29')).toBe('2026-12')
+    expect(primeiroMesComInvestimentos('2026-12-01')).toBe('2027-01')
+    expect(primeiroMesComInvestimentos('2026-12-31')).toBe('2027-01')
+    expect(primeiroMesComInvestimentos(null)).toBeNull()
   })
 })
 
