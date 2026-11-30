@@ -1,8 +1,7 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
-import { FormEditarProjeto } from '@/components/FormEditarProjeto'
+import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
 import { FormNovoItem } from '@/components/FormNovoItem'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
-import { ZonaPerigosaProjeto } from '@/components/ZonaPerigosaProjeto'
 import { formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import type { Orcamento } from '@/lib/projetos/orcamento'
@@ -10,7 +9,7 @@ import { ROTULO_STATUS, ROTULO_TIPO, type Projeto } from '@/lib/projetos/tipos'
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-// Tela de um projeto: orçamento previsto (itens e meses) e os dados do projeto. Só desenha.
+// Tela de um projeto: orçamento previsto (itens e meses) e, no fim, as configurações. Só desenha.
 export function PainelProjeto({ projeto, orcamento, mesAtual }: { projeto: Projeto; orcamento: Orcamento; mesAtual: string }) {
   return (
     <>
@@ -48,12 +47,7 @@ export function PainelProjeto({ projeto, orcamento, mesAtual }: { projeto: Proje
           </section>
         )}
 
-        <section aria-label="Dados do projeto" className={cartao}>
-          <h2 className="mb-3 text-xl font-medium text-zinc-900">Dados do projeto</h2>
-          <FormEditarProjeto projeto={projeto} />
-        </section>
-
-        <ZonaPerigosaProjeto projeto={{ id: projeto.id, nome: projeto.nome }} />
+        <ConfiguracaoProjeto projeto={projeto} />
       </main>
     </>
   )
