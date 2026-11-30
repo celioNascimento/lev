@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { AtualizarAgora } from '@/components/AtualizarAgora'
 import { botao } from '@/components/camposForm'
+import { FormItemId } from '@/components/FormItemId'
 import { FormApelidosBanco, type BancoParaNomear } from '@/components/FormApelidosBanco'
 import { FormFatura } from '@/components/FormFatura'
 import { ListaConexoes } from '@/components/ListaConexoes'
@@ -53,6 +54,7 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
               Adicionar banco no Meu Pluggy
             </a>
             <AtualizarAgora />
+            <FormItemId />
           </div>
         </section>
 

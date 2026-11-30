@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { juntarItemIds, lerConfigPluggy, lerCredenciaisPluggy } from './pluggy-config'
+import { itemIdsDaVercel, itemIdValido, juntarItemIds, lerConfigPluggy, lerCredenciaisPluggy } from './pluggy-config'
 
 describe('lerCredenciaisPluggy', () => {
   it('lê só o id e o segredo, sem exigir conexão', () => {
@@ -58,5 +58,19 @@ describe('juntarItemIds', () => {
   it('sem guardadas, fica só o que já existia; ignora vazios', () => {
     expect(juntarItemIds(['a'], [])).toEqual(['a'])
     expect(juntarItemIds(['a'], ['', ' '])).toEqual(['a'])
+  })
+})
+
+describe('itemIdsDaVercel', () => {
+  it('lê PLUGGY_ITEM_ID e PLUGGY_ITEM_IDS sem repetir e sem exigir credenciais', () => {
+    expect(itemIdsDaVercel({ PLUGGY_ITEM_ID: 'a', PLUGGY_ITEM_IDS: ' a , b ,' })).toEqual(['a', 'b'])
+    expect(itemIdsDaVercel({})).toEqual([])
+  })
+})
+
+describe('itemIdValido', () => {
+  it('só aceita uuid', () => {
+    expect(itemIdValido('e062ab2b-9006-45e8-b689-defabba53647')).toBe(true)
+    for (const v of ['', 'abc', 123, null, 'e062ab2b-9006-45e8-b689-defabba5364', "x'; drop table"]) expect(itemIdValido(v)).toBe(false)
   })
 })

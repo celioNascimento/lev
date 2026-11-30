@@ -6,8 +6,12 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import { itemIdsDaVercel, lerCredenciaisPluggy } from '@/lib/pluggy-config'
 import * as caixa from '@/services/caixa'
 import { sincronizarTudo } from '@/services/sincronizar-tudo'
+import { criarBancoRepo } from '@/services/banco-repo'
+import * as im from '@/services/item-manual'
+import { criarClientePluggy } from '@/services/pluggy/cliente'
 import * as ci from '@/services/categoria-investimento'
 import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investimento-repo'
 import { criarCaixaRepo } from '@/services/caixa-repo'
@@ -209,24 +213,74 @@ export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unkno
   return executarCategoriaInvestimento((r) => ci.tirarCategoriaInvestimento(r, e))
 }
 
-// "Atualizar agora": lê os bancos conectados na hora, em segundo plano (a pessoa não espera a leitura).
-// Só quem é da casa com segundo fator pode pedir; repetir é seguro (a leitura só grava e atualiza).
+// Lê os bancos conectados em segundo plano (a pessoa não espera). Repetir é seguro: só grava e atualiza.
+function lerBancosEmSegundoPlano() {
+  after(async () => {
+    try {
+      await sincronizarTudo()
+    } catch (e) {
+      console.error('falha na leitura em segundo plano:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+  })
+}
+
+// "Atualizar agora": só quem é da casa com segundo fator pode pedir.
 export async function atualizarAgoraAcao(): Promise<p.RespostaAcao> {
   try {
     const usuario = await obterUsuarioAtual()
     if (!usuario) return NEGADO
     await criarPersonalizacaoRepo(await criarClienteServidor(), criarClienteAdmin()).obterCasaId()
-    after(async () => {
-      try {
-        await sincronizarTudo()
-      } catch (e) {
-        console.error('falha ao atualizar agora:', e instanceof Error ? e.message : 'erro desconhecido')
-      }
-    })
+    lerBancosEmSegundoPlano()
     revalidatePath('/contas', 'layout')
     return { ok: true }
   } catch (e) {
     console.error('falha ao pedir a atualização:', e instanceof Error ? e.message : 'erro desconhecido')
     return { ok: false, erro: 'Não foi possível atualizar agora. Tente de novo em instantes.' }
+  }
+}
+
+// Item ID colado à mão (ou removido, se a conexão nunca carregou). O servidor confere tudo; o navegador não é confiável.
+async function depsItemManual(): Promise<im.ItemManualDeps | null> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  const servico = criarClienteAdmin()
+  const pers = criarPersonalizacaoRepo(await criarClienteServidor(), servico)
+  const banco = criarBancoRepo(servico)
+  const credenciais = lerCredenciaisPluggy()
+  return {
+    obterCasaId: () => pers.obterCasaId(),
+    buscarItem: (itemId) => criarClientePluggy({ config: { ...credenciais, itemId } }).buscarItem(),
+    salvarConexao: (casaId, dados) => banco.salvarConexao(casaId, dados),
+    removerSeNuncaCarregou: (casaId, conexaoId, protegidos) => banco.removerSeNuncaCarregou(casaId, conexaoId, protegidos),
+    itemIdsDaVercel: () => itemIdsDaVercel(),
+  }
+}
+
+export async function guardarItemIdAcao(e: { itemId: unknown }): Promise<p.RespostaAcao> {
+  try {
+    const d = await depsItemManual()
+    if (!d) return NEGADO
+    const resposta = await im.guardarItemId(d, e)
+    if (resposta.ok) {
+      revalidatePath('/contas', 'layout')
+      lerBancosEmSegundoPlano() // se o Pluggy ainda estiver lendo, o cron de pendentes tenta de novo
+    }
+    return resposta
+  } catch (erro) {
+    console.error('falha ao guardar o Item ID:', erro instanceof Error ? erro.message : 'erro desconhecido')
+    return { ok: false, erro: 'Não foi possível guardar agora. Tente de novo em instantes.' }
+  }
+}
+
+export async function removerConexaoAcao(e: { conexaoId: unknown }): Promise<p.RespostaAcao> {
+  try {
+    const d = await depsItemManual()
+    if (!d) return NEGADO
+    const resposta = await im.removerConexaoVazia(d, e)
+    if (resposta.ok) revalidatePath('/contas', 'layout')
+    return resposta
+  } catch (erro) {
+    console.error('falha ao remover a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')
+    return { ok: false, erro: 'Não foi possível remover agora. Tente de novo em instantes.' }
   }
 }
