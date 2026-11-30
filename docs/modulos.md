@@ -266,10 +266,11 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 | Services | `services/sincronizar-tudo.ts` (usado pelo cron diário e pelo botão), `services/sincronizacao.ts` (`aguardando_pluggy`), `services/financas-repo.ts` (`listarConexoes`) |
 | Cron | `app/api/cron/sincronizar-pendentes/route.ts` + `vercel.json` (`*/10 * * * *`), `lib/auth/cron.ts` |
 | Lib | `lib/pluggy-pendentes.ts` (`itensPendentes`), `lib/pluggy-config.ts` (`juntarItemIds`), `lib/financas/conexoes.ts` (estado de cada banco) |
+| Item ID à mão | `components/FormItemId.tsx`, `hooks/useGuardarItemId.ts`, `hooks/useRemoverConexao.ts`, `services/item-manual.ts` (`guardarItemId`, `removerConexaoVazia`), ações `guardarItemIdAcao`, `removerConexaoAcao`, `BancoRepo.removerSeNuncaCarregou` |
 | Banco | `conexoes_bancarias` (sem migration); `BancoRepo.listarConexoes` (`{itemId, lida}`) |
 | Testes | `AtualizarAgora.test.tsx`, `ListaConexoes.test.tsx`, `lib/pluggy-pendentes.test.ts`, `lib/financas/conexoes.test.ts`, `lib/auth/cron.test.ts`, `services/sincronizacao.test.ts` |
 
-Regras: ler de novo é seguro (só grava e atualiza). O widget do Pluggy (Connect Token) foi removido: falhava sempre ao pedir o token.
+Regras: ler de novo é seguro (só grava e atualiza). O Item ID colado é conferido no Pluggy (404 = "não encontrei") antes de guardar. Remover conexão: só se nunca leu, sem contas/investimentos e fora das variáveis da Vercel (`on delete cascade` apagaria tudo o que veio dela). O widget do Pluggy (Connect Token) foi removido: falhava sempre ao pedir o token.
 
 ## 9. Infraestrutura transversal
 

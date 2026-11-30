@@ -5,6 +5,7 @@ import { formatarAtualizacao } from './formatar'
 
 export type ConexaoBruta = {
   id: string
+  itemId: string // id da conexão no Pluggy
   apelido: string
   status: string | null // o que o Pluggy informou na última leitura
   ultimaLeituraEm: string | null
@@ -14,7 +15,8 @@ export type ConexaoBruta = {
 
 export type EstadoConexao = 'carregando' | 'pronto' | 'reconectar' | 'vencida'
 
-export type ConexaoParaTela = { id: string; titulo: string; estado: EstadoConexao; texto: string }
+// podeRemover: só conexão que nunca carregou nada (sem leitura e sem contas) e que não vem das variáveis da Vercel.
+export type ConexaoParaTela = { id: string; titulo: string; estado: EstadoConexao; texto: string; podeRemover: boolean }
 
 // Estados do Pluggy em que a pessoa precisa agir (entrar de novo, responder ao banco).
 const PRECISA_DA_PESSOA = new Set(['LOGIN_ERROR', 'OUTDATED', 'WAITING_USER_INPUT', 'WAITING_USER_ACTION'])
@@ -26,7 +28,7 @@ export function estadoDaConexao(c: Pick<ConexaoBruta, 'status' | 'ultimaLeituraE
   return 'pronto'
 }
 
-export function montarConexoes(brutas: ConexaoBruta[], hoje: string): ConexaoParaTela[] {
+export function montarConexoes(brutas: ConexaoBruta[], hoje: string, daVercel: string[] = []): ConexaoParaTela[] {
   return brutas.map((c) => {
     const estado = estadoDaConexao(c, hoje)
     const texto =
@@ -34,6 +36,7 @@ export function montarConexoes(brutas: ConexaoBruta[], hoje: string): ConexaoPar
       : estado === 'reconectar' ? 'Precisa reconectar no Meu Pluggy.'
       : estado === 'vencida' ? 'A autorização venceu. Reconecte no Meu Pluggy.'
       : `Pronto · atualizado ${formatarAtualizacao(c.ultimaLeituraEm as string, hoje)}`
-    return { id: c.id, titulo: c.contas.length > 0 ? c.contas.join(', ') : c.apelido, estado, texto }
+    const podeRemover = !c.ultimaLeituraEm && c.contas.length === 0 && !daVercel.includes(c.itemId)
+    return { id: c.id, titulo: c.contas.length > 0 ? c.contas.join(', ') : c.apelido, estado, texto, podeRemover }
   })
 }

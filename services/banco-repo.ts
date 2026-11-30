@@ -18,6 +18,8 @@ export interface BancoRepo {
   obterCasaId(pluggyItemId: string): Promise<string>
   salvarConexao(casaId: string, dados: DadosConexao): Promise<{ id: string; leituraAnterior: string | null }>
   marcarLeitura(conexaoId: string, quando: string): Promise<void>
+  // Remove uma conexão que nunca carregou nada. Recusa se já houve leitura, se tem contas ou investimentos, ou se vem das variáveis da Vercel.
+  removerSeNuncaCarregou(casaId: string, conexaoId: string, protegidos: string[]): Promise<ResultadoRemocao>
   salvarContas(linhas: Linha[]): Promise<Map<string, string>>
   salvarTransacoes(linhas: Linha[]): Promise<number>
   salvarFaturas(linhas: Linha[]): Promise<number>
@@ -25,6 +27,8 @@ export interface BancoRepo {
   salvarInvestimentos(linhas: Linha[]): Promise<Map<string, string>>
   salvarHistoricoInvestimentos(linhas: Linha[]): Promise<number>
 }
+
+export type ResultadoRemocao = 'removida' | 'ja_carregou' | 'protegida' | 'nao_encontrada'
 
 const LOTE = 500
 
@@ -64,6 +68,23 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
         throw new Error('Esperava exatamente uma casa para ligar a conexão; há 0 ou mais de 1.')
       }
       return casas.data[0].id as string
+    },
+
+    async removerSeNuncaCarregou(casaId, conexaoId, protegidos) {
+      const c = await db.from('conexoes_bancarias').select('pluggy_item_id, ultima_leitura_em').eq('id', conexaoId).eq('casa_id', casaId).maybeSingle()
+      if (c.error) falha('ler a conexão', c.error)
+      if (!c.data) return 'nao_encontrada'
+      if (protegidos.includes(String(c.data.pluggy_item_id))) return 'protegida'
+      if (c.data.ultima_leitura_em !== null) return 'ja_carregou'
+      // O banco apaga em cascata contas, lançamentos e investimentos da conexão: por isso só segue se não houver nenhum.
+      for (const tabela of ['contas_bancarias', 'investimentos']) {
+        const n = await db.from(tabela).select('id', { count: 'exact', head: true }).eq('conexao_id', conexaoId)
+        if (n.error) falha('conferir os dados da conexão', n.error)
+        if ((n.count ?? 0) > 0) return 'ja_carregou'
+      }
+      const r = await db.from('conexoes_bancarias').delete().eq('id', conexaoId).eq('casa_id', casaId).is('ultima_leitura_em', null)
+      if (r.error) falha('remover a conexão', r.error)
+      return 'removida'
     },
 
     async salvarConexao(casaId, d) {
