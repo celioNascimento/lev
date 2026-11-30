@@ -11,11 +11,11 @@ import type { ConfigFatura, ContarFatura } from '@/lib/financas/fatura'
 
 // Com cartões conectados, cada um tem as suas datas; sem eles, vale a configuração da casa.
 export type CartaoConfig = { id: string; nome: string; config: ConfigFatura }
-type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[]; cartoes?: CartaoConfig[]; conexoes?: ConexaoParaTela[] }
+type Props = { config: ConfigFatura; contar: ContarFatura; bancos?: BancoParaNomear[]; cartoes?: CartaoConfig[]; conexoes?: ConexaoParaTela[]; enderecoDashboard?: string | null }
 
 const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [], conexoes = [] }: Props) {
+export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [], conexoes = [], enderecoDashboard = null }: Props) {
   return (
     <>
       <CabecalhoAzul rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
@@ -45,16 +45,26 @@ export function PainelConfiguracoes({ config, contar, bancos = [], cartoes = [],
         <section aria-label="Adicionar banco" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Adicionar outro banco</h2>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-base text-zinc-600">
-            <li>Adicione o banco no Meu Pluggy, pelo botão abaixo.</li>
-            <li>Volte aqui e toque em Atualizar agora.</li>
+            <li>Conecte o banco ou a corretora no dashboard do Pluggy, pelo botão abaixo.</li>
+            <li>Copie o Item ID: ele aparece no endereço da página, depois de itemId=.</li>
+            <li>Volte aqui, cole no campo e toque em Guardar. O Lev lê o banco sozinho.</li>
           </ol>
           <div className="mt-3">
             <ListaConexoes conexoes={conexoes} />
-            <a href="https://meu.pluggy.ai/connections" target="_blank" rel="noopener noreferrer" className={`${botao} mb-2 flex items-center justify-center`}>
-              Adicionar banco no Meu Pluggy
-            </a>
-            <AtualizarAgora />
+            {enderecoDashboard ? (
+              <a href={enderecoDashboard} target="_blank" rel="noopener noreferrer" className={`${botao} mb-2 flex items-center justify-center`}>
+                Conectar no dashboard do Pluggy
+              </a>
+            ) : (
+              <p className="mb-2 rounded-xl bg-zinc-100 px-3 py-2 text-base text-zinc-700">
+                O endereço do dashboard ainda não foi configurado. Crie a variável PLUGGY_DASHBOARD_URL na Vercel.
+              </p>
+            )}
             <FormItemId />
+            <div className="mt-4 border-t border-zinc-100 pt-3">
+              <p className="mb-2 text-sm text-zinc-600">Já conectou e quer ler os bancos de novo agora?</p>
+              <AtualizarAgora />
+            </div>
           </div>
         </section>
 

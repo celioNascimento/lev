@@ -6,7 +6,7 @@ import { useGuardarItemId, type AcaoGuardarItemId } from '@/hooks/useGuardarItem
 
 type Props = { acao?: AcaoGuardarItemId } // gancho para teste
 
-// Para quem já tem o Item ID do Meu Pluggy: cola aqui em vez de mexer nas variáveis da Vercel.
+// Cola o Item ID do banco conectado no dashboard do Pluggy, em vez de mexer nas variáveis da Vercel.
 export function FormItemId({ acao = guardarItemIdAcao }: Props) {
   const { itemId, setItemId, erro, guardou, ocupado, guardar } = useGuardarItemId(acao)
   return (
@@ -18,7 +18,7 @@ export function FormItemId({ acao = guardarItemIdAcao }: Props) {
       }}
     >
       <label htmlFor="item-id" className="text-base text-zinc-900">Já tem o Item ID?</label>
-      <p className="text-sm text-zinc-600">Cole aqui o Item ID do banco no Meu Pluggy. O Lev confere no Pluggy antes de guardar.</p>
+      <p className="text-sm text-zinc-600">Cole o Item ID, ou o endereço inteiro da página do dashboard. O Lev confere no Pluggy antes de guardar.</p>
       <input
         id="item-id"
         value={itemId}

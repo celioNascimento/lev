@@ -24,6 +24,12 @@ describe('guardarItemId', () => {
     expect(d.salvarConexao).toHaveBeenCalledWith('casa', { pluggyItemId: ID, apelido: 'MeuPluggy', status: 'UPDATED', autorizacaoExpiraEm: '2027-11-29T00:00:00Z' })
   })
 
+  it('aceita o endereço inteiro da página do dashboard e usa só o itemId dele', async () => {
+    const d = deps()
+    expect(await guardarItemId(d, { itemId: `https://dashboard.pluggy.ai/applications/x/demo?itemId=${ID}` })).toEqual({ ok: true })
+    expect(d.buscarItem).toHaveBeenCalledWith(ID)
+  })
+
   it('id que não é uuid: recusa sem falar com o Pluggy nem com o banco', async () => {
     const d = deps()
     for (const itemId of ['', 'abc', 42, null, `${ID}; drop`]) expect((await guardarItemId(d, { itemId })).ok).toBe(false)

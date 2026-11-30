@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemIdsDaVercel, itemIdValido, juntarItemIds, lerConfigPluggy, lerCredenciaisPluggy } from './pluggy-config'
+import { extrairItemId, itemIdsDaVercel, itemIdValido, juntarItemIds, lerEnderecoDashboard, lerConfigPluggy, lerCredenciaisPluggy } from './pluggy-config'
 
 describe('lerCredenciaisPluggy', () => {
   it('lê só o id e o segredo, sem exigir conexão', () => {
@@ -72,5 +72,33 @@ describe('itemIdValido', () => {
   it('só aceita uuid', () => {
     expect(itemIdValido('e062ab2b-9006-45e8-b689-defabba53647')).toBe(true)
     for (const v of ['', 'abc', 123, null, 'e062ab2b-9006-45e8-b689-defabba5364', "x'; drop table"]) expect(itemIdValido(v)).toBe(false)
+  })
+})
+
+describe('lerEnderecoDashboard', () => {
+  const base = 'https://dashboard.pluggy.ai/applications/4c2f288c-e9a4-4a41-97c0-96f33efc698b/demo'
+  it('devolve o endereço sem o ?itemId e sem #', () => {
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: ` ${base}?itemId=480368f7-3576-42f1-b3a3-134e72b4206d#x ` })).toBe(base)
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: base })).toBe(base)
+  })
+  it('nulo se faltar, não for https ou for de outro site', () => {
+    expect(lerEnderecoDashboard({})).toBeNull()
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: '' })).toBeNull()
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: 'http://dashboard.pluggy.ai/x' })).toBeNull()
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: 'https://dashboard.pluggy.ai.evil.com/x' })).toBeNull()
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: 'javascript:alert(1)' })).toBeNull()
+    expect(lerEnderecoDashboard({ PLUGGY_DASHBOARD_URL: 'não é endereço' })).toBeNull()
+  })
+})
+
+describe('extrairItemId', () => {
+  const id = '480368f7-3576-42f1-b3a3-134e72b4206d'
+  it('aceita o id puro, com espaços, ou o endereço inteiro da página', () => {
+    expect(extrairItemId(`  ${id}\n`)).toBe(id)
+    expect(extrairItemId(`https://dashboard.pluggy.ai/applications/x/demo?itemId=${id}`)).toBe(id)
+    expect(extrairItemId(`https://x/demo?a=1&itemId=${id}&b=2`)).toBe(id)
+  })
+  it('texto sem itemId volta como veio (a validação recusa depois)', () => {
+    expect(extrairItemId(' abc ')).toBe('abc')
   })
 })
