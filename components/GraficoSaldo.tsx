@@ -4,7 +4,8 @@ import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import type { PontoSaldo, SerieSaldo } from '@/lib/financas/serie-saldo'
 
-type Props = { serie: SerieSaldo; mes: string }
+// `rotulo` diz o que a linha soma (padrão: só as contas); vai para a descrição do leitor de tela.
+type Props = { serie: SerieSaldo; mes: string; rotulo?: string }
 
 const L = 300
 const A = 64
@@ -12,7 +13,7 @@ const MARGEM = 8
 
 // A linha do saldo das contas no topo da tela do mês: curva suave até hoje (poucos pontos: começo, de 5 em 5 dias, fim e extremos),
 // tracejada e reta até o previsto. Só desenha; os números já estão logo abaixo.
-export function GraficoSaldo({ serie, mes }: Props) {
+export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas' }: Props) {
   const { diasNoMes, reais, previstos } = serie
   const pontos = amostrarReais(reais)
   const todos = [...pontos, ...previstos]
@@ -29,7 +30,7 @@ export function GraficoSaldo({ serie, mes }: Props) {
   const ultimo = todos[todos.length - 1]
   const hoje = pontos.length > 0 ? pontos[pontos.length - 1] : null
   const abrev = rotuloMes(mes).split(' de ')[0].slice(0, 3)
-  const descricao = `Saldo das contas em ${rotuloMes(mes)}: de ${formatarReais(primeiro.saldo)} no começo a ${formatarReais(ultimo.saldo)}${previstos.length > 0 ? ' (previsto) no fim' : ' no fim'}.`
+  const descricao = `${rotulo} em ${rotuloMes(mes)}: de ${formatarReais(primeiro.saldo)} no começo a ${formatarReais(ultimo.saldo)}${previstos.length > 0 ? ' (previsto) no fim' : ' no fim'}.`
 
   return (
     <figure className="m-0">

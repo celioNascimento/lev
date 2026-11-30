@@ -1,10 +1,11 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
 import Link from 'next/link'
-import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { VisaoGeral } from '@/components/VisaoGeral'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
+import { colunasDe } from '@/lib/financas/colunas-saldos'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
@@ -28,6 +29,9 @@ type Props = {
   saldos?: SaldosDoMes | null
   // A linha do saldo ao longo do mês, para o gráfico do topo. Sem ela, não há gráfico.
   serie?: SerieSaldo | null
+  // O mesmo saldo e a mesma linha somados aos investimentos (só quando há histórico no mês) e o dia em que o histórico começou.
+  comInvestimentos?: { saldos: SaldosDoMes; serie: SerieSaldo } | null
+  historicoInvestimentosDesde?: string | null
 }
 
 function diferenca(total: number, anterior: number): string | null {
@@ -37,31 +41,29 @@ function diferenca(total: number, anterior: number): string | null {
   return d > 0 ? `${formatarReais(d)} a mais que no mês passado` : `${formatarReais(-d)} a menos que no mês passado`
 }
 
-const tom = (v: number) => (v < 0 ? ('ruim' as const) : undefined)
-
-// Esquerda: onde o mês começou. Meio: o saldo de hoje (ou o do fim, num mês que já acabou). Direita: o previsto, só no mês em andamento.
-function colunasDe(s: SaldosDoMes) {
-  return [
-    { rotulo: 'Saldo inicial', valor: formatarReais(s.inicial), tom: tom(s.inicial) },
-    { rotulo: s.noFimDoMes ? 'Saldo no fim' : 'Saldo atual', valor: formatarReais(s.atual), tom: tom(s.atual) },
-    ...(s.previsto === null ? [] : [{ rotulo: 'Saldo previsto', valor: formatarReais(s.previsto), tom: tom(s.previsto) }]),
-  ]
-}
-
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, comInvestimentos = null, historicoInvestimentosDesde = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
 
   return (
     <>
-      <CabecalhoAzul
-        rotulo={saldos ? 'Saldos das contas' : caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
-        valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
-        colunas={saldos ? colunasDe(saldos) : undefined}
-        grafico={saldos && serie ? <GraficoSaldo serie={serie} mes={mes} /> : undefined}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
-      />
+      {saldos && serie ? (
+        <CabecalhoSaldos
+          rotulo="Saldos das contas"
+          mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
+          soContas={{ saldos, serie }}
+          comInvestimentos={comInvestimentos}
+          historicoDesde={historicoInvestimentosDesde}
+        />
+      ) : (
+        <CabecalhoAzul
+          rotulo={saldos ? 'Saldos das contas' : caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
+          valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
+          colunas={saldos ? colunasDe(saldos) : undefined}
+          mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
+        />
+      )}
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} />
