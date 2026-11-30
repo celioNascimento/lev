@@ -11,7 +11,7 @@ import { criarProjetosRepo } from '@/services/projetos-repo'
 // Ações chamadas pelas telas de Projetos. Cada uma confere o login antes de qualquer coisa; a
 // casa e o segundo fator são conferidos de novo dentro do serviço (obterCasaId).
 
-const NEGADO: RespostaAcao = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+const NEGADO = { ok: false as const, erro: 'Sua sessão expirou. Entre de novo.' }
 
 async function executar(f: (r: pj.ProjetosRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
@@ -21,8 +21,13 @@ async function executar(f: (r: pj.ProjetosRepo) => Promise<RespostaAcao>): Promi
   return resposta
 }
 
-export async function criarProjetoAcao(e: { nome: unknown; tipo: unknown; observacao?: unknown }) {
-  return executar((r) => pj.criarProjeto(r, e))
+// Devolve o id do projeto novo para a tela abrir direto nele.
+export async function criarProjetoAcao(e: { nome: unknown; tipo: unknown; observacao?: unknown }): Promise<pj.RespostaCriarProjeto> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await pj.criarProjeto(criarProjetosRepo(await criarClienteServidor(), criarClienteAdmin()), e)
+  if (resposta.ok) revalidatePath('/projetos', 'layout')
+  return resposta
 }
 
 export async function atualizarProjetoAcao(e: { id: unknown; nome: unknown; status: unknown; observacao?: unknown }) {

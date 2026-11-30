@@ -30,7 +30,7 @@ function repo(o: Partial<ProjetosRepo> = {}): ProjetosRepo {
 describe('criarProjeto', () => {
   it('grava o nome limpo, o tipo e a observação', async () => {
     const r = repo()
-    expect(await criarProjeto(r, { nome: '  Reforma  do banheiro ', tipo: 'obra', observacao: ' ' })).toEqual({ ok: true })
+    expect(await criarProjeto(r, { nome: '  Reforma  do banheiro ', tipo: 'obra', observacao: ' ' })).toEqual({ ok: true, id: P })
     expect(r.criarProjeto).toHaveBeenCalledWith('casa', { nome: 'Reforma do banheiro', tipo: 'obra', observacao: null })
   })
   it('recusa nome vazio, tipo desconhecido e observação longa, sem gravar', async () => {

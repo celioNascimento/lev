@@ -7,6 +7,7 @@ Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): serv
 - **Links de referência por item e zona de perigo:** prontos e na branch do PR #59. Migration `20261130020115_projeto_item_links.sql` **aplicada em homologação em 30/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada, javascript:, sem esquema, preço zero e título vazio negados, apagar item leva links); dados intactos (217 transações, 32 investimentos, 2 contas).
 - **PR da entrega 1: #59** (`feat/projetos-orcamento`) e **#60** (docs) já mesclados em 29/11. O #59 foi mesclado antes dos últimos commits (zona de perigo, links, docs); eles seguem na branch `feat/projetos-links-e-perigo` (PR a abrir, aguarda "pode empurrar").
 - **Plano por mês + observação maior (30/11):** branch `feat/projetos-plano-mensal`. A seção "Previsto por mês" virou "Plano por mês": um cartão por mês (total, itens do mês e uma nota livre de até 1000 letras; "Adicionar mês" abre mês só com nota). A observação do projeto sobe de 500 para 2000 letras. Migration `20261130023455_projeto_plano_mensal.sql` (tabela `projeto_notas_mes` + novo limite) **aplicada em homologação em 30/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada, mês inválido, nota vazia, nota de 1001 e mês repetido negados, observação 2000 ok e 2001 negada, apagar projeto leva notas); advisors só com os 2 avisos antigos; dados intactos (217 transações, 32 investimentos, 2 contas, 1 projeto).
+- **Tela de projetos (30/11):** "Novo projeto" virou o botão "+ Novo projeto" no topo (formulário abre ao tocar; já vem aberto quando não há projetos); ao criar, abre direto a tela do projeto novo; concluídos e cancelados ficam numa seção recolhida. Sem migration. Branch `feat/projetos-novo-projeto`.
 - **Entrega 2 (gastos reais): planejada, nenhum código escrito.** Branch `feat/projetos-gastos` criada a partir da entrega 1 (só local). Ver "Entrega 2: decisões e desenho" abaixo.
 - Entregas 3 a 5: não começadas.
 
@@ -85,5 +86,4 @@ Desenho proposto (segue o padrão de `transferencias_internas`):
 ## A decidir durante a construção
 - **Compra parcelada:** decidido (marca todas, via `chave_parcela`); falta só conferir com dados reais se a descrição sem o "n/m" é estável de uma parcela para outra.
 - **Meta com fonte compartilhada:** o saldo inteiro da fonte conta; se duas metas usarem a mesma conta, o Lev avisa.
-- **Depois de criar um projeto**, hoje ele aparece na lista e o Célio toca para abrir; avaliar abrir direto na tela dele.
 - **Lembretes** de etapa atrasada: fora do primeiro corte.
