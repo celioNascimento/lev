@@ -4,6 +4,7 @@ Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): serv
 
 ## Estado
 - **Entrega 1 (projeto e orçamento previsto): pronta**, branch `feat/projetos-orcamento`. Lint, testes e build passando. Migration `20261130014336_projetos.sql` **aplicada em homologação em 29/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=3, aal1=0, estranho=0, anon erro, escrita negada, regras negadas, apagar projeto leva itens); advisors sem novidades (só os 2 avisos antigos); dados intactos (217 transações, 32 investimentos, 2 contas).
+- **Links de referência por item e zona de perigo:** prontos e na branch do PR #59. Migration `20261130020115_projeto_item_links.sql` **aplicada em homologação em 30/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada, javascript:, sem esquema, preço zero e título vazio negados, apagar item leva links); dados intactos (217 transações, 32 investimentos, 2 contas).
 - **PR da entrega 1: #59** (`feat/projetos-orcamento`), aberto e empurrado em 29/11, aguardando o merge do Célio.
 - **Entrega 2 (gastos reais): planejada, nenhum código escrito.** Branch `feat/projetos-gastos` criada a partir da entrega 1 (só local). Ver "Entrega 2: decisões e desenho" abaixo.
 - Entregas 3 a 5: não começadas.
@@ -39,7 +40,7 @@ Todas com RLS só de `select` para membro com `aal2`; gravação só por ação 
 | `projeto_gastos` | marca de uma transação como do projeto (e, opcional, de um item); **única por transação** | 2 |
 | `projeto_fornecedores`, `projeto_cotacoes` | quem orça e o valor por item (sem item = orçamento fechado do fornecedor); cotação vencedora do item | 5 |
 | `projeto_etapas` | nome, data prevista, situação, observação | 4 |
-| `projeto_item_links` | links de referência de um item: título, endereço, preço opcional | 1 (código pronto; migration `20261130015500` **não aplicada**) |
+| `projeto_item_links` | links de referência de um item: título, endereço, preço opcional | 1 (feita; migration `20261130020115` aplicada) |
 | `projeto_links` | links do projeto inteiro (ex.: pasta do Drive) e notas | 5 |
 | `projeto_fontes` e colunas de meta em `projetos` | (meta) valor-alvo, data-alvo e contas/investimentos cujo saldo conta | 5 |
 
