@@ -22,9 +22,10 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   },
   {
     id: 'planejamento',
-    titulo: 'Planejar uma obra ou compra',
-    descricao: 'Liste itens com link, preço e descrição. Exemplo: a reforma do banheiro.',
-    disponivel: false,
+    titulo: 'Projetos e planejamento',
+    descricao: 'Planeje uma obra, compra ou viagem: itens, quanto gastar em cada mês e o que já foi feito.',
+    disponivel: true,
+    href: '/projetos',
   },
   {
     id: 'veiculo',

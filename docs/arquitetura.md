@@ -106,11 +106,14 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `faturas_mes` | Total da fatura como o app do cartão mostra, por cartão e mês de vencimento, com fechamento e vencimento opcionais. Única por (conta, mês) | Ações do servidor |
 | `compras_fatura` | Fatura (mês de vencimento) escolhida pelo usuário para uma compra de cartão. Única por transação | Ações do servidor |
 | `config_cartao_conta` | Fechamento e vencimento de cada cartão. Única por cartão; sem linha, vale `config_cartao` (da casa) | Ações do servidor |
+| `projetos` | Projeto da casa: nome, tipo (obra, compra, viagem, meta), situação e observação | Ações do servidor |
+| `projeto_itens` | Itens do orçamento de um projeto (apagar o projeto apaga os itens) | Ações do servidor |
+| `projeto_previsto` | Quanto se planeja gastar em um item em um mês (AAAA-MM). Única por (item, mês) | Ações do servidor |
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
 Migrations em `supabase/migrations/` (todas aplicadas em homologação):
-`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas).
+`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos` (**ainda não aplicada**: só com "pode aplicar").
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
 

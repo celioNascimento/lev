@@ -104,7 +104,8 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
-- [ ] Ferramentas 2 (planejar obra ou compra) e 3 (veículo), em `lib/ferramentas.ts`.
+- [ ] Ferramenta 2, **Projetos e planejamento**: plano e decisões em [`projetos.md`](projetos.md). Entrega 1 (projeto e orçamento previsto) pronta no código em `feat/projetos-orcamento`; falta o Célio dar **"pode aplicar"** na migration `20261130013000_projetos.sql` e rodar `supabase/tests/rls_projetos.sql`. Próximas: 2) gastos reais marcados, 3) previsão, 4) etapas, 5) cotações, links e meta.
+- [ ] Ferramenta 3 (veículo), em `lib/ferramentas.ts`.
 - [ ] Dúvida em aberto: o nome "Lev" conflita com o assistente pessoal (Jarvis)? (ver `visao.md`)
 
 ## Como começar uma conversa nova

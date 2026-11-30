@@ -1,0 +1,50 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { criarClienteAdmin } from '@/lib/supabase/admin'
+import { criarClienteServidor } from '@/lib/supabase/server'
+import type { RespostaAcao } from '@/services/personalizacao'
+import * as pj from '@/services/projetos'
+import { criarProjetosRepo } from '@/services/projetos-repo'
+
+// Ações chamadas pelas telas de Projetos. Cada uma confere o login antes de qualquer coisa; a
+// casa e o segundo fator são conferidos de novo dentro do serviço (obterCasaId).
+
+const NEGADO: RespostaAcao = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+
+async function executar(f: (r: pj.ProjetosRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarProjetosRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/projetos', 'layout')
+  return resposta
+}
+
+export async function criarProjetoAcao(e: { nome: unknown; tipo: unknown; observacao?: unknown }) {
+  return executar((r) => pj.criarProjeto(r, e))
+}
+
+export async function atualizarProjetoAcao(e: { id: unknown; nome: unknown; status: unknown; observacao?: unknown }) {
+  return executar((r) => pj.atualizarProjeto(r, e))
+}
+
+export async function apagarProjetoAcao(id: string) {
+  return executar((r) => pj.apagarProjeto(r, id))
+}
+
+export async function criarItemProjetoAcao(e: { projetoId: unknown; nome: unknown }) {
+  return executar((r) => pj.criarItem(r, e))
+}
+
+export async function apagarItemProjetoAcao(id: string) {
+  return executar((r) => pj.apagarItem(r, id))
+}
+
+export async function salvarPrevistoAcao(e: { itemId: unknown; mes: unknown; valor: unknown }) {
+  return executar((r) => pj.salvarPrevisto(r, e))
+}
+
+export async function removerPrevistoAcao(e: { itemId: unknown; mes: unknown }) {
+  return executar((r) => pj.removerPrevisto(r, e))
+}
