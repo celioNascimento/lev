@@ -58,6 +58,10 @@ export async function adicionarLinksItemAcao(e: { itemId: unknown; links: unknow
   return executar((r) => pj.adicionarLinks(r, e))
 }
 
+export async function escolherLinkItemAcao(e: { id: unknown; escolhido: unknown }) {
+  return executar((r) => pj.escolherLink(r, e))
+}
+
 export async function apagarLinkItemAcao(id: string) {
   return executar((r) => pj.apagarLink(r, id))
 }

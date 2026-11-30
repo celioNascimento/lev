@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { adicionarLinks, apagarLink, salvarNotaMes, apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
+import { adicionarLinks, apagarLink, escolherLink, salvarNotaMes, apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
 
 const P = '11111111-1111-4111-8111-111111111111'
 const I = '22222222-2222-4222-8222-222222222222'
@@ -20,6 +20,8 @@ function repo(o: Partial<ProjetosRepo> = {}): ProjetosRepo {
     linkVisivel: async () => true,
     contarLinksDoItem: async () => 0,
     criarLinks: vi.fn(async () => {}),
+    obterLink: async () => ({ preco: 89.9 }),
+    marcarLinkEscolhido: vi.fn(async () => {}),
     apagarLink: vi.fn(async () => {}),
     salvarNotaMes: vi.fn(async () => {}),
     removerNotaMes: vi.fn(async () => {}),
@@ -194,5 +196,37 @@ describe('salvarNotaMes', () => {
     const r = repo({ salvarNotaMes: async () => { throw new Error('boom') } })
     const x = await salvarNotaMes(r, { projetoId: P, mes: '2027-01', nota: 'x' })
     expect(x.ok).toBe(false)
+  })
+})
+
+describe('escolherLink', () => {
+  it('marca e desmarca uma opção que tem preço', async () => {
+    const r = repo()
+    expect(await escolherLink(r, { id: I, escolhido: true })).toEqual({ ok: true })
+    expect(r.marcarLinkEscolhido).toHaveBeenCalledWith(I, true)
+    expect(await escolherLink(r, { id: I, escolhido: false })).toEqual({ ok: true })
+    expect(r.marcarLinkEscolhido).toHaveBeenLastCalledWith(I, false)
+  })
+
+  it('não deixa escolher opção sem preço, mas deixa desmarcar', async () => {
+    const r = repo({ obterLink: async () => ({ preco: null }) })
+    const resposta = await escolherLink(r, { id: I, escolhido: true })
+    expect(resposta).toEqual({ ok: false, erro: 'Só dá para escolher uma opção que tenha preço.' })
+    expect(r.marcarLinkEscolhido).not.toHaveBeenCalled()
+    expect(await escolherLink(r, { id: I, escolhido: false })).toEqual({ ok: true })
+  })
+
+  it('recusa link que não é da casa, id inválido e valor que não é verdadeiro/falso', async () => {
+    const r = repo({ obterLink: async () => null })
+    expect((await escolherLink(r, { id: I, escolhido: true })).ok).toBe(false)
+    expect((await escolherLink(repo(), { id: 'x', escolhido: true })).ok).toBe(false)
+    expect((await escolherLink(repo(), { id: I, escolhido: 'sim' })).ok).toBe(false)
+    expect(r.marcarLinkEscolhido).not.toHaveBeenCalled()
+  })
+
+  it('sem casa (sem login ou sem segundo fator), não grava', async () => {
+    const r = repo({ obterCasaId: async () => null })
+    expect((await escolherLink(r, { id: I, escolhido: true })).ok).toBe(false)
+    expect(r.marcarLinkEscolhido).not.toHaveBeenCalled()
   })
 })

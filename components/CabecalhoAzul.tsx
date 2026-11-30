@@ -86,7 +86,7 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
         )}
 
         {detalhes.length > 0 && (
-          <dl className="mt-5 flex gap-8 border-t border-lev-ouro/40 pt-4 text-base">
+          <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-lev-ouro/40 pt-4 text-base">
             {detalhes.map((d) => (
               <div key={d.rotulo}>
                 <dt className="text-white/70">{d.rotulo}</dt>

@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useId, useState } from 'react'
 import { apagarItemProjetoAcao, removerPrevistoAcao, salvarPrevistoAcao } from '@/app/projetos/acoes'
 import { botao, campo, Mensagem } from '@/components/camposForm'
 import { LinksItem } from '@/components/LinksItem'
 import { useAcaoRapida } from '@/hooks/useAcaoRapida'
+import { useAlternar } from '@/hooks/useAlternar'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import { formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
@@ -32,8 +34,12 @@ function LinhaMes({ itemId, mes, valor, remover }: { itemId: string; mes: string
   )
 }
 
-// Um item do orçamento, num cartão só dele: o que se planeja gastar em cada mês, mais o formulário para acrescentar um mês.
-export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS }: { item: LinhaOrcamento; mesAtual: string; acoes?: AcoesItem }) {
+// Um item do orçamento, num cartão só dele. Começa recolhido (nome, previsto e a soma das opções escolhidas);
+// tocar no nome abre e recolhe. Aberto: o que se planeja gastar em cada mês, os links de referência (com a escolha
+// das opções) e o formulário para acrescentar um mês. O conteúdo só fica escondido, então o que a pessoa digitou não se perde.
+export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS, inicialAberto = false }: { item: LinhaOrcamento; mesAtual: string; acoes?: AcoesItem; inicialAberto?: boolean }) {
+  const { aberto, alternar } = useAlternar(inicialAberto)
+  const corpo = useId()
   const [mes, setMes] = useState(mesAtual)
   const [valor, setValor] = useState('')
   const [confirmando, setConfirmando] = useState(false)
@@ -41,50 +47,66 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS }: { item: L
   const apagar = useEnvioSaude(acoes.apagarItem)
   return (
     <li className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-base font-medium text-zinc-900">{item.nome}</h3>
-        <span className="whitespace-nowrap text-base font-semibold tabular-nums text-zinc-900">{formatarReais(item.total)}</span>
-      </div>
+      <h3 className="text-base font-medium text-zinc-900">
+        <button type="button" onClick={alternar} aria-expanded={aberto} aria-controls={corpo} className="block w-full text-left">
+          <span className="flex min-h-11 items-center justify-between gap-3">
+            <span className="min-w-0">{item.nome}</span>
+            <span className="flex shrink-0 items-center gap-1">
+              <span className="sr-only">Previsto </span>
+              <span className="whitespace-nowrap font-semibold tabular-nums">{formatarReais(item.total)}</span>
+              <ChevronDown aria-hidden size={20} className={`text-zinc-500 transition-transform ${aberto ? 'rotate-180' : ''}`} />
+            </span>
+          </span>
+          {item.opcoesEscolhidas > 0 && (
+            <span className="block pb-1 text-sm font-normal tabular-nums text-lev-azul">
+              Escolhido: {formatarReais(item.escolhido)} · {item.opcoesEscolhidas === 1 ? '1 opção' : `${item.opcoesEscolhidas} opções`}
+            </span>
+          )}
+        </button>
+      </h3>
 
-      {item.meses.length === 0 ? (
-        <p className="mt-1 text-sm text-zinc-600">Ainda sem valor previsto. Diga quanto e em que mês vai sair.</p>
-      ) : (
-        <ul className="mt-1 divide-y divide-zinc-100">
-          {item.meses.map((m) => <LinhaMes key={m.mes} itemId={item.id} mes={m.mes} valor={m.valor} remover={acoes.removerPrevisto} />)}
-        </ul>
-      )}
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); void previsto.enviar({ itemId: item.id, mes, valor }).then((ok) => { if (ok) setValor('') }) }}
-        className="mt-2 flex flex-col gap-3"
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-base text-zinc-800">
-            Mês
-            <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className={campo} />
-          </label>
-          <label className="block text-base text-zinc-800">
-            Valor (R$)
-            <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" className={campo} />
-          </label>
-        </div>
-        <Mensagem erro={previsto.erro} salvou={previsto.salvou} />
-        <button type="submit" disabled={previsto.enviando} className={botao}>{previsto.enviando ? 'Salvando…' : 'Salvar previsto'}</button>
-      </form>
-
-      <LinksItem itemId={item.id} nomeItem={item.nome} links={item.links} />
-
-      <div className="mt-1 flex items-center gap-1">
-        {confirmando ? (
-          <>
-            <button type="button" disabled={apagar.enviando} onClick={() => void apagar.enviar(item.id)} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-vermelho disabled:opacity-60">Sim, apagar o item</button>
-            <button type="button" onClick={() => setConfirmando(false)} className="min-h-11 rounded-full px-3 text-base text-zinc-700">Não</button>
-          </>
+      <div id={corpo} hidden={!aberto} className="mt-2">
+        {item.meses.length === 0 ? (
+          <p className="text-sm text-zinc-600">Ainda sem valor previsto. Diga quanto e em que mês vai sair.</p>
         ) : (
-          <button type="button" onClick={() => setConfirmando(true)} aria-label={`Apagar o item ${item.nome}`} className="min-h-11 rounded-full px-3 text-base text-lev-vermelho">Apagar item</button>
+          <ul className="divide-y divide-zinc-100">
+            {item.meses.map((m) => <LinhaMes key={m.mes} itemId={item.id} mes={m.mes} valor={m.valor} remover={acoes.removerPrevisto} />)}
+          </ul>
         )}
+
+        <form
+          onSubmit={(e) => { e.preventDefault(); void previsto.enviar({ itemId: item.id, mes, valor }).then((ok) => { if (ok) setValor('') }) }}
+          className="mt-2 flex flex-col gap-3"
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-base text-zinc-800">
+              Mês
+              <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className={campo} />
+            </label>
+            <label className="block text-base text-zinc-800">
+              Valor (R$)
+              <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" className={campo} />
+            </label>
+          </div>
+          <Mensagem erro={previsto.erro} salvou={previsto.salvou} />
+          <button type="submit" disabled={previsto.enviando} className={botao}>{previsto.enviando ? 'Salvando…' : 'Salvar previsto'}</button>
+        </form>
+
+        <LinksItem itemId={item.id} nomeItem={item.nome} links={item.links} />
+
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          <button type="button" onClick={alternar} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul">Recolher item</button>
+          {confirmando ? (
+            <>
+              <button type="button" disabled={apagar.enviando} onClick={() => void apagar.enviar(item.id)} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-vermelho disabled:opacity-60">Sim, apagar o item</button>
+              <button type="button" onClick={() => setConfirmando(false)} className="min-h-11 rounded-full px-3 text-base text-zinc-700">Não</button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmando(true)} aria-label={`Apagar o item ${item.nome}`} className="min-h-11 rounded-full px-3 text-base text-lev-vermelho">Apagar item</button>
+          )}
+        </div>
+        {apagar.erro && <p role="alert" className="text-base text-red-800">{apagar.erro}</p>}
       </div>
-      {apagar.erro && <p role="alert" className="text-base text-red-800">{apagar.erro}</p>}
     </li>
   )
 }
