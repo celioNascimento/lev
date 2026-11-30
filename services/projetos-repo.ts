@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LinkItem, LinkValido } from '@/lib/projetos/links'
-import { ehStatus, ehTipo, type ItemProjeto, type PrevistoItem, type Projeto } from '@/lib/projetos/tipos'
+import { ehStatus, ehTipo, type ItemProjeto, type NotaMes, type PrevistoItem, type Projeto } from '@/lib/projetos/tipos'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { ProjetosRepo } from './projetos'
 
@@ -51,6 +51,17 @@ export async function listarLinksItens(db: SupabaseClient, itemIds?: string[]): 
     falha('ler os links dos itens', error)
   }
   return (data ?? []).map((l) => ({ id: String(l.id), itemId: String(l.item_id), titulo: String(l.titulo), url: String(l.url), preco: l.preco === null ? null : Number(l.preco) }))
+}
+
+// Notas por mês do plano de um projeto.
+export async function listarNotasMes(db: SupabaseClient, projetoId: string): Promise<NotaMes[]> {
+  const { data, error } = await db.from('projeto_notas_mes').select('projeto_id, mes, nota').eq('projeto_id', projetoId)
+  if (error) {
+    // Se a migration do plano mensal ainda não foi aplicada, a tela segue funcionando, sem notas.
+    if (error.code === '42P01' || error.code === 'PGRST205') return []
+    falha('ler as notas dos meses', error)
+  }
+  return (data ?? []).map((n) => ({ projetoId: String(n.projeto_id), mes: String(n.mes), nota: String(n.nota) }))
 }
 
 export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ProjetosRepo {
@@ -117,6 +128,15 @@ export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: Supabase
     async apagarLink(id) {
       const { error } = await servicoDb.from('projeto_item_links').delete().eq('id', id)
       if (error) falha('apagar o link', error)
+    },
+    async salvarNotaMes(casaId, projetoId, mes, nota) {
+      // Restrição única COMPLETA (projeto + mês): aqui o upsert funciona.
+      const { error } = await servicoDb.from('projeto_notas_mes').upsert({ casa_id: casaId, projeto_id: projetoId, mes, nota, atualizada_em: new Date().toISOString() }, { onConflict: 'projeto_id,mes' })
+      if (error) falha('salvar a nota do mês', error)
+    },
+    async removerNotaMes(projetoId, mes) {
+      const { error } = await servicoDb.from('projeto_notas_mes').delete().eq('projeto_id', projetoId).eq('mes', mes)
+      if (error) falha('remover a nota do mês', error)
     },
     async removerPrevisto(itemId, mes) {
       const { error } = await servicoDb.from('projeto_previsto').delete().eq('item_id', itemId).eq('mes', mes)

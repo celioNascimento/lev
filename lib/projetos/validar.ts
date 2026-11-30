@@ -35,7 +35,16 @@ export function validarObservacaoProjeto(texto: unknown): Resultado<string | nul
   if (texto === undefined || texto === null) return { ok: true, valor: null }
   if (typeof texto !== 'string') return falha('Escreva a observação em texto.')
   const limpo = texto.trim()
-  if (limpo.length > 500) return falha('A observação pode ter até 500 letras.')
+  if (limpo.length > 2000) return falha('A observação pode ter até 2000 letras.')
+  return { ok: true, valor: limpo === '' ? null : limpo }
+}
+
+// Nota livre de um mês do plano. Vazia significa "sem nota" (a nota do mês é removida).
+export function validarNotaMes(texto: unknown): Resultado<string | null> {
+  if (texto === undefined || texto === null) return { ok: true, valor: null }
+  if (typeof texto !== 'string') return falha('Escreva a nota em texto.')
+  const limpo = texto.trim()
+  if (limpo.length > 1000) return falha('A nota do mês pode ter até 1000 letras.')
   return { ok: true, valor: limpo === '' ? null : limpo }
 }
 

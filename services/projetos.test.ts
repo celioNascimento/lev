@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { adicionarLinks, apagarLink, apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
+import { adicionarLinks, apagarLink, salvarNotaMes, apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
 
 const P = '11111111-1111-4111-8111-111111111111'
 const I = '22222222-2222-4222-8222-222222222222'
@@ -21,6 +21,8 @@ function repo(o: Partial<ProjetosRepo> = {}): ProjetosRepo {
     contarLinksDoItem: async () => 0,
     criarLinks: vi.fn(async () => {}),
     apagarLink: vi.fn(async () => {}),
+    salvarNotaMes: vi.fn(async () => {}),
+    removerNotaMes: vi.fn(async () => {}),
     ...o,
   }
 }
@@ -35,7 +37,7 @@ describe('criarProjeto', () => {
     const r = repo()
     expect((await criarProjeto(r, { nome: '', tipo: 'obra' })).ok).toBe(false)
     expect((await criarProjeto(r, { nome: 'A', tipo: 'casa' })).ok).toBe(false)
-    expect((await criarProjeto(r, { nome: 'A', tipo: 'obra', observacao: 'x'.repeat(501) })).ok).toBe(false)
+    expect((await criarProjeto(r, { nome: 'A', tipo: 'obra', observacao: 'x'.repeat(2001) })).ok).toBe(false)
     expect(r.criarProjeto).not.toHaveBeenCalled()
   })
   it('recusa quem não é da casa e responde com erro amigável se o banco falhar', async () => {
@@ -163,5 +165,34 @@ describe('links de referência do item', () => {
     expect((await apagarLink(r2, I)).ok).toBe(false)
     expect(r2.apagarLink).not.toHaveBeenCalled()
     expect((await apagarLink(r, 'x')).ok).toBe(false)
+  })
+})
+
+describe('salvarNotaMes', () => {
+  it('grava a nota limpa do mês', async () => {
+    const r = repo()
+    expect(await salvarNotaMes(r, { projetoId: P, mes: '2027-01', nota: ' Comprar o piso ' })).toEqual({ ok: true })
+    expect(r.salvarNotaMes).toHaveBeenCalledWith('casa', P, '2027-01', 'Comprar o piso')
+    expect(r.removerNotaMes).not.toHaveBeenCalled()
+  })
+  it('nota vazia remove a nota do mês', async () => {
+    const r = repo()
+    expect(await salvarNotaMes(r, { projetoId: P, mes: '2027-01', nota: '  ' })).toEqual({ ok: true })
+    expect(r.removerNotaMes).toHaveBeenCalledWith(P, '2027-01')
+    expect(r.salvarNotaMes).not.toHaveBeenCalled()
+  })
+  it('recusa mês inválido, nota longa, id ruim, projeto de outra casa e falta de acesso', async () => {
+    const r = repo()
+    expect((await salvarNotaMes(r, { projetoId: P, mes: '2027-13', nota: 'x' })).ok).toBe(false)
+    expect((await salvarNotaMes(r, { projetoId: P, mes: '2027-01', nota: 'x'.repeat(1001) })).ok).toBe(false)
+    expect((await salvarNotaMes(r, { projetoId: 'abc', mes: '2027-01', nota: 'x' })).ok).toBe(false)
+    expect((await salvarNotaMes(repo({ projetoVisivel: async () => false }), { projetoId: P, mes: '2027-01', nota: 'x' })).ok).toBe(false)
+    expect((await salvarNotaMes(repo({ obterCasaId: async () => null }), { projetoId: P, mes: '2027-01', nota: 'x' })).ok).toBe(false)
+    expect(r.salvarNotaMes).not.toHaveBeenCalled()
+  })
+  it('falha do banco vira mensagem amigável', async () => {
+    const r = repo({ salvarNotaMes: async () => { throw new Error('boom') } })
+    const x = await salvarNotaMes(r, { projetoId: P, mes: '2027-01', nota: 'x' })
+    expect(x.ok).toBe(false)
   })
 })
