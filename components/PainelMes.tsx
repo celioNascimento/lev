@@ -1,5 +1,6 @@
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import Link from 'next/link'
+import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { VisaoGeral } from '@/components/VisaoGeral'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
@@ -8,6 +9,7 @@ import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import type { SaldosDoMes } from '@/lib/financas/saldos'
+import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
@@ -24,6 +26,8 @@ type Props = {
   grupos?: string[]
   // Saldo no começo do mês, o de hoje e o previsto. Sem ele, o topo mostra só quanto sobrou ou faltou.
   saldos?: SaldosDoMes | null
+  // A linha do saldo ao longo do mês, para o gráfico do topo. Sem ela, não há gráfico.
+  serie?: SerieSaldo | null
 }
 
 function diferenca(total: number, anterior: number): string | null {
@@ -45,7 +49,7 @@ function colunasDe(s: SaldosDoMes) {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
 
@@ -55,6 +59,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         rotulo={saldos ? 'Saldos das contas' : caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
         valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
         colunas={saldos ? colunasDe(saldos) : undefined}
+        grafico={saldos && serie ? <GraficoSaldo serie={serie} mes={mes} /> : undefined}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 

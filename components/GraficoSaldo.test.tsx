@@ -1,0 +1,62 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { GraficoSaldo } from './GraficoSaldo'
+import { PainelMes } from './PainelMes'
+import { PainelPrevisao } from './PainelPrevisao'
+import { montarPainel } from '@/lib/financas/painel'
+import { resumoCaixa } from '@/lib/financas/caixa'
+import type { Previsao } from '@/lib/financas/previsao'
+import type { SerieSaldo } from '@/lib/financas/serie-saldo'
+
+const real: SerieSaldo = { diasNoMes: 30, reais: [{ dia: 0, saldo: 457.94 }, { dia: 10, saldo: 2000 }, { dia: 22, saldo: 4882.67 }], previstos: [{ dia: 22, saldo: 4882.67 }, { dia: 30, saldo: 1863.65 }] }
+
+describe('GraficoSaldo', () => {
+  it('descreve o gráfico para leitor de tela, com o começo e o fim', () => {
+    render(<GraficoSaldo serie={real} mes="2026-11" />)
+    const img = screen.getByRole('img')
+    expect(img.getAttribute('aria-label')).toMatch(/457,94 no começo a .*1\.863,65 \(previsto\) no fim/)
+    expect(screen.getByText('1 nov')).toBeTruthy()
+    expect(screen.getByText('30 nov')).toBeTruthy()
+  })
+
+  it('linha cheia + tracejada + ponto de hoje; mês futuro só tem a tracejada e nenhum ponto', () => {
+    const { container, unmount } = render(<GraficoSaldo serie={real} mes="2026-11" />)
+    expect(container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
+    expect(container.querySelectorAll('circle')).toHaveLength(1)
+    unmount()
+    const futura = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] }} mes="2026-12" />)
+    expect(futura.container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
+    expect(futura.container.querySelectorAll('circle')).toHaveLength(0)
+  })
+
+  it('saldo parado (mesmo valor o mês todo) não quebra o desenho', () => {
+    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 30, reais: [{ dia: 0, saldo: 100 }, { dia: 30, saldo: 100 }], previstos: [] }} mes="2026-11" />)
+    expect(container.innerHTML).not.toMatch(/NaN/)
+  })
+
+  it('sem pontos suficientes, não desenha nada', () => {
+    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 30, reais: [{ dia: 0, saldo: 1 }], previstos: [] }} mes="2026-11" />)
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('gráfico nas telas', () => {
+  const cfg = { fechamento: null, vencimento: 7 }
+  const saldos = { inicial: 457.94, atual: 4882.67, previsto: 1863.65, noFimDoMes: false }
+
+  it('PainelMes mostra o gráfico entre o seletor e os números, só com saldos e série', () => {
+    const painel = montarPainel([], '2026-11')
+    const caixa = resumoCaixa([], '2026-11', '2026-11-22', cfg, null)
+    const { unmount } = render(<PainelMes painel={painel} caixa={caixa} cartoes={[]} mes="2026-11" mesAtual="2026-11" saldos={saldos} serie={real} />)
+    expect(screen.getByRole('img', { name: /Saldo das contas em novembro/i })).toBeTruthy()
+    unmount()
+    render(<PainelMes painel={painel} caixa={caixa} cartoes={[]} mes="2026-11" mesAtual="2026-11" saldos={saldos} />)
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('PainelPrevisao mostra o gráfico do mês futuro quando há saldos', () => {
+    const previsao: Previsao = { mes: '2026-12', parcelas: [], totalParcelas: 0, totalReais: 0, totalMedia: 0, saiDaConta: 0, fatura: 0, gastoPrevisto: 0, renda: 1000, sobraPrevista: 1000, porGrupo: [], mesesNaMedia: [] }
+    render(<PainelPrevisao previsao={previsao} mes="2026-12" mesAtual="2026-11" saldos={{ inicial: 1000, previsto: 2000 }} serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 2000 }] }} />)
+    expect(screen.getByRole('img', { name: /dezembro de 2026/i })).toBeTruthy()
+  })
+})
