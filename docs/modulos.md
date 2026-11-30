@@ -314,6 +314,8 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 
 **Vários bancos:** `sincronizarTodas` lê cada conexão em paralelo; uma que falha ou vence a autorização não derruba as outras (a resposta do cron traz só a posição e o resultado de cada uma). O apelido da conexão vem do nome do banco informado pelo Pluggy. Janela: 90 dias na primeira leitura, 15 dias nas seguintes. Só faz upsert, nunca apaga. Guarda uma foto diária dos investimentos.
 
+**Compra em moeda estrangeira:** o Pluggy manda `amount` na moeda original (ex.: Vercel US$ 20,00 chega como 20,00) e, quando já converteu, `amountInAccountCurrency` em reais (ex.: 119,49). `valorEmReais` (em `pluggy/mapeadores.ts`) grava o valor em reais quando o Pluggy o informa para uma compra com moeda diferente de BRL (mantém o sinal); sem ele, fica o valor original. A sincronização relê 15 dias, então compras antigas se corrigem na próxima leitura. O Lev ainda **não guarda a moeda** (não há coluna em `transacoes_bancarias`): enquanto o Pluggy não mandar o valor em reais, um valor em dólar aparece como reais. Próximo passo planejado: coluna `moeda` (migration, só com "pode aplicar") para sinalizar o valor provisório.
+
 ### 8a. Adicionar banco e carga automática
 
 | Camada | Arquivos |
