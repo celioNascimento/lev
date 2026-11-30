@@ -18,7 +18,8 @@ const ABAS = [
 ] as const
 
 // Barra fixa embaixo, como num app. Carrega o mês escolhido de uma aba para a outra.
-export function BarraAbas() {
+// `marcas`: endereços das abas que ganham um ponto (algo espera a pessoa lá dentro).
+export function BarraAbas({ marcas = [] }: { marcas?: readonly string[] }) {
   const caminho = usePathname()
   const mes = useSearchParams().get('mes')
 
@@ -35,7 +36,10 @@ export function BarraAbas() {
                 aria-current={ativa ? 'page' : undefined}
                 className={`flex flex-col items-center gap-0.5 px-2 py-2.5 text-sm ${ativa ? 'font-semibold text-lev-azul' : 'text-zinc-600'}`}
               >
-                {a.icone}
+                <span className="relative">
+                  {a.icone}
+                  {marcas.includes(a.href) && <span role="img" aria-label="Há algo para confirmar" className="absolute -right-1 top-0 size-2.5 rounded-full bg-lev-ouro ring-2 ring-white" />}
+                </span>
                 <span>{a.rotulo}</span>
                 <span aria-hidden className={`mt-0.5 h-0.5 w-6 rounded-full ${ativa ? 'bg-lev-ouro' : 'bg-transparent'}`} />
               </Link>

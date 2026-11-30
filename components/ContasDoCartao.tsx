@@ -5,6 +5,7 @@ import type { PedidoContas } from '@/components/ContasDoMes'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { pagamentosDeFatura } from '@/lib/financas/caixa'
 import { montarPainelCartao } from '@/lib/financas/cartao'
+import { itensDaConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
@@ -61,8 +62,12 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const pagaDe = (m: string) => pagas.find((p) => p.contaId === id && p.mes === m) ?? null
   const conferir = (m: string) => faturaDoCartao({ transacoes: todas, cartaoId: id, totalCartoes: cartoes.length, mes: m, hoje: hojeDia, config, digitada: daFatura(m), pagaManual: pagaDe(m) !== null })
   const digitada = daFatura(mes)
+  const conferencia = conferir(mes)
+  // A fatura aberta que já fechou, sem o total do app: pede a confirmação (compras para ticar + total).
+  const confirmacao = mes === aberta && conferencia.status === 'fechada' && !digitada ? { ...itensDaConfirmacao(transacoes, mes, config), somaFatura: conferencia.soma } : null
   const fatura = {
-    conferencia: conferir(mes),
+    conferencia,
+    confirmacao,
     contaId: id,
     digitada: digitada ? { total: digitada.total, fechamento: digitada.fechamento, vencimento: digitada.vencimento } : null,
     sugestaoPluggy: mes === aberta ? cartao.faturaAtual : null,

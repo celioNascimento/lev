@@ -58,7 +58,9 @@ export async function ContasCartoes({ searchParams }: { searchParams: PedidoCont
     const conferencia = faturaDoCartao({ transacoes, cartaoId: id, totalCartoes: cartoes.length, mes, hoje: hojeDia, config, digitada, pagaManual: pagas.some((p) => p.contaId === id && p.mes === mes) })
     // Limite e saldo do banco são de agora: só fazem sentido na fatura aberta.
     const naAberta = mes === aberta
-    return { id, nome: c.nome, limite: naAberta ? limiteDoCartao(c) : null, banco: naAberta ? c.faturaAtual : null, conferencia, href }
+    // Fechou e o total do app ainda não foi informado: a lista avisa para abrir e confirmar.
+    const confirmar = naAberta && conferencia.status === 'fechada' && !digitada
+    return { id, nome: c.nome, limite: naAberta ? limiteDoCartao(c) : null, banco: naAberta ? c.faturaAtual : null, conferencia, href, confirmar }
   })
 
   return <PainelCartoes cartoes={lista} modo={modo} mes={{ atual: mes, hoje: padrao, limite: limiteFuturo(hoje) }} />

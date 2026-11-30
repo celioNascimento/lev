@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ confirmarFaturaAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',
@@ -67,6 +67,26 @@ describe('PainelCartao', () => {
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
     expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
+  })
+  it('fatura que fechou sem total do app: mostra o card para confirmar, antes do cartão', () => {
+    const fatura = {
+      conferencia: { mes: '2026-12', totalApp: null, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 420, diferenca: null, situacao: 'sem_total' as const, status: 'fechada' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: null, sugestaoPluggy: null,
+      confirmacao: { fechamento: '2026-11-30', somaFatura: 420, itens: [{ id: 'x1', descricao: 'LOJA TESTE', valor: 20, dia: '2026-11-29', atual: '2026-12', padrao: '2026-12', ajustada: false }] },
+    }
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-12', null)} cartoes={[cartao]} mes="2026-12" mesAtual="2026-12" grupo={null} fatura={fatura} />)
+    const card = screen.getByRole('region', { name: 'Confirmar a fatura que fechou' })
+    expect(within(card).getByRole('heading', { name: 'Confirme a fatura de dezembro' })).toBeTruthy()
+    expect(within(card).getByRole('checkbox', { name: /LOJA TESTE/ })).toBeTruthy()
+    expect(card.compareDocumentPosition(screen.getByRole('region', { name: 'Cartão Cartão' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('sem pendência de confirmação, o card não aparece', () => {
+    const fatura = {
+      conferencia: { mes: '2026-12', totalApp: 420, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 420, diferenca: 0, situacao: 'confere' as const, status: 'fechada' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: { total: 420, fechamento: '2026-11-30', vencimento: null }, sugestaoPluggy: null,
+    }
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-12', null)} cartoes={[cartao]} mes="2026-12" mesAtual="2026-12" grupo={null} fatura={fatura} />)
+    expect(screen.queryByRole('region', { name: 'Confirmar a fatura que fechou' })).toBeNull()
   })
   it('sem total digitado, o topo mostra o valor do banco para a fatura aberta', () => {
     const fatura = {

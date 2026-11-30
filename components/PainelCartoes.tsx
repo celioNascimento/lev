@@ -16,6 +16,8 @@ export type CartaoNaLista = {
   limite: LimiteCartao | null
   banco?: number | null
   previsto?: PrevistoCartao | null
+  // A fatura fechou e falta confirmar o total do app: mostra o aviso no cartão.
+  confirmar?: boolean
   // Para onde o toque leva (leva o mês escolhido na lista). Sem ele: a tela do cartão na fatura aberta.
   href?: string
 }
@@ -57,7 +59,10 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
               <li key={c.id}>
                 <Link href={c.href ?? `/contas/cartao/${c.id}`} aria-label={`Abrir ${c.nome}`} className="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
                   {c.conferencia ? (
-                    <ResumoCartao nome={c.nome} conferencia={c.conferencia} limite={c.limite} banco={c.banco ?? null} />
+                    <>
+                      <ResumoCartao nome={c.nome} conferencia={c.conferencia} limite={c.limite} banco={c.banco ?? null} />
+                      {c.confirmar && <p className="mt-3 rounded-xl bg-lev-ouro/15 px-3 py-2 text-base font-medium text-zinc-900">A fatura fechou. Toque para confirmar o total.</p>}
+                    </>
                   ) : (
                     <ResumoPrevisto nome={c.nome} previsto={c.previsto ?? { reais: 0, parcelas: 0 }} />
                   )}

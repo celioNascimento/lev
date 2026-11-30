@@ -4,10 +4,12 @@ import { PagamentosFatura, type CartaoOpcao } from '@/components/PagamentosFatur
 import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { CardCartao } from '@/components/CardCartao'
+import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
+import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -23,6 +25,8 @@ export type FaturaDoMes = {
   sugestaoPluggy: number | null
   hoje?: string // dia de hoje (AAAA-MM-DD), para o "Registrar pagamento"
   pagaEm?: string | null // dia do pagamento marcado à mão
+  // Fatura que fechou e ainda não teve o total confirmado: mostra o card "Confirme a fatura" no topo.
+  confirmacao?: { fechamento: string; somaFatura: number; itens: ItemConfirmacao[] } | null
 }
 type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[] }
 
@@ -48,6 +52,16 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
       />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+        {faturaDoMes?.confirmacao && (
+          <ConfirmarFatura
+            key={`${faturaDoMes.contaId}-${mes}-${faturaDoMes.confirmacao.itens.map((i) => `${i.id}${i.atual}`).join(',')}`}
+            contaId={faturaDoMes.contaId}
+            mes={mes}
+            fechamento={faturaDoMes.confirmacao.fechamento}
+            somaFatura={faturaDoMes.confirmacao.somaFatura}
+            itens={faturaDoMes.confirmacao.itens}
+          />
+        )}
         {faturaDoMes && (
           <CardCartao
             nome={cartoes[0]?.nome ?? 'Cartão'}
