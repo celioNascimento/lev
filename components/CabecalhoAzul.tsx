@@ -41,7 +41,7 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, volt
               <Settings aria-hidden size={22} />
             </Link>
             <Link href="/" aria-label="Lev, início" className="flex min-h-11 items-center rounded-full bg-white/90 px-3">
-              <Logo largura={32} />
+              <Logo variante="nome" largura={56} />
             </Link>
           </div>
         </div>
