@@ -17,4 +17,11 @@ describe('Logo', () => {
     expect(img.getAttribute('src')).toContain('logo-nome.png')
     expect(img.getAttribute('height')).toBe('270')
   })
+
+  it('usa o nome em branco na variante "nome-branco"', () => {
+    const { container } = render(<Logo variante="nome-branco" largura={619} />)
+    const img = container.querySelector('img')!
+    expect(img.getAttribute('src')).toContain('logo-nome-branco.png')
+    expect(img.getAttribute('height')).toBe('270')
+  })
 })
