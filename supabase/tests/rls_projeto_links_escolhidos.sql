@@ -1,5 +1,5 @@
 -- Teste da marca "escolhido" nos links dos itens de projeto. Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration
--- 20261130120000_projeto_links_escolhidos. Insere dados falsos e termina com um erro DE PROPÓSITO, que desfaz tudo. Esperado:
+-- 20261130123326_projeto_links_escolhidos. Insere dados falsos e termina com um erro DE PROPÓSITO, que desfaz tudo. Esperado:
 --   padrao_escolhido=false escolher_com_preco=true escolher_sem_preco=negada membro_aal2_le=true membro_aal1_le=0
 --   estranho_le=0 escrita_membro=negada: ...
 
