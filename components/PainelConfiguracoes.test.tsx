@@ -11,12 +11,21 @@ describe('PainelConfiguracoes', () => {
     expect(screen.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
     expect(screen.getByText(/Nenhuma conta conectada/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeTruthy()
-    const link = screen.getByRole('link', { name: 'Adicionar banco no Meu Pluggy' }) as HTMLAnchorElement
-    expect(link.href).toBe('https://meu.pluggy.ai/connections')
-    expect(link.target).toBe('_blank')
-    expect(link.rel).toContain('noopener')
     expect(screen.getByRole('link', { name: /Gerenciar categorias/ }).getAttribute('href')).toBe('/contas/categorias')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas')
+  })
+  it('com o endereço do dashboard, o botão abre em outra aba; sem ele, explica o que falta', () => {
+    const { unmount } = render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" enderecoDashboard="https://dashboard.pluggy.ai/applications/x/demo" />)
+    const link = screen.getByRole('link', { name: 'Conectar no dashboard do Pluggy' }) as HTMLAnchorElement
+    expect(link.href).toBe('https://dashboard.pluggy.ai/applications/x/demo')
+    expect(link.target).toBe('_blank')
+    expect(link.rel).toContain('noopener')
+    expect(screen.queryByText(/ainda não foi configurado/)).toBeNull()
+    unmount()
+    render(<PainelConfiguracoes config={{ fechamento: null, vencimento: 7 }} contar="vencimento" />)
+    expect(screen.queryByRole('link', { name: 'Conectar no dashboard do Pluggy' })).toBeNull()
+    expect(screen.getByText(/PLUGGY_DASHBOARD_URL/)).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Já tem o Item ID?' })).toBeTruthy()
   })
   it('com vários cartões, cada um tem as suas datas', () => {
     const cartoes = [

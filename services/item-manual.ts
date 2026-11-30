@@ -1,4 +1,4 @@
-import { itemIdValido } from '@/lib/pluggy-config'
+import { extrairItemId, itemIdValido } from '@/lib/pluggy-config'
 import type { DadosConexao, ResultadoRemocao } from './banco-repo'
 import type { RespostaAcao } from './personalizacao'
 import { ErroPluggy } from './pluggy/cliente'
@@ -21,7 +21,7 @@ const NAO_AUTORIZADO = 'Não foi possível confirmar o seu acesso. Entre de novo
 
 export async function guardarItemId(d: ItemManualDeps, e: { itemId: unknown }): Promise<RespostaAcao> {
   try {
-    const itemId = typeof e.itemId === 'string' ? e.itemId.trim() : e.itemId
+    const itemId = typeof e.itemId === 'string' ? extrairItemId(e.itemId) : e.itemId
     if (!itemIdValido(itemId)) return { ok: false, erro: 'Esse Item ID não parece certo. Ele tem letras, números e traços, como e062ab2b-9006-45e8-b689-defabba53647.' }
     const casaId = await d.obterCasaId()
     if (!casaId) return { ok: false, erro: NAO_AUTORIZADO }
