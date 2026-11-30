@@ -179,6 +179,14 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - Na ordem do card de confirmação, no mesmo dia a compra mais tarde vem primeiro.
 - Testes: `classificar-hora.test.ts`, `cartao-hora.test.ts`, `conferencia.test.ts`, `extrato.test.ts`, `confirmar-fatura.test.ts`, `ConfirmarFatura.test.tsx`, `CardConferencia.test.tsx`.
 
+### 4h. Compra em dólar (feat/compra-em-dolar)
+- O Pluggy manda compra internacional (ex.: Vercel US$ 20,00) com `amount` na moeda original; enquanto está PENDING o valor em reais (`amountInAccountCurrency`) pode vir vazio. Antes disso o Lev lia US$ 20,00 como R$ 20,00.
+- `transacoes_bancarias.moeda` (migration `20261130225500`): vale a moeda estrangeira (ex.: `USD`) só enquanto o valor gravado ainda está nela; quando o banco informa o convertido (ou é compra em reais) fica `BRL`. A sincronização diária (re-lê 15 dias) corrige sozinha.
+- `services/cotacao.ts`: cotação de venda do dólar pelo PTAX (Banco Central, API Olinda, sem chave). Dia sem cotação volta até 5 dias (fim de semana/feriado). Erro de rede lança e não é guardado; `services/cotacao-cache.ts` guarda por dias com `use cache`.
+- `services/cotacoes.ts` (`comEstimativas`) roda no fim de `listarTransacoes`: compra com `moeda` estrangeira vira valor estimado = original x PTAX do dia da compra, marcada em `estimativa`. Sem cotação (ou falha de rede): valor 0, fora das somas, tela mostra "sem cotação". Só USD tem cotação por enquanto.
+- Telas: "≈" no valor estimado e o original entre parênteses (card de confirmar fatura e lista da conferência). Com o total do app digitado e uma única compra estimada, o card mostra a cotação que a fatura revela ("US$ 20,00 = R$ 119,49 (cotação 5,97, pela fatura)"). O total digitado do app continua valendo sobre a soma do Lev.
+- Testes: `services/cotacao.test.ts`, `cotacoes.test.ts`, `lib/financas/moeda.test.ts`, mapeador, confirmar-fatura e `ConfirmarFatura`. Cotações dos testes são inventadas; a chamada real ao PTAX só pôde ser conferida no preview.
+
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.

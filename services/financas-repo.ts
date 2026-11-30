@@ -7,6 +7,7 @@ import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fa
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
+import { comEstimativas } from './cotacoes'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
 // é da casa, ou não passou pelo segundo fator, não recebe nada.
@@ -39,6 +40,7 @@ type LinhaTransacao = {
   parcela_atual: number | null
   parcela_total: number | null
   fatura_mes_previsto: string | null
+  moeda?: string | null
   manual?: boolean | null
   contas_bancarias: { tipo: 'BANK' | 'CREDIT' } | { tipo: 'BANK' | 'CREDIT' }[] | null
 }
@@ -54,7 +56,7 @@ export async function listarNotas(db: SupabaseClient): Promise<Record<string, st
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
   let consulta = db
     .from('transacoes_bancarias')
-    .select('id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, contas_bancarias(tipo)')
+    .select('id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, moeda, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
@@ -64,15 +66,17 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (error) falha('ler as movimentações', error)
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
   const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
-  return ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
+  const lidas = ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
     const manual = Boolean(l.manual)
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined }]
   })
+  // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
+  return comEstimativas(lidas)
 }
 
 // Fechamento e vencimento próprios de cada cartão ({ idDoCartao: config }); quem não está aqui usa a configuração da casa.

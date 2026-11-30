@@ -106,3 +106,22 @@ describe('ConfirmarFatura', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 })
+
+describe('ConfirmarFatura: compra em dólar estimada', () => {
+  const dolar = (cotacao: number | null, valor: number): ItemConfirmacao => ({ ...item('v', 'Loja Dólar', valor, '2026-11-26', '2026-12'), estimativa: { moeda: 'USD', original: 20, cotacao } })
+
+  it('mostra o valor original e o "≈" no valor estimado', () => {
+    montar({ itens: [dolar(5.95, 119), ITENS[0]], somaFatura: 219 })
+    expect(screen.getByText(/Loja Dólar/).textContent).toContain('US$ 20,00')
+    expect(screen.getByText(/≈/).textContent).toMatch(/119,00/)
+  })
+  it('sem cotação: avisa "sem cotação" em vez de um valor', () => {
+    montar({ itens: [dolar(null, 0), ITENS[0]], somaFatura: 100 })
+    expect(screen.getByText('sem cotação')).toBeTruthy()
+  })
+  it('com o total do app digitado, mostra a cotação que a fatura revela', async () => {
+    montar({ itens: [dolar(null, 0), ITENS[0]], somaFatura: 100 })
+    await userEvent.type(screen.getByLabelText('Total no app'), '219,49')
+    expect(screen.getByText(/US\$ 20,00 = .*119,49 \(cotação 5,97, pela fatura\)/)).toBeTruthy()
+  })
+})

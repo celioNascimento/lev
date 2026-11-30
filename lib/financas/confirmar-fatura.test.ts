@@ -182,3 +182,22 @@ describe('trocasDaConfirmacao', () => {
     expect(trocasDaConfirmacao([item('A', 1, MES, '2027-01', false)], new Set(), MES)).toEqual([{ transacaoId: 'A', mes: '2027-01' }])
   })
 })
+
+describe('itensDaConfirmacao: compra em dólar estimada', () => {
+  const dolar = (o: Partial<TransacaoBruta> = {}): TransacaoBruta => ({
+    id: 'usd', descricao: 'Loja Dólar', valor: 119, tipo: 'DEBIT', data: '2026-11-28T15:00:00+00:00', categoria: null, contaTipo: 'CREDIT', parcela: null,
+    faturaMes: null, faturaAjustada: false, nota: null, manual: false, interna: false, renda: false, mesFatura: null, cartaoPago: null,
+    estimativa: { moeda: 'USD', original: 20, cotacao: 5.95 }, ...o,
+  } as TransacaoBruta)
+
+  it('leva a estimativa para o item', () => {
+    const { itens } = itensDaConfirmacao([dolar()], '2026-12', CFG)
+    expect(itens).toHaveLength(1)
+    expect(itens[0]).toMatchObject({ valor: 119, estimativa: { moeda: 'USD', original: 20, cotacao: 5.95 } })
+  })
+  it('sem cotação (valor 0) continua na lista, para a pessoa ver que existe', () => {
+    const { itens } = itensDaConfirmacao([dolar({ valor: 0, estimativa: { moeda: 'USD', original: 20, cotacao: null } })], '2026-12', CFG)
+    expect(itens).toHaveLength(1)
+    expect(itens[0].valor).toBe(0)
+  })
+})

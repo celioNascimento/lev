@@ -59,6 +59,7 @@ export type ItemConfirmacao = {
   atual: string // fatura (mês do vencimento) em que o Lev está contando hoje
   padrao: string // fatura em que a regra do fechamento colocaria a compra, sem escolha da pessoa
   ajustada: boolean // a pessoa já tinha escolhido a fatura desta compra
+  estimativa?: { moeda: string; original: number; cotacao: number | null } | null // compra em moeda estrangeira ainda sem valor em reais do banco
 }
 
 const diasEntre = (a: string, b: string) => (Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
@@ -73,12 +74,12 @@ export function itensDaConfirmacao(transacoes: TransacaoBruta[], mes: string, co
   for (const t of transacoes) {
     if (t.contaTipo !== 'CREDIT') continue
     const c = classificar(t)
-    if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
+    if (!t.estimativa && c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const dia = diaLocal(t.data)
     if (Math.abs(diasEntre(dia, fechamento)) > JANELA_DIAS) continue
     const atual = mesDoCaixa(t.data, config, t.faturaMes)
     if (atual !== mes && atual !== proxima) continue
-    itens.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia, hora: horaDoLancamento(t), atual, padrao: mesDoCaixa(t.data, config), ajustada: Boolean(t.faturaAjustada) })
+    itens.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia, hora: horaDoLancamento(t), atual, padrao: mesDoCaixa(t.data, config), ajustada: Boolean(t.faturaAjustada), estimativa: t.estimativa ?? null })
   }
   itens.sort((a, b) => (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : (a.hora ?? '') < (b.hora ?? '') ? 1 : (a.hora ?? '') > (b.hora ?? '') ? -1 : a.id < b.id ? -1 : 1))
   return { fechamento, itens }
