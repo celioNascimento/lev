@@ -42,6 +42,17 @@ export function lerConfigPluggy(
   return { clientId, clientSecret, itemId, itemIds }
 }
 
+// Ids de conexão das variáveis da Vercel (PLUGGY_ITEM_ID e PLUGGY_ITEM_IDS), sem exigir as credenciais.
+export function itemIdsDaVercel(env: Record<string, string | undefined> = process.env): string[] {
+  return juntarItemIds(
+    (env.PLUGGY_ITEM_ID ?? '').split(','),
+    (env.PLUGGY_ITEM_IDS ?? '').split(','),
+  )
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const itemIdValido = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
+
 // Junta as conexões das variáveis da Vercel com as guardadas pelo app, sem repetir.
 // As das variáveis vêm primeiro, para a posição de cada uma no resultado do cron não mudar.
 export function juntarItemIds(daVercel: string[], guardados: string[]): string[] {

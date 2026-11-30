@@ -64,7 +64,7 @@ components/AtualizarAgora → hooks/useAtualizarAgora
   └─ app/contas/acoes.ts  atualizarAgoraAcao ('use server': login + casa + 2FA; after() roda a leitura)
        └─ services/sincronizar-tudo.ts   env (PLUGGY_ITEM_IDS) + conexoes_bancarias, sem repetir → sincronizarTodas
 ```
-O cron diário usa o mesmo `sincronizarTudo`. Se o Pluggy ainda lê um banco na 1ª leitura, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-pendentes.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos crons é `lib/auth/cron.ts`. Configurações lê `listarConexoes` (RLS); `lib/financas/conexoes.ts` dá o estado de cada banco e `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
+Quem já tem o Item ID cola em Configurações (`FormItemId` → `guardarItemIdAcao` → `services/item-manual.ts`, que confere no Pluggy e guarda em `conexoes_bancarias`); conexão que nunca carregou pode ser removida (`removerConexaoAcao`). O cron diário usa o mesmo `sincronizarTudo`. Se o Pluggy ainda lê um banco na 1ª leitura, `sincronizar` devolve `aguardando_pluggy` sem marcar leitura, e o cron `sincronizar-pendentes` (a cada 10 min; `lib/pluggy-pendentes.itensPendentes` = conexões nunca lidas + ids da Vercel ainda não guardados) repete até dar certo. A autenticação dos crons é `lib/auth/cron.ts`. Configurações lê `listarConexoes` (RLS); `lib/financas/conexoes.ts` dá o estado de cada banco e `ListaConexoes` recarrega a cada 15 s enquanto houver "Carregando".
 
 ## Três clientes Supabase: qual usar
 

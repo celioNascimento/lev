@@ -53,6 +53,7 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 ### Adicionar banco e carga automática
 - O widget do Pluggy foi removido (pedir o token falhava sempre: "não foi possível falar com o Pluggy"; nunca se soube a causa, a mensagem passou a separar tempo esgotado de falha de rede, PR #53). O botão agora abre o Meu Pluggy e **Atualizar agora** lê tudo em segundo plano (`after()`), sem a pessoa esperar; a tela se recarrega por cerca de 1 minuto.
 - Conexões guardadas em `conexoes_bancarias` continuam valendo. Na primeira leitura, se o Pluggy ainda lê o banco (UPDATING/LOGIN_IN_PROGRESS), o Lev não marca como lida (`aguardando_pluggy`) e o cron `/api/cron/sincronizar-pendentes` (a cada 10 min, Vercel Pro) repete até dar certo. Configurações mostra o estado de cada banco (Carregando / Pronto / Reconectar / vencida).
+- **Item ID colado no app** (branch `feat/item-id-na-tela`): campo "Já tem o Item ID?" em Configurações; o servidor confere no Pluggy e guarda em `conexoes_bancarias` (sem mexer na Vercel). **Remover** só aparece para conexão que nunca carregou (sem leitura e sem contas) e que não vem das variáveis da Vercel; o banco apaga em cascata contas/lançamentos/investimentos da conexão (`on delete cascade`), por isso nada que já carregou pode ser removido por aqui. Parar de ler um banco já carregado exigiria migration (coluna nova) e não foi feito.
 - As variáveis `PLUGGY_ITEM_ID(S)` continuam obrigatórias por ora (o Nubank vem delas).
 
 ## Achados sobre os dados (para não redescobrir)
