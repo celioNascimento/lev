@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faturaDoCartao, faturaEmAbertoDaCasa, limiteDoCartao, pagamentosDoCartao, transacoesDoCartao, valorDaFatura } from './cartao-fatura'
+import { faturaDoCartao, faturaEmAbertoDaCasa, limiteDoCartao, pagamentosDoCartao, proximaFatura, transacoesDoCartao, valorDaFatura } from './cartao-fatura'
 import type { PagamentoFatura } from './caixa'
 import type { TransacaoBruta } from './tipos'
 
@@ -95,6 +95,28 @@ describe('valor da fatura depois do fechamento', () => {
   it('depois do fechamento, o total digitado do app manda', () => {
     const c = faturaDoCartao({ ...base, transacoes: t, hoje: '2026-12-03', digitada: { total: 310, fechamento: null, vencimento: null } })
     expect(valorDaFatura(c, 340)).toMatchObject({ valor: 310, origem: 'app' })
+  })
+})
+
+describe('proximaFatura', () => {
+  const fechada = { mes: '2026-12', totalApp: 3402.86, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 3303.37, diferenca: 99.49, situacao: 'falta' as const, status: 'fechada' as const, compras: [], vizinhas: [] }
+  it('é o limite usado menos a fatura fechada, no mês seguinte', () => {
+    expect(proximaFatura(fechada, 3472.86)).toEqual({ mes: '2027-01', valor: 70 })
+  })
+  it('sem o total confirmado, não calcula: a soma do Lev carregaria a diferença', () => {
+    expect(proximaFatura({ ...fechada, totalApp: null, diferenca: null, situacao: 'sem_total' }, 3472.86)).toBeNull()
+  })
+  it('fatura ainda aberta ou já paga não tem "próxima"', () => {
+    expect(proximaFatura({ ...fechada, status: 'aberta' }, 3472.86)).toBeNull()
+    expect(proximaFatura({ ...fechada, status: 'paga' }, 3472.86)).toBeNull()
+  })
+  it('sem limite informado ou sem sobra, não mostra', () => {
+    expect(proximaFatura(fechada, null)).toBeNull()
+    expect(proximaFatura(fechada, 3402.86)).toBeNull()
+    expect(proximaFatura(fechada, 3300)).toBeNull()
+  })
+  it('arredonda centavos', () => {
+    expect(proximaFatura(fechada, 3402.86 + 0.1 + 0.2)?.valor).toBe(0.3)
   })
 })
 

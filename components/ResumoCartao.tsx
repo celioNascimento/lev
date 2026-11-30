@@ -1,6 +1,6 @@
 import { CreditCard } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { valorDaFatura } from '@/lib/financas/cartao-fatura'
+import { proximaFatura, valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { diaMes } from '@/lib/financas/fatura'
 import type { ConferenciaFatura, StatusFatura } from '@/lib/financas/fatura-exata'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -30,6 +30,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
   const status = STATUS_FATURA[c.status]
   const percentual = limite ? Math.min(100, Math.max(0, Math.round((limite.usado / limite.limite) * 100))) : 0
   const { valor: valorFatura } = valorDaFatura(c, banco)
+  const proxima = proximaFatura(c, limite?.usado ?? null)
 
   return (
     <>
@@ -48,7 +49,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
               <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.limite)}</dd>
             </div>
             <div className="text-center">
-              <dt className="text-sm text-zinc-600">Em aberto</dt>
+              <dt className="text-sm text-zinc-600">Limite usado</dt>
               <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.usado)}</dd>
             </div>
             <div className="text-right">
@@ -81,6 +82,15 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
         <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
         {acao}
       </div>
+      {proxima && (
+        <div className="mt-4 border-t border-zinc-100 pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-base text-zinc-700">Fatura de {rotuloMes(proxima.mes).split(' de ')[0]} (aberta)</span>
+            <span className="text-xl font-medium tabular-nums text-zinc-900">{formatarReais(proxima.valor)}</span>
+          </div>
+          <p className="mt-1 text-sm text-zinc-600">Limite usado menos a fatura fechada, conforme o banco.</p>
+        </div>
+      )}
     </>
   )
 }
