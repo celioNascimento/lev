@@ -21,7 +21,7 @@ const corDe = (nome: string) => CORES[[...nome].reduce((s, c) => s + c.charCodeA
 
 const bloco = 'flex min-h-20 items-center gap-3 rounded-2xl bg-white px-3 py-3 text-left shadow-sm ring-1 ring-zinc-200'
 
-function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
+export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
   const miolo = (
     <>
       <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full ${cor}`}>

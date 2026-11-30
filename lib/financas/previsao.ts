@@ -15,7 +15,7 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 // o mesmo critério da aba Mês e da aba Cartão. Sem `caixa`, vale o mês do calendário.
 
 export const MESES_A_FRENTE = 12
-const MESES_NA_MEDIA = 3
+export const MESES_NA_MEDIA = 3
 
 export type ParcelaPrevista = {
   descricao: string // sem o "3/5" do fim
@@ -29,7 +29,9 @@ export type LinhaPrevisao = {
   grupo: string
   parcelas: number
   reais: number // compras do cartão já feitas para esta fatura
-  media: number // o que falta da média
+  media: number // o que falta da média (conta + cartão)
+  mediaConta: number // parte da média que sai da conta (Pix, débito, boleto)
+  mediaCartao: number // parte da média que vai para a fatura do cartão
   total: number
 }
 
@@ -39,6 +41,9 @@ export type Previsao = {
   totalParcelas: number
   totalReais: number // compras do cartão já feitas e que pertencem a esta fatura (só com `caixa`)
   totalMedia: number
+  // O mesmo gasto previsto, separado como na aba Mês: o que sai da conta e o que vai para a fatura do cartão.
+  saiDaConta: number
+  fatura: number // parcelas + compras já feitas + média do cartão
   gastoPrevisto: number
   renda: number | null
   sobraPrevista: number | null // renda - gasto previsto; null sem renda cadastrada
@@ -148,43 +153,58 @@ export function montarPrevisao(
   const feitas = comprasJaFeitas(transacoes, mes, regras, caixa)
 
   // Média por categoria do que não é parcela, dividida pelo número de meses usados (mês sem gasto conta zero).
+  // Conta e cartão são calculados à parte: o que sai da conta é o mês do calendário, o cartão é o mês da fatura.
   const semParcelas = transacoes.filter((t) => !ehParcela(t, regras))
-  const somaPorGrupo = new Map<string, number>()
-  for (const m of meses) {
-    for (const g of resumoDoMes(semParcelas, m, regras, caixa).porGrupo) somaPorGrupo.set(g.grupo, (somaPorGrupo.get(g.grupo) ?? 0) + g.total)
+  const doCartao = semParcelas.filter((t) => t.contaTipo === 'CREDIT')
+  const daConta = semParcelas.filter((t) => t.contaTipo !== 'CREDIT')
+  const somar = (lista: TransacaoBruta[]) => {
+    const soma = new Map<string, number>()
+    for (const m of meses) for (const g of resumoDoMes(lista, m, regras, caixa).porGrupo) soma.set(g.grupo, (soma.get(g.grupo) ?? 0) + g.total)
+    return soma
   }
-  // O que falta da média: a média menos o que já foi comprado (fora parcelas) para esta fatura. Nunca negativo.
-  const mediaPorGrupo = new Map<string, number>()
+  const mediaConta = new Map<string, number>()
+  const mediaCartao = new Map<string, number>()
   if (meses.length > 0) {
-    for (const [g, soma] of somaPorGrupo) {
+    for (const [g, soma] of somar(daConta)) {
+      const media = centavos(Math.max(0, soma / meses.length))
+      if (media >= 1) mediaConta.set(g, media)
+    }
+    // O que falta da média do cartão: a média menos o que já foi comprado (fora parcelas) para esta fatura. Nunca negativo.
+    for (const [g, soma] of somar(doCartao)) {
       const media = centavos(Math.max(0, soma / meses.length - (feitas.semParcela.get(g) ?? 0)))
-      if (media >= 1) mediaPorGrupo.set(g, media)
+      if (media >= 1) mediaCartao.set(g, media)
     }
   }
 
   const parcelasPorGrupo = new Map<string, number>()
   for (const p of parcelas) parcelasPorGrupo.set(p.grupo, (parcelasPorGrupo.get(p.grupo) ?? 0) + p.valor)
 
-  const grupos = new Set([...mediaPorGrupo.keys(), ...parcelasPorGrupo.keys(), ...feitas.total.keys()])
+  const grupos = new Set([...mediaConta.keys(), ...mediaCartao.keys(), ...parcelasPorGrupo.keys(), ...feitas.total.keys()])
   const porGrupo = [...grupos]
     .map((grupo) => {
       const p = centavos(parcelasPorGrupo.get(grupo) ?? 0)
       const reais = centavos(feitas.total.get(grupo) ?? 0)
-      const media = mediaPorGrupo.get(grupo) ?? 0
-      return { grupo, parcelas: p, reais, media, total: centavos(p + reais + media) }
+      const mc = mediaConta.get(grupo) ?? 0
+      const mk = mediaCartao.get(grupo) ?? 0
+      return { grupo, parcelas: p, reais, media: centavos(mc + mk), mediaConta: mc, mediaCartao: mk, total: centavos(p + reais + mc + mk) }
     })
     .sort((a, b) => b.total - a.total)
 
   const totalParcelas = centavos(parcelas.reduce((s, p) => s + p.valor, 0))
   const totalReais = centavos([...feitas.total.values()].reduce((s, v) => s + v, 0))
-  const totalMedia = centavos([...mediaPorGrupo.values()].reduce((s, v) => s + v, 0))
-  const gastoPrevisto = centavos(totalParcelas + totalReais + totalMedia)
+  const totalMediaConta = centavos([...mediaConta.values()].reduce((s, v) => s + v, 0))
+  const totalMediaCartao = centavos([...mediaCartao.values()].reduce((s, v) => s + v, 0))
+  const totalMedia = centavos(totalMediaConta + totalMediaCartao)
+  const fatura = centavos(totalParcelas + totalReais + totalMediaCartao)
+  const gastoPrevisto = centavos(totalMediaConta + fatura)
   return {
     mes,
     parcelas,
     totalParcelas,
     totalReais,
     totalMedia,
+    saiDaConta: totalMediaConta,
+    fatura,
     gastoPrevisto,
     renda,
     sobraPrevista: renda === null ? null : centavos(renda - gastoPrevisto),
