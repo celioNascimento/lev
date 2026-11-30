@@ -18,3 +18,16 @@ describe('montarPainelCartao: hora', () => {
     expect(p.porDia.flatMap((d) => d.compras)[0].hora).toBeNull()
   })
 })
+
+describe('montarPainelCartao: compra em dólar estimada', () => {
+  it('traz o valor original para mostrar ao lado do estimado', () => {
+    const t = compra({ id: 'v', valor: 119, estimativa: { moeda: 'USD', original: 20, cotacao: 5.95 } })
+    const [c] = montarPainelCartao([t], '2026-11', null).porDia.flatMap((d) => d.compras)
+    expect(c.valor).toBe(119)
+    expect(c.estimada).toBe('US$ 20,00')
+  })
+  it('compra comum não traz marca', () => {
+    const [c] = montarPainelCartao([compra({ id: 'n' })], '2026-11', null).porDia.flatMap((d) => d.compras)
+    expect(c.estimada).toBeUndefined()
+  })
+})
