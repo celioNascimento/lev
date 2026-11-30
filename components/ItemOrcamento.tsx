@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { apagarItemProjetoAcao, removerPrevistoAcao, salvarPrevistoAcao } from '@/app/projetos/acoes'
 import { botao, campo, Mensagem } from '@/components/camposForm'
+import { LinksItem } from '@/components/LinksItem'
 import { useAcaoRapida } from '@/hooks/useAcaoRapida'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import { formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -70,6 +71,8 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS }: { item: L
         <Mensagem erro={previsto.erro} salvou={previsto.salvou} />
         <button type="submit" disabled={previsto.enviando} className={botao}>{previsto.enviando ? 'Salvando…' : 'Salvar previsto'}</button>
       </form>
+
+      <LinksItem itemId={item.id} nomeItem={item.nome} links={item.links} />
 
       <div className="mt-1 flex items-center gap-1">
         {confirmando ? (

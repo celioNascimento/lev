@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LinkItem, LinkValido } from '@/lib/projetos/links'
 import { ehStatus, ehTipo, type ItemProjeto, type PrevistoItem, type Projeto } from '@/lib/projetos/tipos'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { ProjetosRepo } from './projetos'
@@ -36,6 +37,20 @@ export async function listarPrevistos(db: SupabaseClient, itemIds?: string[]): P
   const { data, error } = await q
   if (error) falha('ler o previsto dos projetos', error)
   return (data ?? []).map((p) => ({ itemId: String(p.item_id), mes: String(p.mes), valor: Number(p.valor) }))
+}
+
+// Links de referência dos itens (do mais antigo ao mais novo). `itemIds` limita aos itens de um projeto.
+export async function listarLinksItens(db: SupabaseClient, itemIds?: string[]): Promise<LinkItem[]> {
+  if (itemIds && itemIds.length === 0) return []
+  let q = db.from('projeto_item_links').select('id, item_id, titulo, url, preco').order('criada_em', { ascending: true })
+  if (itemIds) q = q.in('item_id', itemIds)
+  const { data, error } = await q
+  if (error) {
+    // Se a migration dos links ainda não foi aplicada, a tela segue funcionando, sem links.
+    if (error.code === '42P01' || error.code === 'PGRST205') return []
+    falha('ler os links dos itens', error)
+  }
+  return (data ?? []).map((l) => ({ id: String(l.id), itemId: String(l.item_id), titulo: String(l.titulo), url: String(l.url), preco: l.preco === null ? null : Number(l.preco) }))
 }
 
 export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ProjetosRepo {
@@ -84,6 +99,24 @@ export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: Supabase
       // Restrição única COMPLETA (item + mês): aqui o upsert funciona.
       const { error } = await servicoDb.from('projeto_previsto').upsert({ casa_id: casaId, item_id: itemId, mes, valor }, { onConflict: 'item_id,mes' })
       if (error) falha('salvar o previsto', error)
+    },
+    async linkVisivel(id) {
+      const { data, error } = await usuarioDb.from('projeto_item_links').select('id').eq('id', id).maybeSingle()
+      if (error) falha('ler o link', error)
+      return Boolean(data)
+    },
+    async contarLinksDoItem(itemId) {
+      const { count, error } = await usuarioDb.from('projeto_item_links').select('id', { count: 'exact', head: true }).eq('item_id', itemId)
+      if (error) falha('contar os links do item', error)
+      return count ?? 0
+    },
+    async criarLinks(casaId, itemId, links: LinkValido[]) {
+      const { error } = await servicoDb.from('projeto_item_links').insert(links.map((l) => ({ casa_id: casaId, item_id: itemId, titulo: l.titulo, url: l.url, preco: l.preco })))
+      if (error) falha('guardar os links', error)
+    },
+    async apagarLink(id) {
+      const { error } = await servicoDb.from('projeto_item_links').delete().eq('id', id)
+      if (error) falha('apagar o link', error)
     },
     async removerPrevisto(itemId, mes) {
       const { error } = await servicoDb.from('projeto_previsto').delete().eq('item_id', itemId).eq('mes', mes)

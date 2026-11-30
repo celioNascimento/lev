@@ -4,7 +4,8 @@ Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): serv
 
 ## Estado
 - **Entrega 1 (projeto e orçamento previsto): pronta**, branch `feat/projetos-orcamento`. Lint, testes e build passando. Migration `20261130014336_projetos.sql` **aplicada em homologação em 29/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=3, aal1=0, estranho=0, anon erro, escrita negada, regras negadas, apagar projeto leva itens); advisors sem novidades (só os 2 avisos antigos); dados intactos (217 transações, 32 investimentos, 2 contas).
-- **PR da entrega 1: #59** (`feat/projetos-orcamento`), aberto e empurrado em 29/11, aguardando o merge do Célio.
+- **Links de referência por item e zona de perigo:** prontos e na branch do PR #59. Migration `20261130020115_projeto_item_links.sql` **aplicada em homologação em 30/11** (com "pode aplicar"); teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada, javascript:, sem esquema, preço zero e título vazio negados, apagar item leva links); dados intactos (217 transações, 32 investimentos, 2 contas).
+- **PR da entrega 1: #59** (`feat/projetos-orcamento`) e **#60** (docs) já mesclados em 29/11. O #59 foi mesclado antes dos últimos commits (zona de perigo, links, docs); eles seguem na branch `feat/projetos-links-e-perigo` (PR a abrir, aguarda "pode empurrar").
 - **Entrega 2 (gastos reais): planejada, nenhum código escrito.** Branch `feat/projetos-gastos` criada a partir da entrega 1 (só local). Ver "Entrega 2: decisões e desenho" abaixo.
 - Entregas 3 a 5: não começadas.
 
@@ -22,6 +23,8 @@ Tipos: **obra ou reforma**, **compra grande**, **viagem** e **meta de poupança*
 - **Cotações:** por item (várias cotações, uma vencedora que vira o previsto) **e** por fornecedor inteiro (total de cada fornecedor lado a lado).
 - **Etapas:** lista simples (nome, data prevista, status a fazer / fazendo / feita, observação).
 - **Anexos:** só links e notas. Fotos e pastas ficam no Google Drive; o Lev guarda o endereço colado. Sem login Google, sem upload, sem segredo novo.
+- **Links de referência por item (30/11, pedido do Célio, adiantado da entrega 5):** em cada item, linhas de link com **título + endereço + preço opcional** (ex.: dois modelos de piso que agradaram). Começa com uma linha pronta e o botão "+ Adicionar link" abre outra. O preço é só referência, não entra no previsto. Links do projeto inteiro (ex.: pasta do Drive) ainda não existem; usariam a mesma estrutura numa tabela própria.
+- **Apagar projeto (30/11):** fica só na **zona de perigo**, no fim da tela do projeto (vermelho, aviso do que some, confirmação).
 - **Meta de poupança:** o progresso vem do saldo real das contas e investimentos escolhidos como fonte.
 - **Quem usa:** Célio e Giselle, projetos da casa (todos veem e editam). A Giselle ainda não tem login; o desenho já usa `casa_id`, então não precisa mudar quando ela entrar.
 - **Sem projeto real em mente:** a estrutura é testada com exemplos criados à mão em homologação.
@@ -37,7 +40,8 @@ Todas com RLS só de `select` para membro com `aal2`; gravação só por ação 
 | `projeto_gastos` | marca de uma transação como do projeto (e, opcional, de um item); **única por transação** | 2 |
 | `projeto_fornecedores`, `projeto_cotacoes` | quem orça e o valor por item (sem item = orçamento fechado do fornecedor); cotação vencedora do item | 5 |
 | `projeto_etapas` | nome, data prevista, situação, observação | 4 |
-| `projeto_links` | título, endereço (Drive ou outro) e nota | 5 |
+| `projeto_item_links` | links de referência de um item: título, endereço, preço opcional | 1 (feita; migration `20261130020115` aplicada) |
+| `projeto_links` | links do projeto inteiro (ex.: pasta do Drive) e notas | 5 |
 | `projeto_fontes` e colunas de meta em `projetos` | (meta) valor-alvo, data-alvo e contas/investimentos cujo saldo conta | 5 |
 
 Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.
@@ -60,12 +64,12 @@ Apagar projeto apaga só o que é dele; nunca toca em `transacoes_bancarias`.
 
 ## Entrega 2: decisões e desenho (29/11 noite)
 Respostas do Célio:
-- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão, na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher) e na aba Mês.
+- **Onde marcar** ("É de um projeto"): no extrato da conta, na tela do cartão e na tela do projeto ("Adicionar compra", que lista as compras recentes para escolher). Aba Mês: fora (ver abaixo).
 - **Parcelada:** marca **todas** as parcelas, as já lidas e as que chegarem depois.
 - **Item:** opcional (escolhe o item do orçamento ou deixa em "Sem item").
 - **Compra marcada sai da média por categoria** da previsão (decisão anterior; entra nesta entrega junto da marca).
 
-Achado ao ler o código (**dúvida aberta, perguntar ao Célio antes de construir**): a aba Mês só mostra **categorias** ("Onde o dinheiro foi"); compras individuais só aparecem na lista "Para revisar". Opções: (a) botão só em "Para revisar"; (b) pular a aba Mês, já que a mesma compra se marca no extrato e no cartão; (c) levar a categoria a uma lista de compras (mais trabalho, outra entrega).
+Achado ao ler o código, **decidido pelo Célio em 29/11 (opção b)**: a aba Mês só mostra categorias ("Onde o dinheiro foi"); compras individuais só aparecem em "Para revisar". **A aba Mês fica de fora** da marcação: a mesma compra se marca no extrato da conta, na tela do cartão e na tela do projeto ("Adicionar compra"). Uma lista de compras por categoria na aba Mês só se o Célio pedir no futuro.
 
 Desenho proposto (segue o padrão de `transferencias_internas`):
 - Tabela `projeto_gastos` (casa, projeto, item opcional, **`transacao_id` OU `chave_parcela`**). Índices únicos **parciais** (um por transação; um por chave): gravar conferindo antes, **sem `upsert`** (lição 13 de `arquitetura.md`).

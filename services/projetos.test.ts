@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
+import { adicionarLinks, apagarLink, apagarItem, apagarProjeto, atualizarProjeto, criarItem, criarProjeto, MAX_ITENS_POR_PROJETO, removerPrevisto, salvarPrevisto, type ProjetosRepo } from './projetos'
 
 const P = '11111111-1111-4111-8111-111111111111'
 const I = '22222222-2222-4222-8222-222222222222'
@@ -17,6 +17,10 @@ function repo(o: Partial<ProjetosRepo> = {}): ProjetosRepo {
     apagarItem: vi.fn(async () => {}),
     salvarPrevisto: vi.fn(async () => {}),
     removerPrevisto: vi.fn(async () => {}),
+    linkVisivel: async () => true,
+    contarLinksDoItem: async () => 0,
+    criarLinks: vi.fn(async () => {}),
+    apagarLink: vi.fn(async () => {}),
     ...o,
   }
 }
@@ -115,5 +119,49 @@ describe('previsto por mês', () => {
     expect(r.removerPrevisto).toHaveBeenCalledWith(I, '2027-03')
     expect((await removerPrevisto(repo({ itemVisivel: async () => false }), { itemId: I, mes: '2027-03' })).ok).toBe(false)
     expect((await removerPrevisto(r, { itemId: I, mes: 'ruim' })).ok).toBe(false)
+  })
+})
+
+describe('links de referência do item', () => {
+  const L = { titulo: 'Piso A', url: 'loja.com/piso-a', preco: '1.299,90' }
+
+  it('guarda várias linhas de uma vez, com endereço normalizado e preço opcional', async () => {
+    const r = repo()
+    expect(await adicionarLinks(r, { itemId: I, links: [L, { titulo: ' Piso B ', url: 'https://loja.com/b', preco: '' }] })).toEqual({ ok: true })
+    expect(r.criarLinks).toHaveBeenCalledWith('casa', I, [
+      { titulo: 'Piso A', url: 'https://loja.com/piso-a', preco: 1299.9 },
+      { titulo: 'Piso B', url: 'https://loja.com/b', preco: null },
+    ])
+  })
+  it('se uma linha estiver errada, não salva nenhuma e diz qual', async () => {
+    const r = repo()
+    const resp = await adicionarLinks(r, { itemId: I, links: [L, { titulo: 'Ruim', url: 'javascript:alert(1)' }] })
+    expect(resp).toMatchObject({ ok: false })
+    expect((resp as { erro: string }).erro).toMatch(/^Link 2:/)
+    expect(r.criarLinks).not.toHaveBeenCalled()
+  })
+  it('com uma linha só, a mensagem não cita o número', async () => {
+    const resp = await adicionarLinks(repo(), { itemId: I, links: [{ titulo: '', url: 'https://a.com/x' }] })
+    expect((resp as { erro: string }).erro).toBe('Escreva um título para o link.')
+  })
+  it('recusa lista vazia, lista grande demais, item que não é da pessoa e limite por item', async () => {
+    const r = repo()
+    expect((await adicionarLinks(r, { itemId: I, links: [] })).ok).toBe(false)
+    expect((await adicionarLinks(r, { itemId: I, links: 'x' })).ok).toBe(false)
+    expect((await adicionarLinks(r, { itemId: I, links: Array.from({ length: 11 }, () => L) })).ok).toBe(false)
+    expect((await adicionarLinks(r, { itemId: 'x', links: [L] })).ok).toBe(false)
+    expect((await adicionarLinks(repo({ itemVisivel: async () => false }), { itemId: I, links: [L] })).ok).toBe(false)
+    expect((await adicionarLinks(repo({ contarLinksDoItem: async () => 20 }), { itemId: I, links: [L] })).ok).toBe(false)
+    expect((await adicionarLinks(repo({ obterCasaId: async () => null }), { itemId: I, links: [L] })).ok).toBe(false)
+    expect(r.criarLinks).not.toHaveBeenCalled()
+  })
+  it('apaga só link visível', async () => {
+    const r = repo()
+    expect(await apagarLink(r, I)).toEqual({ ok: true })
+    expect(r.apagarLink).toHaveBeenCalledWith(I)
+    const r2 = repo({ linkVisivel: async () => false })
+    expect((await apagarLink(r2, I)).ok).toBe(false)
+    expect(r2.apagarLink).not.toHaveBeenCalled()
+    expect((await apagarLink(r, 'x')).ok).toBe(false)
   })
 })

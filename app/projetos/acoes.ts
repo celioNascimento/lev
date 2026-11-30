@@ -48,3 +48,11 @@ export async function salvarPrevistoAcao(e: { itemId: unknown; mes: unknown; val
 export async function removerPrevistoAcao(e: { itemId: unknown; mes: unknown }) {
   return executar((r) => pj.removerPrevisto(r, e))
 }
+
+export async function adicionarLinksItemAcao(e: { itemId: unknown; links: unknown }) {
+  return executar((r) => pj.adicionarLinks(r, e))
+}
+
+export async function apagarLinkItemAcao(id: string) {
+  return executar((r) => pj.apagarLink(r, id))
+}
