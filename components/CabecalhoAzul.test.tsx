@@ -19,3 +19,20 @@ describe('CabecalhoAzul: troca de mês', () => {
     expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10')
   })
 })
+
+describe('CabecalhoAzul: primeira linha', () => {
+  it('sem "voltar": o logo fica à esquerda, o menu ☰ à direita, e não há engrenagem nem "‹ Início"', () => {
+    render(<CabecalhoAzul rotulo="Mês" />)
+    expect(screen.getByRole('link', { name: 'Lev, início' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull()
+    expect(screen.queryByText(/Início/, { selector: 'a' })).toBeNull()
+  })
+
+  it('com "voltar": o link de volta fica à esquerda e o logo passa para perto do menu', () => {
+    render(<CabecalhoAzul rotulo="Extrato" voltar={{ href: '/contas?mes=2026-11', rotulo: 'Mês' }} />)
+    expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas?mes=2026-11')
+    expect(screen.getAllByRole('link', { name: 'Lev, início' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
+  })
+})
