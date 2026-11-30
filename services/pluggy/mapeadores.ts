@@ -41,6 +41,13 @@ export function valorEmReais(t: Pick<TransacaoPluggy, 'amount' | 'currencyCode' 
   return t.amount < 0 ? -Math.abs(convertido) : Math.abs(convertido)
 }
 
+// Moeda em que `valor` ficou gravado: a estrangeira (ex.: 'USD') só enquanto o banco não informou o valor em reais;
+// com o valor convertido (ou em reais) é 'BRL'. A próxima sincronização corrige sozinha quando o convertido chega.
+export function moedaDoValor(t: Pick<TransacaoPluggy, 'amount' | 'currencyCode' | 'amountInAccountCurrency'>): string {
+  const estrangeira = Boolean(t.currencyCode) && t.currencyCode !== 'BRL'
+  return estrangeira && valorEmReais(t) === t.amount ? (t.currencyCode as string) : 'BRL'
+}
+
 export function mapearTransacao(t: TransacaoPluggy, casaId: string, contaId: string, agora: string) {
   return {
     casa_id: casaId,
@@ -48,6 +55,7 @@ export function mapearTransacao(t: TransacaoPluggy, casaId: string, contaId: str
     pluggy_id: t.id,
     descricao: t.description || t.descriptionRaw || '(sem descrição)',
     valor: valorEmReais(t),
+    moeda: moedaDoValor(t),
     tipo: t.type,
     data: t.date,
     categoria: t.category ?? null,

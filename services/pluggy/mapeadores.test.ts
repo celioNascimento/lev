@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao, valorEmReais } from './mapeadores'
+import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao, moedaDoValor, valorEmReais } from './mapeadores'
 
 const AGORA = '2026-11-28T09:00:00.000Z'
 
@@ -62,6 +62,13 @@ describe('mapeadores', () => {
     it('em dólar com o valor convertido: vale o convertido (US$ 20,00 -> R$ 119,49)', () => {
       expect(valorEmReais({ amount: 20, currencyCode: 'USD', amountInAccountCurrency: 119.49 })).toBe(119.49)
       expect(mapearTransacao({ ...base, amount: 20, currencyCode: 'USD', amountInAccountCurrency: 119.49 }, 'casa', 'conta', AGORA).valor).toBe(119.49)
+    })
+    it('moeda gravada: dólar só enquanto o valor não foi convertido; convertido ou em reais é BRL', () => {
+      expect(moedaDoValor({ amount: 20, currencyCode: 'USD' })).toBe('USD')
+      expect(moedaDoValor({ amount: 20, currencyCode: 'USD', amountInAccountCurrency: 119.49 })).toBe('BRL')
+      expect(moedaDoValor({ amount: 50, currencyCode: 'BRL' })).toBe('BRL')
+      expect(moedaDoValor({ amount: 50 })).toBe('BRL')
+      expect(mapearTransacao({ ...base, amount: 20, currencyCode: 'USD' }, 'casa', 'conta', AGORA).moeda).toBe('USD')
     })
     it('mantém o sinal do valor original (estorno em dólar)', () => {
       expect(valorEmReais({ amount: -20, currencyCode: 'USD', amountInAccountCurrency: 119.49 })).toBe(-119.49)

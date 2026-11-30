@@ -29,6 +29,11 @@ export type TransacaoBruta = {
   mesFatura?: string | null
   // Compra do cartão que a pessoa colocou à mão em outra fatura (faturaMes já traz o mês escolhido).
   faturaAjustada?: boolean
+  // Moeda do valor quando não é reais (ex.: 'USD'); ausente = reais. Compra internacional pendente chega no valor original.
+  moeda?: string
+  // Preenchido quando `moeda` é estrangeira e o banco ainda não informou o valor em reais: `valor` passa a ser a
+  // estimativa (original x cotação do dia) ou 0 se não houve cotação. Nunca é gravado.
+  estimativa?: { moeda: string; original: number; cotacao: number | null } | null
   // Conta (ou cartão) de onde veio a movimentação.
   contaId?: string
   // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).

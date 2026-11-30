@@ -25,7 +25,7 @@ function Linha({ item, aqui, mes, acoes }: { item: ItemFatura; aqui: boolean; me
     <li className="py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate text-base text-zinc-900">{dataCurta(item.dia)}{item.hora ? ` ${item.hora}` : ''} · {item.descricao}</span>
-        <span className="shrink-0 text-base font-semibold text-zinc-900">{formatarReais(item.valor)}</span>
+        <span className="shrink-0 text-base font-semibold text-zinc-900">{item.estimada ? '≈ ' : ''}{formatarReais(item.valor)}</span>
       </div>
       <p className="flex flex-wrap items-center gap-x-3 text-sm text-zinc-600">
         {item.fechaDiferenca && <span className="font-medium text-lev-verde">Fecha a diferença</span>}

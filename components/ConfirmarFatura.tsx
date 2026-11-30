@@ -5,6 +5,7 @@ import { botao, campo } from '@/components/camposForm'
 import { useConfirmarFatura, type AcaoConfirmar } from '@/hooks/useConfirmarFatura'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { diaMes } from '@/lib/financas/fatura'
+import { cotacaoPelaFatura } from '@/lib/financas/moeda'
 import { formatarReais } from '@/lib/financas/formatar'
 import { deslocarMes, rotuloMes } from '@/lib/financas/periodo'
 
@@ -25,6 +26,8 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
   const f = useConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, acao })
   const proxima = nomeDoMes(deslocarMes(mes, 1))
   const { soma, diferenca, situacao } = f.resumo
+  const pelaFatura = cotacaoPelaFatura(itens.filter((i) => f.marcadas.has(i.id)), situacao === 'confere' ? 0 : diferenca)
+  const dolar = (valor: number, moeda: string) => `${moeda === 'USD' ? 'US$' : moeda} ${valor.toFixed(2).replace('.', ',')}`
 
   return (
     <section id="confirmar" aria-label="Confirmar a fatura que fechou" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-2 ring-lev-ouro/60">
@@ -54,9 +57,12 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
               <li key={i.id}>
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2.5">
                   <input type="checkbox" checked={f.marcadas.has(i.id)} onChange={() => f.alternar(i.id)} className="size-5 shrink-0 accent-lev-azul" />
-                  <span className="min-w-0 flex-1 truncate text-base text-zinc-900">{diaMes(i.dia)}{i.hora ? ` ${i.hora}` : ''} · {i.descricao}</span>
+                  <span className="min-w-0 flex-1 truncate text-base text-zinc-900">
+                    {diaMes(i.dia)}{i.hora ? ` ${i.hora}` : ''} · {i.descricao}
+                    {i.estimativa && <span className="text-zinc-600"> ({dolar(i.estimativa.original, i.estimativa.moeda)})</span>}
+                  </span>
                   <span className={`shrink-0 whitespace-nowrap text-base font-semibold tabular-nums ${i.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
-                    {i.valor < 0 ? `+ ${formatarReais(-i.valor)}` : formatarReais(i.valor)}
+                    {i.estimativa ? (i.estimativa.cotacao === null ? 'sem cotação' : `≈ ${formatarReais(i.valor < 0 ? -i.valor : i.valor)}`) : i.valor < 0 ? `+ ${formatarReais(-i.valor)}` : formatarReais(i.valor)}
                   </span>
                 </label>
               </li>
@@ -74,6 +80,12 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
           {situacao === 'falta' && diferenca !== null && `Faltam ${formatarReais(diferenca)} para chegar ao total do app. Pode ser compra que o banco ainda não enviou ou valor provisório; o total do app é o que vale.`}
           {situacao === 'sobra' && diferenca !== null && `Sobram ${formatarReais(-diferenca)}. Desmarque compras que ficaram na fatura de ${proxima}.`}
         </p>
+
+        {pelaFatura && (
+          <p className="mt-1 text-base text-zinc-700">
+            {pelaFatura.descricao}: {dolar(pelaFatura.original, pelaFatura.moeda)} = {formatarReais(pelaFatura.reais)} (cotação {pelaFatura.cotacao.toFixed(2).replace('.', ',')}, pela fatura). É o valor que o app do cartão cobra.
+          </p>
+        )}
 
         {f.erro && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{f.erro}</p>}
         <button type="submit" disabled={f.enviando} className={`mt-3 ${botao}`}>{f.enviando ? 'Salvando…' : 'Confirmar fatura'}</button>
