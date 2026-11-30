@@ -13,13 +13,15 @@ describe('FormNovoProjeto', () => {
   })
 
   it('envia nome e tipo e limpa o nome depois de criar', async () => {
-    const criar = vi.fn(async () => ({ ok: true as const }))
-    render(<FormNovoProjeto criar={criar} />)
+    const criar = vi.fn(async () => ({ ok: true as const, id: 'novo-id' }))
+    const aoCriar = vi.fn()
+    render(<FormNovoProjeto criar={criar} aoCriar={aoCriar} />)
     fireEvent.change(screen.getByLabelText('Nome do projeto'), { target: { value: 'Reforma do banheiro' } })
     fireEvent.change(screen.getByLabelText('O que é'), { target: { value: 'viagem' } })
     fireEvent.click(screen.getByRole('button', { name: 'Criar projeto' }))
     await waitFor(() => expect(criar).toHaveBeenCalledWith({ nome: 'Reforma do banheiro', tipo: 'viagem' }))
     await waitFor(() => expect((screen.getByLabelText('Nome do projeto') as HTMLInputElement).value).toBe(''))
+    expect(aoCriar).toHaveBeenCalledWith('novo-id')
   })
 
   it('mostra a mensagem de erro e mantém o que foi digitado', async () => {

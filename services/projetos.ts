@@ -49,8 +49,12 @@ async function tentar(f: () => Promise<RespostaAcao>): Promise<RespostaAcao> {
   }
 }
 
-export function criarProjeto(repo: ProjetosRepo, e: { nome: unknown; tipo: unknown; observacao?: unknown }): Promise<RespostaAcao> {
-  return tentar(async () => {
+// Resposta de criarProjeto: no sucesso traz o id do projeto novo (a tela abre direto nele).
+export type RespostaCriarProjeto = { ok: true; id: string } | { ok: false; erro: string }
+
+export async function criarProjeto(repo: ProjetosRepo, e: { nome: unknown; tipo: unknown; observacao?: unknown }): Promise<RespostaCriarProjeto> {
+  let id = ''
+  const r = await tentar(async () => {
     const nome = validarNomeProjeto(e.nome)
     if (!nome.ok) return nome
     const tipo = validarTipoProjeto(e.tipo)
@@ -59,9 +63,10 @@ export function criarProjeto(repo: ProjetosRepo, e: { nome: unknown; tipo: unkno
     if (!observacao.ok) return observacao
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
-    await repo.criarProjeto(casaId, { nome: nome.valor, tipo: tipo.valor, observacao: observacao.valor })
+    id = await repo.criarProjeto(casaId, { nome: nome.valor, tipo: tipo.valor, observacao: observacao.valor })
     return { ok: true }
   })
+  return r.ok ? { ok: true, id } : r
 }
 
 export function atualizarProjeto(repo: ProjetosRepo, e: { id: unknown; nome: unknown; status: unknown; observacao?: unknown }): Promise<RespostaAcao> {
