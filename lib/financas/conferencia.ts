@@ -1,4 +1,4 @@
-import { diaLocal, fluxoNormalizado, normalizarTexto, classificar } from './classificar'
+import { diaLocal, fluxoNormalizado, horaDoLancamento, normalizarTexto, classificar } from './classificar'
 import type { TransacaoBruta } from './tipos'
 
 // Conferência: procura lançamentos que podem estar errados e prejudicar a confiança nos números.
@@ -12,7 +12,7 @@ export type Alerta = {
   titulo: string
   motivo: string
   // Compras envolvidas, para mostrar e para a pessoa abrir no extrato.
-  itens: { id: string; descricao: string; valor: number; dia: string; contaTipo: 'BANK' | 'CREDIT' }[]
+  itens: { id: string; descricao: string; valor: number; dia: string; hora?: string | null; contaTipo: 'BANK' | 'CREDIT' }[]
 }
 
 const TITULOS: Record<TipoAlerta, string> = {
@@ -30,7 +30,7 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
 
 function item(t: TransacaoBruta) {
-  return { id: t.id, descricao: t.descricao, valor: centavos(fluxoNormalizado(t)), dia: diaLocal(t.data), contaTipo: t.contaTipo }
+  return { id: t.id, descricao: t.descricao, valor: centavos(fluxoNormalizado(t)), dia: diaLocal(t.data), hora: horaDoLancamento(t), contaTipo: t.contaTipo }
 }
 
 function alerta(tipo: TipoAlerta, chave: string, motivo: string, ts: TransacaoBruta[]): Alerta {
@@ -66,7 +66,9 @@ export function conferirLancamentos(transacoes: TransacaoBruta[], hoje: string):
   }
   for (const [k, lista] of grupos) {
     if (lista.length < 2) continue
-    alertas.push(alerta('duplicada', k, `${lista.length} lançamentos iguais no mesmo dia. Se forem compras diferentes, escreva uma observação em uma delas.`, lista))
+    const horas = lista.map((t) => horaDoLancamento(t)).filter((h): h is string => h !== null).sort()
+    const quando = horas.length === lista.length ? ` (às ${horas.join(', ')})` : ''
+    alertas.push(alerta('duplicada', k, `${lista.length} lançamentos iguais no mesmo dia${quando}. Se forem compras diferentes, escreva uma observação em uma delas.`, lista))
   }
 
   // Pagamento de fatura: a saída na conta deve ter um "pagamento recebido" no cartão, e vice-versa.

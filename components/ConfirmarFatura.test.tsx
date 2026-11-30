@@ -23,6 +23,14 @@ const montar = (o: Partial<Parameters<typeof ConfirmarFatura>[0]> = {}) => {
   return acao
 }
 
+describe('ConfirmarFatura: hora', () => {
+  it('mostra a hora da compra ao lado do dia, quando existe', () => {
+    montar({ itens: [{ ...ITENS[0], hora: '22:16' }, ITENS[1], ITENS[2]] })
+    expect(screen.getByText(/29\/11 22:16 · Mercado Alfa/)).toBeTruthy()
+    expect(screen.getByText(/28\/11 · Posto Beta/)).toBeTruthy()
+  })
+})
+
 describe('ConfirmarFatura', () => {
   it('explica o que fazer e traz o dia do fechamento', () => {
     montar()

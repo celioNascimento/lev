@@ -54,7 +54,7 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
               <li key={i.id}>
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2.5">
                   <input type="checkbox" checked={f.marcadas.has(i.id)} onChange={() => f.alternar(i.id)} className="size-5 shrink-0 accent-lev-azul" />
-                  <span className="min-w-0 flex-1 truncate text-base text-zinc-900">{diaMes(i.dia)} · {i.descricao}</span>
+                  <span className="min-w-0 flex-1 truncate text-base text-zinc-900">{diaMes(i.dia)}{i.hora ? ` ${i.hora}` : ''} · {i.descricao}</span>
                   <span className={`shrink-0 whitespace-nowrap text-base font-semibold tabular-nums ${i.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
                     {i.valor < 0 ? `+ ${formatarReais(-i.valor)}` : formatarReais(i.valor)}
                   </span>

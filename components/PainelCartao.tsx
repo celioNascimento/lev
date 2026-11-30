@@ -141,7 +141,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                     {d.compras.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
                         <span className="min-w-0">
-                          <span className="block truncate text-base text-zinc-900">{c.descricao}</span>
+                          <span className="block truncate text-base text-zinc-900">{c.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{c.hora}</span>}{c.descricao}</span>
                           {c.nota && <span className="block text-sm text-zinc-700">{c.nota}</span>}
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
                             <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota }} grupos={grupos} />

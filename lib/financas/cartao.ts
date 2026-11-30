@@ -1,4 +1,4 @@
-import { classificar, diaLocal } from './classificar'
+import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -9,6 +9,7 @@ export type CompraCartao = {
   grupo: string
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
+  hora?: string | null // HH:MM; vazio em lançamento manual
   parcela: { atual: number; total: number } | null
 }
 
@@ -52,7 +53,7 @@ export function montarPainelCartao(
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
     if ((fatura ? mesDoCaixa(t.data, fatura, t.faturaMes) : c.mes) === mes) {
-      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), parcela })
+      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), parcela })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }
   }

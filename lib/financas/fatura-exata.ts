@@ -1,4 +1,4 @@
-import { classificar, diaLocal } from './classificar'
+import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { diasNoMesDe, fechamentoDaFatura, mesDoCaixa, type ConfigFatura } from './fatura'
 import { deslocarMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
@@ -13,6 +13,7 @@ export type ItemFatura = {
   descricao: string
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
+  hora?: string | null // HH:MM; vazio em lançamento manual
   mesFatura: string // fatura (mês do vencimento) em que o Lev está contando
   ajustada: boolean // a pessoa escolheu a fatura
   fechaDiferenca: boolean // trocar esta compra de fatura zera a diferença
@@ -62,7 +63,7 @@ export function conferirFatura(
     if (t.contaTipo !== 'CREDIT') continue
     const c = classificar(t)
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
-    todas.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia: diaLocal(t.data), mesFatura: mesDoCaixa(t.data, config, t.faturaMes), ajustada: Boolean(t.faturaAjustada), fechaDiferenca: false })
+    todas.push({ id: t.id, descricao: t.descricao, valor: centavos(-c.fluxo), dia: diaLocal(t.data), hora: horaDoLancamento(t), mesFatura: mesDoCaixa(t.data, config, t.faturaMes), ajustada: Boolean(t.faturaAjustada), fechaDiferenca: false })
   }
 
   const compras = todas.filter((i) => i.mesFatura === mes)

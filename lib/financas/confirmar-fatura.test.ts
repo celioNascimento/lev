@@ -67,6 +67,18 @@ const compra = (dia: string, valor: number, extra: Partial<TransacaoBruta> = {})
   id: `c${n++}`, descricao: `LOJA ${dia}`, valor, tipo: 'DEBIT', data: `${dia}T15:00:00Z`, categoria: 'Shopping', contaTipo: 'CREDIT', contaId: 'nu', ...extra,
 })
 
+describe('itensDaConfirmacao: hora', () => {
+  it('cada compra traz a hora e, no mesmo dia, a mais tarde vem primeiro', () => {
+    const t = [compra('2026-11-27', 1, { data: '2026-11-27T10:04:00-03:00' }), compra('2026-11-27', 2, { data: '2026-11-27T22:30:00-03:00' }), compra('2026-11-27', 3, { data: '2026-11-27T01:13:00-03:00' })]
+    const { itens } = itensDaConfirmacao(t, '2026-12', CFG)
+    expect(itens.map((i) => i.hora)).toEqual(['22:30', '10:04', '01:13'])
+  })
+  it('compra lançada à mão fica sem hora', () => {
+    const { itens } = itensDaConfirmacao([compra('2026-11-27', 1, { manual: true })], '2026-12', CFG)
+    expect(itens[0].hora).toBeNull()
+  })
+})
+
 describe('itensDaConfirmacao', () => {
   it('lista as compras de 3 dias antes a 3 dias depois do fechamento, da mais nova para a mais antiga', () => {
     const t = [compra('2026-11-26', 1), compra('2026-11-27', 2), compra('2026-11-29', 3), compra('2026-11-30', 4), compra('2026-12-03', 5), compra('2026-12-04', 6)]

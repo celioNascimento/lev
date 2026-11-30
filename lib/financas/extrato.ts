@@ -1,4 +1,4 @@
-import { classificar, diaLocal } from './classificar'
+import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { nomeDaPessoa, type Interna } from './interna'
 import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -7,6 +7,7 @@ import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 export type LinhaExtrato = {
   id: string
   descricao: string
+  hora?: string | null // HH:MM; vazio em lançamento manual
   nota: string | null
   grupo: string
   fluxo: number // positivo = entrou, negativo = saiu
@@ -68,6 +69,7 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
         .map(({ t, c }): LinhaExtrato => ({
           id: t.id,
           descricao: t.descricao,
+          hora: horaDoLancamento(t),
           nota: t.nota ?? null,
           grupo: c.grupo,
           fluxo: centavos(c.fluxo),
