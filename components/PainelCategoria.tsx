@@ -3,6 +3,7 @@ import { EditorCategoria } from '@/components/EditorCategoria'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { GastosDaCategoria } from '@/lib/financas/gastos-categoria'
+import { limiteFuturo } from '@/lib/financas/previsao'
 
 type Props = { dados: GastosDaCategoria; mesAtual: string; grupos: string[] }
 
@@ -18,7 +19,7 @@ export function PainelCategoria({ dados, mesAtual, grupos }: Props) {
           { rotulo: 'Compras', valor: String(quantidade) },
           ...(participacao > 0 ? [{ rotulo: 'Do que saiu no mês', valor: formatarPct(participacao) }] : []),
         ]}
-        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/categoria', consulta: `grupo=${encodeURIComponent(grupo)}` }}
+        mes={{ atual: mes, hoje: mesAtual, rota: '/contas/categoria', limite: limiteFuturo(mesAtual), consulta: `grupo=${encodeURIComponent(grupo)}` }}
         voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}
       />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
