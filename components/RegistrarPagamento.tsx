@@ -48,7 +48,7 @@ export function RegistrarPagamento({ contaId, mes, hoje, pagaEm, pagaNoBanco = f
 
   return (
     <>
-      <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="ml-auto min-h-11 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">
+      <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="ml-auto min-h-10 rounded-full bg-lev-azul px-4 text-sm font-semibold text-white">
         Registrar pagamento
       </button>
       {aberto && (
