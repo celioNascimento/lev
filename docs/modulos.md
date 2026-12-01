@@ -187,6 +187,10 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - Telas: "≈" no valor estimado e o original em dólar (card de confirmar fatura, lista da conferência, lista de compras do cartão e extrato; nas duas listas aparece "US$ 20,00, valor estimado"). Com o total do app digitado e uma única compra estimada, o card mostra a cotação que a fatura revela ("US$ 20,00 = R$ 119,49 (cotação 5,97, pela fatura)"). O total digitado do app continua valendo sobre a soma do Lev.
 - Testes: `services/cotacao.test.ts`, `cotacoes.test.ts`, `lib/financas/moeda.test.ts`, mapeador, confirmar-fatura e `ConfirmarFatura`. Cotações dos testes são inventadas; a chamada real ao PTAX só pôde ser conferida no preview.
 
+### 4i. Compras do cartão por dia recolhível (feat/cartao-dias-recolhiveis)
+- Na aba Cartão, o card "Compras da fatura/do mês" agora tem um bloco por dia (`<details>`, sem JavaScript): o título mostra o dia, "N compras" e o total do dia e abre/fecha ao tocar. Começa aberto só o dia mais recente; com filtro de categoria todos abrem (a lista é curta). Estado de abrir/fechar não é guardado ao recarregar.
+- Testes: `PainelCartao.test.tsx` ("dias recolhíveis").
+
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
