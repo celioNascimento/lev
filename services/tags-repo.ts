@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { TagsRepo } from './tags'
 
@@ -11,8 +12,8 @@ function falha(acao: string, erro: { message: string }): never {
 // Violação da restrição única (mesmo nome de tag na casa).
 const REPETIDA = '23505'
 
-export function criarTagsRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): TagsRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarTagsRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): TagsRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   const campos = (d: { nome: string; foraDaMedia: boolean; inicio: string | null; fim: string | null }) => ({ nome: d.nome, fora_da_media: d.foraDaMedia, inicio: d.inicio, fim: d.fim })
   return {
     obterCasaId: () => pers.obterCasaId(),

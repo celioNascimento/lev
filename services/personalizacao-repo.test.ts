@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
-import { gravarRegra } from './personalizacao-repo'
+import { criarPersonalizacaoRepo, gravarRegra } from './personalizacao-repo'
 
 // Cliente falso: guarda as chamadas e devolve o que o teste mandar em cada passo.
 function clienteFalso(linhasAtualizadas: { id: string }[], erroUpdate: string | null = null, erroInsert: string | null = null) {
@@ -45,5 +45,46 @@ describe('gravarRegra', () => {
   it('devolve erro claro quando o banco recusa', async () => {
     await expect(gravarRegra(clienteFalso([], 'falhou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/gravar a regra: falhou/)
     await expect(gravarRegra(clienteFalso([], null, 'recusou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/recusou/)
+  })
+})
+
+// Cliente falso só para a consulta das casas: devolve as linhas (ou o erro) que o teste mandar.
+function clienteDeCasas(linhas: { id: string; tipo?: string }[], erroTipo = false) {
+  const consultas: string[] = []
+  const db = {
+    from: () => ({
+      select: (colunas: string) => {
+        consultas.push(colunas)
+        if (erroTipo && colunas.includes('tipo')) return Promise.resolve({ data: null, error: { code: '42703', message: 'column casas.tipo does not exist' } })
+        return Promise.resolve({ data: linhas.map(({ id, tipo }) => (colunas.includes('tipo') ? { id, tipo } : { id })), error: null })
+      },
+    }),
+  } as unknown as SupabaseClient
+  return { db, consultas }
+}
+
+describe('criarPersonalizacaoRepo.obterCasaId', () => {
+  const duas = [
+    { id: 'casa-familia', tipo: 'familia' },
+    { id: 'casa-pessoal', tipo: 'pessoal' },
+  ]
+  it('com família e pessoal, devolve a do espaço escolhido (padrão: família)', async () => {
+    const { db } = clienteDeCasas(duas)
+    expect(await criarPersonalizacaoRepo(db, db).obterCasaId()).toBe('casa-familia')
+    expect(await criarPersonalizacaoRepo(db, db, 'familia').obterCasaId()).toBe('casa-familia')
+    expect(await criarPersonalizacaoRepo(db, db, 'meu').obterCasaId()).toBe('casa-pessoal')
+  })
+  it('em "Tudo" não escolhe casa (null), para nada ser gravado no lugar errado', async () => {
+    const { db } = clienteDeCasas(duas)
+    expect(await criarPersonalizacaoRepo(db, db, 'tudo').obterCasaId()).toBeNull()
+  })
+  it('com uma casa só continua achando ela, como antes', async () => {
+    const { db } = clienteDeCasas([{ id: 'unica', tipo: 'familia' }])
+    expect(await criarPersonalizacaoRepo(db, db, 'meu').obterCasaId()).toBe('unica')
+  })
+  it('sem a coluna tipo (migration pendente), trata a casa única como família', async () => {
+    const { db, consultas } = clienteDeCasas([{ id: 'unica' }], true)
+    expect(await criarPersonalizacaoRepo(db, db).obterCasaId()).toBe('unica')
+    expect(consultas).toEqual(['id, tipo', 'id'])
   })
 })

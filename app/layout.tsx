@@ -1,6 +1,7 @@
 import { GeistSans } from 'geist/font/sans'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { PerguntaEspaco } from '@/components/PerguntaEspaco'
 import { SCRIPT_TEMA } from '@/lib/tema'
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col bg-lev-card font-sans text-zinc-900">
         {children}
+        <PerguntaEspaco />
       </body>
     </html>
   )
