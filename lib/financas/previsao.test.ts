@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { limiteFuturo, mesesDaMedia, montarPrevisao, parcelasDoMes, semSufixoParcela } from './previsao'
+import type { ProjetoPlanejado } from './previsao-projetos'
 import type { TransacaoBruta } from './tipos'
 
 let n = 0
@@ -179,5 +180,90 @@ describe('montarPrevisao: o que sai da conta e o que vai para a fatura', () => {
     expect(merc.mediaCartao).toBe(0)
     expect(merc.mediaConta).toBe(300)
     expect(merc.reais).toBe(5000)
+  })
+})
+
+describe('montarPrevisao: projetos', () => {
+  const caixa = { fechamento: 30, vencimento: 7 }
+  const marca = (itemId: string | null) => ({ projetoId: 'p1', itemId })
+  // Agosto só existe para o primeiro mês com dados não valer (pode ser parcial).
+  const dados = [
+    tx({ data: '2026-08-29T15:00:00Z', valor: -5 }),
+    tx({ data: '2026-09-10T15:00:00Z', valor: -300 }),
+    tx({ data: '2026-10-10T15:00:00Z', valor: -500 }),
+  ]
+  const obra: ProjetoPlanejado[] = [
+    {
+      id: 'p1',
+      nome: 'Reforma',
+      itens: [
+        { id: 'pintura', previsto: { '2026-12': 2000 } },
+        { id: 'piso', previsto: { '2026-12': 1000 } },
+      ],
+    },
+  ]
+
+  it('sem projetos, nada muda', () => {
+    const p = montarPrevisao(dados, '2026-12', HOJE, [], 5000, caixa)
+    expect(p.totalProjetos).toBe(0)
+    expect(p.projetos).toEqual([])
+    expect(p.gastoPrevisto).toBe(400)
+  })
+
+  it('o que falta dos projetos soma ao gasto previsto e tira da sobra', () => {
+    const p = montarPrevisao(dados, '2026-12', HOJE, [], 5000, caixa, obra)
+    expect(p.totalProjetos).toBe(3000)
+    expect(p.projetos).toEqual([{ projetoId: 'p1', nome: 'Reforma', previsto: 3000, jaGasto: 0, falta: 3000 }])
+    expect(p.gastoPrevisto).toBe(3400) // média 400 + projetos 3.000
+    expect(p.sobraPrevista).toBe(1600)
+  })
+
+  it('compra marcada para a fatura do mês desconta do item (por item, nunca negativo)', () => {
+    // 05/11 está antes do fechamento de 30/11: é da fatura de dezembro
+    const pintura = compra({ descricao: 'TINTA', valor: 2500, data: '2026-11-05T15:00:00Z', projeto: marca('pintura'), foraDaMedia: true })
+    const p = montarPrevisao([...dados, pintura], '2026-12', HOJE, [], null, caixa, obra)
+    expect(p.totalReais).toBe(2500) // continua na fatura: o dinheiro sai uma vez só
+    expect(p.projetos[0]).toMatchObject({ previsto: 3000, jaGasto: 2500, falta: 1000 })
+    expect(p.totalProjetos).toBe(1000)
+  })
+
+  it('compra marcada sem item sai da média, mas não desconta nenhum previsto', () => {
+    const avulsa = compra({ descricao: 'FRETE', valor: 300, data: '2026-11-05T15:00:00Z', projeto: marca(null), foraDaMedia: true })
+    expect(montarPrevisao([...dados, avulsa], '2026-12', HOJE, [], null, caixa, obra).totalProjetos).toBe(3000)
+  })
+
+  it('parcela futura de compra marcada conta como gasto do item (não conta em dobro com o previsto)', () => {
+    // piso em 4 parcelas de 500; a 2/4 caiu em outubro, então a 4/4 chega em dezembro
+    const parcela = compra({ descricao: 'PISO 2/4', valor: 500, data: '2026-10-12T15:00:00Z', projeto: marca('piso'), foraDaMedia: true })
+    const sem = montarPrevisao([...dados, { ...parcela, projeto: undefined, foraDaMedia: undefined }], '2026-12', HOJE, [], null, undefined, obra)
+    const com = montarPrevisao([...dados, parcela], '2026-12', HOJE, [], null, undefined, obra)
+    expect(sem.totalParcelas).toBe(500)
+    expect(sem.totalProjetos).toBe(3000)
+    expect(com.totalParcelas).toBe(500) // a parcela continua na fatura
+    expect(com.totalProjetos).toBe(2500) // e abate do piso (1.000 previstos - 500 da parcela)
+  })
+
+  it('compra marcada fica fora da média', () => {
+    const cartao = [
+      tx({ data: '2026-08-29T15:00:00Z', valor: -5 }),
+      compra({ data: '2026-09-10T15:00:00Z', valor: 300, categoria: 'Groceries' }),
+      compra({ data: '2026-10-10T15:00:00Z', valor: 300, categoria: 'Groceries' }),
+    ]
+    const grande = (extra: Partial<TransacaoBruta>) => compra({ valor: 3000, data: '2026-10-20T15:00:00Z', categoria: 'Groceries', ...extra })
+    const media = (ts: TransacaoBruta[]) => montarPrevisao(ts, '2026-12', HOJE).porGrupo.find((g) => g.grupo === 'Mercado')!.media
+    expect(media([...cartao, grande({})])).toBe(1800) // (300 + 3.300) / 2
+    expect(media([...cartao, grande({ projeto: marca('piso'), foraDaMedia: true })])).toBe(300)
+  })
+
+  it('compra marcada já feita para a fatura fica no total, mas não desconta a média do cartão', () => {
+    const cartao = [
+      tx({ data: '2026-08-29T15:00:00Z', valor: -5 }),
+      compra({ data: '2026-08-12T15:00:00Z', valor: 300, categoria: 'Groceries' }), // fatura de setembro
+      compra({ data: '2026-09-10T15:00:00Z', valor: 300, categoria: 'Groceries' }), // fatura de outubro
+    ]
+    const feita = (extra: Partial<TransacaoBruta>) => compra({ valor: 100, data: '2026-11-05T15:00:00Z', categoria: 'Groceries', ...extra }) // fatura de dezembro
+    const mercado = (ts: TransacaoBruta[]) => montarPrevisao(ts, '2026-12', HOJE, [], null, caixa).porGrupo.find((g) => g.grupo === 'Mercado')!
+    expect(mercado([...cartao, feita({})])).toMatchObject({ reais: 100, media: 200 })
+    expect(mercado([...cartao, feita({ projeto: marca('piso'), foraDaMedia: true })])).toMatchObject({ reais: 100, media: 300 })
   })
 })

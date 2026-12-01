@@ -2,6 +2,7 @@ import { classificar } from './classificar'
 import { detectarParcela } from './cartao'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
 import { deslocarMes } from './periodo'
+import { projetosDoMes, type GastoMarcado, type ProjetoDoMes, type ProjetoPlanejado } from './previsao-projetos'
 import { resumoDoMes } from './resumo-mes'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -10,6 +11,10 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 // Gasto previsto = compras do cartão que já foram feitas para aquela fatura + parcelas que ainda vão chegar
 // (valor certo) + o que falta da média, por categoria, do que NÃO é parcela nos últimos meses fechados.
 // Parcelas ficam fora da média e o que já foi comprado é descontado dela, para não contar em dobro.
+//
+// Projetos: o previsto de cada item no mês, menos o que já foi comprado e marcado naquele item (por item, nunca negativo), entra como
+// uma linha à parte. Compra marcada sai da média (`foraDaMedia`) e a parcela de compra marcada conta como gasto marcado do mês dela,
+// para o mesmo dinheiro não aparecer na média, na fatura e no projeto ao mesmo tempo.
 //
 // Com `caixa` (fechamento e vencimento do cartão), o mês de uma compra no cartão é o da FATURA (mês do vencimento),
 // o mesmo critério da aba Mês e da aba Cartão. Sem `caixa`, vale o mês do calendário.
@@ -23,6 +28,7 @@ export type ParcelaPrevista = {
   valor: number
   atual: number // número da parcela que chega neste mês
   total: number
+  projeto?: TransacaoBruta['projeto'] // a compra foi marcada como de um projeto (e item)
 }
 
 export type LinhaPrevisao = {
@@ -40,11 +46,13 @@ export type Previsao = {
   parcelas: ParcelaPrevista[]
   totalParcelas: number
   totalReais: number // compras do cartão já feitas e que pertencem a esta fatura (só com `caixa`)
+  totalProjetos: number // o que os projetos ainda devem pedir neste mês (previsto dos itens menos o já marcado)
+  projetos: ProjetoDoMes[]
   totalMedia: number
   // O mesmo gasto previsto, separado como na aba Mês: o que sai da conta e o que vai para a fatura do cartão.
   saiDaConta: number
   fatura: number // parcelas + compras já feitas + média do cartão
-  gastoPrevisto: number
+  gastoPrevisto: number // média na conta + fatura + projetos
   renda: number | null
   sobraPrevista: number | null // renda - gasto previsto; null sem renda cadastrada
   porGrupo: LinhaPrevisao[]
@@ -74,7 +82,7 @@ function ehParcela(t: TransacaoBruta, regras: RegraUsuario[]): boolean {
   return classificar(t, regras).natureza === 'gasto'
 }
 
-type ParcelaVista = { chave: string; mes: string; dia: string; atual: number; total: number; valor: number; descricao: string; grupo: string }
+type ParcelaVista = { chave: string; mes: string; dia: string; atual: number; total: number; valor: number; descricao: string; grupo: string; projeto?: TransacaoBruta['projeto'] }
 
 // Uma compra parcelada aparece uma vez por mês ("2/5", "3/5"...). Fica só a parcela mais
 // recente de cada compra e projeta as que faltam a partir dela.
@@ -87,7 +95,7 @@ function ultimasParcelas(transacoes: TransacaoBruta[], regras: RegraUsuario[], c
     const descricao = semSufixoParcela(t.descricao)
     const valor = centavos(-c.fluxo)
     const chave = `${descricao.toLowerCase()}|${p.total}|${Math.round(valor)}`
-    const vista: ParcelaVista = { chave, mes: mesDaMovimentacao(t, regras, caixa), dia: t.data, atual: p.atual, total: p.total, valor, descricao, grupo: c.grupo }
+    const vista: ParcelaVista = { chave, mes: mesDaMovimentacao(t, regras, caixa), dia: t.data, atual: p.atual, total: p.total, valor, descricao, grupo: c.grupo, projeto: t.projeto }
     const atual = porCompra.get(chave)
     if (!atual || vista.atual > atual.atual || (vista.atual === atual.atual && vista.dia > atual.dia)) porCompra.set(chave, vista)
   }
@@ -100,7 +108,7 @@ export function parcelasDoMes(transacoes: TransacaoBruta[], mes: string, hoje: s
   for (const v of ultimasParcelas(transacoes, regras, caixa)) {
     for (let k = 1; v.atual + k <= v.total; k++) {
       const mesDaParcela = deslocarMes(v.mes, k)
-      if (mesDaParcela === mes) lista.push({ descricao: v.descricao, grupo: v.grupo, valor: v.valor, atual: v.atual + k, total: v.total })
+      if (mesDaParcela === mes) lista.push({ descricao: v.descricao, grupo: v.grupo, valor: v.valor, atual: v.atual + k, total: v.total, projeto: v.projeto })
     }
   }
   return lista.sort((a, b) => b.valor - a.valor)
@@ -135,9 +143,24 @@ function comprasJaFeitas(transacoes: TransacaoBruta[], mes: string, regras: Regr
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     if (mesDoCaixa(t.data, caixa, t.faturaMes) !== mes) continue
     total.set(c.grupo, (total.get(c.grupo) ?? 0) - c.fluxo)
-    if (!ehParcela(t, regras)) semParcela.set(c.grupo, (semParcela.get(c.grupo) ?? 0) - c.fluxo)
+    // Compra fora da média (tag ou projeto) já está em `total`, mas não faz parte da média: não pode descontar dela.
+    if (!ehParcela(t, regras) && !t.foraDaMedia) semParcela.set(c.grupo, (semParcela.get(c.grupo) ?? 0) - c.fluxo)
   }
   return { total, semParcela }
+}
+
+// Gasto marcado como de um projeto que pesa em `mes`: compras já feitas (no mês do caixa) e parcelas projetadas de compras marcadas.
+function gastosMarcadosDoMes(transacoes: TransacaoBruta[], parcelas: ParcelaPrevista[], mes: string, regras: RegraUsuario[], caixa?: ConfigFatura): GastoMarcado[] {
+  const lista: GastoMarcado[] = []
+  for (const t of transacoes) {
+    if (!t.projeto) continue
+    const c = classificar(t, regras)
+    if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
+    if (mesDaMovimentacao(t, regras, caixa) !== mes) continue
+    lista.push({ projetoId: t.projeto.projetoId, itemId: t.projeto.itemId, valor: centavos(-c.fluxo) })
+  }
+  for (const p of parcelas) if (p.projeto) lista.push({ projetoId: p.projeto.projetoId, itemId: p.projeto.itemId, valor: p.valor })
+  return lista
 }
 
 export function montarPrevisao(
@@ -147,6 +170,7 @@ export function montarPrevisao(
   regras: RegraUsuario[] = [],
   renda: number | null = null,
   caixa?: ConfigFatura,
+  planejados: ProjetoPlanejado[] = [],
 ): Previsao {
   const parcelas = parcelasDoMes(transacoes, mes, hoje, regras, caixa)
   const meses = mesesDaMedia(transacoes, hoje, regras, caixa)
@@ -154,7 +178,7 @@ export function montarPrevisao(
 
   // Média por categoria do que não é parcela, dividida pelo número de meses usados (mês sem gasto conta zero).
   // Conta e cartão são calculados à parte: o que sai da conta é o mês do calendário, o cartão é o mês da fatura.
-  const semParcelas = transacoes.filter((t) => !ehParcela(t, regras))
+  const semParcelas = transacoes.filter((t) => !ehParcela(t, regras) && !t.foraDaMedia)
   const doCartao = semParcelas.filter((t) => t.contaTipo === 'CREDIT')
   const daConta = semParcelas.filter((t) => t.contaTipo !== 'CREDIT')
   const somar = (lista: TransacaoBruta[]) => {
@@ -196,12 +220,15 @@ export function montarPrevisao(
   const totalMediaCartao = centavos([...mediaCartao.values()].reduce((s, v) => s + v, 0))
   const totalMedia = centavos(totalMediaConta + totalMediaCartao)
   const fatura = centavos(totalParcelas + totalReais + totalMediaCartao)
-  const gastoPrevisto = centavos(totalMediaConta + fatura)
+  const doProjeto = projetosDoMes(planejados, gastosMarcadosDoMes(transacoes, parcelas, mes, regras, caixa), mes)
+  const gastoPrevisto = centavos(totalMediaConta + fatura + doProjeto.total)
   return {
     mes,
     parcelas,
     totalParcelas,
     totalReais,
+    totalProjetos: doProjeto.total,
+    projetos: doProjeto.porProjeto,
     totalMedia,
     saiDaConta: totalMediaConta,
     fatura,

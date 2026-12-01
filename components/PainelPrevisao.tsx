@@ -1,4 +1,4 @@
-import { CreditCard, Landmark, Minus, Plus } from 'lucide-react'
+import { CreditCard, Hammer, Landmark, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { GraficoSaldo } from '@/components/GraficoSaldo'
@@ -20,7 +20,7 @@ const tom = (v: number) => (v < 0 ? ('ruim' as const) : undefined)
 // Mês futuro: o mesmo esqueleto do mês atual, só que com valores previstos. É uma estimativa, não um extrato.
 // Só apresenta o que a lib de previsão calculou.
 export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie = null }: Props) {
-  const { parcelas, porGrupo, renda, sobraPrevista, gastoPrevisto, saiDaConta, fatura, totalParcelas, totalReais, mesesNaMedia } = previsao
+  const { parcelas, porGrupo, renda, sobraPrevista, gastoPrevisto, saiDaConta, fatura, totalParcelas, totalReais, totalProjetos, projetos, mesesNaMedia } = previsao
   const maior = Math.max(1, ...porGrupo.map((g) => g.total))
   const base = mesesNaMedia.map((m) => nomeDoMes(m).slice(0, 3)).join(', ')
   const sobra = sobraPrevista ?? 0
@@ -41,6 +41,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
           <Bloco icone={<CreditCard size={20} />} cor="bg-violet-100 text-violet-800" valor={formatarReais(fatura)} rotulo="Fatura do cartão" />
           {renda !== null && <Bloco icone={<Plus size={20} />} cor="bg-emerald-100 text-emerald-800" valor={formatarReais(renda)} rotulo="Receitas" tom="text-lev-verde" />}
           <Bloco icone={<Minus size={20} />} cor="bg-rose-100 text-rose-800" valor={formatarReais(saiDaConta)} rotulo="Despesas na conta" />
+          {totalProjetos > 0 && <Bloco icone={<Hammer size={20} />} cor="bg-amber-100 text-amber-800" valor={formatarReais(totalProjetos)} rotulo="Projetos" />}
         </section>
 
         <p className="rounded-2xl bg-lev-card px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
@@ -78,6 +79,15 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
                 {totalReais > 0 && `, já comprado ${formatarReais(totalReais)}`}, mais a média do que falta. O cartão conta no mês em que a fatura vence, nunca no da compra.
               </p>
             </div>
+            {totalProjetos > 0 && (
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-zinc-700">Projetos</dt>
+                  <dd className="font-semibold text-zinc-900">− {formatarReais(totalProjetos)}</dd>
+                </div>
+                <p className="text-sm text-zinc-600">O previsto de cada item no mês, menos o que já foi comprado e marcado naquele item. Compra de projeto não entra na média.</p>
+              </div>
+            )}
             {sobraPrevista !== null && (
               <div className="flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-2">
                 <dt className="font-medium text-zinc-900">{sobra >= 0 ? 'Deve sobrar' : 'Deve faltar'}</dt>
@@ -86,6 +96,29 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
             )}
           </dl>
         </SecaoRecolhivel>
+
+        {projetos.length > 0 && (
+          <SecaoRecolhivel titulo="Projetos neste mês" rotulo="O que ainda falta comprar">
+            <ul className="mt-3 flex flex-col divide-y divide-zinc-100">
+              {projetos.map((p) => (
+                <li key={p.projetoId} className="py-1 first:pt-0 last:pb-0">
+                  <Link href={`/projetos/${p.projetoId}`} aria-label={`Abrir o projeto ${p.nome}`} className="block rounded-xl py-2">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-base text-zinc-900">{p.nome}</span>
+                      <span className="flex items-baseline gap-1 whitespace-nowrap text-base font-semibold tabular-nums text-zinc-900">
+                        {formatarReais(p.falta)}
+                        <span aria-hidden className="text-zinc-400">›</span>
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm text-zinc-600">
+                      {p.jaGasto > 0 ? `Previsto ${formatarReais(p.previsto)}, já comprado ${formatarReais(p.jaGasto)}` : `Previsto ${formatarReais(p.previsto)}, nada comprado ainda`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </SecaoRecolhivel>
+        )}
 
         <SecaoRecolhivel titulo="Onde o dinheiro deve ir" rotulo="Gastos previstos por categoria">
           {porGrupo.length === 0 ? (

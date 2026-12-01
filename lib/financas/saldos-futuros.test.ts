@@ -3,7 +3,7 @@ import type { Previsao } from './previsao'
 import { saldoBaseDaPrevisao, saldosFuturos } from './saldos-futuros'
 
 const prev = (mes: string, sobra: number | null): Previsao => ({
-  mes, parcelas: [], totalParcelas: 0, totalReais: 0, totalMedia: 0, saiDaConta: 0, fatura: 0, gastoPrevisto: 0, renda: sobra === null ? null : 0, sobraPrevista: sobra, porGrupo: [], mesesNaMedia: [],
+  mes, parcelas: [], totalParcelas: 0, totalReais: 0, totalProjetos: 0, projetos: [], totalMedia: 0, saiDaConta: 0, fatura: 0, gastoPrevisto: 0, renda: sobra === null ? null : 0, sobraPrevista: sobra, porGrupo: [], mesesNaMedia: [],
 })
 
 describe('saldoBaseDaPrevisao', () => {
