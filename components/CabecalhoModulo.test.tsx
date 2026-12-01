@@ -27,6 +27,16 @@ describe('CabecalhoModulo: troca de mês', () => {
   })
 })
 
+describe('CabecalhoModulo: mês abaixo da barra', () => {
+  it('a barra mostra o título e o mês vai para a linha de baixo, com setas e o atalho "Hoje"', () => {
+    render(<CabecalhoModulo rotulo="Detalhes do cartão" mesAbaixo mes={{ atual: '2026-10', hoje: '2026-11', rota: '/contas/cartao' }} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Detalhes do cartão' })).toBeTruthy()
+    expect(screen.getByText('Outubro')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-09')
+    expect(screen.getByRole('link', { name: 'Hoje' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+  })
+})
+
 describe('CabecalhoModulo: barra limpa, sem a marca', () => {
   it('☰ à esquerda, título no centro e ⋮ à direita; sem logo, sem engrenagem e sem seta de voltar', () => {
     render(<CabecalhoModulo rotulo="Investimentos" />)
