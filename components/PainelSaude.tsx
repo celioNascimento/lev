@@ -1,11 +1,12 @@
-import { BotaoRemoverTeto, FormOrcamento, FormRenda } from '@/components/FormulariosSaude'
+import { FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CardConferencia } from '@/components/CardConferencia'
+import { ConfiguracaoSaude } from '@/components/ConfiguracaoSaude'
 import type { Alerta } from '@/lib/financas/conferencia'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
-import type { Saude } from '@/lib/financas/saude'
+import type { MediaDoGrupo, Saude } from '@/lib/financas/saude'
 
-type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string; alertas: Alerta[] }
+type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string; alertas: Alerta[]; medias?: Record<string, MediaDoGrupo> }
 
 const SITUACAO = {
   tranquilo: { rotulo: 'Tranquilo', classe: 'text-lev-verde' },
@@ -21,16 +22,30 @@ const ESTADO_ORCAMENTO = {
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas }: Props) {
+export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas, medias = {} }: Props) {
   const g = saude.gastoDaRenda
   const restante = g?.restante ?? 0
 
   return (
     <>
       <CabecalhoModulo
-        rotulo={!g ? 'Saúde financeira' : restante >= 0 ? 'Ainda dá para gastar este mês' : 'Passou da renda em'}
-        valor={g ? formatarReais(Math.abs(restante)) : 'Falta a renda'}
-        detalhes={g ? [{ rotulo: 'Renda', valor: formatarReais(g.renda) }, { rotulo: 'Gasto', valor: formatarReais(g.gasto) }] : []}
+        rotulo="Saúde financeira"
+        titulo="Saúde financeira"
+        painel={{
+          rotulo: 'Configurar saúde financeira',
+          titulo: 'Configurar saúde financeira',
+          conteudo: <ConfiguracaoSaude renda={renda} mesAtual={mesAtual} orcamentos={saude.orcamentos} grupos={grupos} medias={medias} />,
+        }}
+        colunas={
+          g
+            ? [
+                { rotulo: 'Renda', valor: formatarReais(g.renda) },
+                { rotulo: restante >= 0 ? 'Ainda dá para gastar' : 'Passou da renda em', valor: formatarReais(Math.abs(restante)), tom: restante >= 0 ? 'bom' : 'ruim' },
+                { rotulo: 'Gasto', valor: formatarReais(g.gasto) },
+              ]
+            : undefined
+        }
+        valor={g ? undefined : 'Falta a renda'}
       />
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
@@ -62,7 +77,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
         <section aria-label="Orçamento por categoria" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Orçamento por categoria</h2>
           {saude.orcamentos.length === 0 ? (
-            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Defina um para o Lev avisar quando você chegar perto.</p>
+            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Toque em ⋮ e em &quot;Configurar saúde financeira&quot;: o Lev sugere o teto pela média dos meses anteriores e avisa quando você chegar perto.</p>
           ) : (
             <ul className="mt-3 divide-y divide-zinc-100">
               {saude.orcamentos.map((o) => (
@@ -74,15 +89,13 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
                   <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">
                     <div className={`h-1.5 rounded-full ${ESTADO_ORCAMENTO[o.estado].barra}`} style={{ width: `${Math.min(100, Math.max(2, o.pct))}%` }} />
                   </div>
-                  <p className={`mt-1 flex items-center justify-between text-sm ${ESTADO_ORCAMENTO[o.estado].texto}`}>
-                    <span>{formatarPct(o.pct)}, {ESTADO_ORCAMENTO[o.estado].rotulo}</span>
-                    <BotaoRemoverTeto grupo={o.grupo} />
+                  <p className={`mt-1 text-sm ${ESTADO_ORCAMENTO[o.estado].texto}`}>
+                    {formatarPct(o.pct)}, {ESTADO_ORCAMENTO[o.estado].rotulo}
                   </p>
                 </li>
               ))}
             </ul>
           )}
-          <FormOrcamento grupos={grupos} />
         </section>
 
         <section aria-label="Reserva de emergência" className={cartao}>
@@ -117,12 +130,6 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
           </section>
         )}
 
-        {g && (
-          <section aria-label="Renda" className={cartao}>
-            <h2 className="mb-3 text-xl font-medium text-zinc-900">Renda da casa</h2>
-            <FormRenda mesAtual={mesAtual} valorAtual={renda} />
-          </section>
-        )}
         <CardConferencia alertas={alertas} />
         <p className="px-1 text-sm text-zinc-600">Estas leituras usam referências comuns de educação financeira e os seus dados. Não substituem a orientação de um profissional.</p>
       </main>
