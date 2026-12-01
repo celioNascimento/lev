@@ -23,7 +23,7 @@ describe('EditorCategoria', () => {
     const u = userEvent.setup()
     const { corrigir, contar } = montar(12)
     await u.click(screen.getByRole('button', { name: /Mercado/ }))
-    await u.type(screen.getByLabelText('Ou crie uma nova'), 'Padaria')
+    await u.type(screen.getByLabelText('Ou crie uma nova categoria'), 'Padaria')
     await u.click(screen.getByRole('button', { name: 'Continuar' }))
 
     expect(screen.getByDisplayValue('padaria sao joao')).toBeTruthy() // sugestão limpa, editável
@@ -126,5 +126,26 @@ describe('EditorCategoria', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/200 letras/)
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('o campo de nova categoria fica junto das categorias, antes das subcategorias, com nomes que não se confundem', async () => {
+    const u = userEvent.setup()
+    montar(3)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByLabelText('Saúde'))
+    const novaCategoria = screen.getByLabelText('Ou crie uma nova categoria')
+    const novaSub = screen.getByLabelText('Nova subcategoria')
+    expect(novaCategoria.compareDocumentPosition(novaSub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(novaSub.getAttribute('placeholder')).toMatch(/nova subcategoria/)
+  })
+
+  it('ao digitar uma categoria nova, explica que não há subcategorias sugeridas para ela', async () => {
+    const u = userEvent.setup()
+    montar(3)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    expect(screen.queryByText(/Categoria nova: ainda não há subcategorias sugeridas/)).toBeNull()
+    await u.type(screen.getByLabelText('Ou crie uma nova categoria'), 'Padaria')
+    expect(screen.getByText(/Categoria nova: ainda não há subcategorias sugeridas/)).toBeTruthy()
+    expect(screen.getByLabelText('Nova subcategoria')).toBeTruthy()
   })
 })
