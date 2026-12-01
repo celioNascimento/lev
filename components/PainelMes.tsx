@@ -30,8 +30,6 @@ type Props = {
   // A linha do saldo ao longo do mês, para o gráfico do topo. Sem ela, não há gráfico.
   serie?: SerieSaldo | null
   // O mesmo saldo e a mesma linha somados aos investimentos (só quando há histórico no mês) e o dia em que o histórico começou.
-  comInvestimentos?: { saldos: SaldosDoMes; serie: SerieSaldo } | null
-  historicoInvestimentosDesde?: string | null
 }
 
 function diferenca(total: number, anterior: number): string | null {
@@ -42,7 +40,7 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, comInvestimentos = null, historicoInvestimentosDesde = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
 
@@ -52,9 +50,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         <CabecalhoSaldos
           rotulo="Saldos das contas"
           mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
-          soContas={{ saldos, serie }}
-          comInvestimentos={comInvestimentos}
-          historicoDesde={historicoInvestimentosDesde}
+          saldos={saldos}
+          serie={serie}
         />
       ) : (
         <CabecalhoAzul
