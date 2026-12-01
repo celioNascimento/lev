@@ -87,3 +87,15 @@ export async function verificarCodigoDeEntrada(codigo: string): Promise<Resultad
     return { erro: erroDeRede(e) }
   }
 }
+
+// Quantos aparelhos já confirmados a pessoa tem (para avisar quando só há um). Devolve null se não deu para saber:
+// quem chama não mostra aviso nenhum nesse caso, em vez de alarmar à toa.
+export async function contarAparelhosConfirmados(): Promise<number | null> {
+  try {
+    const { data, error } = await criarClienteNavegador().auth.mfa.listFactors()
+    if (error || !data) return null
+    return data.totp.length
+  } catch {
+    return null
+  }
+}

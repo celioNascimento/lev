@@ -1,15 +1,19 @@
 'use client'
 
+import Link from 'next/link'
 import { LogOut, Menu } from 'lucide-react'
 import { FolhaMenu, linhaDoMenu } from '@/components/FolhaMenu'
 import { SeletorTema } from '@/components/SeletorTema'
 import { useAlternar } from '@/hooks/useAlternar'
+import { useFaltaSegundoAparelho } from '@/hooks/useFaltaSegundoAparelho'
 import { MENU_LEV } from '@/lib/menu-lev'
 import { sair } from '@/services/autenticacao'
 
 // O ☰ do canto esquerdo: o menu do Lev (Início, Contas, Projetos, Configurações), o tema e o Sair.
-export function MenuLev() {
+// Por último, quando só há um aparelho cadastrado, o aviso para cadastrar o segundo.
+export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<number | null> } = {}) {
   const { aberto, abrir, fechar } = useAlternar()
+  const faltaSegundoAparelho = useFaltaSegundoAparelho(aberto, contarAparelhos)
 
   async function aoSair() {
     await sair()
@@ -42,6 +46,14 @@ export function MenuLev() {
                 <LogOut aria-hidden size={20} className="shrink-0 text-lev-destaque" />
                 Sair
               </button>
+              {faltaSegundoAparelho && (
+                <p className="mt-4 rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  Cadastre um segundo aparelho para não ficar sem acesso se perder o celular.{' '}
+                  <Link href="/seguranca/configurar" onClick={fechar} className="font-semibold underline">
+                    Cadastrar agora
+                  </Link>
+                </p>
+              )}
             </>
           }
         />
