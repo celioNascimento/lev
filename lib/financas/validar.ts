@@ -1,4 +1,5 @@
 import { normalizarTexto } from './classificar'
+import { trechoGenerico } from './trecho'
 
 // Validação dos dados digitados pela pessoa. Devolve o valor limpo ou uma mensagem em português.
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string }
@@ -46,6 +47,7 @@ export function validarTrecho(texto: unknown): Resultado<string> {
   const limpo = normalizarTexto(texto).replace(/\s+/g, ' ')
   if (limpo.length < 2) return falha('O nome do estabelecimento precisa ter pelo menos 2 letras.')
   if (limpo.length > 80) return falha('O nome do estabelecimento pode ter até 80 letras.')
+  if (trechoGenerico(limpo)) return falha('Esse nome é genérico demais e pegaria compras de lugares diferentes. Escreva o nome do estabelecimento.')
   return { ok: true, valor: limpo }
 }
 

@@ -91,7 +91,7 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                   <input value={e.trecho} onChange={(ev) => e.editarTrecho(ev.target.value)} maxLength={80} className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
                 </label>
                 <p aria-live="polite" className="mt-2 text-base text-zinc-600">
-                  {e.semelhantes === null ? 'Contando…' : e.semelhantes === 1 ? 'Só esta compra tem esse nome.' : `Encontrei ${e.semelhantes} compras com esse nome.`}
+                  {e.semelhantes === null ? 'Contando…' : e.semelhantes === 0 ? 'Escreva o nome do estabelecimento (sem só "compra" ou "pix"), para eu achar as compras iguais.' : e.semelhantes === 1 ? 'Só esta compra tem esse nome.' : `Encontrei ${e.semelhantes} compras com esse nome.`}
                 </p>
               </div>
             )}
