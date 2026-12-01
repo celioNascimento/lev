@@ -57,9 +57,14 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                     ))}
                   </div>
                 </fieldset>
+                <label className="mt-4 block text-base text-zinc-800">
+                  Ou crie uma nova categoria
+                  <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                </label>
                 {(subsDoGrupo.length > 0 || e.grupoFinal) && (
                   <fieldset className="mt-4">
                     <legend className="text-base text-zinc-800">Subcategoria (opcional)</legend>
+                    {e.novoNome.trim() && <p className="mt-1 text-sm text-zinc-600">Categoria nova: ainda não há subcategorias sugeridas. Se quiser, crie uma abaixo.</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {subsDoGrupo.map((s) => (
                         <label key={s} className={`cursor-pointer rounded-full px-3.5 py-2 text-base ring-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lev-azul ${e.subEscolhida === s ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-lev-card text-zinc-800 ring-zinc-300'}`}>
@@ -68,13 +73,9 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                         </label>
                       ))}
                     </div>
-                    <input value={e.novaSub} onChange={(ev) => e.digitarSub(ev.target.value)} maxLength={40} placeholder="Ou crie uma, ex.: Condomínio" aria-label="Nova subcategoria" className="mt-2 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                    <input value={e.novaSub} onChange={(ev) => e.digitarSub(ev.target.value)} maxLength={40} placeholder="Ou crie uma nova subcategoria, ex.: Condomínio" aria-label="Nova subcategoria" className="mt-2 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
                   </fieldset>
                 )}
-                <label className="mt-4 block text-base text-zinc-800">
-                  Ou crie uma nova
-                  <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
-                </label>
                 <label className="mt-4 block text-base text-zinc-800">
                   Observação (opcional)
                   <textarea value={e.nota} onChange={(ev) => e.setNota(ev.target.value)} maxLength={200} rows={2} placeholder="Ex.: celular da Giselle" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
