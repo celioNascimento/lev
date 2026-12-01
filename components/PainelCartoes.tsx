@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { TrioDeValores } from '@/components/TrioDeValores'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ResumoCartao, type LimiteCartao } from '@/components/ResumoCartao'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
@@ -82,20 +83,14 @@ function ResumoPrevisto({ nome, previsto }: { nome: string; previsto: PrevistoCa
   return (
     <>
       <h2 className="text-xl font-medium text-zinc-900">{nome}</h2>
-      <dl className="mt-4 grid grid-cols-3 gap-2 text-base">
-        <div>
-          <dt className="text-sm text-zinc-600">Já comprado</dt>
-          <dd className="whitespace-nowrap font-semibold tabular-nums text-zinc-900">{formatarReais(previsto.reais)}</dd>
-        </div>
-        <div className="text-center">
-          <dt className="text-sm text-zinc-600">Parcelas</dt>
-          <dd className="whitespace-nowrap font-semibold tabular-nums text-zinc-900">{formatarReais(previsto.parcelas)}</dd>
-        </div>
-        <div className="text-right">
-          <dt className="text-sm text-zinc-600">Total</dt>
-          <dd className="whitespace-nowrap font-semibold tabular-nums text-lev-destaque">{formatarReais(previsto.reais + previsto.parcelas)}</dd>
-        </div>
-      </dl>
+      <TrioDeValores
+        className="mt-4"
+        valores={[
+          { rotulo: 'Já comprado', valor: formatarReais(previsto.reais) },
+          { rotulo: 'Parcelas', valor: formatarReais(previsto.parcelas) },
+          { rotulo: 'Total', valor: formatarReais(previsto.reais + previsto.parcelas), tom: 'destaque' },
+        ]}
+      />
     </>
   )
 }

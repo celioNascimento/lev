@@ -1,4 +1,5 @@
 import { ChevronLeft } from 'lucide-react'
+import { TrioDeValores } from '@/components/TrioDeValores'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { MenuAcoes, type PainelDoMenu } from '@/components/MenuAcoes'
@@ -123,14 +124,7 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
             {grafico && <div className="mb-3">{grafico}</div>}
 
             {colunas ? (
-              <dl aria-label={rotulo} className={`grid gap-2 ${grafico ? 'border-t border-zinc-200 pt-3' : ''} ${colunas.length > 2 ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-2'}`}>
-                {colunas.map((c, i) => (
-                  <div key={c.rotulo} className={i === 0 ? 'text-left' : i === colunas.length - 1 ? 'text-right' : 'text-center'}>
-                    <dt className="text-sm text-zinc-600">{c.rotulo}</dt>
-                    <dd className={`whitespace-nowrap tabular-nums ${colunas.length > 2 ? (i === 1 ? `${c.valor.length > 12 ? 'text-lg' : 'text-xl'} font-semibold` : 'text-sm font-medium') : 'text-base font-semibold'} ${c.tom ? tons[c.tom] : ''}`}>{c.valor}</dd>
-                  </div>
-                ))}
-              </dl>
+              <TrioDeValores rotulo={rotulo} valores={colunas} className={grafico ? 'border-t border-zinc-200 pt-3' : ''} />
             ) : valor !== undefined ? (
               <>
                 <p className="text-base text-zinc-600">{rotulo}</p>

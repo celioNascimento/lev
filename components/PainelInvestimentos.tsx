@@ -1,6 +1,7 @@
-import { AgruparInvestimentos } from '@/components/AgruparInvestimentos'
+import { ArvoreInvestimentos } from '@/components/ArvoreInvestimentos'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CategoriaDaAplicacao } from '@/components/CategoriaDaAplicacao'
+import { ACOES_TELA_INVESTIMENTOS } from '@/lib/menu-lev'
 import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
 
@@ -17,14 +18,12 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
     <>
       <CabecalhoModulo
         rotulo="Total investido"
-        valor={formatarReais(painel.total)}
-        detalhes={[
-          { rotulo: `Aplicado (lucro calculado em ${painel.comValor.quantidade} de ${painel.quantidade})`, valor: formatarReais(painel.aplicado) },
-          {
-            rotulo: `Lucro (nas ${painel.comValor.quantidade})`,
-            valor: `${comSinal(painel.lucro)}${painel.lucroPct === null ? '' : ` (${formatarPct(painel.lucroPct)})`}`,
-            tom: painel.lucro >= 0 ? 'bom' : 'ruim',
-          },
+        titulo="Investimentos"
+        acoes={ACOES_TELA_INVESTIMENTOS}
+        colunas={[
+          { rotulo: 'Aplicado', valor: formatarReais(painel.aplicado) },
+          { rotulo: 'Total investido', valor: formatarReais(painel.total) },
+          { rotulo: 'Lucro', valor: comSinal(painel.lucro), tom: painel.lucro >= 0 ? 'bom' : 'ruim' },
         ]}
       />
 
@@ -64,14 +63,14 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
                   </div>
                 )}
               </dl>
-              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Tudo isso está investido no Nubank. O banco só não informa quanto você colocou em fundos e ações, então o lucro deles não dá para calcular.</p>}
+              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Aplicado e Lucro, no topo, contam só as {painel.comValor.quantidade} aplicações em que o banco informa quanto você colocou. Nas outras (fundos e ações, por exemplo) o lucro não dá para calcular.</p>}
             </section>
 
-            <AgruparInvestimentos grupos={painel.grupos} />
+            <ArvoreInvestimentos instituicoes={painel.arvore} />
 
             <Evolucao pontos={evolucao} />
 
-            <section aria-label="Suas aplicações" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+            <section id="aplicacoes" aria-label="Suas aplicações" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
               <h2 className="text-xl font-medium text-zinc-900">Suas aplicações</h2>
               <ul className="mt-3 divide-y divide-zinc-100">
                 {principais.map((i) => (
@@ -126,7 +125,7 @@ function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
   const A = 90
 
   return (
-    <section aria-label="Evolução" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section id="evolucao" aria-label="Evolução" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Evolução</h2>
       {pontos.length < 2 ? (
         <p className="mt-2 text-base text-zinc-600">
@@ -144,9 +143,9 @@ function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
           return (
             <>
               <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`Saldo de ${formatarReais(primeiro.saldo)} em ${formatarDia(primeiro.dia)} a ${formatarReais(ultimo.saldo)} em ${formatarDia(ultimo.dia)}`} className="mt-3 h-24 w-full">
-                <path d={`${linha} L${L},${A} L0,${A} Z`} fill="#1e1c6e" fillOpacity="0.08" />
-                <path d={linha} fill="none" stroke="#1e1c6e" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                <circle cx={L} cy={ys(ultimo.saldo)} r="3.5" fill="#d99a2b" />
+                <path d={`${linha} L${L},${A} L0,${A} Z`} className="fill-lev-destaque" fillOpacity="0.12" />
+                <path d={linha} fill="none" className="stroke-lev-destaque" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                <circle cx={L} cy={ys(ultimo.saldo)} r="3.5" className="fill-lev-ouro" />
               </svg>
               <p className="mt-2 text-sm text-zinc-600">
                 {formatarDia(primeiro.dia)} a {formatarDia(ultimo.dia)}. Saldo de {formatarReais(primeiro.saldo)} para {formatarReais(ultimo.saldo)}; novos aportes entram nessa conta.

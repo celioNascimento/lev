@@ -258,10 +258,15 @@ export async function listarCategoriasInvestimento(db: SupabaseClient): Promise<
 }
 
 export async function listarInvestimentos(db: SupabaseClient): Promise<Investimento[]> {
-  const [{ data, error }, categorias] = await Promise.all([db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado, emissor'), listarCategoriasInvestimento(db)])
+  const [{ data, error }, categorias, instituicoes] = await Promise.all([
+    db.from('investimentos').select('id, nome, tipo, subtipo, saldo, valor_aplicado, emissor, conexao_id'),
+    listarCategoriasInvestimento(db),
+    instituicaoPorConexao(db),
+  ])
   if (error) falha('ler os investimentos', error)
   return (data ?? []).map((i) => ({
     emissor: i.emissor === null ? null : String(i.emissor),
+    instituicao: i.conexao_id === null ? null : (instituicoes[String(i.conexao_id)] ?? null),
     categoria: categorias[String(i.id)] ?? null,
     id: String(i.id),
     nome: String(i.nome),
@@ -270,6 +275,18 @@ export async function listarInvestimentos(db: SupabaseClient): Promise<Investime
     saldo: Number(i.saldo),
     valorAplicado: i.valor_aplicado === null ? null : Number(i.valor_aplicado),
   }))
+}
+
+// O nome da instituição de cada conexão: o da conta corrente dela, com o apelido de "Nomes dos bancos" (ex.: XP -> Clear).
+async function instituicaoPorConexao(db: SupabaseClient): Promise<Record<string, string>> {
+  const [{ data, error }, apelidos] = await Promise.all([db.from('contas_bancarias').select('conexao_id, nome, tipo').order('tipo', { ascending: true }), listarApelidos(db)])
+  if (error) falha('ler as instituições', error)
+  const mapa: Record<string, string> = {}
+  for (const c of data ?? []) {
+    const id = c.conexao_id === null ? null : String(c.conexao_id)
+    if (id && !(id in mapa) && c.tipo === 'BANK') mapa[id] = apelidos[String(c.nome)] ?? String(c.nome)
+  }
+  return mapa
 }
 
 export type RetratoInvestimento = { dia: string; saldo: number; valorAplicado: number | null }

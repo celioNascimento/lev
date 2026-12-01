@@ -9,6 +9,8 @@ export type Investimento = {
   saldo: number
   valorAplicado: number | null
   emissor?: string | null
+  // Nome da instituição da conexão (o apelido que a pessoa deu em "Nomes dos bancos", ex.: Clear). Vazio = deduzir.
+  instituicao?: string | null
   // Categoria que a pessoa deu a esta aplicação (ex.: "Reserva"). Vazia = sem categoria.
   categoria?: string | null
 }
@@ -54,6 +56,7 @@ export type PainelInvestimentos = {
   semValor: { quantidade: number; saldo: number }
   fatias: FatiaTipo[]
   grupos: Record<ModoAgrupar, Grupo[]>
+  arvore: InstituicaoDaArvore[]
   categorias: string[] // as categorias que a pessoa já criou, para sugerir ao dar uma a outra aplicação
   itens: ItemInvestimento[]
 }
@@ -87,7 +90,8 @@ export const chaveCategoria = (t: string) => semAcento(t).trim().replace(/\s+/g,
 const temValor = (i: Investimento) => i.valorAplicado !== null && i.valorAplicado > 0
 
 // Quem guarda o dinheiro. O banco quase nunca informa o emissor, então, quando falta, deduz pelo tipo ou pelo nome.
-export function instituicaoDe(i: Pick<Investimento, 'nome' | 'tipo' | 'subtipo' | 'emissor'>): string {
+export function instituicaoDe(i: Pick<Investimento, 'nome' | 'tipo' | 'subtipo' | 'emissor'> & { instituicao?: string | null }): string {
+  if (i.instituicao?.trim()) return i.instituicao.trim()
   const emissor = (i.emissor ?? '').trim()
   if (/^nu\b/i.test(emissor) || (!emissor && /^nu\b/i.test(i.nome.trim()))) return 'Nubank'
   if (emissor) return nomeCurto(emissor)
@@ -166,6 +170,7 @@ export function montarPainelInvestimentos(lista: Investimento[]): PainelInvestim
     comValor: { quantidade: comValor.length, saldo: centavos(saldoComValor), aplicado: centavos(aplicado), lucro: centavos(lucro), lucroPct: aplicado > 0 ? Math.round((lucro / aplicado) * 10_000) / 100 : null },
     semValor: { quantidade: semValor.length, saldo: centavos(semValor.reduce((s, i) => s + i.saldo, 0)) },
     grupos: { tipo: agruparInvestimentos(lista, 'tipo'), instituicao: agruparInvestimentos(lista, 'instituicao'), minhas: agruparInvestimentos(lista, 'minhas'), valor: agruparInvestimentos(lista, 'valor') },
+    arvore: arvoreInvestimentos(lista),
     categorias: [...categorias.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     fatias: [...porTipo]
       .map(([rotulo, v]) => ({ rotulo, total: centavos(v.total), quantidade: v.quantidade, pct: total > 0 ? Math.round((v.total / total) * 1000) / 10 : 0 }))
@@ -203,4 +208,67 @@ export function evolucaoInvestimentos(retratos: { dia: string; saldo: number; va
   return [...porDia.values()]
     .map((p) => ({ dia: p.dia, saldo: centavos(p.saldo), lucro: centavos(p.lucro) }))
     .sort((a, b) => (a.dia < b.dia ? -1 : 1))
+}
+
+// A classe do ativo dentro da instituição: separa ações de FIIs, que o Pluggy mistura em EQUITY.
+export function classeDe(i: Pick<Investimento, 'tipo' | 'subtipo'>): string {
+  if (i.tipo === 'EQUITY') {
+    if (i.subtipo === 'STOCK') return 'Ações'
+    if (i.subtipo === 'REAL_ESTATE_FUND') return 'Fundos imobiliários (FIIs)'
+    if (i.subtipo === 'ETF') return 'ETFs'
+    if (i.subtipo === 'BDR') return 'BDRs'
+    return 'Outros da bolsa'
+  }
+  return rotuloTipo(i)
+}
+
+export type AtivoDaArvore = { id: string; nome: string; detalhe: string | null; saldo: number; pctClasse: number; pctTotal: number; lucro: number | null; lucroPct: number | null }
+export type ClasseDaArvore = { rotulo: string; total: number; pctInstituicao: number; pctTotal: number; ativos: AtivoDaArvore[] }
+export type InstituicaoDaArvore = { rotulo: string; total: number; pctTotal: number; classes: ClasseDaArvore[] }
+
+const pct1 = (parte: number, todo: number) => (todo > 0 ? Math.round((parte / todo) * 1000) / 10 : 0)
+
+// Instituição -> classe -> ativo, tudo do maior para o menor. Mostra só o que tem saldo.
+export function arvoreInvestimentos(lista: Investimento[]): InstituicaoDaArvore[] {
+  const ativos = lista.filter((i) => i.saldo > 0)
+  const total = ativos.reduce((s, i) => s + i.saldo, 0)
+  const soma = (xs: Investimento[]) => xs.reduce((s, i) => s + i.saldo, 0)
+  const agrupar = (xs: Investimento[], chave: (i: Investimento) => string) => {
+    const m = new Map<string, Investimento[]>()
+    for (const i of xs) m.set(chave(i), [...(m.get(chave(i)) ?? []), i])
+    return [...m].sort((a, b) => soma(b[1]) - soma(a[1]))
+  }
+  return agrupar(ativos, instituicaoDe).map(([inst, itens]) => {
+    const totalInst = soma(itens)
+    return {
+      rotulo: inst,
+      total: centavos(totalInst),
+      pctTotal: pct1(totalInst, total),
+      classes: agrupar(itens, classeDe).map(([classe, doGrupo]) => {
+        const totalClasse = soma(doGrupo)
+        return {
+          rotulo: classe,
+          total: centavos(totalClasse),
+          pctInstituicao: pct1(totalClasse, totalInst),
+          pctTotal: pct1(totalClasse, total),
+          ativos: [...doGrupo]
+            .sort((a, b) => b.saldo - a.saldo)
+            .map((i) => {
+              const lucro = i.valorAplicado !== null && i.valorAplicado > 0 ? i.saldo - i.valorAplicado : null
+              const ehTicker = i.tipo === 'EQUITY'
+              return {
+                id: i.id,
+                nome: ehTicker ? i.nome : nomeCurto(i.nome),
+                detalhe: ehTicker && i.emissor ? nomeCurto(i.emissor) : null,
+                saldo: centavos(i.saldo),
+                pctClasse: pct1(i.saldo, totalClasse),
+                pctTotal: pct1(i.saldo, total),
+                lucro: lucro === null ? null : centavos(lucro),
+                lucroPct: lucro === null ? null : Math.round((lucro / (i.valorAplicado as number)) * 10_000) / 100,
+              }
+            }),
+        }
+      }),
+    }
+  })
 }
