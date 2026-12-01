@@ -24,8 +24,10 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Camada | Arquivos |
 |---|---|
 | Rota | `app/page.tsx` |
-| Componentes | `AreaProtegida` (sessão no servidor, aviso de segundo aparelho), `FerramentaCard` |
-| Lib | `lib/ferramentas.ts` (lista das ferramentas; `disponivel` e `href`) |
+| Componentes | `AreaProtegida` (sessão no servidor, aviso de segundo aparelho), `HomeResumo` (carrega os dados do resumo, atrás de `Suspense`), `ResumoHome` (desenho), `FerramentaCard` |
+| Lib | `lib/ferramentas.ts` (lista das ferramentas; `disponivel` e `href`); `lib/projetos/resumo-home.ts` (`resumoProjetosHome`) |
+
+**Resumo no topo (feat/home-resumo, 01/12):** acima dos atalhos das ferramentas, três cards separados (Contas: saldo total; Fatura em aberto, a mesma conta da aba Mês; Investimentos: total) e um card "Projetos" com o que ainda deve sair neste mês (por item, nunca negativo, mesma regra da previsão) e uma linha por projeto ativo (planejando ou andando): gasto de previsto, "Falta" ou "Passou". Cada card leva à sua tela. Quem não tem conta, cartão, investimento ou projeto não vê o card. Cada pedaço lê à parte: se um falhar (ex.: tabela ausente), some do resumo e a home abre normal. Lê dois anos de compras só quando há projeto ativo. A "próxima etapa ou prazo" entra com a entrega 4 (etapas). Testes: `resumo-home.test.ts`, `ResumoHome.test.tsx`.
 
 ## 3. Contas: aba "Mês" (`/contas`)
 
