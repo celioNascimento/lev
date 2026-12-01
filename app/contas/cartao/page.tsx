@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Cartões | Lev' }
 
 export default function PaginaCartoes({ searchParams }: { searchParams: PedidoContas }) {
   return (
-    <Suspense fallback={<EsqueletoContas />}>
+    <Suspense fallback={<EsqueletoContas variante="mes" />}>
       <ContasCartoes searchParams={searchParams} />
     </Suspense>
   )
