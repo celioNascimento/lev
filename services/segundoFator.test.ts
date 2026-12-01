@@ -25,7 +25,7 @@ describe('iniciarCadastroDeAparelho', () => {
       error: null,
     })
     mfa.enroll.mockResolvedValue({
-      data: { id: 'novo', totp: { qr_code: '<svg/>', secret: 'ABC' } },
+      data: { id: 'novo', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg/>', secret: 'ABC' } },
       error: null,
     })
     const r = await iniciarCadastroDeAparelho()
@@ -39,6 +39,13 @@ describe('iniciarCadastroDeAparelho', () => {
       segredo: 'ABC',
       nomeDoAparelho: 'Aparelho 2',
     })
+  })
+
+  it('não repete o prefixo do QR e aceita o SVG puro', async () => {
+    mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null })
+    mfa.enroll.mockResolvedValue({ data: { id: 'n', totp: { qr_code: '<svg/>', secret: 'A' } }, error: null })
+    const r = await iniciarCadastroDeAparelho()
+    expect(r.ok && r.qrCode).toBe('data:image/svg+xml;utf-8,<svg/>')
   })
 
   it('traduz o erro quando o segundo fator está desligado no projeto', async () => {
