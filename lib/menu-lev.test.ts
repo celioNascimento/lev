@@ -36,6 +36,6 @@ describe('ações da tela (⋮)', () => {
   it('Projetos ainda não tem ações', () => {
     expect(ACOES_POR_MODULO.projetos).toEqual([])
     expect(ACOES_LISTA_PROJETOS[0].itens[0].href).toBe('/projetos?novo=1')
-    expect(ACOES_TELA_PROJETO[0].itens.map((i) => i.href)).toEqual(['#orcamento', '#plano', '#configuracoes'])
+    expect(ACOES_TELA_PROJETO[0].itens.map((i) => i.href)).toEqual(['#orcamento', '#plano'])
   })
 })

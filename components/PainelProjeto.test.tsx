@@ -22,10 +22,17 @@ describe('PainelProjeto', () => {
     const folha = within(screen.getByRole('dialog', { name: 'Mais ações' }))
     expect(folha.getByRole('link', { name: 'Orçamento previsto' }).getAttribute('href')).toBe('#orcamento')
     expect(folha.getByRole('link', { name: 'Plano por mês' }).getAttribute('href')).toBe('#plano')
-    expect(folha.getByRole('link', { name: 'Configurações do projeto' }).getAttribute('href')).toBe('#configuracoes')
     expect(document.getElementById('orcamento')).toBeTruthy()
     expect(document.getElementById('plano')).toBeTruthy()
-    expect(document.getElementById('configuracoes')).toBeTruthy()
+    // As configurações saíram da tela: abrem numa folha pelo ⋮.
+    expect(screen.queryByRole('region', { name: 'Configurações' })).toBeNull()
+    fireEvent.click(folha.getByRole('button', { name: 'Configurações do projeto' }))
+    expect(screen.queryByRole('dialog', { name: 'Mais ações' })).toBeNull()
+    const config = within(screen.getByRole('dialog', { name: 'Configurações' }))
+    expect(config.getByRole('region', { name: 'Dados do projeto' })).toBeTruthy()
+    expect(config.getByRole('button', { name: /Apagar/ })).toBeTruthy()
+    fireEvent.click(config.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('mostra o total no topo, os itens e o previsto por mês', () => {
@@ -62,19 +69,18 @@ describe('PainelProjeto', () => {
     expect(screen.queryByText('Opções escolhidas')).toBeNull()
   })
 
-  it('dados do projeto e zona de perigo ficam dentro de "Configurações", recolhida no começo', () => {
+  it('dados do projeto e zona de perigo ficam na folha "Configurações", aberta pelo ⋮ (fora da tela)', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
-    const botao = screen.getByRole('button', { name: /Mostrar/ })
-    expect(botao.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('button', { name: 'Apagar projeto' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Dados do projeto' })).toBeNull()
-    fireEvent.click(botao)
-    const config = within(screen.getByRole('region', { name: 'Configurações' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações do projeto' }))
+    const config = within(screen.getByRole('dialog', { name: 'Configurações' }))
     expect(config.getByText('Obra ou reforma')).toBeTruthy()
     expect(config.getByRole('region', { name: 'Dados do projeto' })).toBeTruthy()
     expect(config.getAllByRole('button', { name: 'Apagar projeto' })).toHaveLength(1)
     expect(within(config.getByRole('region', { name: 'Dados do projeto' })).queryByRole('button', { name: /Apagar/ })).toBeNull()
-    const secoes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    const secoes = config.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
     expect(secoes[secoes.length - 1]).toBe('Zona de perigo')
   })
 

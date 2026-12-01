@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { MenuAcoes } from '@/components/MenuAcoes'
+import { MenuAcoes, type PainelDoMenu } from '@/components/MenuAcoes'
 import { MenuLev } from '@/components/MenuLev'
 import { SetaDesligada, SetaDoMes } from '@/components/SetaDoMes'
 import { primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -37,6 +37,8 @@ type Props = {
   voltar?: { href: string; rotulo: string }
   // Ações do ⋮ desta tela, no lugar das padrão do módulo.
   acoes?: SecaoMenu[]
+  // Uma linha no fim do ⋮ que abre uma folha com este conteúdo (ex.: as configurações do projeto).
+  painel?: PainelDoMenu
   // Dentro do card, depois dos números (atalhos, avisos).
   children?: ReactNode
 }
@@ -46,7 +48,7 @@ const tons = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho' } as const
 // Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Lev).
 // ☰ menu do Lev (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
 // Números e gráfico, quando há, ficam num card logo abaixo da barra.
-export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, children }: Props) {
+export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, painel, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   const temNumero = valor !== undefined || Boolean(colunas)
   const titulo = tituloDado ?? (temNumero ? NOME_DO_MODULO[modulo] : rotulo)
@@ -81,7 +83,7 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
             )}
 
             <div className="flex items-center justify-end">
-              <MenuAcoes modulo={modulo} acoes={acoes} />
+              <MenuAcoes modulo={modulo} acoes={acoes} painel={painel} />
             </div>
           </div>
 
