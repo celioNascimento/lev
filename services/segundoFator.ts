@@ -15,6 +15,12 @@ function erroDeRede(e: unknown): string {
   })
 }
 
+// O Supabase já devolve o QR como imagem embutida (`data:image/svg+xml;utf-8,<svg…>`); só acrescenta o prefixo se vier o SVG puro.
+// Prefixar duas vezes quebra a imagem.
+function comoImagem(qr: string): string {
+  return qr.startsWith('data:') ? qr : `data:image/svg+xml;utf-8,${qr}`
+}
+
 // Começa o cadastro de um aparelho: apaga tentativas antigas não confirmadas e pede um novo QR.
 export async function iniciarCadastroDeAparelho(): Promise<CadastroIniciado> {
   try {
@@ -34,7 +40,7 @@ export async function iniciarCadastroDeAparelho(): Promise<CadastroIniciado> {
     return {
       ok: true,
       fatorId: data.id,
-      qrCode: `data:image/svg+xml;utf-8,${data.totp.qr_code}`,
+      qrCode: comoImagem(data.totp.qr_code),
       segredo: data.totp.secret,
       nomeDoAparelho,
     }
