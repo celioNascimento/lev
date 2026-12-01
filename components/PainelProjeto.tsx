@@ -1,6 +1,6 @@
 import { AdicionarItem } from '@/components/AdicionarItem'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
-import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
+import { ConfiguracaoProjeto, type EspacoDoProjeto } from '@/components/ConfiguracaoProjeto'
 import { GastosDoProjeto } from '@/components/GastosDoProjeto'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
 import { ACOES_TELA_PROJETO } from '@/lib/menu-lev'
@@ -17,7 +17,7 @@ const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 // Tela de um projeto: orçamento previsto (um cartão por item, com os meses) e, no fim, as configurações. Só desenha.
 export type GastosDaTela = { opcao: OpcaoProjeto; dados: Gastos; comparativo: PrevistoXGasto; avulsas: CompraAvulsa[] }
 
-export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual, gastos }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string; gastos?: GastosDaTela }) {
+export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual, gastos, espaco }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string; gastos?: GastosDaTela; espaco?: Omit<EspacoDoProjeto, 'gastoTotal'> }) {
   return (
     <>
       <CabecalhoModulo
@@ -25,7 +25,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual, gastos
         rotulo="Previsto"
         titulo={projeto.nome}
         acoes={ACOES_TELA_PROJETO}
-        painel={{ rotulo: 'Configurações do projeto', titulo: 'Configurações', conteudo: <ConfiguracaoProjeto projeto={projeto} /> }}
+        painel={{ rotulo: 'Configurações do projeto', titulo: 'Configurações', conteudo: <ConfiguracaoProjeto projeto={projeto} espaco={espaco && { ...espaco, gastoTotal: gastos?.dados.total }} /> }}
         valor={formatarReais(orcamento.total)}
         detalhes={[
           ...(gastos ? [{ rotulo: 'Gasto', valor: formatarReais(gastos.dados.total) }] : []),
