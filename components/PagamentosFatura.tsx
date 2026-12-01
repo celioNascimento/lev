@@ -37,7 +37,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
           <p className="text-base text-zinc-800">De qual cartão?</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {cartoes.map((c) => (
-              <button key={c.id} type="button" disabled={a.enviando} aria-pressed={cartao === c.id} onClick={() => escolherCartao(c.id)} className={`min-h-12 rounded-full px-4 py-2 text-base font-semibold ring-1 disabled:opacity-60 ${cartao === c.id ? 'bg-lev-azul text-white ring-lev-azul' : 'text-lev-azul ring-lev-azul'}`}>
+              <button key={c.id} type="button" disabled={a.enviando} aria-pressed={cartao === c.id} onClick={() => escolherCartao(c.id)} className={`min-h-12 rounded-full px-4 py-2 text-base font-semibold ring-1 disabled:opacity-60 ${cartao === c.id ? 'bg-lev-azul text-white ring-lev-azul' : 'text-lev-destaque ring-lev-azul'}`}>
                 {c.nome}
               </button>
             ))}
@@ -47,7 +47,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
       {p.confirmado ? (
         <p className="mt-1 text-sm text-zinc-600">
           Conta de {nomeDoMes(p.mesFatura)}.{' '}
-          <button type="button" disabled={a.enviando} onClick={() => escolher(p.mesFatura === primeiro ? segundo : primeiro)} className="min-h-9 text-lev-azul underline decoration-lev-azul/30 underline-offset-4">
+          <button type="button" disabled={a.enviando} onClick={() => escolher(p.mesFatura === primeiro ? segundo : primeiro)} className="min-h-9 text-lev-destaque underline decoration-lev-azul/30 underline-offset-4">
             Mudar para {nomeDoMes(p.mesFatura === primeiro ? segundo : primeiro)}
           </button>
         </p>
@@ -62,7 +62,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
                 disabled={a.enviando || (varios && !cartao)}
                 aria-pressed={p.mesFatura === m}
                 onClick={() => escolher(m)}
-                className={`${botao} ${p.mesFatura === m ? 'bg-lev-azul text-white ring-lev-azul' : 'text-lev-azul ring-lev-azul'}`}
+                className={`${botao} ${p.mesFatura === m ? 'bg-lev-azul text-white ring-lev-azul' : 'text-lev-destaque ring-lev-azul'}`}
               >
                 {nomeDoMes(m)}
               </button>
@@ -80,7 +80,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
 export function PagamentosFatura({ pagamentos, acao = escolherMesFaturaAcao, cartoes = [] }: { pagamentos: PagamentoFatura[]; acao?: AcaoMesFatura; cartoes?: CartaoOpcao[] }) {
   if (pagamentos.length === 0) return null
   return (
-    <section aria-label="Faturas pagas" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Faturas pagas" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Faturas pagas</h2>
       <ul className="mt-3 divide-y divide-zinc-100">
         {pagamentos.map((p) => <Linha key={p.id} p={p} acao={acao} cartoes={cartoes} />)}

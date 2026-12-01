@@ -18,7 +18,7 @@ export function BotaoSair({ rotulo = 'Sair' }: Props) {
     <button
       type="button"
       onClick={aoClicar}
-      className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-base font-medium text-zinc-800"
+      className="rounded-xl border border-zinc-300 bg-lev-card px-4 py-2 text-base font-medium text-zinc-800"
     >
       {rotulo}
     </button>

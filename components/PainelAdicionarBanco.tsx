@@ -1,6 +1,6 @@
 import { AtualizarAgora } from '@/components/AtualizarAgora'
 import { botao } from '@/components/camposForm'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { FormItemId } from '@/components/FormItemId'
 import { ListaConexoes } from '@/components/ListaConexoes'
 import type { ConexaoParaTela } from '@/lib/financas/conexoes'
@@ -11,9 +11,9 @@ type Props = { conexoes?: ConexaoParaTela[]; enderecoDashboard?: string | null }
 export function PainelAdicionarBanco({ conexoes = [], enderecoDashboard = null }: Props) {
   return (
     <>
-      <CabecalhoAzul rotulo="Adicionar outro banco" voltar={{ href: ROTAS_CONFIG.inicio, rotulo: 'Configurações' }} />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
-        <section aria-label="Adicionar banco" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+      <CabecalhoModulo rotulo="Adicionar outro banco" voltar={{ href: ROTAS_CONFIG.inicio, rotulo: 'Configurações' }} />
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
+        <section aria-label="Adicionar banco" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
           <ol className="list-decimal space-y-1 pl-5 text-base text-zinc-600">
             <li>Conecte o banco ou a corretora no dashboard do Pluggy, pelo botão abaixo.</li>
             <li>Copie o Item ID: ele aparece no endereço da página, depois de itemId=.</li>

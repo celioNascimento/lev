@@ -36,6 +36,11 @@ describe('padrão visual', () => {
     expect(css).toMatch(/font-family:\s*var\(--font-geist-sans\)/)
   })
 
+  it('as cores que mudam de tema usam os tokens (bg-lev-card, text-lev-destaque), não branco nem azul fixos', () => {
+    const fixos = fontes.filter((f) => /\bbg-white\b(?!\/)|\btext-lev-azul\b/.test(readFileSync(f, 'utf8')))
+    expect(fixos).toEqual([])
+  })
+
   it('caixa alta só em rótulo pequeno (text-xs ou text-sm)', () => {
     const ruins = fontes.filter((f) => /\buppercase\b/.test(readFileSync(f, 'utf8')) && !/(text-xs|text-sm)[^"`]*\buppercase\b|\buppercase\b[^"`]*(text-xs|text-sm)/.test(readFileSync(f, 'utf8')))
     expect(ruins).toEqual([])

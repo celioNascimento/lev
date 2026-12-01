@@ -8,7 +8,7 @@ type Props = { aparelhosCadastrados: number }
 const classeBotaoPrincipal =
   'rounded-2xl bg-lev-azul px-4 py-3.5 text-lg font-semibold text-white shadow-md shadow-lev-azul/20 transition hover:bg-lev-azul-escuro'
 const classeBotaoSecundario =
-  'rounded-2xl border border-zinc-300 bg-white px-4 py-3.5 text-lg font-medium text-zinc-800'
+  'rounded-2xl border border-zinc-300 bg-lev-card px-4 py-3.5 text-lg font-medium text-zinc-800'
 
 export function TelaConfigurarAparelho({ aparelhosCadastrados }: Props) {
   const c = useCadastroAparelho(aparelhosCadastrados)
@@ -67,7 +67,7 @@ export function TelaConfigurarAparelho({ aparelhosCadastrados }: Props) {
           alt={`Quadrado para cadastrar o ${c.nomeDoAparelho} no aplicativo autenticador`}
           width={200}
           height={200}
-          className="rounded-2xl border border-zinc-200 bg-white p-2"
+          className="rounded-2xl border border-zinc-200 bg-lev-card p-2"
         />
       </div>
 

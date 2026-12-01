@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ResumoCartao, type LimiteCartao } from '@/components/ResumoCartao'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -45,19 +45,19 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
 
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={topo.rotulo}
         valor={formatarReais(topo.valor)}
         mes={mes ? { atual: mes.atual, hoje: mes.hoje, rota: '/contas/cartao', limite: mes.limite } : undefined}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {cartoes.length === 0 ? (
-          <p className="rounded-2xl bg-white p-5 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhum cartão conectado ainda.</p>
+          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhum cartão conectado ainda.</p>
         ) : (
           <ul className="flex flex-col gap-5">
             {cartoes.map((c) => (
               <li key={c.id}>
-                <Link href={c.href ?? `/contas/cartao/${c.id}`} aria-label={`Abrir ${c.nome}`} className="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+                <Link href={c.href ?? `/contas/cartao/${c.id}`} aria-label={`Abrir ${c.nome}`} className="block rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
                   {c.conferencia ? (
                     <>
                       <ResumoCartao nome={c.nome} conferencia={c.conferencia} limite={c.limite} banco={c.banco ?? null} />
@@ -91,7 +91,7 @@ function ResumoPrevisto({ nome, previsto }: { nome: string; previsto: PrevistoCa
         </div>
         <div className="text-right">
           <dt className="text-sm text-zinc-600">Total</dt>
-          <dd className="whitespace-nowrap font-semibold tabular-nums text-lev-azul">{formatarReais(previsto.reais + previsto.parcelas)}</dd>
+          <dd className="whitespace-nowrap font-semibold tabular-nums text-lev-destaque">{formatarReais(previsto.reais + previsto.parcelas)}</dd>
         </div>
       </dl>
     </>

@@ -6,7 +6,7 @@ type Props = { ferramenta: Ferramenta }
 // Cartão de uma ferramenta na tela inicial. Só apresenta; não busca dados.
 export function FerramentaCard({ ferramenta }: Props) {
   return (
-    <li className="relative rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+    <li className="relative rounded-2xl border border-zinc-200 bg-lev-card p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-zinc-900">
         {ferramenta.disponivel && ferramenta.href ? (
           <Link href={ferramenta.href} className="after:absolute after:inset-0">

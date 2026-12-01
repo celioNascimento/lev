@@ -1,6 +1,6 @@
 import { CreditCard, Landmark, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { ListaParcelas } from '@/components/ListaParcelas'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
@@ -27,7 +27,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
 
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={saldos ? 'Saldos previstos das contas' : sobraPrevista === null ? `Previsão de gastos em ${nomeDoMes(mes)}` : sobra >= 0 ? 'Previsão: deve sobrar' : 'Previsão: deve faltar'}
         valor={saldos ? undefined : formatarReais(sobraPrevista === null ? gastoPrevisto : Math.abs(sobra))}
         colunas={saldos ? [{ rotulo: 'Saldo inicial', valor: formatarReais(saldos.inicial), tom: tom(saldos.inicial) }, { rotulo: 'Saldo previsto', valor: formatarReais(saldos.previsto), tom: tom(saldos.previsto) }] : undefined}
@@ -35,7 +35,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
       />
 
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         <section aria-label="Visão geral prevista" className="grid grid-cols-2 gap-3">
           {saldos && <Bloco icone={<Landmark size={20} />} cor="bg-sky-100 text-sky-800" valor={formatarReais(saldos.previsto)} rotulo="Contas (previsto)" tom={saldos.previsto < 0 ? 'text-lev-vermelho' : undefined} />}
           <Bloco icone={<CreditCard size={20} />} cor="bg-violet-100 text-violet-800" valor={formatarReais(fatura)} rotulo="Fatura do cartão" />
@@ -43,7 +43,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
           <Bloco icone={<Minus size={20} />} cor="bg-rose-100 text-rose-800" valor={formatarReais(saiDaConta)} rotulo="Despesas na conta" />
         </section>
 
-        <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
+        <p className="rounded-2xl bg-lev-card px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
           {mesesNaMedia.length > 0
             ? `Estimativa: ${totalReais > 0 ? 'compras do cartão que já foram feitas para esta fatura, mais ' : ''}parcelas que já estão lançadas somadas ao que falta da média dos últimos ${mesesNaMedia.length === 1 ? 'mês' : `${mesesNaMedia.length} meses`} fechados (${base}), sem contar nada duas vezes. Compras grandes pontuais podem pesar na média.`
             : `Ainda não há um mês fechado para calcular a média. Por enquanto, a previsão mostra só ${totalReais > 0 ? 'o que já foi comprado no cartão e ' : ''}as parcelas já lançadas.`}
@@ -109,7 +109,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
                         </span>
                       </span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                        <span className="block h-1.5 rounded-full bg-lev-azul" style={{ width: `${Math.max(3, (g.total / maior) * 100)}%` }} />
+                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, (g.total / maior) * 100)}%` }} />
                       </span>
                       {partes.length > 0 && <span className="mt-1 block text-sm text-zinc-600">{partes.join(' + ')}</span>}
                     </Link>

@@ -61,8 +61,8 @@ describe('PainelCartao', () => {
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: 3405.96,
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} />)
-    // O topo azul fica só com o título; o número da fatura mora no card.
-    expect(screen.getByRole('heading', { name: 'Detalhes do cartão' })).toBeTruthy()
+    // A barra do topo fica só com o título e o mês; o número da fatura mora no card.
+    expect(screen.getByRole('heading', { name: /Detalhes do cartão/ })).toBeTruthy()
     expect(screen.getByText('Fatura de novembro')).toBeTruthy()
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
@@ -117,7 +117,8 @@ describe('PainelCartao', () => {
     expect(within(atalhosNav).getAllByRole('link')).toHaveLength(3)
     const cardDoCartao = screen.getByRole('region', { name: /^Cartão / })
     expect(atalhosNav.compareDocumentPosition(cardDoCartao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Detalhes do cartão' }).className).toContain('sr-only')
+    // O título agora fica na barra, junto do mês.
+    expect(screen.getByRole('heading', { level: 1, name: /Detalhes do cartão/ })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Conferir com o app do cartão' })).toBeNull()
   })
   it('mostra os pagamentos de fatura do mês com a pergunta do mês', () => {

@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { FormContaManual, type ContaManual } from '@/components/FormContaManual'
 import { FormLancamento, type ContaParaLancar } from '@/components/FormLancamento'
 import { ListaLancamentos } from '@/components/ListaLancamentos'
@@ -6,13 +6,13 @@ import type { LancamentoManual } from '@/services/financas-repo'
 
 type Props = { contasParaLancar: ContaParaLancar[]; contasManuais: ContaManual[]; lancamentos: LancamentoManual[]; grupos: string[]; hoje: string }
 
-const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelLancamento({ contasParaLancar, contasManuais, lancamentos, grupos, hoje }: Props) {
   return (
     <>
-      <CabecalhoAzul rotulo="Lançar à mão" voltar={{ href: '/contas', rotulo: 'Mês' }} />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
+      <CabecalhoModulo rotulo="Lançar à mão" voltar={{ href: '/contas', rotulo: 'Mês' }} />
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
         <section aria-label="Novo lançamento" className={cartao}>
           <h2 className="mb-1 text-xl font-medium text-zinc-900">Novo lançamento</h2>
           <p className="mb-4 text-base text-zinc-600">Para gastos em dinheiro ou algo que o banco não enviou.</p>

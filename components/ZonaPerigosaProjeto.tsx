@@ -14,7 +14,7 @@ export function ZonaPerigosaProjeto({ projeto, apagar = apagarProjetoAcao }: { p
   const [confirmando, setConfirmando] = useState(false)
   const { enviando, erro, enviar } = useEnvioSaude(apagar)
   return (
-    <section aria-label="Zona de perigo" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-red-300">
+    <section aria-label="Zona de perigo" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-red-300">
       <h2 className="text-xl font-medium text-lev-vermelho">Zona de perigo</h2>
       <p className="mt-1 text-base text-zinc-700">
         Apagar o projeto leva junto todos os itens e o previsto dele. Não dá para desfazer. As movimentações do banco não são tocadas.

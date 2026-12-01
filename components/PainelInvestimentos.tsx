@@ -1,5 +1,5 @@
 import { AgruparInvestimentos } from '@/components/AgruparInvestimentos'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CategoriaDaAplicacao } from '@/components/CategoriaDaAplicacao'
 import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
@@ -15,7 +15,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
 
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo="Total investido"
         valor={formatarReais(painel.total)}
         detalhes={[
@@ -28,14 +28,14 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
         ]}
       />
 
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {painel.quantidade === 0 ? (
-          <p className="rounded-2xl bg-white p-5 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">
+          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">
             Nenhum investimento lido ainda. Eles chegam na próxima sincronização com o banco.
           </p>
         ) : (
           <>
-            <section aria-label="Total consolidado" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+            <section aria-label="Total consolidado" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
               <h2 className="text-xl font-medium text-zinc-900">Como o total se divide</h2>
               <dl className="mt-3 flex flex-col gap-2.5 text-base">
                 <div className="flex justify-between gap-3">
@@ -71,7 +71,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
 
             <Evolucao pontos={evolucao} />
 
-            <section aria-label="Suas aplicações" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+            <section aria-label="Suas aplicações" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
               <h2 className="text-xl font-medium text-zinc-900">Suas aplicações</h2>
               <ul className="mt-3 divide-y divide-zinc-100">
                 {principais.map((i) => (
@@ -80,7 +80,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
               </ul>
               {resto.length > 0 && (
                 <details className="group mt-1">
-                  <summary className="cursor-pointer list-none rounded-full py-2.5 text-center text-base font-semibold text-lev-azul group-open:hidden">
+                  <summary className="cursor-pointer list-none rounded-full py-2.5 text-center text-base font-semibold text-lev-destaque group-open:hidden">
                     Ver as outras {resto.length} aplicações
                   </summary>
                   <ul className="divide-y divide-zinc-100">
@@ -126,7 +126,7 @@ function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
   const A = 90
 
   return (
-    <section aria-label="Evolução" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Evolução" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Evolução</h2>
       {pontos.length < 2 ? (
         <p className="mt-2 text-base text-zinc-600">

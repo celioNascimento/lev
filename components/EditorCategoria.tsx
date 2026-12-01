@@ -33,7 +33,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
 
       {e.aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(ev) => ev.key === 'Escape' && e.fechar()}>
-          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">
               {e.etapa === 'escolher' ? 'Categoria e observação' : 'Aplicar às outras compras?'}
             </h2>
@@ -45,7 +45,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
                   <legend className="sr-only">Categoria</legend>
                   <div className="flex flex-wrap gap-2">
                     {opcoes.map((g) => (
-                      <label key={g} className={`cursor-pointer rounded-full px-3.5 py-2 text-base ring-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lev-azul ${e.escolhida === g ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-800 ring-zinc-300'}`}>
+                      <label key={g} className={`cursor-pointer rounded-full px-3.5 py-2 text-base ring-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lev-azul ${e.escolhida === g ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-lev-card text-zinc-800 ring-zinc-300'}`}>
                         <input type="radio" name="categoria" value={g} checked={e.escolhida === g} onChange={() => e.escolher(g)} className="sr-only" />
                         {g}
                       </label>
@@ -96,7 +96,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
                       {e.salvando ? 'Salvando…' : `Mudar as ${e.semelhantes} compras`}
                     </button>
                   )}
-                  <button type="button" onClick={() => e.salvar(false)} disabled={e.salvando} className={`rounded-full px-5 py-3 text-base font-semibold disabled:opacity-60 ${(e.semelhantes ?? 0) > 1 ? 'bg-white text-lev-azul ring-1 ring-lev-azul' : 'bg-lev-azul text-white'}`}>
+                  <button type="button" onClick={() => e.salvar(false)} disabled={e.salvando} className={`rounded-full px-5 py-3 text-base font-semibold disabled:opacity-60 ${(e.semelhantes ?? 0) > 1 ? 'bg-lev-card text-lev-destaque ring-1 ring-lev-azul' : 'bg-lev-azul text-white'}`}>
                     {e.salvando ? 'Salvando…' : (e.semelhantes ?? 0) > 1 ? 'Só esta compra' : 'Salvar'}
                   </button>
                   <button type="button" onClick={e.voltar} className="rounded-full px-5 py-2.5 text-base text-zinc-700">Voltar</button>

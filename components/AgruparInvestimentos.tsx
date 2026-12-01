@@ -19,7 +19,7 @@ export function AgruparInvestimentos({ grupos }: { grupos: Record<ModoAgrupar, G
   const nenhumaCategoria = modo === 'minhas' && lista.every((g) => g.rotulo === 'Sem categoria')
 
   return (
-    <section aria-label="Agrupar investimentos" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Agrupar investimentos" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Onde está o dinheiro</h2>
       <div role="tablist" aria-label="Agrupar por" className="mt-3 flex flex-wrap gap-2">
         {ABAS.map((a) => (

@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarRenda } from '@/components/MarcarRenda'
@@ -15,7 +15,7 @@ const sinal = (n: number) => (n > 0 ? `+ ${formatarReais(n)}` : formatarReais(n)
 export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos = [] }: Props) {
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={`${conta.nome}${conta.finalNumero ? ` · final ${conta.finalNumero}` : ''}`}
         valor={formatarReais(conta.saldo)}
         detalhes={[
@@ -25,8 +25,8 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/extrato', consulta: `conta=${conta.id}` }}
         voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
-        <section aria-label="Movimentações" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
+        <section aria-label="Movimentações" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
           {extrato.dias.length === 0 ? (
             <p className="text-base text-zinc-600">Nenhuma movimentação nesta conta neste mês.</p>
           ) : (

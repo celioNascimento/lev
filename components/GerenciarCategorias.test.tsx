@@ -70,6 +70,6 @@ describe('PainelCategorias', () => {
     render(<PainelCategorias proprias={[]} doLev={['Mercado', 'Saúde']} />)
     expect(screen.getByText(/ainda não criou nenhuma/)).toBeTruthy()
     expect(screen.getByText('Saúde')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Configurações' }).getAttribute('href')).toBe('/contas/configuracoes')
+    expect(screen.getByRole('link', { name: 'Voltar para Configurações' }).getAttribute('href')).toBe('/contas/configuracoes')
   })
 })

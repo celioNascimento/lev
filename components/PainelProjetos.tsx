@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { NovoProjeto } from '@/components/NovoProjeto'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -8,7 +8,7 @@ import { ROTULO_STATUS, ROTULO_TIPO, type Projeto } from '@/lib/projetos/tipos'
 
 export type ProjetoNaLista = { projeto: Projeto; previsto: number; itens: number }
 
-const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 function LinhaProjeto({ projeto, previsto, itens }: ProjetoNaLista) {
   return (
@@ -34,8 +34,8 @@ export function PainelProjetos({ projetos }: { projetos: ProjetoNaLista[] }) {
   const { ativos, encerrados } = separarProjetos(projetos)
   return (
     <>
-      <CabecalhoAzul rotulo="Projetos e planejamento" />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
+      <CabecalhoModulo rotulo="Projetos e planejamento" modulo="projetos" />
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         <NovoProjeto inicialAberto={projetos.length === 0} />
 
         <section aria-label="Seus projetos" className={cartao}>

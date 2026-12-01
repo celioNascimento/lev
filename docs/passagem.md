@@ -21,7 +21,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Supabase: organização "Lev - gestão pessoal", projeto `lev-homologacao` (`wnljqnsixssvyeochnud`). Todas as migrations aplicadas (inclui segundo fator no banco). Dados reais já sincronizados (214 transações, 32 investimentos na última conferência).
 - Sincronização Pluggy (Meu Pluggy) funcionando: cron diário na Vercel.
 - Telas prontas em `/contas`: **Mês**, **Cartão**, **Investimentos**, **Saúde** (renda, orçamento, reserva, peso do cartão), com categorias editáveis ("mudar todas as compras iguais?").
-- Visual: Geist (padrão do PQF) e degradê no topo azul.
+- Visual: Geist (padrão do PQF). **Cabeçalho limpo e sem marca nos módulos, com temas claro/escuro** (branch `feat/cabecalho-limpo-e-temas`, ver `modulos.md` seção 11); o degradê azul no topo saiu.
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
 - Extrato por conta (toque na conta), tela de Configurações (fatura + como contar o cartão), tela de Categorias (criar, renomear, apagar), menu hambúrguer de categorias na aba Cartão, card "Onde o dinheiro foi" recolhível.
 - 567 testes passando; lint, tipos e build ok na última conferência (29/11).

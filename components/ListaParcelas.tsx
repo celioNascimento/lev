@@ -5,7 +5,7 @@ import type { ParcelaPrevista } from '@/lib/financas/previsao'
 // Parcelas já lançadas que chegam num mês futuro.
 export function ListaParcelas({ parcelas, total, mes }: { parcelas: ParcelaPrevista[]; total: number; mes: string }) {
   return (
-    <section aria-label="Parcelas do mês" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Parcelas do mês" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-medium text-zinc-900">Parcelas que chegam</h2>
         <p className="text-xl font-medium tabular-nums text-zinc-900">{formatarReais(total)}</p>

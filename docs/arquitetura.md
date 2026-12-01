@@ -139,7 +139,8 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Títulos em caixa normal. Caixa alta só em rótulo pequeno (`text-xs` ou `text-sm`).
 - Valores em reais com `tabular-nums`.
 - Cores (em `app/globals.css`): `lev-azul` #1e1c6e, `lev-azul-escuro` #14124d, `lev-azul-claro` #3a3aa8, `lev-ouro` #d99a2b, `lev-fundo` #f5f5f9, `lev-verde`, `lev-vermelho`.
-- Topo azul (`CabecalhoAzul`): degradê vertical `from-lev-azul-escuro via-lev-azul to-lev-azul-claro`.
+- Cabeçalho dos módulos (`CabecalhoModulo`): barra clara e limpa, **sem a marca**: ☰ (menu do Lev) à esquerda, título ou troca de mês no centro, ⋮ (ações da tela) à direita; seta de voltar ao lado do ☰ nas telas internas. Números e gráfico ficam num card logo abaixo da barra. Detalhes em `modulos.md`, seção 11. A home e o login continuam com a marca.
+- **Temas claro e escuro** (`lib/tema.ts`, `hooks/useTema.ts`, `SeletorTema`): automático (segue o aparelho) por padrão, com Claro e Escuro no menu ☰; a escolha fica no aparelho (`localStorage`), sem tabela. A classe `dark` vai no `<html>` (script no `<head>` do layout, para não piscar). **Use sempre os tokens, nunca cor fixa:** `bg-lev-card` (no lugar de `bg-white`), `bg-lev-fundo`, `text-lev-destaque` (no lugar de `text-lev-azul`), `text-lev-verde`/`text-lev-vermelho` e a escala `zinc` (que o tema escuro remapeia em `app/globals.css`). `bg-lev-azul` + `text-white` continua valendo para botões. O teste `tests/padrao-visual.test.ts` barra `bg-white` e `text-lev-azul`.
 - O teste `tests/padrao-visual.test.ts` barra os desvios.
 
 ## Testes

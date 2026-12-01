@@ -46,7 +46,7 @@ export function FormTotalFatura({ contaId, mes, atual, sugestaoPluggy, acoes = A
       {sugestaoPluggy !== null && sugestaoPluggy > 0 && (
         <p className="mt-1 text-sm text-zinc-600">
           O Pluggy informa {formatarReais(sugestaoPluggy)}.{' '}
-          <button type="button" onClick={() => setTotal(paraTexto(sugestaoPluggy))} className="min-h-9 text-lev-azul underline decoration-lev-azul/30 underline-offset-4">
+          <button type="button" onClick={() => setTotal(paraTexto(sugestaoPluggy))} className="min-h-9 text-lev-destaque underline decoration-lev-azul/30 underline-offset-4">
             Usar este valor
           </button>
         </p>

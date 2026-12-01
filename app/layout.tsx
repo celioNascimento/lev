@@ -1,6 +1,7 @@
 import { GeistSans } from 'geist/font/sans'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { SCRIPT_TEMA } from '@/lib/tema'
 
 export const metadata: Metadata = {
   title: 'Lev',
@@ -15,13 +16,21 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#1e1c6e',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#1a1a23' },
+  ],
+  colorScheme: 'light dark',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-white font-sans text-zinc-900">
+    <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Põe o tema certo antes de a tela aparecer (sem piscar). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-lev-card font-sans text-zinc-900">
         {children}
       </body>
     </html>

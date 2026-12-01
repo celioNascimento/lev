@@ -30,7 +30,7 @@ export function NomeBanco({ nome, original, acao = salvarApelidoBancoAcao as Aca
       </button>
       {aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(e) => e.key === 'Escape' && fechar()}>
-          <form onSubmit={salvar} role="dialog" aria-modal="true" aria-labelledby={titulo} className="w-full rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+          <form onSubmit={salvar} role="dialog" aria-modal="true" aria-labelledby={titulo} className="w-full rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">Nome do banco</h2>
             <label className="mt-3 block text-base text-zinc-800">
               Como aparece no Lev
@@ -39,7 +39,7 @@ export function NomeBanco({ nome, original, acao = salvarApelidoBancoAcao as Aca
             </label>
             <Mensagem erro={erro} salvou={salvou} />
             <div className="mt-4 flex items-center justify-between gap-3">
-              <button type="button" onClick={fechar} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul">Cancelar</button>
+              <button type="button" onClick={fechar} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">Cancelar</button>
               <button type="submit" disabled={enviando} className={botao}>{enviando ? 'Salvando…' : 'Salvar nome'}</button>
             </div>
           </form>

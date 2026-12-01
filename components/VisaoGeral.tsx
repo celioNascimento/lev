@@ -19,7 +19,7 @@ function inicialDe(nome: string): string {
 // A cor vem do nome, então a mesma conta tem sempre a mesma cor.
 const corDe = (nome: string) => CORES[[...nome].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length]
 
-const bloco = 'flex min-h-20 items-center gap-3 rounded-2xl bg-white px-3 py-3 text-left shadow-sm ring-1 ring-zinc-200'
+const bloco = 'flex min-h-20 items-center gap-3 rounded-2xl bg-lev-card px-3 py-3 text-left shadow-sm ring-1 ring-zinc-200'
 
 export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
   const miolo = (
@@ -52,7 +52,7 @@ export function VisaoGeral({ contas, cartoes, caixa, mes, hoje }: Props) {
   return (
     <section aria-label="Visão geral" className="flex flex-col gap-4">
       {contas.length > 0 && (
-        <section id="contas" aria-label="Contas" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+        <section id="contas" aria-label="Contas" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
           <h2 className="text-xl font-medium text-zinc-900">Contas</h2>
           <ul className="mt-2 flex flex-col">
             {contas.map((c) => (

@@ -1,0 +1,29 @@
+'use client'
+
+import { EllipsisVertical } from 'lucide-react'
+import { FolhaMenu } from '@/components/FolhaMenu'
+import { useAlternar } from '@/hooks/useAlternar'
+import { ACOES_POR_MODULO, type ModuloId } from '@/lib/menu-lev'
+
+// O ⋮ do canto direito: as ações das telas do módulo. Sem ações (Projetos, por ora), nem aparece.
+export function MenuAcoes({ modulo }: { modulo: ModuloId }) {
+  const { aberto, abrir, fechar } = useAlternar()
+  const secoes = ACOES_POR_MODULO[modulo]
+  if (secoes.length === 0) return null
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={abrir}
+        aria-label="Mais ações"
+        aria-haspopup="dialog"
+        aria-expanded={aberto}
+        className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-900 hover:bg-zinc-100"
+      >
+        <EllipsisVertical aria-hidden size={24} />
+      </button>
+      {aberto && <FolhaMenu titulo="Mais ações" secoes={secoes} fechar={fechar} />}
+    </>
+  )
+}

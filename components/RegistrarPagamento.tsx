@@ -38,7 +38,7 @@ export function RegistrarPagamento({ contaId, mes, hoje, pagaEm, pagaNoBanco = f
     return (
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <span className="text-sm text-zinc-600">Paga em {diaMes(pagaEm)}</span>
-        <button type="button" disabled={desmarcar.enviando} onClick={() => void desmarcar.enviar({ contaId, mes })} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul disabled:opacity-60">
+        <button type="button" disabled={desmarcar.enviando} onClick={() => void desmarcar.enviar({ contaId, mes })} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque disabled:opacity-60">
           Desfazer
         </button>
         {desmarcar.erro && <p role="alert" className="basis-full rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{desmarcar.erro}</p>}

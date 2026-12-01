@@ -9,7 +9,7 @@ import { rotuloMes } from '@/lib/financas/periodo'
 export type LimiteCartao = { limite: number; usado: number; disponivel: number }
 
 export const STATUS_FATURA: Record<StatusFatura, { rotulo: string; classe: string }> = {
-  aberta: { rotulo: 'Aberta', classe: 'bg-lev-azul/10 text-lev-azul' },
+  aberta: { rotulo: 'Aberta', classe: 'bg-lev-azul/10 text-lev-destaque' },
   fechada: { rotulo: 'Fechada', classe: 'bg-amber-100 text-amber-900' },
   paga: { rotulo: 'Paga', classe: 'bg-emerald-100 text-emerald-900' },
 }
@@ -35,7 +35,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
   return (
     <>
       <div className="flex items-center gap-3">
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lev-azul/10 text-lev-azul">
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lev-azul/10 text-lev-destaque">
           <CreditCard size={18} />
         </span>
         <h2 className="min-w-0 truncate text-lg font-medium text-zinc-900">{nome}</h2>
@@ -58,7 +58,7 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
             </div>
           </dl>
           <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-2 flex h-2 items-center overflow-hidden rounded-full bg-zinc-100">
-            <div className="h-2 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
+            <div className="h-2 rounded-full bg-lev-destaque" style={{ width: `${percentual}%` }} />
           </div>
         </>
       )}

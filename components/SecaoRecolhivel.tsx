@@ -10,7 +10,7 @@ export function SecaoRecolhivel({ titulo, children, inicialAberta = true, rotulo
   const { aberto, alternar } = useAlternar(inicialAberta)
   const id = useId()
   return (
-    <section aria-label={rotulo ?? titulo} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label={rotulo ?? titulo} className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-medium text-zinc-900">{titulo}</h2>
         <button
@@ -18,7 +18,7 @@ export function SecaoRecolhivel({ titulo, children, inicialAberta = true, rotulo
           onClick={alternar}
           aria-expanded={aberto}
           aria-controls={id}
-          className="-my-2 -mr-2 min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul"
+          className="-my-2 -mr-2 min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque"
         >
           {aberto ? 'Recolher ▴' : 'Mostrar ▾'}
         </button>

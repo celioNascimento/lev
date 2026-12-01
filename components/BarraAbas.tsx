@@ -24,7 +24,7 @@ export function BarraAbas({ marcas = [] }: { marcas?: readonly string[] }) {
   const mes = useSearchParams().get('mes')
 
   return (
-    <nav aria-label="Seções de Contas" className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Seções de Contas" className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-200 bg-lev-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-2xl">
         {ABAS.map((a) => {
           const ativa = caminho === a.href || (a.href !== '/contas' && caminho.startsWith(`${a.href}/`))
@@ -34,7 +34,7 @@ export function BarraAbas({ marcas = [] }: { marcas?: readonly string[] }) {
               <Link
                 href={href}
                 aria-current={ativa ? 'page' : undefined}
-                className={`flex flex-col items-center gap-0.5 px-2 py-2.5 text-sm ${ativa ? 'font-semibold text-lev-azul' : 'text-zinc-600'}`}
+                className={`flex flex-col items-center gap-0.5 px-2 py-2.5 text-sm ${ativa ? 'font-semibold text-lev-destaque' : 'text-zinc-600'}`}
               >
                 <span className="relative">
                   {a.icone}

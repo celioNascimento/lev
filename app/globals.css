@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
-/* Cores tiradas do logo do Lev. Tema claro único por enquanto: simples e legível. */
+/* Cores tiradas do logo do Lev. Dois temas (claro e escuro): as cores que mudam de tema vêm de variáveis
+   (--tema-*, definidas mais abaixo); as de marca (azul, ouro) ficam fixas. */
 @theme inline {
   --color-lev-azul: #1e1c6e;
   --color-lev-azul-escuro: #14124d;
   --color-lev-ouro: #d99a2b;
   --color-lev-azul-claro: #3a3aa8;
-  --color-lev-fundo: #f5f5f9;
-  --color-lev-verde: #1b6b47;
-  --color-lev-vermelho: #b42318;
+  --color-lev-fundo: var(--tema-fundo);
+  --color-lev-card: var(--tema-card);
+  --color-lev-destaque: var(--tema-destaque);
+  --color-lev-verde: var(--tema-verde);
+  --color-lev-vermelho: var(--tema-vermelho);
   /* Mesma fonte do PQF (Geist), carregada pelo layout. */
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -29,6 +32,60 @@
 :root {
   --background: #ffffff;
   --foreground: #18181b;
+  color-scheme: light;
+  /* Tema claro (padrão). */
+  --tema-fundo: #f5f5f9;
+  --tema-card: #ffffff;
+  --tema-destaque: #1e1c6e;
+  --tema-verde: #1b6b47;
+  --tema-vermelho: #b42318;
+}
+
+/* Tema escuro: a classe "dark" vai no <html> (ver lib/tema.ts). Remapeia a escala de cinza do Tailwind (de modo que
+   text-zinc-900 vira quase branco e ring-zinc-200 vira um cinza escuro) e os fundos de aviso (red-50, amber-50...).
+   Fica fora de @layer de propósito: assim vence as variáveis padrão do Tailwind. */
+:root.dark {
+  --background: #14141b;
+  --foreground: #f2f2f7;
+  color-scheme: dark;
+  --tema-fundo: #0e0e13;
+  --tema-card: #1a1a23;
+  --tema-destaque: #a9a9ff;
+  --tema-verde: #4ec58f;
+  --tema-vermelho: #ff8a80;
+
+  --color-zinc-50: #22222c;
+  --color-zinc-100: #272732;
+  --color-zinc-200: #34343f;
+  --color-zinc-300: #484856;
+  --color-zinc-400: #7c7c8f;
+  --color-zinc-500: #9a9aae;
+  --color-zinc-600: #b4b4c4;
+  --color-zinc-700: #cacad6;
+  --color-zinc-800: #e0e0ea;
+  --color-zinc-900: #f2f2f7;
+
+  --color-red-50: #3a1a1a;
+  --color-red-300: #8a3a3a;
+  --color-red-700: #d94a3f;
+  --color-red-800: #ffb4ab;
+  --color-red-900: #ffd2cc;
+  --color-rose-100: #3d1f27;
+  --color-rose-800: #ffb3c1;
+  --color-amber-50: #34290f;
+  --color-amber-100: #3d3012;
+  --color-amber-200: #5b4a1c;
+  --color-amber-700: #e8b64a;
+  --color-amber-800: #f2c766;
+  --color-amber-900: #f6d58a;
+  --color-amber-950: #fbe5b0;
+  --color-emerald-100: #11332a;
+  --color-emerald-800: #86e0b8;
+  --color-emerald-900: #a8ecd0;
+  --color-sky-100: #14303d;
+  --color-sky-800: #8fd3f2;
+  --color-green-50: #11332a;
+  --color-blue-50: #172840;
 }
 
 body {
