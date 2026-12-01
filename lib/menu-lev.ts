@@ -42,6 +42,7 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
       itens: [
         { rotulo: 'Categorias', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
         { rotulo: 'Nomes dos bancos', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
+        { rotulo: 'Contas que aparecem', href: ROTAS_CONFIG.contasQueAparecem, icone: 'contas' },
         { rotulo: 'Cartão: fechamento e vencimento', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
       ],
     },

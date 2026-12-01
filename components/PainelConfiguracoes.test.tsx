@@ -12,6 +12,7 @@ describe('PainelConfiguracoes (lista)', () => {
     const caminhos: Record<string, string> = {
       'Cartão: fechamento e vencimento': '/contas/configuracoes/cartao',
       'Nomes dos bancos': '/contas/configuracoes/nomes-dos-bancos',
+      'Contas que aparecem': '/contas/configuracoes/contas-que-aparecem',
       Categorias: '/contas/categorias',
       'Adicionar outro banco': '/contas/configuracoes/adicionar-banco',
       'Conferir fatura com o app': '/contas/configuracoes/conferir-fatura',
@@ -20,7 +21,7 @@ describe('PainelConfiguracoes (lista)', () => {
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.getAllByRole('listitem')).toHaveLength(7)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

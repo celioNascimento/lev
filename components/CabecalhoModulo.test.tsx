@@ -59,6 +59,12 @@ describe('CabecalhoModulo: barra limpa, sem a marca', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
   })
 
+  it('com "voltar" e com troca de mês, a seta de voltar não aparece (ficaria ao lado das setas do mês)', () => {
+    render(<CabecalhoModulo rotulo="Extrato" voltar={{ href: '/contas', rotulo: 'Mês' }} mes={{ atual: '2026-11', hoje: '2026-11', rota: '/contas/extrato' }} />)
+    expect(screen.queryByRole('link', { name: /^Voltar/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
+  })
+
   it('o ⋮ abre as ações das Contas; em Projetos, que ainda não tem ações, ele nem aparece', () => {
     const { unmount } = render(<CabecalhoModulo rotulo="Investimentos" />)
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))

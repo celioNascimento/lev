@@ -44,9 +44,10 @@ describe('PainelCategoria', () => {
     expect(screen.getByText('Nenhum gasto nesta categoria neste mês.')).toBeTruthy()
   })
 
-  it('o voltar leva ao mês certo', () => {
+  it('tem a troca de mês e não tem a seta de voltar ao lado do menu', () => {
     render(<PainelCategoria dados={gastosDaCategoria([], '2026-10', 'Mercado')} mesAtual="2026-11" grupos={GRUPOS} />)
-    expect(screen.getAllByRole('link').some((l) => l.getAttribute('href') === '/contas?mes=2026-10')).toBe(true)
+    expect(screen.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /^Voltar/ })).toBeNull()
   })
 })
 

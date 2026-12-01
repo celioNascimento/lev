@@ -33,7 +33,7 @@ type Props = {
   mes?: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
   // Dentro do card, entre o seletor do mês e os números: o gráfico do saldo.
   grafico?: ReactNode
-  // Telas internas: uma seta de voltar ao lado do ☰.
+  // Telas internas sem mês: uma seta de voltar ao lado do ☰. Telas com troca de mês não têm a seta (ficaria ao lado das setas do mês); lá se volta pelo botão do celular ou pelo menu.
   voltar?: { href: string; rotulo: string }
   // Dentro do card, depois dos números (atalhos, avisos).
   children?: ReactNode
@@ -58,7 +58,7 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
           <div className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start">
               <MenuLev />
-              {voltar && (
+              {voltar && !mes && (
                 <Link href={voltar.href} aria-label={`Voltar para ${voltar.rotulo}`} className="flex size-11 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
                   <ChevronLeft aria-hidden size={24} strokeWidth={1.75} />
                 </Link>

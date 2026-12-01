@@ -35,10 +35,10 @@ describe('PainelExtrato', () => {
     const linha = screen.getByText('PIX CELULAR').closest('li') as HTMLElement
     expect(within(linha).getByText('celular da Giselle')).toBeTruthy()
   })
-  it('navega entre os meses mantendo a conta e volta para o mês', () => {
+  it('navega entre os meses mantendo a conta, sem seta de voltar extra ao lado do menu', () => {
     render(<PainelExtrato conta={conta} extrato={montarExtrato(dados, '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={[]} />)
     expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas/extrato?mes=2026-10&conta=c1')
-    expect(screen.getByRole('link', { name: /Mês$/ }).getAttribute('href')).toBe('/contas?mes=2026-11')
+    expect(screen.queryByRole('link', { name: /^Voltar/ })).toBeNull()
   })
   it('sem movimentações, explica', () => {
     render(<PainelExtrato conta={conta} extrato={montarExtrato([], '2026-10', 600)} mes="2026-10" mesAtual="2026-11" grupos={[]} />)
