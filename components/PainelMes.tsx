@@ -2,9 +2,11 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
 import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
+import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
+import type { CartaoEmAndamento as DadosAndamento } from '@/lib/financas/cartao-andamento'
 import { colunasDe } from '@/lib/financas/colunas-saldos'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -29,6 +31,8 @@ type Props = {
   saldos?: SaldosDoMes | null
   // A linha do saldo ao longo do mês, para o gráfico do topo. Sem ela, não há gráfico.
   serie?: SerieSaldo | null
+  // Só no mês atual: as compras do cartão que já vão para a próxima fatura.
+  andamento?: DadosAndamento | null
   // O mesmo saldo e a mesma linha somados aos investimentos (só quando há histórico no mês) e o dia em que o histórico começou.
 }
 
@@ -40,7 +44,7 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, andamento = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
 
@@ -95,6 +99,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
             </div>
           </dl>
         </SecaoRecolhivel>
+
+        {andamento && mes === mesAtual && <CartaoEmAndamento dados={andamento} />}
 
         <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-lev-card px-4 text-base font-semibold text-lev-destaque shadow-sm ring-1 ring-zinc-200">
           Lançar gasto ou entrada à mão

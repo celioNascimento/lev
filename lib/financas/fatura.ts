@@ -50,6 +50,9 @@ export function fechamentoDaFatura(mes: string, config: ConfigFatura): string {
   return dataNoMes(mesDoFechamento, fecha)
 }
 
+// Vencimento da fatura que vence em `mes` (AAAA-MM): o dia configurado, limitado ao último dia do mês.
+export const vencimentoDaFatura = (mes: string, config: ConfigFatura): string => dataNoMes(mes, config.vencimento)
+
 // Junta à configuração os fechamentos digitados das faturas de um cartão.
 export function comFechamentos(config: ConfigFatura, faturas: { mes: string; fechamento: string | null }[]): ConfigFatura {
   const fechamentos = Object.fromEntries(faturas.flatMap((f) => (f.fechamento ? [[f.mes, f.fechamento]] : [])))

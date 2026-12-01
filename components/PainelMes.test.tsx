@@ -101,4 +101,13 @@ describe('seletor do mês', () => {
     expect(nav.getByText('2026')).toBeTruthy()
     expect(nav.getByRole('link', { name: 'Mês anterior' }).className).toMatch(/size-11/)
   })
+
+  it('no mês atual mostra o cartão em andamento; em outro mês, não', () => {
+    const dados = [tx({ valor: -10 })]
+    const andamento = { mes: '2026-12', fecha: '2026-11-30', vence: '2026-12-07', total: 80, quantidade: 1, porDia: [{ dia: '2026-11-29', subtotal: 80, compras: [{ id: 'x', descricao: 'LOJA NOVA', grupo: 'Mercado', valor: 80, dia: '2026-11-29', parcela: null }] }] }
+    const { rerender } = render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" andamento={andamento} />)
+    expect(within(screen.getByRole('region', { name: 'Cartão em andamento' })).getByText(/LOJA NOVA/)).toBeTruthy()
+    rerender(<PainelMes painel={montarPainel(dados, '2026-10')} caixa={caixaDe(dados, '2026-10')} cartoes={[cartao]} mes="2026-10" mesAtual="2026-11" andamento={andamento} />)
+    expect(screen.queryByRole('region', { name: 'Cartão em andamento' })).toBeNull()
+  })
 })

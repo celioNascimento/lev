@@ -3,6 +3,7 @@ import { PainelMes } from '@/components/PainelMes'
 import { PainelPrevisao } from '@/components/PainelPrevisao'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { mesDaFaturaAberta, resumoCaixa } from '@/lib/financas/caixa'
+import { cartaoEmAndamento } from '@/lib/financas/cartao-andamento'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
@@ -90,6 +91,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       grupos={categorias.grupos}
       saldos={saldos}
       serie={serie}
+      andamento={mes === hoje && cartoes.length > 0 ? cartaoEmAndamento(transacoes, hojeDia, config, regras) : null}
     />
   )
 }
