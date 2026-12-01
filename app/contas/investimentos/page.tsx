@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Investimentos | Lev' }
 
 export default function PaginaInvestimentos() {
   return (
-    <Suspense fallback={<EsqueletoContas />}>
+    <Suspense fallback={<EsqueletoContas variante="mes" />}>
       <ContasInvestimentos />
     </Suspense>
   )

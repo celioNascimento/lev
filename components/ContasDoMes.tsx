@@ -8,7 +8,7 @@ import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
 import { saldosDoMes } from '@/lib/financas/saldos'
-import { serieDoMes, serieFutura } from '@/lib/financas/serie-saldo'
+import { serieDoMes, serieFutura, serieSemana } from '@/lib/financas/serie-saldo'
 import { saldoBaseDaPrevisao, saldosFuturos } from '@/lib/financas/saldos-futuros'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
@@ -91,7 +91,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const faturaAberta = faturaAbertaDe(transacoes)
   const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
   const saldos = contas.length > 0 ? saldosDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, faturaAPagar: faturaAberta ?? 0 }) : null
-  const serie = saldos ? serieDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, hoje: hojeDia, previsto: saldos.previsto }) : null
+  // Mês em andamento: os últimos 7 dias. Mês fechado: o mês todo, do saldo inicial ao final.
+  const serie = saldos ? (mes === hoje ? serieSemana({ transacoes, saldoAtual, hoje: hojeDia }) : serieDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, hoje: hojeDia, previsto: saldos.previsto })) : null
   return (
     <PainelMes
       // "Onde o dinheiro foi": só o que foi gasto no mês, pela data da compra (o cartão entra no mês da compra, não no da fatura).

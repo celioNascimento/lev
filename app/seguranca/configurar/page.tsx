@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { ConfigurarAparelho } from '@/components/ConfigurarAparelho'
+import { EsqueletoCartaoUnico } from '@/components/EsqueletoContas'
 import { Logo } from '@/components/Logo'
 
 export const metadata: Metadata = { title: 'Proteger a conta | Lev' }
@@ -19,7 +20,7 @@ export default function PaginaConfigurarAparelho() {
             </p>
           </div>
         </header>
-        <Suspense fallback={<p className="text-center text-base text-zinc-600">Carregando…</p>}>
+        <Suspense fallback={<EsqueletoCartaoUnico />}>
           <ConfigurarAparelho />
         </Suspense>
       </div>

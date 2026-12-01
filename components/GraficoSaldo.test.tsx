@@ -10,58 +10,68 @@ import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 
 const real: SerieSaldo = { diasNoMes: 30, reais: [{ dia: 0, saldo: 457.94 }, { dia: 10, saldo: 2000 }, { dia: 22, saldo: 4882.67 }], previstos: [{ dia: 22, saldo: 4882.67 }, { dia: 30, saldo: 1863.65 }] }
 
+const semana: SerieSaldo = {
+  diasNoMes: 6,
+  reais: [{ dia: 0, saldo: 700 }, { dia: 1, saldo: 700 }, { dia: 2, saldo: 1200 }, { dia: 3, saldo: 1200 }, { dia: 4, saldo: 1000 }, { dia: 5, saldo: 1000 }, { dia: 6, saldo: 1000 }],
+  previstos: [],
+  eixo: ['25/11', '26/11', '27/11', '28/11', '29/11', '30/11', '01/12'].map((texto, x) => ({ x, texto })),
+  marcar: 'todos',
+}
+const fechado: SerieSaldo = {
+  diasNoMes: 30,
+  reais: Array.from({ length: 31 }, (_, dia) => ({ dia, saldo: 44040.26 - dia * 10 })),
+  previstos: [],
+  eixo: [{ x: 0, texto: '01/11' }, { x: 7, texto: '07/11' }, { x: 14, texto: '14/11' }, { x: 21, texto: '21/11' }, { x: 30, texto: '30/11' }],
+  marcar: 'extremos',
+}
+const futura: SerieSaldo = { diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }], marcar: 'extremos' }
+
 describe('GraficoSaldo', () => {
-  it('descreve o gráfico para leitor de tela, com o começo e o fim', () => {
-    render(<GraficoSaldo serie={real} mes="2026-11" />)
-    const img = screen.getByRole('img')
-    expect(img.getAttribute('aria-label')).toMatch(/457,94 no começo a .*1\.863,65 \(previsto\) no fim/)
-    expect(screen.getByText('1 nov')).toBeTruthy()
-    expect(screen.getByText('30 nov')).toBeTruthy()
+  it('mês em andamento: últimos 7 dias, uma bolinha por dia, datas dd/mm embaixo e valores no eixo lateral', () => {
+    const { container } = render(<GraficoSaldo serie={semana} mes="2026-12" />)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/últimos 7 dias: de .*700,00 em 25\/11 a .*1\.000,00 em 01\/12/)
+    for (const d of ['25/11', '26/11', '27/11', '28/11', '29/11', '30/11', '01/12']) expect(screen.getByText(d)).toBeTruthy()
+    expect(container.querySelectorAll('circle')).toHaveLength(8) // 7 bolinhas + o halo de hoje
+    expect(screen.getByText('700')).toBeTruthy() // menor valor do eixo, sem R$
+    expect(screen.getByText('1.200')).toBeTruthy() // maior valor do eixo
+    expect(container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(0) // sem linha prevista
   })
 
-  it('linha cheia + tracejada + ponto de hoje; mês futuro só tem a tracejada e nenhum ponto', () => {
-    const { container, unmount } = render(<GraficoSaldo serie={real} mes="2026-11" />)
-    expect(container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
-    expect(container.querySelectorAll('circle')).toHaveLength(2) // o ponto de hoje e o halo dele
-    unmount()
-    const futura = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] }} mes="2026-12" />)
-    expect(futura.container.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1)
-    expect(futura.container.querySelectorAll('circle')).toHaveLength(0)
+  it('mês fechado: o mês todo, com o saldo do começo e do fim marcados e escritos', () => {
+    const { container } = render(<GraficoSaldo serie={fechado} mes="2026-11" />)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/44\.040,26 no começo a .*43\.740,26 no fim/)
+    expect(container.querySelectorAll('circle')).toHaveLength(2)
+    expect(screen.getByText(/44\.040,26/, { selector: 'text' })).toBeTruthy()
+    expect(screen.getByText(/43\.740,26/, { selector: 'text' })).toBeTruthy()
+    expect(screen.getByText('01/11')).toBeTruthy()
+    expect(screen.getByText('30/11')).toBeTruthy()
   })
 
-  it('a linha cheia é curva (só com os pontos amostrados) e a tracejada continua reta', () => {
-    // mês fechado de 31 dias com saldo todo dia: o gráfico usa só começo, 5 em 5 dias e fim (8 pontos = 7 curvas)
-    const diario = Array.from({ length: 32 }, (_, dia) => ({ dia, saldo: 1000 + (dia % 7) * 10 }))
-    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: diario, previstos: [] }} mes="2026-10" />)
-    const cheia = container.querySelector('path[stroke-width="2"]:not([stroke-dasharray])')?.getAttribute('d') ?? ''
-    expect(cheia).toMatch(/^M[\d.]+ [\d.]+ C/)
-    expect(cheia.match(/C/g)?.length).toBeLessThan(31)
-    const comPrevisto = render(<GraficoSaldo serie={real} mes="2026-11" />)
-    const tracejada = comPrevisto.container.querySelector('path[stroke-dasharray]')?.getAttribute('d') ?? ''
-    expect(tracejada).not.toContain('C')
+  it('mês futuro: linha tracejada reta do inicial ao previsto, com as duas pontas marcadas', () => {
+    const { container } = render(<GraficoSaldo serie={futura} mes="2026-12" />)
+    const tracejada = container.querySelector('path[stroke-dasharray]')?.getAttribute('d') ?? ''
     expect(tracejada).toMatch(/^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/)
+    expect(container.querySelectorAll('circle')).toHaveLength(2)
+    expect(screen.getByText('01/12')).toBeTruthy() // rótulos do mês inteiro, mesmo sem `eixo` na série
+    expect(screen.getByText('31/12')).toBeTruthy()
   })
 
-  it('o pico de um dia entre duas amostras continua no desenho (o ponto mais alto e o mais baixo entram sempre)', () => {
+  it('a linha cheia é curva (poucos pontos) e passa pelo pico de um dia entre duas amostras', () => {
     const diario = Array.from({ length: 32 }, (_, dia) => ({ dia, saldo: dia === 12 ? 5000 : 100 }))
     const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: diario, previstos: [] }} mes="2026-10" />)
     const d = container.querySelector('path[stroke-width="2"]')?.getAttribute('d') ?? ''
-    // x do dia 12 em 300 de largura: 12/31*300 = 116.1 — e está no topo (y = margem de 10)
-    expect(d).toContain('116.1 10.0')
+    expect(d).toMatch(/^M[\d.]+ [\d.]+ C/)
+    // x do dia 12: 54 + 12/31 * 268 = 157.7; o pico fica no topo da área (y = 16)
+    expect(d).toContain('157.7 16.0')
   })
 
-  it('desenha a linha pontilhada do saldo inicial, o degradê do preenchimento e a nota ao lado dos dias', () => {
-    const { container } = render(<GraficoSaldo serie={real} mes="2026-11" nota="Com investimentos a partir de dezembro" />)
-    expect(container.querySelectorAll('line[stroke-dasharray]')).toHaveLength(1)
+  it('desenha as linhas de grade do eixo, o degradê do preenchimento e a nota abaixo', () => {
+    const { container } = render(<GraficoSaldo serie={fechado} mes="2026-11" nota="Com investimentos a partir de dezembro" />)
+    expect(container.querySelectorAll('line[stroke-dasharray]')).toHaveLength(4)
     const degrade = container.querySelector('linearGradient')?.getAttribute('id') ?? ''
     expect(degrade).not.toBe('')
     expect(container.innerHTML).toContain(`url(#${degrade})`)
     expect(screen.getByText('Com investimentos a partir de dezembro')).toBeTruthy()
-  })
-
-  it('mês futuro não tem a linha do saldo inicial (não há linha cheia)', () => {
-    const { container } = render(<GraficoSaldo serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] }} mes="2026-12" />)
-    expect(container.querySelectorAll('line')).toHaveLength(0)
   })
 
   it('saldo parado (mesmo valor o mês todo) não quebra o desenho', () => {

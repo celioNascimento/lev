@@ -12,8 +12,9 @@ describe('CabecalhoSaldos', () => {
   it('mostra o gráfico e os números só das contas', () => {
     render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} saldos={saldos} serie={serie} />)
     expect(screen.getByRole('img', { name: /Saldo das contas em dezembro de 2026/ })).toBeTruthy()
-    expect(screen.getByText(/500,00/)).toBeTruthy()
-    expect(screen.getByText(/800,00/)).toBeTruthy()
+    // os números do topo e os valores escritos nas pontas do gráfico
+    expect(screen.getAllByText(/500,00/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/800,00/).length).toBeGreaterThan(0)
   })
   it('não tem o botão de incluir investimentos nem o aviso sobre eles', () => {
     render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} saldos={saldos} serie={serie} />)
@@ -25,7 +26,7 @@ describe('CabecalhoSaldos', () => {
   it('a barra mostra só o mês; os números e o gráfico ficam num card logo abaixo', () => {
     render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} saldos={saldos} serie={serie} />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Dezembro')
-    expect(screen.getByRole('banner').contains(screen.getByText(/500,00/))).toBe(false)
+    expect(screen.getAllByText(/500,00/).some((el) => screen.getByRole('banner').contains(el))).toBe(false)
     expect(screen.getByRole('banner').contains(screen.getByRole('button', { name: 'Menu' }))).toBe(true)
   })
 })
