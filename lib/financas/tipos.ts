@@ -42,6 +42,7 @@ export type TransacaoBruta = {
 
 export type RegraUsuario = {
   grupo: string
+  sub?: string // subcategoria dentro do grupo (ex.: Energia); vazia = só o grupo
   contem?: string // trecho da descrição (sem diferenciar maiúsculas/acentos): vale para todas as iguais
   transacaoId?: string // ou uma compra específica; vence a regra por trecho
 }
@@ -58,6 +59,8 @@ export type Natureza =
 export type Classificada = {
   id: string
   grupo: string
+  // Subcategoria dentro do grupo (ex.: Energia): da regra da pessoa ou da categoria que o banco informou.
+  sub: string | null
   natureza: Natureza
   // Positivo = dinheiro entrou, negativo = dinheiro saiu (já normalizado por tipo de conta).
   fluxo: number

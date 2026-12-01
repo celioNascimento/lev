@@ -32,10 +32,15 @@ describe('gravarRegra', () => {
   it('cria a regra quando ainda não existe (por compra e por nome)', async () => {
     const a = clienteFalso([])
     await gravarRegra(a.db, 'casa-1', { transacao_id: 't1' }, 'Padaria', 'gravar a correção')
-    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', transacao_id: 't1' }])
+    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', sub: null, transacao_id: 't1' }])
     const b = clienteFalso([])
     await gravarRegra(b.db, 'casa-1', { trecho: 'padaria' }, 'Padaria', 'gravar a regra')
-    expect(b.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', trecho: 'padaria' }])
+    expect(b.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', sub: null, trecho: 'padaria' }])
+  })
+  it('grava a subcategoria junto, e sem a coluna (migration pendente) grava como antes', async () => {
+    const a = clienteFalso([])
+    await gravarRegra(a.db, 'casa-1', { trecho: 'condominio' }, 'Casa e contas', 'gravar a regra', 'Condomínio')
+    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Casa e contas', sub: 'Condomínio', trecho: 'condominio' }])
   })
   it('devolve erro claro quando o banco recusa', async () => {
     await expect(gravarRegra(clienteFalso([], 'falhou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/gravar a regra: falhou/)

@@ -4,6 +4,7 @@ import {
   CATEGORIA_TRANSFERENCIA_PROPRIA,
   grupoDaCategoria,
 } from './categorias'
+import { subDaCategoria } from './subcategorias'
 import type { Classificada, Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 
 export const FUSO = 'America/Sao_Paulo'
@@ -62,9 +63,13 @@ export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Cla
   const regra =
     regras.find((r) => r.transacaoId === t.id) ??
     regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
+  const grupoDoBanco = grupoDaCategoria(t.categoria)
+  // A subcategoria do banco só vale enquanto a compra está no grupo dele; se a pessoa a levou para outro grupo, vale a dela.
+  const sub = regra ? (regra.sub ?? (regra.grupo === grupoDoBanco ? subDaCategoria(t.categoria) : null)) : subDaCategoria(t.categoria)
   return {
     id: t.id,
-    grupo: regra ? regra.grupo : grupoDaCategoria(t.categoria),
+    grupo: regra ? regra.grupo : grupoDoBanco,
+    sub,
     natureza: naturezaDe(t, fluxo),
     fluxo,
     mes: mesLocal(t.data),

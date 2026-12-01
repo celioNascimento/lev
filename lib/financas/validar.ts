@@ -13,6 +13,16 @@ export function validarGrupo(nome: unknown): Resultado<string> {
   return { ok: true, valor: limpo }
 }
 
+// Subcategoria opcional: vazia/ausente = sem subcategoria (valor null).
+export function validarSub(nome: unknown): Resultado<string | null> {
+  if (nome === undefined || nome === null || nome === '') return { ok: true, valor: null }
+  if (typeof nome !== 'string') return falha('Escreva a subcategoria em texto.')
+  const limpo = nome.replace(/\s+/g, ' ').trim()
+  if (limpo === '') return { ok: true, valor: null }
+  if (limpo.length > 40) return falha('A subcategoria pode ter até 40 letras.')
+  return { ok: true, valor: limpo }
+}
+
 // Observação livre de uma compra. Vazia significa "apagar a observação".
 export function validarNota(texto: unknown): Resultado<string> {
   if (texto === undefined || texto === null) return { ok: true, valor: '' }

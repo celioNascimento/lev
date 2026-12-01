@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { sugerirTrecho } from '@/lib/financas/estabelecimento'
 
 export type AcoesEditor = {
-  corrigir: (e: { transacaoId: string; grupo: string; trecho?: string | null }) => Promise<{ ok: true; afetadas?: number } | { ok: false; erro: string }>
+  corrigir: (e: { transacaoId: string; grupo: string; trecho?: string | null; sub?: string | null }) => Promise<{ ok: true; afetadas?: number } | { ok: false; erro: string }>
   contar: (trecho: string) => Promise<number>
   nota: (e: { transacaoId: string; nota: string }) => Promise<{ ok: true } | { ok: false; erro: string }>
 }
@@ -17,6 +17,8 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
   const [etapa, setEtapa] = useState<Etapa>('escolher')
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const [novoNome, setNovoNome] = useState('')
+  const [subEscolhida, setSubEscolhida] = useState<string | null>(null)
+  const [novaSub, setNovaSub] = useState('')
   const [trecho, setTrecho] = useState(() => sugerirTrecho(transacao.descricao))
   const [semelhantes, setSemelhantes] = useState<number | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -27,7 +29,10 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
   const grupoFinal = (novoNome.trim() || escolhida || '').trim()
   const notaMudou = nota.replace(/\s+/g, ' ').trim() !== (transacao.nota ?? '')
 
+  const subFinal = (novaSub.replace(/\s+/g, ' ').trim() || subEscolhida || '').trim()
+
   function abrir() {
+    setSubEscolhida(null); setNovaSub('')
     setEtapa('escolher'); setEscolhida(null); setNovoNome(''); setErro(null); setSemelhantes(null)
     setTrecho(sugerirTrecho(transacao.descricao)); setNota(transacao.nota ?? '')
     setAberto(true)
@@ -36,8 +41,11 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
     if (temporizador.current) clearTimeout(temporizador.current)
     setAberto(false)
   }
-  function escolher(grupo: string) { setEscolhida(grupo); setNovoNome(''); setErro(null) }
-  function digitarNovo(nome: string) { setNovoNome(nome); if (nome.trim()) setEscolhida(null); setErro(null) }
+  // Trocar de grupo zera a subcategoria: ela pertence ao grupo.
+  function escolher(grupo: string) { setEscolhida(grupo); setNovoNome(''); setSubEscolhida(null); setNovaSub(''); setErro(null) }
+  function digitarNovo(nome: string) { setNovoNome(nome); if (nome.trim()) { setEscolhida(null); setSubEscolhida(null); setNovaSub('') } setErro(null) }
+  function escolherSub(s: string | null) { setSubEscolhida(s); setNovaSub(''); setErro(null) }
+  function digitarSub(s: string) { setNovaSub(s); if (s.trim()) setSubEscolhida(null); setErro(null) }
 
   async function contar(t: string) {
     setSemelhantes(null)
@@ -57,7 +65,7 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
   async function salvar(paraTodas: boolean) {
     if (salvando) return
     setSalvando(true); setErro(null)
-    const r = await acoes.corrigir({ transacaoId: transacao.id, grupo: grupoFinal, trecho: paraTodas ? trecho : null })
+    const r = await acoes.corrigir({ transacaoId: transacao.id, grupo: grupoFinal, trecho: paraTodas ? trecho : null, sub: subFinal || null })
     if (!r.ok) { setSalvando(false); setErro(r.erro); return }
     if (notaMudou) {
       const n = await acoes.nota({ transacaoId: transacao.id, nota })
@@ -79,5 +87,5 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
     aoSalvar()
   }
 
-  return { nota, setNota, notaMudou, salvarSoNota, aberto, etapa, escolhida, novoNome, trecho, semelhantes, salvando, erro, grupoFinal, abrir, fechar, escolher, digitarNovo, continuar, voltar, editarTrecho, salvar }
+  return { subFinal, subEscolhida, novaSub, escolherSub, digitarSub, nota, setNota, notaMudou, salvarSoNota, aberto, etapa, escolhida, novoNome, trecho, semelhantes, salvando, erro, grupoFinal, abrir, fechar, escolher, digitarNovo, continuar, voltar, editarTrecho, salvar }
 }

@@ -2,7 +2,7 @@ import { GRUPOS } from '@/lib/financas/categorias'
 import { normalizarTexto } from '@/lib/financas/classificar'
 import { contarIguais } from '@/lib/financas/estabelecimento'
 import { contarValido, CONTAR_PADRAO, type ConfigFatura, type ContarFatura } from '@/lib/financas/fatura'
-import { validarApelido, validarDia, validarNota, validarGrupo, validarMesInicio, validarTrecho, validarValor } from '@/lib/financas/validar'
+import { validarApelido, validarDia, validarNota, validarGrupo, validarMesInicio, validarSub, validarTrecho, validarValor } from '@/lib/financas/validar'
 
 // Regras de negócio de quem corrige categoria, informa renda e define orçamento.
 // Fala com o banco só pela interface PersonalizacaoRepo, para testar sem rede.
@@ -14,8 +14,8 @@ export interface PersonalizacaoRepo {
   listarDescricoes(): Promise<{ id: string; descricao: string }[]>
   // Confere, com o login da pessoa, que a compra existe e é da casa dela.
   transacaoVisivel(transacaoId: string): Promise<boolean>
-  salvarRegraTrecho(casaId: string, trecho: string, grupo: string): Promise<void>
-  salvarRegraTransacao(casaId: string, transacaoId: string, grupo: string): Promise<void>
+  salvarRegraTrecho(casaId: string, trecho: string, grupo: string, sub?: string | null): Promise<void>
+  salvarRegraTransacao(casaId: string, transacaoId: string, grupo: string, sub?: string | null): Promise<void>
   apagarRegraTransacao(transacaoId: string): Promise<void>
   salvarRenda(casaId: string, desde: string, valor: number): Promise<void>
   salvarOrcamento(casaId: string, grupo: string, teto: number): Promise<void>
@@ -54,7 +54,7 @@ async function tentar(f: () => Promise<RespostaAcao>): Promise<RespostaAcao> {
   }
 }
 
-export type EntradaCorrecao = { transacaoId: unknown; grupo: unknown; trecho?: unknown }
+export type EntradaCorrecao = { transacaoId: unknown; grupo: unknown; trecho?: unknown; sub?: unknown }
 
 // Sem "trecho": corrige só esta compra. Com "trecho": vale para todas as compras com esse nome.
 export function corrigirCategoria(repo: PersonalizacaoRepo, e: EntradaCorrecao): Promise<RespostaAcao> {
@@ -64,6 +64,8 @@ export function corrigirCategoria(repo: PersonalizacaoRepo, e: EntradaCorrecao):
     if (!grupo.ok) return grupo
     const trecho = e.trecho === undefined || e.trecho === null ? null : validarTrecho(e.trecho)
     if (trecho && !trecho.ok) return trecho
+    const sub = validarSub(e.sub)
+    if (!sub.ok) return sub
 
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
@@ -71,13 +73,13 @@ export function corrigirCategoria(repo: PersonalizacaoRepo, e: EntradaCorrecao):
     if (!(await repo.transacaoVisivel(e.transacaoId))) return { ok: false, erro: 'Compra não encontrada.' }
 
     if (trecho) {
-      await repo.salvarRegraTrecho(casaId, trecho.valor, grupo.valor)
+      await repo.salvarRegraTrecho(casaId, trecho.valor, grupo.valor, sub.valor)
       // Se esta compra tinha uma correção só dela, ela passaria na frente da regra nova.
       await repo.apagarRegraTransacao(e.transacaoId)
       const todas = await repo.listarDescricoes()
       return { ok: true, afetadas: contarIguais(todas, trecho.valor) }
     }
-    await repo.salvarRegraTransacao(casaId, e.transacaoId, grupo.valor)
+    await repo.salvarRegraTransacao(casaId, e.transacaoId, grupo.valor, sub.valor)
     return { ok: true, afetadas: 1 }
   })
 }

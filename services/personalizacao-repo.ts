@@ -12,11 +12,18 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
+// Coluna `sub` ainda não existe (migration das subcategorias não aplicada): tudo segue sem subcategoria.
+const COLUNA_AUSENTE = '42703'
+
 export async function listarRegras(db: SupabaseClient): Promise<RegraUsuario[]> {
-  const { data, error } = await db.from('regras_categoria').select('grupo, trecho, transacao_id').order('criada_em', { ascending: false })
+  let { data, error } = (await db.from('regras_categoria').select('grupo, trecho, transacao_id, sub').order('criada_em', { ascending: false })) as { data: Record<string, unknown>[] | null; error: { code?: string; message: string } | null }
+  if (error?.code === COLUNA_AUSENTE) {
+    ;({ data, error } = await db.from('regras_categoria').select('grupo, trecho, transacao_id').order('criada_em', { ascending: false }))
+  }
   if (error) falha('ler as regras de categoria', error)
-  return (data ?? []).map((r) => ({
+  return (data ?? []).map((r: Record<string, unknown>) => ({
     grupo: String(r.grupo),
+    ...(r.sub ? { sub: String(r.sub) } : {}),
     ...(r.transacao_id ? { transacaoId: String(r.transacao_id) } : { contem: String(r.trecho) }),
   }))
 }
@@ -59,12 +66,15 @@ export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: 
 
 // As regras têm índices únicos PARCIAIS (só onde trecho ou transacao_id existe), e o `upsert` do Supabase
 // não consegue usá-los em ON CONFLICT. Por isso: atualiza e, se não havia nada, cria.
-export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { trecho: string } | { transacao_id: string }, grupo: string, acao: string): Promise<void> {
+export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { trecho: string } | { transacao_id: string }, grupo: string, acao: string, sub: string | null = null): Promise<void> {
   const [coluna, valor] = Object.entries(chave)[0]
-  const atual = await db.from('regras_categoria').update({ grupo }).eq('casa_id', casaId).eq(coluna, valor).select('id')
+  // A subcategoria vai junto (nula limpa a anterior). Se a coluna ainda não existe e não há subcategoria, grava como antes.
+  let atual = await db.from('regras_categoria').update({ grupo, sub }).eq('casa_id', casaId).eq(coluna, valor).select('id')
+  if (atual.error?.code === COLUNA_AUSENTE && sub === null) atual = await db.from('regras_categoria').update({ grupo }).eq('casa_id', casaId).eq(coluna, valor).select('id')
   if (atual.error) falha(acao, atual.error)
   if ((atual.data ?? []).length > 0) return
-  const nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, ...chave })
+  let nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, sub, ...chave })
+  if (nova.error?.code === COLUNA_AUSENTE && sub === null) nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, ...chave })
   if (nova.error) falha(acao, nova.error)
 }
 
@@ -86,11 +96,11 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       if (error) falha('conferir a compra', error)
       return Boolean(data)
     },
-    async salvarRegraTrecho(casaId, trecho, grupo) {
-      await gravarRegra(servicoDb, casaId, { trecho }, grupo, 'gravar a regra')
+    async salvarRegraTrecho(casaId, trecho, grupo, sub = null) {
+      await gravarRegra(servicoDb, casaId, { trecho }, grupo, 'gravar a regra', sub)
     },
-    async salvarRegraTransacao(casaId, transacaoId, grupo) {
-      await gravarRegra(servicoDb, casaId, { transacao_id: transacaoId }, grupo, 'gravar a correção')
+    async salvarRegraTransacao(casaId, transacaoId, grupo, sub = null) {
+      await gravarRegra(servicoDb, casaId, { transacao_id: transacaoId }, grupo, 'gravar a correção', sub)
     },
     async apagarRegraTransacao(transacaoId) {
       const { error } = await servicoDb.from('regras_categoria').delete().eq('transacao_id', transacaoId)

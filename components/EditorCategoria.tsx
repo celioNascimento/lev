@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation'
 import { useId } from 'react'
 import { contarSemelhantesAcao, corrigirCategoriaAcao, salvarNotaAcao } from '@/app/contas/acoes'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
+import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
 type Props = {
-  transacao: { id: string; descricao: string; grupo: string; nota?: string | null }
+  transacao: { id: string; descricao: string; grupo: string; nota?: string | null; sub?: string | null }
   grupos: string[]
+  // Subcategorias que a pessoa já criou, por grupo (as sugeridas pelo Lev vêm de `lib/financas/subcategorias`).
+  subsCriadas?: { grupo: string; sub: string }[]
   rotulo?: string
   // Só para testes: troca as chamadas ao servidor.
   acoes?: AcoesEditor
@@ -17,10 +20,12 @@ type Props = {
 const ACOES_REAIS: AcoesEditor = { corrigir: corrigirCategoriaAcao, contar: contarSemelhantesAcao, nota: salvarNotaAcao }
 
 // O nome da categoria da compra é um botão: toca, escolhe outra (ou cria), e decide se vale para as iguais.
-export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS }: Props) {
+export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes = ACOES_REAIS }: Props) {
   const router = useRouter()
   const titulo = useId()
   const e = useEditorCategoria(transacao, acoes, () => router.refresh())
+  const grupoAtual = e.grupoFinal || transacao.grupo
+  const subsDoGrupo = e.novoNome.trim() ? [] : subcategoriasDoGrupo(grupoAtual, subsCriadas)
   const opcoes = grupos.includes(transacao.grupo) ? grupos : [transacao.grupo, ...grupos]
 
   return (
@@ -52,6 +57,20 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
                     ))}
                   </div>
                 </fieldset>
+                {(subsDoGrupo.length > 0 || e.grupoFinal) && (
+                  <fieldset className="mt-4">
+                    <legend className="text-base text-zinc-800">Subcategoria (opcional)</legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {subsDoGrupo.map((s) => (
+                        <label key={s} className={`cursor-pointer rounded-full px-3.5 py-2 text-base ring-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lev-azul ${e.subEscolhida === s ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-lev-card text-zinc-800 ring-zinc-300'}`}>
+                          <input type="radio" name="subcategoria" value={s} checked={e.subEscolhida === s} onChange={() => e.escolherSub(s)} className="sr-only" />
+                          {s}
+                        </label>
+                      ))}
+                    </div>
+                    <input value={e.novaSub} onChange={(ev) => e.digitarSub(ev.target.value)} maxLength={40} placeholder="Ou crie uma, ex.: Condomínio" aria-label="Nova subcategoria" className="mt-2 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                  </fieldset>
+                )}
                 <label className="mt-4 block text-base text-zinc-800">
                   Ou crie uma nova
                   <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
@@ -64,7 +83,7 @@ export function EditorCategoria({ transacao, grupos, rotulo, acoes = ACOES_REAIS
             ) : (
               <div className="mt-4">
                 <p className="text-base text-zinc-800">
-                  Categoria: <strong>{e.grupoFinal}</strong>
+                  Categoria: <strong>{e.grupoFinal}</strong>{e.subFinal && <> › <strong>{e.subFinal}</strong></>}
                 </p>
                 <label className="mt-3 block text-base text-zinc-800">
                   Compras com este nome

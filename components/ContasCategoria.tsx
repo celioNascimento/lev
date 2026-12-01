@@ -44,5 +44,5 @@ export async function ContasCategoria({ searchParams }: { searchParams: PedidoCa
   if (futuro) {
     return <PainelCategoriaPrevista origem={origemDaCategoria(transacoes, mes, hoje, grupo, categorias.regras, config)} mesAtual={hoje} />
   }
-  return <PainelCategoria dados={gastosDaCategoria(transacoes, mes, grupo, categorias.regras)} mesAtual={hoje} grupos={categorias.grupos} />
+  return <PainelCategoria dados={gastosDaCategoria(transacoes, mes, grupo, categorias.regras)} mesAtual={hoje} grupos={categorias.grupos} subsCriadas={categorias.regras.filter((r) => r.sub).map((r) => ({ grupo: r.grupo, sub: r.sub as string }))} />
 }

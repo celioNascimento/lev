@@ -14,6 +14,7 @@ export type GastoDaCategoria = {
   id: string
   descricao: string
   nota: string | null
+  sub: string | null
   // Positivo = gasto; negativo = estorno (abate da categoria).
   valor: number
   dia: string // AAAA-MM-DD, dia da compra
@@ -30,6 +31,8 @@ export type GastosDaCategoria = {
   participacao: number
   // Do maior para o menor valor (estornos por último).
   gastos: GastoDaCategoria[]
+  // O mesmo total dividido por subcategoria (maior primeiro); `sub` nulo = sem subcategoria.
+  porSub: { sub: string | null; total: number; quantidade: number }[]
 }
 
 export function gastosDaCategoria(
@@ -55,6 +58,7 @@ export function gastosDaCategoria(
       id: t.id,
       descricao: t.descricao,
       nota: t.nota ?? null,
+      sub: c.sub,
       valor: centavos(-c.fluxo),
       dia: diaLocal(t.data),
       origem: t.contaTipo === 'CREDIT' ? 'cartao' : 'conta',
@@ -71,5 +75,17 @@ export function gastosDaCategoria(
     quantidade: gastos.length,
     participacao: gastou > 0 ? (centavos(total) / gastou) * 100 : 0,
     gastos,
+    porSub: dividirPorSub(gastos),
   }
+}
+
+function dividirPorSub(gastos: GastoDaCategoria[]): GastosDaCategoria['porSub'] {
+  const m = new Map<string | null, { total: number; quantidade: number }>()
+  for (const g of gastos) {
+    const a = m.get(g.sub) ?? { total: 0, quantidade: 0 }
+    m.set(g.sub, { total: a.total + g.valor, quantidade: a.quantidade + 1 })
+  }
+  return [...m]
+    .map(([sub, v]) => ({ sub, total: centavos(v.total), quantidade: v.quantidade }))
+    .sort((a, b) => (a.sub === null ? 1 : 0) - (b.sub === null ? 1 : 0) || b.total - a.total)
 }

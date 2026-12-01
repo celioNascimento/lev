@@ -22,14 +22,27 @@ describe('corrigirCategoria', () => {
   it('sem trecho: corrige só a compra', async () => {
     const r = repoFalso()
     expect(await corrigirCategoria(r, { transacaoId: ID, grupo: '  Padaria ' })).toEqual({ ok: true, afetadas: 1 })
-    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', ID, 'Padaria')
+    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', ID, 'Padaria', null)
     expect(r.salvarRegraTrecho).not.toHaveBeenCalled()
+  })
+  it('com subcategoria: grava junto, e vazia vira nula', async () => {
+    const r = repoFalso()
+    await corrigirCategoria(r, { transacaoId: ID, grupo: 'Casa e contas', sub: '  Condomínio ' })
+    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', ID, 'Casa e contas', 'Condomínio')
+    await corrigirCategoria(r, { transacaoId: ID, grupo: 'Casa e contas', sub: '   ' })
+    expect(r.salvarRegraTransacao).toHaveBeenLastCalledWith('casa-1', ID, 'Casa e contas', null)
+  })
+  it('subcategoria grande demais é recusada sem gravar', async () => {
+    const r = repoFalso()
+    const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'Casa e contas', sub: 'x'.repeat(41) })
+    expect(res.ok).toBe(false)
+    expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
   })
   it('com trecho: grava a regra normalizada, limpa a correção avulsa e conta as afetadas', async () => {
     const r = repoFalso()
     const res = await corrigirCategoria(r, { transacaoId: ID, grupo: 'Padaria', trecho: 'Padaria São João' })
     expect(res).toEqual({ ok: true, afetadas: 2 })
-    expect(r.salvarRegraTrecho).toHaveBeenCalledWith('casa-1', 'padaria sao joao', 'Padaria')
+    expect(r.salvarRegraTrecho).toHaveBeenCalledWith('casa-1', 'padaria sao joao', 'Padaria', null)
     expect(r.apagarRegraTransacao).toHaveBeenCalledWith(ID)
   })
   it('recusa entradas inválidas sem gravar', async () => {
