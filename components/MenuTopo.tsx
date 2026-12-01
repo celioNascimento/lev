@@ -35,7 +35,7 @@ export function MenuTopo() {
         aria-label="Menu"
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10"
+        className="-mr-2 flex min-h-10 min-w-10 items-center justify-center rounded-full text-white hover:bg-white/10"
       >
         <Menu aria-hidden size={24} />
       </button>
