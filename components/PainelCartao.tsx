@@ -6,6 +6,7 @@ import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
+import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
@@ -47,13 +48,14 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
     <>
       <CabecalhoModulo
         rotulo={vf ? 'Detalhes do cartão' : 'Fatura atual do cartão'}
+        titulo="Detalhes do cartão"
+        mesAbaixo
         valor={vf ? undefined : formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
              />
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
-        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {faturaDoMes?.confirmacao && (
           <ConfirmarFatura
             key={`${faturaDoMes.contaId}-${mes}-${faturaDoMes.confirmacao.itens.map((i) => `${i.id}${i.atual}`).join(',')}`}
@@ -75,6 +77,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             pagaEm={faturaDoMes.pagaEm}
           />
         )}
+        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {/* Pagamentos feitos na conta que contam neste mês: aqui a pessoa diz em que mês cada um conta (e de qual cartão, se houver vários). */}
         <PagamentosFatura pagamentos={pagamentos} cartoes={opcoesCartao} />
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
@@ -92,6 +95,30 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                 O limite usado passa da fatura em {formatarReais(alemDaFatura)}. São parcelas futuras ou compras ainda não faturadas; o banco não detalha quais.
               </p>
             )}
+          </section>
+        )}
+
+        {painel.grupos.length > 0 && (
+          <section id="analise" aria-label="Gastos por categoria" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+            <h2 className="text-xl font-medium text-zinc-900">Gastos por categoria</h2>
+            <ul className="mt-3 flex flex-col">
+              {painel.grupos.map((g) => (
+                <li key={g.grupo}>
+                  <Link href={`${filtro(g.grupo)}#compras`} className="flex min-h-14 items-center gap-3 py-2">
+                    <IconeCategoria grupo={g.grupo} tamanho={36} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-base text-zinc-900">{g.grupo}</span>
+                        <span className="shrink-0 text-base font-semibold tabular-nums text-zinc-900">{formatarReais(g.total)}</span>
+                      </span>
+                      <span className="mt-1 block h-1.5 rounded-full bg-zinc-100">
+                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, painel.total > 0 ? (g.total / painel.total) * 100 : 0)}%` }} />
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
@@ -144,8 +171,9 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                   </summary>
                   <ul className="divide-y divide-zinc-100 px-3">
                     {d.compras.map((c) => (
-                      <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
-                        <span className="min-w-0">
+                      <li key={c.id} className="flex items-center gap-3 py-2.5">
+                        <IconeCategoria grupo={c.grupo} tamanho={36} />
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate text-base text-zinc-900">{c.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{c.hora}</span>}{c.descricao}</span>
                           {c.nota && <span className="block text-sm text-zinc-700">{c.nota}</span>}
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">

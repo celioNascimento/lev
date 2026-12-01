@@ -97,7 +97,7 @@ describe('PainelCartao', () => {
     expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
   })
-  it('tem atalhos para compras, conferência e faturas; o Conferir leva à tela de conferência e o card não fica na aba', () => {
+  it('tem quatro atalhos (compras, conferência, faturas e análise) logo depois do card; o Conferir leva à tela de conferência e o card não fica na aba', () => {
     const fatura = {
       conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 3402.86, diferenca: 0, situacao: 'confere' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: null, hoje: '2026-11-29', pagaEm: null,
@@ -110,13 +110,14 @@ describe('PainelCartao', () => {
     expect(document.getElementById('faturas')).toBeTruthy()
     expect(atalhos.getByRole('link', { name: 'Conferir' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-11')
     expect(document.getElementById('conferir')).toBeNull()
-    // Os atalhos vêm antes do card, fora do topo azul; o título grande some (fica só para leitor de tela).
+    expect(atalhos.getByRole('link', { name: 'Analisar' }).getAttribute('href')).toBe('#analise')
+    // Os atalhos vêm depois do card, fora da barra do topo.
     expect(within(screen.getByRole('banner')).queryByRole('navigation', { name: 'Atalhos do cartão' })).toBeNull()
     const atalhosNav = within(screen.getByRole('main')).getByRole('navigation', { name: 'Atalhos do cartão' })
     expect(atalhosNav).toBeTruthy()
-    expect(within(atalhosNav).getAllByRole('link')).toHaveLength(3)
+    expect(within(atalhosNav).getAllByRole('link')).toHaveLength(4)
     const cardDoCartao = screen.getByRole('region', { name: /^Cartão / })
-    expect(atalhosNav.compareDocumentPosition(cardDoCartao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cardDoCartao.compareDocumentPosition(atalhosNav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // O título agora fica na barra, junto do mês.
     expect(screen.getByRole('heading', { level: 1, name: /Detalhes do cartão/ })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Conferir com o app do cartão' })).toBeNull()
@@ -173,5 +174,19 @@ describe('PainelCartao: dias recolhíveis', () => {
     const dias = abrir('Groceries')
     expect(dias.length).toBeGreaterThan(0)
     for (const d of dias) expect(d.open).toBe(true)
+  })
+
+  it('a análise lista os gastos por categoria, com ícone, e cada linha filtra as compras daquela categoria', () => {
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    const analise = within(screen.getByRole('region', { name: 'Gastos por categoria' }))
+    const links = analise.getAllByRole('link')
+    expect(links.length).toBeGreaterThan(0)
+    expect(links[0].getAttribute('href')).toMatch(/^\/contas\/cartao\?mes=2026-11&grupo=.+#compras$/)
+  })
+  it('o mês fica numa linha própria abaixo da barra; a barra mostra o título', () => {
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    const barra = within(screen.getByRole('banner'))
+    expect(barra.getByRole('heading', { level: 1, name: 'Detalhes do cartão' })).toBeTruthy()
+    expect(barra.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
   })
 })

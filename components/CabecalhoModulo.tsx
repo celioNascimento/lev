@@ -17,6 +17,10 @@ const NOME_DO_MODULO: Record<ModuloId, string> = { contas: 'Contas', projetos: '
 type Props = {
   // O título da tela (e o rótulo do número, quando há `valor`).
   rotulo: string
+  // Título da barra, quando o `rotulo` não serve (ele é o rótulo de um número). Padrão: o `rotulo`, ou o nome do módulo se há número.
+  titulo?: string
+  // O mês numa linha própria, logo abaixo da barra (como no app de referência), em vez de dentro dela. A barra mostra o título.
+  mesAbaixo?: boolean
   // Qual módulo é: decide o nome na barra (quando o título é o rótulo de um número) e as ações do ⋮. Padrão: Contas.
   modulo?: ModuloId
   // Número em destaque, num card logo abaixo da barra. Sem `valor` nem `colunas`, o rótulo vira o título da barra.
@@ -40,10 +44,11 @@ const tons = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho' } as const
 // Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Lev).
 // ☰ menu do Lev (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
 // Números e gráfico, quando há, ficam num card logo abaixo da barra.
-export function CabecalhoModulo({ rotulo, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, children }: Props) {
+export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   const temNumero = valor !== undefined || Boolean(colunas)
-  const titulo = temNumero ? NOME_DO_MODULO[modulo] : rotulo
+  const titulo = tituloDado ?? (temNumero ? NOME_DO_MODULO[modulo] : rotulo)
+  const mesNaBarra = Boolean(mes) && !mesAbaixo
   const temCard = temNumero || detalhes.length > 0 || Boolean(grafico) || Boolean(children)
 
   return (
@@ -60,7 +65,7 @@ export function CabecalhoModulo({ rotulo, modulo = 'contas', valor, detalhes = [
               )}
             </div>
 
-            {mes ? (
+            {mes && mesNaBarra ? (
               <nav aria-label="Escolher o mês" className="flex items-center">
                 <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
                 <h1 className="min-w-28 text-center text-xl font-medium">
@@ -78,7 +83,27 @@ export function CabecalhoModulo({ rotulo, modulo = 'contas', valor, detalhes = [
             </div>
           </div>
 
-          {mes && mes.atual !== mes.hoje && (
+          {mes && mesAbaixo && (
+            <nav aria-label="Escolher o mês" className="grid grid-cols-[1fr_auto_1fr] items-center pb-2">
+              <span />
+              <div className="flex items-center">
+                <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
+                <span className="min-w-28 text-center text-xl font-medium underline decoration-zinc-400 underline-offset-4">
+                  {primeiraMaiuscula(rotuloMes(mes.atual).split(' de ')[0])} <span className="font-normal text-zinc-500">{mes.atual.slice(0, 4)}</span>
+                </span>
+                {mes.atual < (mes.limite ?? mes.hoje) ? <SetaDoMes href={link(deslocarMes(mes.atual, 1))} rotulo="Próximo mês" sentido="proximo" /> : <SetaDesligada sentido="proximo" />}
+              </div>
+              <div className="flex justify-end">
+                {mes.atual !== mes.hoje && (
+                  <Link href={link(mes.hoje)} className="flex min-h-9 items-center rounded-full bg-zinc-100 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-200">
+                    Hoje
+                  </Link>
+                )}
+              </div>
+            </nav>
+          )}
+
+          {mesNaBarra && mes && mes.atual !== mes.hoje && (
             <div className="flex justify-center pb-2">
               <Link href={link(mes.hoje)} className="flex min-h-9 items-center rounded-full bg-zinc-100 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-200">
                 Hoje

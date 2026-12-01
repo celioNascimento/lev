@@ -47,6 +47,8 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
     <>
       <CabecalhoModulo
         rotulo={topo.rotulo}
+        titulo="Cartões"
+        mesAbaixo
         valor={formatarReais(topo.valor)}
         mes={mes ? { atual: mes.atual, hoje: mes.hoje, rota: '/contas/cartao', limite: mes.limite } : undefined}
       />
