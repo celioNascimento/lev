@@ -75,3 +75,40 @@ describe('criarBancoRepo.casaDasContas', () => {
     expect(mapa.get('c2')).toBe('b')
   })
 })
+
+describe('criarBancoRepo.salvarInvestimentos', () => {
+  it('investimento que já existe mantém o espaço em que está; o novo entra no espaço da conexão', async () => {
+    let gravadas: Record<string, unknown>[] = []
+    const db = {
+      from: () => {
+        const c: Record<string, unknown> = {}
+        c.select = () => c
+        c.eq = () => c
+        c.in = () => Promise.resolve({ data: [{ pluggy_id: 'p1', casa_id: 'casa-pessoal' }], error: null })
+        c.upsert = (linhas: Record<string, unknown>[]) => {
+          gravadas = linhas
+          return { select: () => Promise.resolve({ data: linhas.map((l, i) => ({ id: `id-${i}`, pluggy_id: l.pluggy_id })), error: null }) }
+        }
+        return c
+      },
+    } as unknown as SupabaseClient
+
+    const mapa = await criarBancoRepo(db).salvarInvestimentos([
+      { conexao_id: 'x', pluggy_id: 'p1', casa_id: 'familia', nome: 'A' },
+      { conexao_id: 'x', pluggy_id: 'p2', casa_id: 'familia', nome: 'B' },
+    ])
+
+    expect(gravadas.map((l) => l.casa_id)).toEqual(['casa-pessoal', 'familia'])
+    expect(mapa.get('p2')).toBe('id-1')
+  })
+})
+
+describe('criarBancoRepo.casaDosInvestimentos', () => {
+  it('devolve o espaço de cada investimento pelo id', async () => {
+    const db = {
+      from: () => ({ select: () => ({ in: () => Promise.resolve({ data: [{ id: 'i1', casa_id: 'a' }, { id: 'i2', casa_id: 'b' }], error: null }) }) }),
+    } as unknown as SupabaseClient
+    const mapa = await criarBancoRepo(db).casaDosInvestimentos(['i1', 'i2'])
+    expect(mapa.get('i2')).toBe('b')
+  })
+})

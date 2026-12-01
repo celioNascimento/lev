@@ -48,3 +48,5 @@ export const guardarItemIdAcao = criando(servidor.guardarItemIdAcao)
 export const removerConexaoAcao = editando(servidor.removerConexaoAcao)
 export const previaMoverContaAcao = servidor.previaMoverContaAcao
 export const moverContaAcao = servidor.moverContaAcao
+export const previaMoverInvestimentoAcao = servidor.previaMoverInvestimentoAcao
+export const moverInvestimentoAcao = servidor.moverInvestimentoAcao
