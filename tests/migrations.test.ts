@@ -41,7 +41,12 @@ describe('migrations', () => {
   it('migrations só acrescentam: sem drop table, drop column, truncate ou delete', () => {
     for (const { f, texto } of sql) {
       if (f < '20261128150000') continue // as anteriores já foram revisadas
-      const semComentarios = texto.replace(/--.*$/gm, '')
+      let semComentarios = texto.replace(/--.*$/gm, '')
+      // Exceção nomeada: mover uma conta de espaço desfaz as tags e os gastos de projeto que ficariam entre dois espaços.
+      // Só roda quando a pessoa confirma (a função faz uma prévia sem gravar antes); nenhum outro delete é aceito.
+      if (f === '20261201230000_mover_conta_de_espaco.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(tag_transacao|projeto_gastos)\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })

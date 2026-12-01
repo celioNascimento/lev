@@ -46,3 +46,5 @@ export const tirarDaTagAcao = editando(servidor.tirarDaTagAcao)
 export const atualizarAgoraAcao = servidor.atualizarAgoraAcao
 export const guardarItemIdAcao = criando(servidor.guardarItemIdAcao)
 export const removerConexaoAcao = editando(servidor.removerConexaoAcao)
+export const previaMoverContaAcao = servidor.previaMoverContaAcao
+export const moverContaAcao = servidor.moverContaAcao

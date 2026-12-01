@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { criarClienteServidor } from '@/lib/supabase/server'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { itemIdsDaVercel, lerCredenciaisPluggy } from '@/lib/pluggy-config'
@@ -18,6 +19,8 @@ import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investiment
 import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
+import * as me from '@/services/mover-espaco'
+import { criarMoverEspacoRepo } from '@/services/mover-espaco-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as o from '@/services/orcamentos'
@@ -339,4 +342,26 @@ export async function removerConexaoAcao(e: { conexaoId: unknown }): Promise<p.R
     console.error('falha ao remover a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')
     return { ok: false, erro: 'Não foi possível remover agora. Tente de novo em instantes.' }
   }
+}
+
+// Mover conta ou cartão entre Meu e Família. Não depende do espaço ativo: olha os espaços da própria pessoa (login com RLS).
+const SEM_SESSAO_MOVER: me.RespostaMover = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+
+async function moverRepo() {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  return criarMoverEspacoRepo(await criarClienteServidor(), criarClienteAdmin())
+}
+
+export async function previaMoverContaAcao(e: { contaId: unknown; destino: unknown }): Promise<me.RespostaMover> {
+  const r = await moverRepo()
+  return r ? me.previaMoverConta(r, e) : SEM_SESSAO_MOVER
+}
+
+export async function moverContaAcao(e: { contaId: unknown; destino: unknown }): Promise<me.RespostaMover> {
+  const r = await moverRepo()
+  if (!r) return SEM_SESSAO_MOVER
+  const resposta = await me.moverConta(r, e)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
 }

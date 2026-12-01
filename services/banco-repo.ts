@@ -22,7 +22,10 @@ export interface BancoRepo {
   marcarLeitura(conexaoId: string, quando: string): Promise<void>
   // Remove uma conexão que nunca carregou nada. Recusa se já houve leitura, se tem contas ou investimentos, ou se vem das variáveis da Vercel.
   removerSeNuncaCarregou(casaId: string, conexaoId: string, protegidos: string[]): Promise<ResultadoRemocao>
+  // Contas já movidas para outro espaço continuam onde estão: a leitura não devolve a conta para o espaço da conexão.
   salvarContas(linhas: Linha[]): Promise<Map<string, string>>
+  // Espaço (casa) de cada conta, pelo id da conta; as movimentações e faturas lidas ficam no espaço da conta.
+  casaDasContas(contaIds: string[]): Promise<Map<string, string>>
   salvarTransacoes(linhas: Linha[]): Promise<number>
   salvarFaturas(linhas: Linha[]): Promise<number>
   // Devolve o id (uuid) de cada investimento, pelo id do Pluggy, para ligar o histórico.
@@ -118,12 +121,33 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
       if (error) falha('marcar a leitura', error)
     },
 
+    async casaDasContas(contaIds) {
+      const mapa = new Map<string, string>()
+      for (let i = 0; i < contaIds.length; i += LOTE) {
+        const { data, error } = await db.from('contas_bancarias').select('id, casa_id').in('id', contaIds.slice(i, i + LOTE))
+        if (error) falha('ler o espaço das contas', error)
+        for (const r of data ?? []) mapa.set(r.id as string, r.casa_id as string)
+      }
+      return mapa
+    },
+
     async salvarContas(linhas) {
       const mapa = new Map<string, string>()
       for (let i = 0; i < linhas.length; i += LOTE) {
+        const lote = linhas.slice(i, i + LOTE)
+        // Quem já existe mantém o espaço atual (pode ter sido movida); só a conta nova nasce no espaço da conexão.
+        const conexaoId = lote[0]?.conexao_id
+        const { data: existentes, error: erroLeitura } = await db
+          .from('contas_bancarias')
+          .select('pluggy_id, casa_id')
+          .eq('conexao_id', conexaoId as string)
+          .in('pluggy_id', lote.map((l) => l.pluggy_id as string))
+        if (erroLeitura) falha('ler contas_bancarias', erroLeitura)
+        const casaAtual = new Map((existentes ?? []).map((e) => [e.pluggy_id as string, e.casa_id as string]))
+        const linhasFinais = lote.map((l) => ({ ...l, casa_id: casaAtual.get(l.pluggy_id as string) ?? l.casa_id }))
         const { data, error } = await db
           .from('contas_bancarias')
-          .upsert(linhas.slice(i, i + LOTE), { onConflict: 'conexao_id,pluggy_id' })
+          .upsert(linhasFinais, { onConflict: 'conexao_id,pluggy_id' })
           .select('id, pluggy_id')
         if (error) falha('gravar contas_bancarias', error)
         for (const r of data ?? []) mapa.set(r.pluggy_id as string, r.id as string)
