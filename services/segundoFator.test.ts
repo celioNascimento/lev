@@ -101,3 +101,18 @@ describe('verificarCodigoDeEntrada', () => {
     expect((await verificarCodigoDeEntrada('111111')).erro).toMatch(/Nenhum aparelho/)
   })
 })
+
+describe('contarAparelhosConfirmados', () => {
+  it('devolve quantos aparelhos confirmados existem', async () => {
+    mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'a' }] }, error: null })
+    const { contarAparelhosConfirmados } = await import('./segundoFator')
+    expect(await contarAparelhosConfirmados()).toBe(1)
+  })
+  it('devolve null quando não deu para saber (erro ou falha de rede)', async () => {
+    const { contarAparelhosConfirmados } = await import('./segundoFator')
+    mfa.listFactors.mockResolvedValue({ data: null, error: { message: 'x' } })
+    expect(await contarAparelhosConfirmados()).toBeNull()
+    mfa.listFactors.mockRejectedValue(new Error('rede'))
+    expect(await contarAparelhosConfirmados()).toBeNull()
+  })
+})

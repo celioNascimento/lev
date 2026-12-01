@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { MenuLev } from './MenuLev'
 
 const abrir = () => fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
@@ -36,5 +36,37 @@ describe('MenuLev (☰)', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: 'Contas' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('com um aparelho só, termina com o aviso e o link para cadastrar o segundo', async () => {
+    render(<MenuLev contarAparelhos={async () => 1} />)
+    abrir()
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    const aviso = await menu.findByText(/Cadastre um segundo aparelho para não ficar sem acesso se perder o celular\./)
+    expect(menu.getByRole('link', { name: 'Cadastrar agora' }).getAttribute('href')).toBe('/seguranca/configurar')
+    // Vem depois do Sair: é a última coisa do menu.
+    const sair = menu.getByRole('button', { name: 'Sair' })
+    expect(sair.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('com dois aparelhos, ou sem conseguir saber, não mostra o aviso', async () => {
+    const dois = vi.fn(async () => 2)
+    const { unmount } = render(<MenuLev contarAparelhos={dois} />)
+    abrir()
+    await waitFor(() => expect(dois).toHaveBeenCalled())
+    expect(screen.queryByText(/Cadastre um segundo aparelho/)).toBeNull()
+    unmount()
+
+    const incerto = vi.fn(async () => null)
+    render(<MenuLev contarAparelhos={incerto} />)
+    abrir()
+    await waitFor(() => expect(incerto).toHaveBeenCalled())
+    expect(screen.queryByText(/Cadastre um segundo aparelho/)).toBeNull()
+  })
+
+  it('só confere os aparelhos quando o menu abre', () => {
+    const contar = vi.fn(async () => 1)
+    render(<MenuLev contarAparelhos={contar} />)
+    expect(contar).not.toHaveBeenCalled()
   })
 })
