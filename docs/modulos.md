@@ -439,6 +439,7 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 ## 15. Trios nas telas de Contas (feat/titulos-e-trios-contas)
 - Extrato da conta: Entrou · Saldo (centro) · Saiu; categoria do mês: Compras · Gastos (centro) · Do que saiu; cartão previsto: Já comprado · Total (centro) · Parcelas. O previsto da lista de cartões (`PainelCartoes`) segue a mesma ordem. Todos usam `TrioDeValores` pelo `colunas` do cabeçalho, com o nome da tela no título e o seletor de mês logo abaixo (`mesAbaixo`).
 - Ficaram como estão, por terem número único ou quatro valores: categoria prevista (Parcelas, Já comprado e Média ao lado do total), detalhes do cartão, lista de cartões e telas de configuração.
+
 ## 16. Tags nos gastos e "fora da média" (feat/tags-e-fora-da-media)
 - Tag = nome + período opcional + "fora da média" (ex.: "Viagem Gramado", "Aniversário da mãe"). Telas: `/contas/tags` (lista com total de cada uma e formulário para criar) e `/contas/tags/[id]` (trio Compras · Total gasto · Maior compra; "Compras do período" com as sugestões, todas marcadas, para você desmarcar e confirmar; compras já marcadas, com "Tirar da tag"; divisão por categoria; ⋮ "Configurar tag" para ajustar ou apagar). Entrada: ⋮ de Contas > "Tags (viagens, festas...)".
 - Só entram na tag gastos de verdade (`natureza = gasto`); entrada, pagamento de fatura e transferência entre contas suas ficam de fora. O período usa a data da compra.
