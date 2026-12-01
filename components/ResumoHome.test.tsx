@@ -1,0 +1,53 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { ResumoHome } from './ResumoHome'
+
+const projetos = {
+  faltaNoMes: 1000,
+  projetos: [
+    { id: 'p1', nome: 'Reforma', previsto: 3000, gasto: 1000, falta: 2000 },
+    { id: 'p2', nome: 'Viagem', previsto: 500, gasto: 650, falta: -150 },
+  ],
+}
+
+describe('ResumoHome', () => {
+  it('cada assunto em seu card, com link para a tela', () => {
+    render(<ResumoHome saldoContas={5400} fatura={900} investimentos={20000} projetos={null} />)
+    const r = within(screen.getByRole('region', { name: 'Resumo das contas' }))
+    expect(r.getByText('Contas').previousElementSibling?.textContent).toMatch(/5\.400,00/)
+    expect(r.getByText('Fatura em aberto').previousElementSibling?.textContent).toMatch(/900,00/)
+    expect(r.getByText('Investimentos').previousElementSibling?.textContent).toMatch(/20\.000,00/)
+    expect(r.getByRole('link', { name: /Investimentos/ }).getAttribute('href')).toBe('/contas/investimentos')
+  })
+
+  it('quem não tem cartão ou investimento não vê esses cards', () => {
+    render(<ResumoHome saldoContas={100} fatura={null} investimentos={null} projetos={null} />)
+    expect(screen.queryByText('Fatura em aberto')).toBeNull()
+    expect(screen.queryByText('Investimentos')).toBeNull()
+  })
+
+  it('lista os projetos com o que falta e avisa quando passou do previsto', () => {
+    render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={projetos} />)
+    const s = within(screen.getByRole('region', { name: 'Resumo dos projetos' }))
+    expect(s.getByText(/Ainda deve sair R\$\s*1\.000,00 neste mês/)).toBeTruthy()
+    expect(s.getByText(/Falta R\$\s*2\.000,00/)).toBeTruthy()
+    expect(s.getByText(/Passou R\$\s*150,00/)).toBeTruthy()
+    expect(s.getByText(/Gasto R\$\s*1\.000,00 de R\$\s*3\.000,00 previstos/)).toBeTruthy()
+    expect(s.getByRole('link', { name: 'Abrir o projeto Reforma' }).getAttribute('href')).toBe('/projetos/p1')
+  })
+
+  it('sem nada a pagar dos projetos no mês, diz isso', () => {
+    render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={{ ...projetos, faltaNoMes: 0 }} />)
+    expect(screen.getByText('Nada a pagar dos projetos neste mês')).toBeTruthy()
+  })
+
+  it('projeto sem orçamento avisa que não há previsto', () => {
+    render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={{ faltaNoMes: 0, projetos: [{ id: 'p', nome: 'Novo', previsto: 0, gasto: 0, falta: 0 }] }} />)
+    expect(screen.getByText('Sem orçamento previsto ainda')).toBeTruthy()
+  })
+
+  it('sem nenhum dado, não desenha nada', () => {
+    const { container } = render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={{ faltaNoMes: 0, projetos: [] }} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
