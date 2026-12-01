@@ -36,30 +36,55 @@ export function diasNoMes(mes: string): number {
   return new Date(Date.UTC(a, m, 0)).getUTCDate()
 }
 
-// Gasto médio dos últimos meses completos. Ignora meses sem gasto e o primeiro mês dos dados se
-// a leitura começou no meio dele (o que daria uma média artificialmente baixa).
+// Os meses completos anteriores ao atual (até `quantos`) que servem para tirar médias. Ignora meses antes dos dados e o
+// primeiro mês, se a leitura começou no meio dele (o que daria uma média artificialmente baixa).
+function mesesCompletos(transacoes: TransacaoBruta[], mesAtual: string, quantos: number): string[] {
+  if (transacoes.length === 0) return []
+  const primeira = transacoes.reduce((m, t) => (t.data < m ? t.data : m), transacoes[0].data)
+  const diaPrimeira = diaLocal(primeira)
+  const mesPrimeira = diaPrimeira.slice(0, 7)
+  const comecouNoMeio = Number(diaPrimeira.slice(8, 10)) > 3
+  const meses: string[] = []
+  for (let i = 1; i <= quantos; i++) {
+    const mes = deslocarMes(mesAtual, -i)
+    if (mes < mesPrimeira || (comecouNoMeio && mes === mesPrimeira)) continue
+    meses.push(mes)
+  }
+  return meses
+}
+
+// Gasto médio dos últimos meses completos. Ignora meses sem gasto.
 export function mediaGastoMensal(
   transacoes: TransacaoBruta[],
   mesAtual: string,
   regras: RegraUsuario[] = [],
   quantos = 3,
 ): { media: number; mesesUsados: number } | null {
-  if (transacoes.length === 0) return null
-  const primeira = transacoes.reduce((m, t) => (t.data < m ? t.data : m), transacoes[0].data)
-  const diaPrimeira = diaLocal(primeira)
-  const mesPrimeira = diaPrimeira.slice(0, 7)
-  const comecouNoMeio = Number(diaPrimeira.slice(8, 10)) > 3
-
-  const valores: number[] = []
-  for (let i = 1; i <= quantos; i++) {
-    const mes = deslocarMes(mesAtual, -i)
-    if (mes < mesPrimeira || (comecouNoMeio && mes === mesPrimeira)) continue
-    const g = resumoDoMes(transacoes, mes, regras).gastou
-    if (g > 0) valores.push(g)
-  }
+  const valores = mesesCompletos(transacoes, mesAtual, quantos)
+    .map((mes) => resumoDoMes(transacoes, mes, regras).gastou)
+    .filter((g) => g > 0)
   if (valores.length === 0) return null
   return { media: r2(valores.reduce((s, v) => s + v, 0) / valores.length), mesesUsados: valores.length }
 }
+
+export type MediaDoGrupo = { media: number; mesesUsados: number }
+
+// Média mensal de cada categoria nos últimos meses completos, para sugerir tetos. Divide pelos meses completos que
+// tiveram algum gasto, então uma categoria que não aparece em todos os meses fica com média menor, como na vida real.
+export function mediaPorGrupo(transacoes: TransacaoBruta[], mesAtual: string, regras: RegraUsuario[] = [], quantos = 3): Record<string, MediaDoGrupo> {
+  const resumos = mesesCompletos(transacoes, mesAtual, quantos)
+    .map((mes) => resumoDoMes(transacoes, mes, regras))
+    .filter((r) => r.gastou > 0)
+  if (resumos.length === 0) return {}
+  const soma = new Map<string, number>()
+  for (const r of resumos) for (const g of r.porGrupo) soma.set(g.grupo, (soma.get(g.grupo) ?? 0) + g.total)
+  const medias: Record<string, MediaDoGrupo> = {}
+  for (const [grupo, total] of soma) if (total > 0) medias[grupo] = { media: r2(total / resumos.length), mesesUsados: resumos.length }
+  return medias
+}
+
+// Teto sugerido: a média arredondada para cima, de 10 em 10 reais.
+export const sugerirTeto = (media: number) => Math.ceil(media / 10) * 10
 
 const estadoOrcamento = (pct: number): EstadoOrcamento => (pct >= 100 ? 'estourou' : pct >= 80 ? 'perto' : 'ok')
 

@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { resumoDoMes } from '@/lib/financas/resumo-mes'
-import { avaliarSaude, diasNoMes, mediaGastoMensal } from '@/lib/financas/saude'
+import { avaliarSaude, diasNoMes, mediaGastoMensal, mediaPorGrupo } from '@/lib/financas/saude'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
@@ -45,5 +45,5 @@ export async function ContasSaude() {
     parcelasFuturas: montarPainelCartao(transacoes, mes, null, regras).parcelasFuturas,
   })
 
-  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...categorias.grupos, 'Outros']} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} />
+  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...categorias.grupos, 'Outros']} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} medias={mediaPorGrupo(transacoes, mes, regras)} />
 }

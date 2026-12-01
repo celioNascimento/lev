@@ -431,6 +431,11 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - `scripts/diagnostico-pluggy-investimentos.mjs`: só leitura. Roda na máquina do usuário (`node --env-file=.env.local scripts/diagnostico-pluggy-investimentos.mjs`) e imprime, por conexão e por tipo/subtipo, quais campos vieram preenchidos e os tipos de movimento. Não imprime saldos, nomes, ids nem chaves.
 - O mapeador (`services/pluggy/mapeadores.ts`) só lê saldo, valor aplicado, lucro, emissor e data; quantidade, preço da cota, impostos, taxas e movimentos hoje não são lidos nem guardados.
 
+## 14. Saúde financeira: leituras na tela, configurações no ⋮ (feat/saude-painel-e-configuracao)
+- Topo no padrão do trio: Renda · Ainda dá para gastar (ou "Passou da renda em", em vermelho) · Gasto. Sem renda, mostra "Falta a renda" e o card "Comece pela renda" (único formulário que continua na tela, por ser o primeiro passo).
+- Renda da casa e tetos por categoria saíram dos cards e vivem na folha do ⋮ "Configurar saúde financeira" (`ConfiguracaoSaude`): renda, lista de tetos com "Remover teto" e o formulário de novo teto.
+- Teto sugerido pela média: `mediaPorGrupo` (lib/financas/saude.ts) = média mensal de cada categoria nos últimos até 3 meses completos (ignora o mês atual e o primeiro mês se a leitura começou no meio dele; divide pelos meses completos com gasto). `sugerirTeto` arredonda para cima de 10 em 10. O formulário mostra a média e o botão "Usar R$ X", que só preenche o campo: nada é gravado sem o toque em "Salvar teto".
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
