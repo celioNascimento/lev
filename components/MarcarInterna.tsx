@@ -12,7 +12,7 @@ export type LinhaMarcavel = { id: string; descricao: string; interna: Interna | 
 type Props = { linha: LinhaMarcavel; destinos: { id: string; nome: string }[]; acoes?: AcoesInterna }
 
 const ACOES_REAIS: AcoesInterna = { saque: marcarSaqueAcao, pessoa: marcarPessoaDaCasaAcao, desfazer: desfazerInternaAcao }
-const secundario = 'min-h-12 rounded-full px-5 py-3 text-base font-semibold text-lev-azul ring-1 ring-lev-azul disabled:opacity-60'
+const secundario = 'min-h-12 rounded-full px-5 py-3 text-base font-semibold text-lev-destaque ring-1 ring-lev-azul disabled:opacity-60'
 
 // "Isso foi gasto de verdade?": marca a movimentação como dinheiro da casa (saque ou Pix para a casa) ou desfaz.
 export function MarcarInterna({ linha, destinos, acoes = ACOES_REAIS }: Props) {
@@ -23,14 +23,14 @@ export function MarcarInterna({ linha, destinos, acoes = ACOES_REAIS }: Props) {
 
   return (
     <>
-      <button type="button" onClick={abrir} className="min-h-9 rounded-lg text-sm text-lev-azul underline decoration-lev-azul/30 underline-offset-4">
+      <button type="button" onClick={abrir} className="min-h-9 rounded-lg text-sm text-lev-destaque underline decoration-lev-azul/30 underline-offset-4">
         {linha.interna ? 'Desfazer marca' : 'Não foi gasto?'}
         <span className="sr-only"> em {linha.descricao}</span>
       </button>
 
       {aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(e) => e.key === 'Escape' && fechar()}>
-          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">{linha.interna ? 'Desfazer a marca?' : 'Esse dinheiro continuou com você?'}</h2>
             <p className="mt-1 truncate text-base text-zinc-600">{linha.descricao}</p>
 
@@ -47,7 +47,7 @@ export function MarcarInterna({ linha, destinos, acoes = ACOES_REAIS }: Props) {
                     <h3 className="text-base font-semibold text-zinc-900">Foi um saque</h3>
                     {destinos.length === 0 ? (
                       <p className="mt-1 text-base text-zinc-600">
-                        Crie antes uma conta, como Dinheiro, em <Link href="/contas/lancamento" className="font-semibold text-lev-azul underline">Lançar à mão</Link>.
+                        Crie antes uma conta, como Dinheiro, em <Link href="/contas/lancamento" className="font-semibold text-lev-destaque underline">Lançar à mão</Link>.
                       </p>
                     ) : (
                       <>

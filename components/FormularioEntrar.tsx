@@ -20,7 +20,7 @@ export function FormularioEntrar({ enviando, erro, onEnviar }: Props) {
   }
 
   const classeCampo =
-    'w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-base text-zinc-900 shadow-sm placeholder:text-zinc-400 transition focus:border-lev-azul focus:outline-none focus:ring-4 focus:ring-lev-azul/10'
+    'w-full rounded-2xl border border-zinc-200 bg-lev-card px-4 py-3.5 text-base text-zinc-900 shadow-sm placeholder:text-zinc-400 transition focus:border-lev-azul focus:outline-none focus:ring-4 focus:ring-lev-azul/10'
   const classeRotulo = 'mb-1.5 block text-sm font-medium text-zinc-700'
 
   return (

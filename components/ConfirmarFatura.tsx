@@ -30,7 +30,7 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
   const dolar = (valor: number, moeda: string) => `${moeda === 'USD' ? 'US$' : moeda} ${valor.toFixed(2).replace('.', ',')}`
 
   return (
-    <section id="confirmar" aria-label="Confirmar a fatura que fechou" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-2 ring-lev-ouro/60">
+    <section id="confirmar" aria-label="Confirmar a fatura que fechou" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-2 ring-lev-ouro/60">
       <h2 className="text-xl font-medium text-zinc-900">Confirme a fatura de {nomeDoMes(mes)}</h2>
       <p className="mt-1 text-base text-zinc-700">
         Ela fechou em {diaMes(fechamento)}. Digite o total que o app do cartão mostra e marque as compras que estão nessa fatura. As desmarcadas vão para a fatura de {proxima}.

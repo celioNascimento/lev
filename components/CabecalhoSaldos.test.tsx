@@ -22,8 +22,10 @@ describe('CabecalhoSaldos', () => {
     expect(screen.queryByText(/Com investimentos/)).toBeNull()
     expect(screen.queryByText(/histórico dos investimentos/)).toBeNull()
   })
-  it('o topo é compacto: título só para leitor de tela', () => {
+  it('a barra mostra só o mês; os números e o gráfico ficam num card logo abaixo', () => {
     render(<CabecalhoSaldos rotulo="Saldos das contas" mes={mes} saldos={saldos} serie={serie} />)
-    expect(screen.getByRole('heading', { name: 'Saldos das contas' }).className).toContain('sr-only')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Dezembro')
+    expect(screen.getByRole('banner').contains(screen.getByText(/500,00/))).toBe(false)
+    expect(screen.getByRole('banner').contains(screen.getByRole('button', { name: 'Menu' }))).toBe(true)
   })
 })

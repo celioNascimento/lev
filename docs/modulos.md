@@ -398,6 +398,23 @@ Traz meses anteriores (antes do Pluggy) a partir dos arquivos do app do Nubank, 
 - **Código:** `lib/financas/importar/` (leitores, `duplicadas`, `sugerir`, `preparar` = prévia pura) · `services/importacao.ts` (regras) + `importacao-repo.ts` (banco) · `app/contas/importar/{page,acoes}.ts` · `hooks/useImportar.ts`, `useDesfazerImportacao.ts` · `components/{ContasImportar,PainelImportar,FormImportar,PreviaImportacao,ListaImportacoes}.tsx`. `next.config.ts` sobe o limite de ação do servidor para 8 MB (padrão 1 MB).
 - **Testes:** `preparar.test.ts`, `importacao.test.ts`, `FormImportar.test.tsx`, `ListaImportacoes.test.tsx`, mais os testes de leitores já existentes. O teste de RLS `supabase/tests/rls_importacao_extratos.sql` precisa ser rodado pelo Célio na homologação.
 
+## 11. Cabeçalho dos módulos e temas (feat/cabecalho-limpo-e-temas)
+
+**Substitui** as descrições de "topo azul", `CabecalhoAzul`, `MenuTopo` e logo no topo, mais acima (histórico). Decisões do Célio de 01/12: dentro dos módulos não há marca; o cabeçalho é limpo e focado na ferramenta, como no app de referência.
+
+| Peça | O que faz |
+|---|---|
+| `CabecalhoModulo` (era `CabecalhoAzul`) | Barra clara: **☰** à esquerda (`MenuLev`), seta **‹** de voltar ao lado do ☰ nas telas internas (`voltar`), **título** no centro (ou **‹ Mês ano ›** quando há `mes`, com o chip "Hoje" embaixo fora do mês atual) e **⋮** à direita (`MenuAcoes`). Sem logo. `modulo` (`contas` padrão, ou `projetos`) decide o nome na barra quando o título é o rótulo de um número e as ações do ⋮ |
+| Card dos números | `valor`, `colunas`, `detalhes`, `grafico` e `children` entram num card logo abaixo da barra (os três saldos da aba Mês, o gráfico, os atalhos do cartão). Mesmas regras de cálculo; só mudou o lugar e o visual. A prop `compacto` deixou de existir |
+| `MenuLev` (☰) | Folha que sobe de baixo (`FolhaMenu`): Início, Contas, Projetos, Configurações, **Tema** (`SeletorTema`: Automático, Claro, Escuro) e **Sair** |
+| `MenuAcoes` (⋮) | Ações das telas do módulo (`ACOES_POR_MODULO` em `lib/menu-lev.ts`): em Contas, lançar à mão, categorias, nomes dos bancos, cartão, adicionar banco, conferir fatura e importar. Em Projetos ainda não há ações, então o ⋮ nem aparece |
+| Temas | `lib/tema.ts` (regra pura, `SCRIPT_TEMA`), `hooks/useTema.ts` (estado no `localStorage`, classe `dark` no `<html>`), `SeletorTema`. Cores por tema em `app/globals.css` (`--tema-*` e a escala `zinc` remapeada em `:root.dark`) |
+
+Fica fora: a home, `entrar`, `verificar` e `seguranca/configurar` mantêm a marca (mas seguem o tema). O `Logo` continua nelas.
+Telas que antes sobrepunham o topo azul (`-mt-8`) agora usam `mt-4`.
+Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, `lib/menu-lev.test.ts`, `lib/tema.test.ts`, `tests/padrao-visual.test.ts` (tokens).
+**Ainda por fazer:** conferir cada tela de Contas e Projetos no tema escuro com dados reais (as cores de aviso — vermelho, âmbar, verde — foram remapeadas, mas só a aba Mês e Configurações foram vistas por foto); ações do ⋮ em Projetos quando houver.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
@@ -409,7 +426,8 @@ Traz meses anteriores (antes do Pluggy) a partir dos arquivos do app do Nubank, 
 | "Card recolhível" | `components/SecaoRecolhivel.tsx` (usado em "Onde o dinheiro foi") |
 | "Novo campo vindo do banco" | migration + `services/pluggy/mapeadores.ts` + `banco-repo.ts` + `financas-repo.ts` |
 | "Nova gravação do usuário" | receita "Adicionar uma gravação" em `arquitetura.md` |
-| "Cor, fonte ou degradê" | `app/globals.css`, `components/CabecalhoAzul.tsx` |
+| "Cor, fonte, tema claro/escuro" | `app/globals.css` (tokens e tema escuro), `lib/tema.ts` |
+| "Cabeçalho ou menus de uma tela" | `components/CabecalhoModulo.tsx`, `MenuLev.tsx`, `MenuAcoes.tsx`, `lib/menu-lev.ts` |
 | "Projetos, itens e previsto do projeto" | `lib/projetos/`, `services/projetos.ts`, `components/PainelProjeto.tsx` |
 | "Importar extratos, regras de repetida/renda/categoria" | `lib/financas/importar/` (puro) e `services/importacao.ts`; tela em `components/FormImportar.tsx` |
 | "Outra pessoa/casa" | `obterCasaId` em `services/personalizacao-repo.ts` e `banco-repo.ts` (hoje assume uma casa) |

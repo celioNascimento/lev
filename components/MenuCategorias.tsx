@@ -20,7 +20,7 @@ export function MenuCategorias({ grupos, ativo, base }: Props) {
   const { aberto, abrir, fechar } = useAlternar()
   const titulo = useId()
   const linha = (selecionada: boolean) =>
-    `flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-base ${selecionada ? 'bg-lev-azul/10 font-semibold text-lev-azul' : 'text-zinc-900'}`
+    `flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-base ${selecionada ? 'bg-lev-azul/10 font-semibold text-lev-destaque' : 'text-zinc-900'}`
 
   return (
     <>
@@ -29,19 +29,19 @@ export function MenuCategorias({ grupos, ativo, base }: Props) {
         onClick={abrir}
         aria-label="Categorias"
         aria-haspopup="dialog"
-        className="-my-2 -mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-lev-azul"
+        className="-my-2 -mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-lev-destaque"
       >
         <Menu aria-hidden size={24} />
       </button>
 
       {aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(e) => e.key === 'Escape' && fechar()}>
-          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <div className="flex items-center justify-between gap-3">
               <h2 id={titulo} className="text-xl font-medium text-zinc-900">
                 Categorias do mês
               </h2>
-              <button type="button" onClick={fechar} className="-mr-2 min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul">
+              <button type="button" onClick={fechar} className="-mr-2 min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">
                 Fechar
               </button>
             </div>

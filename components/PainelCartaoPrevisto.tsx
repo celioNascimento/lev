@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ListaParcelas } from '@/components/ListaParcelas'
 import { formatarReais } from '@/lib/financas/formatar'
 import { limiteFuturo, type Previsao } from '@/lib/financas/previsao'
@@ -11,7 +11,7 @@ export function PainelCartaoPrevisto({ previsao, mes, mesAtual, rota = '/contas/
   const { totalReais, totalParcelas, parcelas } = previsao
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo="Já comprometido nesta fatura"
         valor={formatarReais(totalReais + totalParcelas)}
         detalhes={[
@@ -21,8 +21,8 @@ export function PainelCartaoPrevisto({ previsao, mes, mesAtual, rota = '/contas/
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual) }}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
-        <p className="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
+        <p className="rounded-2xl bg-lev-card px-4 py-3 text-sm text-zinc-600 shadow-sm ring-1 ring-zinc-200">
           É uma previsão: soma o que já foi comprado para esta fatura e as parcelas de compras antigas. Compras novas ainda vão entrar.
         </p>
         <ListaParcelas parcelas={parcelas} total={totalParcelas} mes={mes} />

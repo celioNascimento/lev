@@ -32,7 +32,7 @@ export function FormLancamento({ contas, grupos, hoje, editando, aoSalvar, acoes
       <fieldset className="flex gap-2">
         <legend className="sr-only">Tipo</legend>
         {(['gasto', 'entrada'] as const).map((t) => (
-          <label key={t} className={`flex min-h-12 flex-1 items-center justify-center rounded-xl border text-base font-semibold ${campos.tipo === t ? 'border-lev-azul bg-lev-azul/10 text-lev-azul' : 'border-zinc-300 text-zinc-700'}`}>
+          <label key={t} className={`flex min-h-12 flex-1 items-center justify-center rounded-xl border text-base font-semibold ${campos.tipo === t ? 'border-lev-azul bg-lev-azul/10 text-lev-destaque' : 'border-zinc-300 text-zinc-700'}`}>
             <input type="radio" name="tipo" value={t} checked={campos.tipo === t} onChange={() => mudar('tipo', t)} className="sr-only" />
             {t === 'gasto' ? 'Gasto' : 'Entrada'}
           </label>

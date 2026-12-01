@@ -1,5 +1,5 @@
 import { BotaoRemoverTeto, FormOrcamento, FormRenda } from '@/components/FormulariosSaude'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CardConferencia } from '@/components/CardConferencia'
 import type { Alerta } from '@/lib/financas/conferencia'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -19,7 +19,7 @@ const ESTADO_ORCAMENTO = {
   estourou: { rotulo: 'acima do teto', barra: 'bg-lev-vermelho', texto: 'text-lev-vermelho' },
 } as const
 
-const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas }: Props) {
   const g = saude.gastoDaRenda
@@ -27,13 +27,13 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
 
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={!g ? 'Saúde financeira' : restante >= 0 ? 'Ainda dá para gastar este mês' : 'Passou da renda em'}
         valor={g ? formatarReais(Math.abs(restante)) : 'Falta a renda'}
         detalhes={g ? [{ rotulo: 'Renda', valor: formatarReais(g.renda) }, { rotulo: 'Gasto', valor: formatarReais(g.gasto) }] : []}
       />
 
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {!g && (
           <section aria-label="Renda" className={cartao}>
             <h2 className="text-xl font-medium text-zinc-900">Comece pela renda</h2>
@@ -49,7 +49,7 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
               <span className={`text-base font-semibold ${SITUACAO[g.situacao].classe}`}>{SITUACAO[g.situacao].rotulo}</span>
             </div>
             <div className="relative mt-4 h-3 rounded-full bg-zinc-100" role="img" aria-label={`${formatarPct(g.pct)} da renda já gasto; no ritmo atual, ${formatarPct(g.projecaoPct)} no fim do mês`}>
-              <div className="h-3 rounded-full bg-lev-azul" style={{ width: `${Math.min(100, g.pct)}%` }} />
+              <div className="h-3 rounded-full bg-lev-destaque" style={{ width: `${Math.min(100, g.pct)}%` }} />
               <div className="absolute -top-1 h-5 w-0.5 bg-lev-ouro" style={{ left: `${Math.min(99.5, g.projecaoPct)}%` }} />
             </div>
             <p className="mt-3 text-base text-zinc-700">

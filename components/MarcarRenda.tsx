@@ -21,7 +21,7 @@ export function MarcarRenda({ linha, acoes = ACOES_REAIS }: Props) {
         type="button"
         disabled={a.enviando}
         onClick={() => void a.executar(() => (linha.renda ? acoes.desmarcar({ transacaoId: linha.id }) : acoes.marcar({ transacaoId: linha.id })))}
-        className="min-h-9 rounded-lg text-sm text-lev-azul underline decoration-lev-azul/30 underline-offset-4 disabled:opacity-60"
+        className="min-h-9 rounded-lg text-sm text-lev-destaque underline decoration-lev-azul/30 underline-offset-4 disabled:opacity-60"
       >
         {a.enviando ? 'Salvando…' : linha.renda ? 'Tirar de renda' : 'É renda'}
         <span className="sr-only"> em {linha.descricao}</span>

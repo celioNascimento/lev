@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
@@ -14,10 +14,10 @@ export function PainelCategoriaPrevista({ origem, mesAtual }: Props) {
   const { mes, grupo, total, parcelas, totalParcelas, comprasFeitas, totalComprasFeitas, mediaConta, mediaCartao, mesesNaMedia } = origem
   const media = Math.round((mediaConta + mediaCartao) * 100) / 100
   const base = mesesNaMedia.map((m) => nomeDoMes(m).slice(0, 3)).join(', ')
-  const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+  const card = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={`Previsto em ${grupo}`}
         valor={formatarReais(total)}
         detalhes={[
@@ -28,7 +28,7 @@ export function PainelCategoriaPrevista({ origem, mesAtual }: Props) {
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/categoria', limite: limiteFuturo(mesAtual), consulta: `grupo=${encodeURIComponent(grupo)}` }}
         voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         {total === 0 && (
           <section className={card}>
             <p className="text-base text-zinc-600">Nada previsto nesta categoria para {nomeDoMes(mes)}.</p>

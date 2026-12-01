@@ -46,7 +46,7 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS, inicialAber
   const previsto = useEnvioSaude(acoes.salvarPrevisto)
   const apagar = useEnvioSaude(acoes.apagarItem)
   return (
-    <li className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <li className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h3 className="text-base font-medium text-zinc-900">
         <button type="button" onClick={alternar} aria-expanded={aberto} aria-controls={corpo} className="block w-full text-left">
           <span className="flex min-h-11 items-center justify-between gap-3">
@@ -58,7 +58,7 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS, inicialAber
             </span>
           </span>
           {item.opcoesEscolhidas > 0 && (
-            <span className="block pb-1 text-sm font-normal tabular-nums text-lev-azul">
+            <span className="block pb-1 text-sm font-normal tabular-nums text-lev-destaque">
               Escolhido: {formatarReais(item.escolhido)} · {item.opcoesEscolhidas === 1 ? '1 opção' : `${item.opcoesEscolhidas} opções`}
             </span>
           )}
@@ -95,7 +95,7 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS, inicialAber
         <LinksItem itemId={item.id} nomeItem={item.nome} links={item.links} />
 
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          <button type="button" onClick={alternar} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul">Recolher item</button>
+          <button type="button" onClick={alternar} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">Recolher item</button>
           {confirmando ? (
             <>
               <button type="button" disabled={apagar.enviando} onClick={() => void apagar.enviar(item.id)} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-vermelho disabled:opacity-60">Sim, apagar o item</button>

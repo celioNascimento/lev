@@ -1,5 +1,5 @@
 import { AdicionarItem } from '@/components/AdicionarItem'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
 import { PlanoMensal } from '@/components/PlanoMensal'
@@ -8,13 +8,14 @@ import type { Orcamento } from '@/lib/projetos/orcamento'
 import { montarPlano } from '@/lib/projetos/plano'
 import { ROTULO_STATUS, ROTULO_TIPO, type NotaMes, type Projeto } from '@/lib/projetos/tipos'
 
-const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 // Tela de um projeto: orçamento previsto (um cartão por item, com os meses) e, no fim, as configurações. Só desenha.
 export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string }) {
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
+        modulo="projetos"
         rotulo={`Previsto em ${projeto.nome}`}
         valor={formatarReais(orcamento.total)}
         detalhes={[
@@ -25,7 +26,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
         ]}
         voltar={{ href: '/projetos', rotulo: 'Projetos' }}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-28">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-28">
         <section aria-label="Orçamento previsto" className={cartao}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-medium text-zinc-900">Orçamento previsto</h2>

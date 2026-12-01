@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { FormNovaCategoria, LinhaCategoria } from '@/components/GerenciarCategorias'
 
 type Props = {
@@ -7,13 +7,13 @@ type Props = {
   doLev: string[]
 }
 
-const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelCategorias({ proprias, doLev }: Props) {
   return (
     <>
-      <CabecalhoAzul rotulo="Categorias" voltar={{ href: '/contas/configuracoes', rotulo: 'Configurações' }} />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
+      <CabecalhoModulo rotulo="Categorias" voltar={{ href: '/contas/configuracoes', rotulo: 'Configurações' }} />
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
         <section aria-label="Nova categoria" className={cartao}>
           <h2 className="mb-3 text-xl font-medium text-zinc-900">Criar categoria</h2>
           <FormNovaCategoria />

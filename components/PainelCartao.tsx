@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { AcoesCartao } from '@/components/AcoesCartao'
 import { PagamentosFatura, type CartaoOpcao } from '@/components/PagamentosFatura'
 import type { PagamentoFatura } from '@/lib/financas/caixa'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { EditorCategoria } from '@/components/EditorCategoria'
@@ -45,15 +45,14 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
 
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={vf ? 'Detalhes do cartão' : 'Fatura atual do cartão'}
         valor={vf ? undefined : formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
-        compacto={Boolean(vf)}
-      />
+             />
 
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {faturaDoMes?.confirmacao && (
           <ConfirmarFatura
@@ -81,7 +80,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
-          <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+          <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-xl font-medium text-zinc-900">Já comprometido</h2>
             {painel.parcelasFuturas > 0 && (
               <p className="mt-1 text-base text-zinc-600">
@@ -96,7 +95,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           </section>
         )}
 
-        <section id="compras" aria-label="Compras do mês" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+        <section id="compras" aria-label="Compras do mês" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl font-medium text-zinc-900">{conf ? `Compras da fatura de ${nomeDoMes}` : `Compras de ${nomeDoMes}`}</h2>
             <div className="flex items-center gap-3">
@@ -107,7 +106,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           {grupo && (
             <p className="mt-2 flex items-center gap-2 text-base text-zinc-700">
               Só em <strong className="text-zinc-900">{grupo}</strong>
-              <Link href={filtro(null)} className="flex min-h-11 items-center rounded-full px-3 text-base font-semibold text-lev-azul">
+              <Link href={filtro(null)} className="flex min-h-11 items-center rounded-full px-3 text-base font-semibold text-lev-destaque">
                 Ver todas
               </Link>
             </p>
@@ -137,7 +136,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                 <details key={d.dia} open={i === 0 || grupo !== null} className="group overflow-hidden rounded-xl ring-1 ring-zinc-200">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-zinc-50 px-3 py-2 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 items-center gap-2">
-                      <ChevronRight aria-hidden size={18} className="shrink-0 text-lev-azul transition-transform group-open:rotate-90" />
+                      <ChevronRight aria-hidden size={18} className="shrink-0 text-lev-destaque transition-transform group-open:rotate-90" />
                       <h3 className="truncate text-base font-semibold text-zinc-900">{primeiraMaiuscula(formatarDia(d.dia))}</h3>
                       <span className="shrink-0 text-sm text-zinc-600">{d.compras.length === 1 ? '1 compra' : `${d.compras.length} compras`}</span>
                     </span>

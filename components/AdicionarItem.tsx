@@ -33,11 +33,11 @@ export function AdicionarItem({ projetoId, criar }: Props) {
 
       {aberto && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(e) => e.key === 'Escape' && fechar()}>
-          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">Novo item do orçamento</h2>
             <p className="mb-4 mt-1 text-base text-zinc-600">Depois de criar, diga quanto pretende gastar nele em cada mês.</p>
             <FormNovoItem projetoId={projetoId} criar={criar} aoCriar={fechar} />
-            <button type="button" onClick={fechar} className="mt-2 min-h-12 w-full rounded-full px-5 py-3 text-base font-semibold text-lev-azul ring-1 ring-lev-azul">Cancelar</button>
+            <button type="button" onClick={fechar} className="mt-2 min-h-12 w-full rounded-full px-5 py-3 text-base font-semibold text-lev-destaque ring-1 ring-lev-azul">Cancelar</button>
           </div>
         </div>
       )}

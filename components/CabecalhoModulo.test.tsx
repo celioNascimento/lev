@@ -1,0 +1,83 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { CabecalhoModulo } from './CabecalhoModulo'
+
+describe('CabecalhoModulo: troca de mês', () => {
+  it('em outro mês, o atalho "Hoje" volta ao mês atual e mantém o resto da consulta', () => {
+    render(<CabecalhoModulo rotulo="Cartão" mes={{ atual: '2026-10', hoje: '2026-11', rota: '/contas/cartao', consulta: 'grupo=Mercado' }} />)
+    expect(screen.getByRole('link', { name: 'Hoje' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11&grupo=Mercado')
+  })
+
+  it('também aparece num mês futuro', () => {
+    render(<CabecalhoModulo rotulo="Mês" mes={{ atual: '2027-02', hoje: '2026-11', rota: '/contas' }} />)
+    expect(screen.getByRole('link', { name: 'Hoje' }).getAttribute('href')).toBe('/contas?mes=2026-11')
+  })
+
+  it('no mês atual não há atalho "Hoje", e as setas continuam', () => {
+    render(<CabecalhoModulo rotulo="Mês" mes={{ atual: '2026-11', hoje: '2026-11', rota: '/contas' }} />)
+    expect(screen.queryByRole('link', { name: 'Hoje' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10')
+  })
+
+  it('o mês fica no centro da barra e o título da tela vira só texto para leitor de tela', () => {
+    render(<CabecalhoModulo rotulo="Cartão" mes={{ atual: '2026-12', hoje: '2026-12', rota: '/contas/cartao' }} />)
+    const titulo = screen.getByRole('heading', { level: 1 })
+    expect(titulo.textContent).toContain('Dezembro')
+    expect(within(titulo).getByText(/Cartão/).className).toContain('sr-only')
+  })
+})
+
+describe('CabecalhoModulo: barra limpa, sem a marca', () => {
+  it('☰ à esquerda, título no centro e ⋮ à direita; sem logo, sem engrenagem e sem seta de voltar', () => {
+    render(<CabecalhoModulo rotulo="Investimentos" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Investimentos' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mais ações' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Lev, início/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Voltar/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull()
+  })
+
+  it('a barra não tem imagem nenhuma (nada de logo)', () => {
+    render(<CabecalhoModulo rotulo="Investimentos" />)
+    expect(screen.getByRole('banner').querySelector('img')).toBeNull()
+  })
+
+  it('com "voltar": a seta aparece ao lado do ☰ e leva à tela de origem', () => {
+    render(<CabecalhoModulo rotulo="Extrato" voltar={{ href: '/contas?mes=2026-11', rotulo: 'Mês' }} />)
+    expect(screen.getByRole('link', { name: 'Voltar para Mês' }).getAttribute('href')).toBe('/contas?mes=2026-11')
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
+  })
+
+  it('o ⋮ abre as ações das Contas; em Projetos, que ainda não tem ações, ele nem aparece', () => {
+    const { unmount } = render(<CabecalhoModulo rotulo="Investimentos" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: 'Categorias' }).getAttribute('href')).toBe('/contas/categorias')
+    unmount()
+    render(<CabecalhoModulo rotulo="Projetos e planejamento" modulo="projetos" />)
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
+  })
+})
+
+describe('CabecalhoModulo: card dos números', () => {
+  it('o número em destaque fica num card abaixo da barra, e a barra mostra o nome do módulo', () => {
+    render(<CabecalhoModulo rotulo="Sobrou no mês" valor="R$ 1.000,00" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Contas' })).toBeTruthy()
+    expect(screen.getByRole('banner').contains(screen.getByText('R$ 1.000,00'))).toBe(false)
+    expect(screen.getByText('Sobrou no mês')).toBeTruthy()
+  })
+
+  it('o conteúdo extra (atalhos) entra no card, fora da barra', () => {
+    render(
+      <CabecalhoModulo rotulo="Detalhes do cartão" mes={{ atual: '2026-12', hoje: '2026-12', rota: '/contas/cartao' }}>
+        <a href="#x">Atalho</a>
+      </CabecalhoModulo>,
+    )
+    expect(screen.getByRole('banner').contains(screen.getByRole('link', { name: 'Atalho' }))).toBe(false)
+  })
+
+  it('sem número, gráfico nem conteúdo, não há card', () => {
+    render(<CabecalhoModulo rotulo="Categorias" />)
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+})

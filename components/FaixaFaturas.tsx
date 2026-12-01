@@ -20,7 +20,7 @@ export function FaixaFaturas({ faturas, ativo, rota = '/contas/cartao', consulta
               <Link
                 href={`${rota}?${consulta ? `${consulta}&` : ''}mes=${f.mes}`}
                 aria-current={atual ? 'page' : undefined}
-                className={`flex min-h-12 min-w-32 flex-col gap-0.5 rounded-2xl px-4 py-3 ring-1 ${atual ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-white text-zinc-900 ring-zinc-200'}`}
+                className={`flex min-h-12 min-w-32 flex-col gap-0.5 rounded-2xl px-4 py-3 ring-1 ${atual ? 'bg-lev-azul text-white ring-lev-azul' : 'bg-lev-card text-zinc-900 ring-zinc-200'}`}
               >
                 <span className={`text-sm ${atual ? 'text-white/80' : 'text-zinc-600'}`}>{rotuloMes(f.mes).split(' de ')[0]}</span>
                 <span className="text-base font-semibold">{formatarReais(f.valor)}</span>

@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
 import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
@@ -54,7 +54,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           serie={serie}
         />
       ) : (
-        <CabecalhoAzul
+        <CabecalhoModulo
           rotulo={saldos ? 'Saldos das contas' : caixa.sobrou >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}
           valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
           colunas={saldos ? colunasDe(saldos) : undefined}
@@ -62,7 +62,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         />
       )}
 
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} />
 
         <SecaoRecolhivel titulo="Como chegamos nisso" inicialAberta={false}>
@@ -96,7 +96,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           </dl>
         </SecaoRecolhivel>
 
-        <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-base font-semibold text-lev-azul shadow-sm ring-1 ring-zinc-200">
+        <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-lev-card px-4 text-base font-semibold text-lev-destaque shadow-sm ring-1 ring-zinc-200">
           Lançar gasto ou entrada à mão
           <span aria-hidden>›</span>
         </Link>
@@ -121,7 +121,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                         </span>
                       </span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                        <span className="block h-1.5 rounded-full bg-lev-azul" style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
+                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
                       </span>
                       {dif && <span className="mt-1 block text-sm text-zinc-600">{dif}</span>}
                     </Link>

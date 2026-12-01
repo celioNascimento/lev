@@ -16,7 +16,7 @@ type Props = { mes: string; compras: ItemFatura[]; vizinhas: ItemFatura[]; acoes
 const ACOES_REAIS: AcoesCompras = { colocar: colocarCompraNaFaturaAcao, voltar: voltarCompraAoPadraoAcao }
 const nomeDoMes = (m: string) => rotuloMes(m).split(' de ')[0]
 const dataCurta = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
-const link = 'min-h-9 text-sm text-lev-azul underline decoration-lev-azul/30 underline-offset-4 disabled:opacity-60'
+const link = 'min-h-9 text-sm text-lev-destaque underline decoration-lev-azul/30 underline-offset-4 disabled:opacity-60'
 
 function Linha({ item, aqui, mes, acoes }: { item: ItemFatura; aqui: boolean; mes: string; acoes: AcoesCompras }) {
   const a = useAcaoRapida()

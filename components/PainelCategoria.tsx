@@ -1,4 +1,4 @@
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -12,7 +12,7 @@ export function PainelCategoria({ dados, mesAtual, grupos }: Props) {
   const { grupo, mes, total, quantidade, participacao, gastos } = dados
   return (
     <>
-      <CabecalhoAzul
+      <CabecalhoModulo
         rotulo={`Gastos em ${grupo}`}
         valor={formatarReais(total)}
         detalhes={[
@@ -22,8 +22,8 @@ export function PainelCategoria({ dados, mesAtual, grupos }: Props) {
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/categoria', limite: limiteFuturo(mesAtual), consulta: `grupo=${encodeURIComponent(grupo)}` }}
         voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}
       />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
-        <section aria-label={`Compras de ${grupo}`} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
+        <section aria-label={`Compras de ${grupo}`} className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
           {gastos.length === 0 ? (
             <p className="text-base text-zinc-600">Nenhum gasto nesta categoria neste mês.</p>
           ) : (

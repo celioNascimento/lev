@@ -9,7 +9,7 @@ export function CategoriaDaAplicacao({ id, categoria, outrasDoMesmoTipo, sugesto
 
   if (!c.aberto) {
     return (
-      <button type="button" onClick={c.abrir} className="mt-1 text-sm font-semibold text-lev-azul">
+      <button type="button" onClick={c.abrir} className="mt-1 text-sm font-semibold text-lev-destaque">
         {categoria ? `Categoria: ${categoria}` : 'Dar categoria'}
       </button>
     )

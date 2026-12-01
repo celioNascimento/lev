@@ -35,7 +35,7 @@ export function FormularioCodigo({ enviando, erro, rotuloBotao, onEnviar }: Prop
           maxLength={7}
           value={codigo}
           onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
-          className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-center text-2xl tracking-[0.5em] text-zinc-900 shadow-sm transition focus:border-lev-azul focus:outline-none focus:ring-4 focus:ring-lev-azul/10"
+          className="w-full rounded-2xl border border-zinc-200 bg-lev-card px-4 py-3.5 text-center text-2xl tracking-[0.5em] text-zinc-900 shadow-sm transition focus:border-lev-azul focus:outline-none focus:ring-4 focus:ring-lev-azul/10"
         />
       </div>
       {erro && (

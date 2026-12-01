@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardCheck, Landmark, Plus, Tags, Upload, WalletCards } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
-import { CabecalhoAzul } from '@/components/CabecalhoAzul'
+import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { SECOES_CONFIG, type IconeConfig } from '@/lib/configuracoes'
 
 const ICONES: Record<IconeConfig, LucideIcon> = { cartao: WalletCards, bancos: Landmark, adicionar: Plus, conferir: ClipboardCheck, importar: Upload, categorias: Tags }
@@ -10,10 +10,10 @@ const ICONES: Record<IconeConfig, LucideIcon> = { cartao: WalletCards, bancos: L
 export function PainelConfiguracoes() {
   return (
     <>
-      <CabecalhoAzul rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
-      <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
+      <CabecalhoModulo rotulo="Configurações" voltar={{ href: '/contas', rotulo: 'Mês' }} />
+      <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
         {SECOES_CONFIG.map((secao) => (
-          <section key={secao.titulo} aria-label={secao.titulo} className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-zinc-200">
+          <section key={secao.titulo} aria-label={secao.titulo} className="rounded-2xl bg-lev-card p-2 shadow-sm ring-1 ring-zinc-200">
             <h2 className="px-3 pb-1 pt-3 text-sm font-medium text-zinc-500">{secao.titulo}</h2>
             <ul className="divide-y divide-zinc-100">
               {secao.itens.map((item) => {
@@ -21,7 +21,7 @@ export function PainelConfiguracoes() {
                 return (
                   <li key={item.href}>
                     <Link href={item.href} className="flex min-h-16 items-center gap-3 rounded-xl px-3 py-2 hover:bg-zinc-50">
-                      <Icone aria-hidden size={22} className="shrink-0 text-lev-azul" />
+                      <Icone aria-hidden size={22} className="shrink-0 text-lev-destaque" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-medium text-zinc-900">{item.rotulo}</span>
                         <span className="block text-sm text-zinc-600">{item.descricao}</span>

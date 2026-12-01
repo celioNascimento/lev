@@ -47,7 +47,7 @@ function LinkSalvo({ link, acoes }: { link: LinkItem; acoes: AcoesLinks }) {
         <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
           <span className="min-w-0 pt-2 text-base text-zinc-900">
             {enderecoSeguro(link.url) ? (
-              <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-words text-lev-azul underline decoration-lev-azul/30 underline-offset-4">{link.titulo}</a>
+              <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-words text-lev-destaque underline decoration-lev-azul/30 underline-offset-4">{link.titulo}</a>
             ) : (
               link.titulo
             )}
@@ -116,7 +116,7 @@ export function LinksItem({ itemId, nomeItem, links, acoes = ACOES_REAIS }: { it
         <Mensagem erro={envio.erro} salvou={envio.salvou} />
         <div className="flex flex-wrap items-center gap-2">
           {linhas.podeAdicionar && (
-            <button type="button" onClick={linhas.adicionar} className="min-h-11 rounded-full border border-lev-azul px-4 text-base font-semibold text-lev-azul">+ Adicionar link</button>
+            <button type="button" onClick={linhas.adicionar} className="min-h-11 rounded-full border border-lev-azul px-4 text-base font-semibold text-lev-destaque">+ Adicionar link</button>
           )}
           <button type="submit" disabled={envio.enviando} className={botao}>{envio.enviando ? 'Salvando…' : 'Salvar links'}</button>
         </div>

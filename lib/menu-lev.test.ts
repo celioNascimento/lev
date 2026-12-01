@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { ACOES_POR_MODULO, MENU_LEV } from './menu-lev'
+
+const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
+
+describe('menu do Lev (☰)', () => {
+  it('leva ao Início, a Contas, a Projetos e às Configurações', () => {
+    const itens = MENU_LEV.flatMap((s) => s.itens)
+    expect(itens.map((i) => [i.rotulo, i.href])).toEqual([
+      ['Início', '/'],
+      ['Contas', '/contas'],
+      ['Projetos', '/projetos'],
+      ['Configurações', '/contas/configuracoes'],
+    ])
+  })
+
+  it('não repete as ações da tela (lançar, categorias...)', () => {
+    const doMenu = new Set(caminhos(MENU_LEV))
+    for (const c of caminhos(ACOES_POR_MODULO.contas)) expect(doMenu.has(c)).toBe(false)
+  })
+})
+
+describe('ações da tela (⋮)', () => {
+  it('Contas: lançar à mão, ajustes e dados', () => {
+    expect(ACOES_POR_MODULO.contas.map((s) => s.titulo)).toEqual([null, 'Ajustes', 'Dados'])
+    expect(caminhos(ACOES_POR_MODULO.contas)).toContain('/contas/lancamento')
+    expect(caminhos(ACOES_POR_MODULO.contas)).toContain('/contas/importar')
+  })
+
+  it('todo caminho é interno e não há dois iguais', () => {
+    const todos = [...caminhos(MENU_LEV), ...caminhos(ACOES_POR_MODULO.contas)]
+    for (const c of todos) expect(c.startsWith('/')).toBe(true)
+    expect(new Set(todos).size).toBe(todos.length)
+  })
+
+  it('Projetos ainda não tem ações', () => {
+    expect(ACOES_POR_MODULO.projetos).toEqual([])
+  })
+})

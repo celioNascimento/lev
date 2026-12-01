@@ -5,7 +5,7 @@ const dataCurta = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
 
 export function CardConferencia({ alertas }: { alertas: Alerta[] }) {
   return (
-    <section aria-label="Conferência dos lançamentos" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Conferência dos lançamentos" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Conferência</h2>
       {alertas.length === 0 ? (
         <p className="mt-2 text-base text-lev-verde">Nada estranho nos lançamentos dos últimos meses.</p>

@@ -14,7 +14,7 @@ type Acoes = {
 }
 const ACOES_REAIS: Acoes = { criar: criarCategoriaAcao, renomear: renomearCategoriaAcao, apagar: apagarCategoriaAcao }
 
-const botaoTexto = 'min-h-11 rounded-full px-3 text-base font-semibold text-lev-azul'
+const botaoTexto = 'min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque'
 
 export function FormNovaCategoria({ acoes = ACOES_REAIS }: { acoes?: Pick<Acoes, 'criar'> }) {
   const [nome, setNome] = useState('')

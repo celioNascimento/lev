@@ -28,11 +28,11 @@ export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPlug
   const r = resumo(c)
 
   return (
-    <section aria-label="Conferir com o app do cartão" className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Conferir com o app do cartão" className="rounded-2xl bg-lev-card shadow-sm ring-1 ring-zinc-200">
       <details id="conferir" className="group scroll-mt-4" open={abrir}>
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2">
-            <ChevronRight aria-hidden size={20} className="shrink-0 text-lev-azul transition-transform group-open:rotate-90" />
+            <ChevronRight aria-hidden size={20} className="shrink-0 text-lev-destaque transition-transform group-open:rotate-90" />
             <h2 className="text-xl font-medium text-zinc-900">Conferir com o app do cartão</h2>
           </span>
           <span className={`shrink-0 text-sm font-medium ${r.atencao ? 'text-amber-700' : 'text-zinc-600'}`}>{r.texto}</span>

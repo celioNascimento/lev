@@ -30,7 +30,7 @@ const alvo = 'flex size-11 items-center justify-center rounded-full'
 // Seta de ir ao mês anterior ou ao seguinte (alvo de toque de 44 px).
 export function SetaDoMes({ href, rotulo, sentido }: Props) {
   return (
-    <Link href={href} aria-label={rotulo} className={`${alvo} text-white/80 hover:bg-white/10 hover:text-white`}>
+    <Link href={href} aria-label={rotulo} className={`${alvo} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900`}>
       <Simbolo sentido={sentido} />
     </Link>
   )
@@ -40,7 +40,7 @@ export function SetaDoMes({ href, rotulo, sentido }: Props) {
 export function SetaDesligada({ sentido }: { sentido: Sentido }) {
   const Icone = sentido === 'anterior' ? ChevronLeft : ChevronRight
   return (
-    <span aria-hidden className={`${alvo} text-white/20`}>
+    <span aria-hidden className={`${alvo} text-zinc-300`}>
       <Icone size={24} strokeWidth={1.75} />
     </span>
   )
