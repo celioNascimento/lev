@@ -8,6 +8,9 @@ import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
 import * as pj from '@/services/projetos'
 import { criarProjetosRepo } from '@/services/projetos-repo'
+import * as mp from '@/services/mover-projeto'
+import { criarMoverProjetoRepo } from '@/services/mover-projeto-repo'
+import { criarClienteServidor } from '@/lib/supabase/server'
 import { desmarcarGastoProjeto, marcarGastoProjeto, type ProjetoGastosRepo } from '@/services/projeto-gastos'
 import { criarProjetoGastosRepo } from '@/services/projeto-gastos-repo'
 
@@ -91,4 +94,29 @@ export async function marcarGastoProjetoAcao(e: { transacaoId: unknown; projetoI
 
 export async function desmarcarGastoProjetoAcao(e: { transacaoId: unknown }) {
   return executarGasto((r) => desmarcarGastoProjeto(r, e))
+}
+
+// Mover um projeto entre Meu e Família. Não depende do espaço ativo: olha os espaços da própria pessoa (login com RLS).
+const SEM_SESSAO_MOVER: mp.RespostaMoverProjeto = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+
+async function moverProjetoRepo() {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  return criarMoverProjetoRepo(await criarClienteServidor(), criarClienteAdmin())
+}
+
+export async function previaMoverProjetoAcao(e: { projetoId: unknown; destino: unknown }): Promise<mp.RespostaMoverProjeto> {
+  const r = await moverProjetoRepo()
+  return r ? mp.previaMoverProjeto(r, e) : SEM_SESSAO_MOVER
+}
+
+export async function moverProjetoAcao(e: { projetoId: unknown; destino: unknown }): Promise<mp.RespostaMoverProjeto> {
+  const r = await moverProjetoRepo()
+  if (!r) return SEM_SESSAO_MOVER
+  const resposta = await mp.moverProjeto(r, e)
+  if (resposta.ok) {
+    revalidatePath('/projetos', 'layout')
+    revalidatePath('/')
+  }
+  return resposta
 }

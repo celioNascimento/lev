@@ -17,3 +17,6 @@ export const apagarLinkItemAcao = editando(servidor.apagarLinkItemAcao)
 export const salvarNotaMesAcao = editando(servidor.salvarNotaMesAcao)
 export const marcarGastoProjetoAcao = editando(servidor.marcarGastoProjetoAcao)
 export const desmarcarGastoProjetoAcao = editando(servidor.desmarcarGastoProjetoAcao)
+// Mover de espaço não depende do espaço ativo (em "Tudo" também vale): o projeto já diz onde está.
+export const previaMoverProjetoAcao = servidor.previaMoverProjetoAcao
+export const moverProjetoAcao = servidor.moverProjetoAcao
