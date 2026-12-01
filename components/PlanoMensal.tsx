@@ -74,7 +74,7 @@ export function PlanoMensal({ projetoId, plano, mesAtual, acoes = ACOES_REAIS }:
   }
 
   return (
-    <section aria-label="Plano por mês" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section id="plano" aria-label="Plano por mês" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Plano por mês</h2>
       <p className="mt-1 text-base text-zinc-600">O que pretende fazer e gastar em cada mês. Os valores vêm dos itens do orçamento.</p>
       {cartoes.length === 0 && <p className="mt-3 text-base text-zinc-600">Nenhum mês ainda. Adicione um mês abaixo ou dê um valor previsto a um item.</p>}

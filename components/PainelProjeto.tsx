@@ -2,6 +2,7 @@ import { AdicionarItem } from '@/components/AdicionarItem'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
+import { ACOES_TELA_PROJETO } from '@/lib/menu-lev'
 import { PlanoMensal } from '@/components/PlanoMensal'
 import { formatarReais } from '@/lib/financas/formatar'
 import type { Orcamento } from '@/lib/projetos/orcamento'
@@ -16,7 +17,9 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
     <>
       <CabecalhoModulo
         modulo="projetos"
-        rotulo={`Previsto em ${projeto.nome}`}
+        rotulo="Previsto"
+        titulo={projeto.nome}
+        acoes={ACOES_TELA_PROJETO}
         valor={formatarReais(orcamento.total)}
         detalhes={[
           { rotulo: 'Tipo', valor: ROTULO_TIPO[projeto.tipo] },
@@ -27,7 +30,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
         voltar={{ href: '/projetos', rotulo: 'Projetos' }}
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-28">
-        <section aria-label="Orçamento previsto" className={cartao}>
+        <section id="orcamento" aria-label="Orçamento previsto" className={cartao}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-medium text-zinc-900">Orçamento previsto</h2>
             <AdicionarItem projetoId={projeto.id} />

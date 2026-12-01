@@ -437,3 +437,6 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 | "Projetos, itens e previsto do projeto" | `lib/projetos/`, `services/projetos.ts`, `components/PainelProjeto.tsx` |
 | "Importar extratos, regras de repetida/renda/categoria" | `lib/financas/importar/` (puro) e `services/importacao.ts`; tela em `components/FormImportar.tsx` |
 | "Outra pessoa/casa" | `obterCasaId` em `services/personalizacao-repo.ts` e `banco-repo.ts` (hoje assume uma casa) |
+
+### Projetos no padrão do cabeçalho (feat/projetos-padrao)
+Lista e tela do projeto usam o `CabecalhoModulo` como as Contas: ☰ · título · ⋮. Na **lista** o título é "Projetos" e o ⋮ tem "Novo projeto" (`/projetos?novo=1`, que abre a lista com o formulário já aberto; a página lê `searchParams` dentro do Suspense). Na **tela do projeto** o título da barra é o nome do projeto, o card traz "Previsto" com o total, tipo e situação, e o ⋮ pula para "Orçamento previsto", "Plano por mês" e "Configurações do projeto" (âncoras `#orcamento`, `#plano`, `#configuracoes`). O `CabecalhoModulo` ganhou a prop `acoes` (ações do ⋮ da tela, no lugar das do módulo); os dados ficam em `lib/menu-lev.ts` (`ACOES_LISTA_PROJETOS`, `ACOES_TELA_PROJETO`).

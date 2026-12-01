@@ -6,7 +6,7 @@ import { ROTULO_TIPO, type Projeto } from '@/lib/projetos/tipos'
 // Configurações do projeto, recolhidas por padrão: tipo (só leitura), dados para editar e, por último, a zona de perigo.
 export function ConfiguracaoProjeto({ projeto }: { projeto: Projeto }) {
   return (
-    <SecaoRecolhivel titulo="Configurações" inicialAberta={false}>
+    <SecaoRecolhivel titulo="Configurações" ancora="configuracoes" inicialAberta={false}>
       <div className="mt-3 flex flex-col gap-4">
         <p className="text-base text-zinc-700">
           Tipo: <span className="font-semibold text-zinc-900">{ROTULO_TIPO[projeto.tipo]}</span>

@@ -1,13 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { ClipboardCheck, FolderKanban, Home, Landmark, PencilLine, Plus, Settings, Tags, Upload, WalletCards } from 'lucide-react'
+import { CalendarRange, ClipboardCheck, FolderKanban, FolderPlus, Home, Landmark, ListChecks, PencilLine, Plus, Settings, Tags, Upload, WalletCards } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Folha } from '@/components/Folha'
 import type { IconeMenu, SecaoMenu } from '@/lib/menu-lev'
 
 const ICONES: Record<IconeMenu, LucideIcon> = {
+  novo: FolderPlus,
+  orcamento: ListChecks,
+  plano: CalendarRange,
   inicio: Home,
   contas: Landmark,
   projetos: FolderKanban,

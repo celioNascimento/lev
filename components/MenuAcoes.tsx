@@ -3,12 +3,12 @@
 import { EllipsisVertical } from 'lucide-react'
 import { FolhaMenu } from '@/components/FolhaMenu'
 import { useAlternar } from '@/hooks/useAlternar'
-import { ACOES_POR_MODULO, type ModuloId } from '@/lib/menu-lev'
+import { ACOES_POR_MODULO, type ModuloId, type SecaoMenu } from '@/lib/menu-lev'
 
-// O ⋮ do canto direito: as ações das telas do módulo. Sem ações (Projetos, por ora), nem aparece.
-export function MenuAcoes({ modulo }: { modulo: ModuloId }) {
+// O ⋮ do canto direito: as ações das telas do módulo. `acoes` troca as do módulo quando a tela tem as suas. Sem ações, nem aparece.
+export function MenuAcoes({ modulo, acoes }: { modulo: ModuloId; acoes?: SecaoMenu[] }) {
   const { aberto, abrir, fechar } = useAlternar()
-  const secoes = ACOES_POR_MODULO[modulo]
+  const secoes = acoes ?? ACOES_POR_MODULO[modulo]
   if (secoes.length === 0) return null
 
   return (

@@ -3,6 +3,7 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { NovoProjeto } from '@/components/NovoProjeto'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { formatarReais } from '@/lib/financas/formatar'
+import { ACOES_LISTA_PROJETOS } from '@/lib/menu-lev'
 import { separarProjetos } from '@/lib/projetos/agrupar'
 import { ROTULO_STATUS, ROTULO_TIPO, type Projeto } from '@/lib/projetos/tipos'
 
@@ -30,13 +31,13 @@ function LinhaProjeto({ projeto, previsto, itens }: ProjetoNaLista) {
 }
 
 // Lista de projetos da casa (os encerrados ficam recolhidos) e o botão para criar um novo. Só desenha; os dados vêm prontos.
-export function PainelProjetos({ projetos }: { projetos: ProjetoNaLista[] }) {
+export function PainelProjetos({ projetos, abrirNovo = false }: { projetos: ProjetoNaLista[]; abrirNovo?: boolean }) {
   const { ativos, encerrados } = separarProjetos(projetos)
   return (
     <>
-      <CabecalhoModulo rotulo="Projetos e planejamento" modulo="projetos" />
+      <CabecalhoModulo rotulo="Projetos" modulo="projetos" acoes={ACOES_LISTA_PROJETOS} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
-        <NovoProjeto inicialAberto={projetos.length === 0} />
+        <NovoProjeto key={String(abrirNovo)} inicialAberto={projetos.length === 0 || abrirNovo} />
 
         <section aria-label="Seus projetos" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Seus projetos</h2>

@@ -9,6 +9,17 @@ vi.mock('@/app/projetos/acoes', () => ({ criarProjetoAcao: vi.fn(async () => ({ 
 const projeto = { id: 'p1', nome: 'Reforma do banheiro', tipo: 'obra', status: 'andando', observacao: null } as const
 
 describe('PainelProjetos', () => {
+  it('o ⋮ tem "Novo projeto", que reabre a lista com o formulário aberto (?novo=1)', () => {
+    render(<PainelProjetos projetos={[{ projeto, previsto: 0, itens: 0 }]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: 'Novo projeto' }).getAttribute('href')).toBe('/projetos?novo=1')
+  })
+
+  it('com abrirNovo, o formulário já vem aberto mesmo com projetos', () => {
+    render(<PainelProjetos projetos={[{ projeto, previsto: 0, itens: 0 }]} abrirNovo />)
+    expect(screen.getByRole('button', { name: 'Criar projeto' })).toBeTruthy()
+  })
+
   it('sem projetos, explica e já mostra o formulário aberto', () => {
     render(<PainelProjetos projetos={[]} />)
     expect(screen.getByText(/ainda não tem projetos/i)).toBeTruthy()
