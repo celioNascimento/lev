@@ -1,6 +1,8 @@
 -- Teste de mover conta entre espaços. Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration 20261201230000.
 -- Insere dados falsos e termina com um erro DE PROPÓSITO, que desfaz tudo. Esperado:
 --   previa_movs=2 previa_tags=1 previa_gastos=1 previa_pagamentos=1 previa_regras=1 previa_categorias=1 previa_nao_mexeu=ok
+--   (previa_regras e previa_categorias somam também as regras e categorias REAIS da família que ainda não existem no destino;
+--    na homologação de 01/12 deu 3 e 2: 2 regras e 1 categoria reais + as do teste. Isso é esperado, não é erro.)
 --   exec_conta_no_destino=ok exec_movs_no_destino=2 exec_tag_desfeita=0 exec_gasto_desfeito=0 exec_pagamento_desligado=ok
 --   exec_nota_regra_marca_foram=ok exec_cartao_ficou=ok regras_copiadas_e_origem_manteve=ok categoria_copiada=ok
 --   repetir=negada: LEV: ... destino_inexistente=negada saque_ligado=negada navegador=negada reais_intactas=ok
@@ -22,9 +24,9 @@ begin
   -- Conta que vai mover (corrente) e um cartão que fica na família.
   insert into public.contas_bancarias (casa_id, tipo, nome, manual) values (v_familia, 'BANK', 'Teste mover', true) returning id into v_conta;
   insert into public.contas_bancarias (casa_id, tipo, nome, manual) values (v_familia, 'CREDIT', 'Cartão teste', true) returning id into v_cartao;
-  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data) values (v_familia, v_conta, 'Teste um', -10, 'DEBIT', now()) returning id into v_t1;
-  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data) values (v_familia, v_conta, 'Teste dois', -20, 'DEBIT', now()) returning id into v_t2;
-  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data) values (v_familia, v_cartao, 'Compra cartão', -5, 'DEBIT', now()) returning id into v_tcartao;
+  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data, manual) values (v_familia, v_conta, 'Teste um', -10, 'DEBIT', now(), true) returning id into v_t1;
+  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data, manual) values (v_familia, v_conta, 'Teste dois', -20, 'DEBIT', now(), true) returning id into v_t2;
+  insert into public.transacoes_bancarias (casa_id, conta_id, descricao, valor, tipo, data, manual) values (v_familia, v_cartao, 'Compra cartão', -5, 'DEBIT', now(), true) returning id into v_tcartao;
   -- Ligações que se desfazem: tag e gasto de projeto.
   insert into public.tags (casa_id, nome) values (v_familia, 'Tag teste') returning id into v_tag;
   insert into public.tag_transacao (tag_id, transacao_id, casa_id) values (v_tag, v_t1, v_familia);
