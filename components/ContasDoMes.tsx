@@ -92,7 +92,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const saldoAtual = contas.reduce((s, c) => s + c.saldo, 0)
   const saldos = contas.length > 0 ? saldosDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, faturaAPagar: faturaAberta ?? 0 }) : null
   // Mês em andamento: os últimos 7 dias. Mês fechado: o mês todo, do saldo inicial ao final.
-  const serie = saldos ? (mes === hoje ? serieSemana({ transacoes, saldoAtual, hoje: hojeDia }) : serieDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, hoje: hojeDia, previsto: saldos.previsto })) : null
+  const serie = saldos ? (mes === hoje ? serieSemana({ transacoes, saldoAtual, hoje: hojeDia, agora: new Date().toISOString() }) : serieDoMes({ transacoes, saldoAtual, mes })) : null
   return (
     <PainelMes
       // "Onde o dinheiro foi": só o que foi gasto no mês, pela data da compra (o cartão entra no mês da compra, não no da fatura).

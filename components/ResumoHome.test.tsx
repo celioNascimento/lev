@@ -26,6 +26,13 @@ describe('ResumoHome', () => {
     expect(screen.queryByText('Investimentos')).toBeNull()
   })
 
+  it('os projetos ganham um bloco com o que falta no mês, ao lado dos de dinheiro', () => {
+    render(<ResumoHome saldoContas={100} fatura={null} investimentos={null} projetos={projetos} />)
+    const r = within(screen.getByRole('region', { name: 'Resumo das contas' }))
+    expect(r.getByText('Falta nos projetos').previousElementSibling?.textContent).toMatch(/1\.000,00/)
+    expect(r.getByRole('link', { name: /Falta nos projetos/ }).getAttribute('href')).toBe('/projetos')
+  })
+
   it('lista os projetos com o que falta e avisa quando passou do previsto', () => {
     render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={projetos} />)
     const s = within(screen.getByRole('region', { name: 'Resumo dos projetos' }))

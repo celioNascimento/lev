@@ -105,8 +105,8 @@ export function EsqueletoContas({ variante = 'lista' }: { variante?: VarianteEsq
 function CorpoDoResumoHome() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
+      <div className="grid grid-cols-2 gap-3">
+        {Array.from({ length: 4 }, (_, i) => (
           <Pulso key={i} className="h-20 rounded-2xl" />
         ))}
       </div>
@@ -133,14 +133,13 @@ export function EsqueletoResumoHome() {
   )
 }
 
-// A tela inicial inteira: a linha de "você entrou como", o resumo e os cartões das ferramentas.
+// O conteúdo da tela inicial: o resumo e os atalhos das ferramentas.
 export function EsqueletoHome() {
   return (
-    <Moldura className="flex flex-col gap-4">
-      <Pulso className="h-5 w-64" />
+    <Moldura className="flex flex-col gap-3">
       <CorpoDoResumoHome />
       {Array.from({ length: 3 }, (_, i) => (
-        <Pulso key={i} className="h-24 rounded-2xl" />
+        <Pulso key={i} className="h-14 rounded-2xl" />
       ))}
     </Moldura>
   )

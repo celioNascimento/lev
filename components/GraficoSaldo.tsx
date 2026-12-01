@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { amostrarReais } from '@/lib/financas/amostrar-saldo'
 import { caminhoSuave } from '@/lib/financas/curva'
 import { eixoDoMes, formatarTick, ticksDoEixo } from '@/lib/financas/eixo-saldo'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -19,14 +18,14 @@ const BASE = 104 // fundo da área do gráfico; abaixo ficam as datas
 const FOLGA = 8 // recuo das pontas, para as bolinhas não encostarem no eixo
 
 // O saldo das contas no topo da tela do mês, como no app de referência: valores no eixo lateral, datas (dd/mm) embaixo, bolinhas e uma curva
-// suave com o preenchimento esmaecendo para baixo. Mês em andamento: os últimos 7 dias, uma bolinha por dia. Mês fechado: o mês todo, com o
+// suave com o preenchimento esmaecendo para baixo. Mês em andamento: os últimos 7 dias, uma bolinha por movimentação. Mês fechado: o mês todo, com o
 // saldo do começo e do fim marcados. Mês futuro: uma linha tracejada do saldo inicial ao previsto. Só desenha; os números já estão no topo.
 export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas', nota }: Props) {
   const idDegrade = `degrade-${useId().replace(/:/g, '')}`
   const { diasNoMes, reais, previstos } = serie
   const marcar = serie.marcar ?? 'extremos'
   const eixo = serie.eixo ?? eixoDoMes(mes, diasNoMes)
-  const pontos = marcar === 'todos' ? reais : amostrarReais(reais)
+  const pontos = reais // um ponto por movimentação: a curva passa por todos os saldos intermediários
   const todos = [...pontos, ...previstos]
   if (todos.length < 2) return null
 
@@ -49,7 +48,7 @@ export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas', nota }: 
       ? `${rotulo} nos últimos 7 dias: de ${formatarReais(primeiro.saldo)} em ${textoDe(primeiro.dia) ?? 'o primeiro dia'} a ${formatarReais(ultimo.saldo)} em ${textoDe(ultimo.dia) ?? 'hoje'}.`
       : `${rotulo} em ${rotuloMes(mes)}: de ${formatarReais(primeiro.saldo)} no começo a ${formatarReais(ultimo.saldo)}${previstos.length > 0 ? ' (previsto) no fim' : ' no fim'}.`
 
-  // Bolinhas: uma por dia nos últimos 7 dias; no mês inteiro, só o começo e o fim (com o valor ao lado).
+  // Bolinhas: uma por movimentação nos últimos 7 dias; no mês inteiro, só o começo e o fim (com o valor ao lado).
   const bolinhas = marcar === 'todos' ? pontos : [todos[0], todos[todos.length - 1]]
   const comValor = marcar === 'extremos' ? bolinhas : []
   const amplitude = maior - menor
