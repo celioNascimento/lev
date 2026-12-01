@@ -27,6 +27,16 @@ const fechado: SerieSaldo = {
 const futura: SerieSaldo = { diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }], marcar: 'extremos' }
 
 describe('GraficoSaldo', () => {
+  it('semana: cada movimentação é uma bolinha, mesmo no mesmo dia (saldos intermediários)', () => {
+    const intermediarios: SerieSaldo = {
+      ...semana,
+      diasNoMes: 6.5,
+      reais: [{ dia: 0, saldo: 1000 }, { dia: 5.4, saldo: 850 }, { dia: 5.9, saldo: 550 }, { dia: 6.5, saldo: 550 }],
+    }
+    const { container } = render(<GraficoSaldo serie={intermediarios} mes="2026-12" />)
+    expect(container.querySelectorAll('circle')).toHaveLength(5) // 4 pontos + o halo de agora
+  })
+
   it('mês em andamento: últimos 7 dias, uma bolinha por dia, datas dd/mm embaixo e valores no eixo lateral', () => {
     const { container } = render(<GraficoSaldo serie={semana} mes="2026-12" />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/últimos 7 dias: de .*700,00 em 25\/11 a .*1\.000,00 em 01\/12/)
