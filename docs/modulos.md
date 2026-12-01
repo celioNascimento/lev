@@ -191,6 +191,10 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - Na aba Cartão, o card "Compras da fatura/do mês" agora tem um bloco por dia (`<details>`, sem JavaScript): o título mostra o dia, "N compras" e o total do dia e abre/fecha ao tocar. Começa aberto só o dia mais recente; com filtro de categoria todos abrem (a lista é curta). Estado de abrir/fechar não é guardado ao recarregar.
 - Testes: `PainelCartao.test.tsx` ("dias recolhíveis").
 
+### 4j. Conferir com o app em card próprio (feat/conferir-card-proprio)
+- "Conferir com o app do cartão" saiu de dentro do card do cartão e virou um card só dele, retrátil (`ConferirComApp`, um `<details id="conferir">`). Fechado, mostra na própria linha o resumo: "Confere", "Faltam R$ X", "Sobram R$ X" ou "Sem o total do app". Abre sozinho quando falta ou sobra; o atalho "Conferir" (`AcoesCartao`) continua abrindo pelo id.
+- `CardCartao` ficou só com limite, datas e fatura (perdeu a prop `digitada`). Testes: `ConferirComApp.test.tsx`, `CardCartao.test.tsx`, `PainelCartao.test.tsx`.
+
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.

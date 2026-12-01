@@ -29,25 +29,26 @@ const base: ConferenciaFatura = {
 
 describe('CardCartao', () => {
   const limite = { limite: 8450, usado: 5255.96, disponivel: 3194.04 }
-  const cartao = (c: ConferenciaFatura, digitada: { total: number; fechamento: string | null; vencimento: string | null } | null = null, l: typeof limite | null = limite, banco: number | null = 3405.96) => (
-    <CardCartao nome="Nubank" conferencia={c} contaId="c" digitada={digitada} sugestaoPluggy={banco} limite={l} />
+  const cartao = (c: ConferenciaFatura, l: typeof limite | null = limite, banco: number | null = 3405.96) => (
+    <CardCartao nome="Nubank" conferencia={c} contaId="c" sugestaoPluggy={banco} limite={l} />
   )
   it('mostra limite, barra, datas, fatura e status, sem textos de apoio', () => {
-    render(cartao(base, { total: 3402.86, fechamento: null, vencimento: null }))
+    render(cartao(base))
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
     expect(screen.getByText('Aberta')).toBeTruthy()
     expect(screen.getByText(/3\.402,86/, { selector: 'span.text-2xl' })).toBeTruthy()
     expect(screen.getByText('Limite usado')).toBeTruthy()
     expect(screen.queryByText(/Faltam/)).toBeNull()
     expect(screen.queryByText(/% do limite$/)).toBeNull()
-    expect(screen.getByText('Fecha a diferença')).toBeTruthy()
+    expect(screen.queryByText('Fecha a diferença')).toBeNull()
+    expect(screen.queryByText('Conferir com o app do cartão')).toBeNull()
   })
   it('sem limite, não desenha a barra', () => {
-    render(cartao(base, null, null))
+    render(cartao(base, null))
     expect(screen.queryByRole('img')).toBeNull()
   })
   it('sem total digitado nem valor do banco, mostra a soma das compras', () => {
-    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }, null, limite, null))
+    render(cartao({ ...base, totalApp: null, diferenca: null, situacao: 'sem_total' }, limite, null))
     expect(screen.getByText(/2\.713,33/, { selector: 'span.text-2xl' })).toBeTruthy()
   })
   it('sem total digitado, mostra o valor do banco', () => {
@@ -57,7 +58,7 @@ describe('CardCartao', () => {
   })
   it('com a fatura fechada e confirmada, mostra a aberta separada: limite usado menos a fechada', () => {
     const fechada: ConferenciaFatura = { ...base, status: 'fechada' }
-    render(cartao(fechada, { total: 3402.86, fechamento: null, vencimento: null }, { limite: 8450, usado: 3472.86, disponivel: 4977.14 }))
+    render(cartao(fechada, { limite: 8450, usado: 3472.86, disponivel: 4977.14 }))
     expect(screen.getByText(/Fatura de janeiro \(aberta\)/)).toBeTruthy()
     expect(screen.getByText(/70,00/, { selector: 'span.text-xl' })).toBeTruthy()
   })
