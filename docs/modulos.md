@@ -421,6 +421,11 @@ Telas que antes sobrepunham o topo azul (`-mt-8`) agora usam `mt-4`.
 Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, `lib/menu-lev.test.ts`, `lib/tema.test.ts`, `tests/padrao-visual.test.ts` (tokens).
 **Ainda por fazer:** conferir cada tela de Contas e Projetos no tema escuro com dados reais (as cores de aviso — vermelho, âmbar, verde — foram remapeadas, mas só a aba Mês e Configurações foram vistas por foto); ações do ⋮ em Projetos quando houver.
 
+## 12. Padrão dos três valores e tela Investimentos (feat/valores-em-destaque)
+- `components/TrioDeValores.tsx`: três números lado a lado, pontas menores e o do meio em destaque (cai para `text-lg` se passar de 12 caracteres, para caber em 360px). Usado no cabeçalho (`colunas`), em `ResumoCartao` (Limite · Limite usado · Disponível) e em `PainelCartoes` (Já comprado · Parcelas · Total). Telas novas com 3 números devem usá-lo.
+- Investimentos: título "Investimentos"; topo = Aplicado · Total investido · Lucro (os dois das pontas contam só as aplicações em que o banco informa o valor aplicado, o card "Como o total se divide" explica); gráfico, barras e abas usam as cores do tema (`lev-destaque`, `lev-ouro`) e não mais azul fixo; ⋮ "Ir para" leva a Onde está o dinheiro, Evolução e Suas aplicações (`ACOES_TELA_INVESTIMENTOS`); o texto fixo "tudo está no Nubank" saiu.
+- Pendente: instituição dos ativos de B3 (hoje "Bolsa (B3)"), separar FIIs de ações — aguardando confirmação do que o usuário vê na tela.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |

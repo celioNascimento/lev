@@ -5,6 +5,7 @@ import { diaMes } from '@/lib/financas/fatura'
 import type { ConferenciaFatura, StatusFatura } from '@/lib/financas/fatura-exata'
 import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
+import { TrioDeValores } from '@/components/TrioDeValores'
 
 export type LimiteCartao = { limite: number; usado: number; disponivel: number }
 
@@ -43,20 +44,14 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
 
       {limite && (
         <>
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-base">
-            <div>
-              <dt className="text-sm text-zinc-600">Limite</dt>
-              <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.limite)}</dd>
-            </div>
-            <div className="text-center">
-              <dt className="text-sm text-zinc-600">Limite usado</dt>
-              <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.usado)}</dd>
-            </div>
-            <div className="text-right">
-              <dt className="text-sm text-zinc-600">Disponível</dt>
-              <dd className="font-semibold tabular-nums text-lev-verde">{formatarReais(limite.disponivel)}</dd>
-            </div>
-          </dl>
+          <TrioDeValores
+            className="mt-3"
+            valores={[
+              { rotulo: 'Limite', valor: formatarReais(limite.limite) },
+              { rotulo: 'Limite usado', valor: formatarReais(limite.usado) },
+              { rotulo: 'Disponível', valor: formatarReais(limite.disponivel), tom: 'bom' },
+            ]}
+          />
           <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-2 flex h-2 items-center overflow-hidden rounded-full bg-zinc-100">
             <div className="h-2 rounded-full bg-lev-destaque" style={{ width: `${percentual}%` }} />
           </div>
