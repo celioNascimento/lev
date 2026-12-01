@@ -5,6 +5,7 @@ import { CATEGORIA_TRANSFERENCIA_PROPRIA, GRUPO_OUTROS } from '@/lib/financas/ca
 import { diaLocal, fluxoNormalizado } from '@/lib/financas/classificar'
 import type { ConexaoBruta } from '@/lib/financas/conexoes'
 import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fatura'
+import { parearEntreEspacos } from '@/lib/financas/entre-espacos'
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
@@ -33,6 +34,7 @@ function falha(acao: string, erro: { message: string }): never {
 }
 
 type LinhaTransacao = {
+  casa_id?: string
   conta_id: string
   id: string
   descricao: string
@@ -83,7 +85,7 @@ export async function listarNotas(db: SupabaseClient): Promise<Record<string, st
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
   let consulta = db
     .from('transacoes_bancarias')
-    .select('id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, moeda, contas_bancarias(tipo)')
+    .select('id, casa_id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, moeda, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
@@ -93,11 +95,22 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   if (error) falha('ler as movimentações', error)
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
   const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
-  const lidas = ((data ?? []) as unknown as LinhaTransacao[]).flatMap((l) => {
+  const linhas = (data ?? []) as unknown as LinhaTransacao[]
+  // Em "Tudo" (dados de mais de um espaço), dinheiro passado de um espaço para o outro não conta como gasto nem como entrada.
+  // Em Meu ou Família isolados só há um espaço nos dados, e nada é pareado.
+  const entreEspacos = parearEntreEspacos(
+    linhas.flatMap((l) => {
+      const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
+      if (!conta || !l.casa_id) return []
+      const manual = Boolean(l.manual)
+      return [{ id: l.id, casaId: l.casa_id, valor: Number(l.valor), data: l.data, descricao: l.descricao, contaTipo: conta.tipo, manual, interna: Boolean(internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)) }]
+    }),
+  )
+  const lidas = linhas.flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
     const manual = Boolean(l.manual)
-    const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
+    const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos) ?? (entreEspacos.has(l.id) ? ('marca' as const) : null)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
     const chave = chaveParcela({ descricao: l.descricao, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, contaId: String(l.conta_id) })
