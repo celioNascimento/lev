@@ -35,15 +35,15 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
   return (
     <>
       <div className="flex items-center gap-3">
-        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lev-azul/10 text-lev-azul">
-          <CreditCard size={22} />
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lev-azul/10 text-lev-azul">
+          <CreditCard size={18} />
         </span>
-        <h2 className="min-w-0 truncate text-xl font-medium text-zinc-900">{nome}</h2>
+        <h2 className="min-w-0 truncate text-lg font-medium text-zinc-900">{nome}</h2>
       </div>
 
       {limite && (
         <>
-          <dl className="mt-5 grid grid-cols-3 gap-2 text-base">
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-base">
             <div>
               <dt className="text-sm text-zinc-600">Limite</dt>
               <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(limite.limite)}</dd>
@@ -57,33 +57,33 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
               <dd className="font-semibold tabular-nums text-lev-verde">{formatarReais(limite.disponivel)}</dd>
             </div>
           </dl>
-          <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-3 flex h-2.5 items-center overflow-hidden rounded-full bg-zinc-100">
-            <div className="h-2.5 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
+          <div role="img" aria-label={`${percentual}% do limite usado`} className="mt-2 flex h-2 items-center overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-2 rounded-full bg-lev-azul" style={{ width: `${percentual}%` }} />
           </div>
         </>
       )}
 
-      <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-4 text-base">
-        <div>
+      <dl className="mt-3 flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-3 text-base">
+        <div className="flex items-baseline gap-1.5">
           <dt className="text-sm text-zinc-600">Fecha em</dt>
           <dd className="font-semibold text-zinc-900">{diaMes(c.fechamento)}</dd>
         </div>
-        <div className="text-right">
+        <div className="flex items-baseline gap-1.5">
           <dt className="text-sm text-zinc-600">Vence em</dt>
           <dd className="font-semibold text-zinc-900">{diaMes(c.vencimento)}</dd>
         </div>
       </dl>
 
-      <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-4">
-        <span className="text-base text-zinc-700">Fatura de {mes}</span>
-        <span className="text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-base text-zinc-700">Fatura de {mes}</span>
+          <span className={`rounded-full px-3 py-0.5 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
+        </span>
+        <span className="shrink-0 text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
-        {acao}
-      </div>
+      {acao && <div className="mt-2 flex flex-wrap items-center gap-2">{acao}</div>}
       {proxima && (
-        <div className="mt-4 border-t border-zinc-100 pt-4">
+        <div className="mt-3 border-t border-zinc-100 pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-base text-zinc-700">Fatura de {rotuloMes(proxima.mes).split(' de ')[0]} (aberta)</span>
             <span className="text-xl font-medium tabular-nums text-zinc-900">{formatarReais(proxima.valor)}</span>

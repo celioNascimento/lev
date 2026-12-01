@@ -15,7 +15,7 @@ type Props = {
 // O cartão como um todo: limite, datas e a fatura do mês. A conferência com o app é outro card (ConferirComApp).
 export function CardCartao({ nome, conferencia: c, contaId, sugestaoPluggy, limite, hoje, pagaEm = null }: Props) {
   return (
-    <section aria-label={`Cartão ${nome}`} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label={`Cartão ${nome}`} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
       <ResumoCartao
         nome={nome}
         conferencia={c}

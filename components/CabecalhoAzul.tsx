@@ -24,6 +24,8 @@ type Props = {
   grafico?: ReactNode
   // Link de volta no canto esquerdo. Sem ele, o canto esquerdo é o logo (que leva ao Início) e o Lev passa para perto do menu nas telas com volta.
   voltar?: { href: string; rotulo: string }
+  // Sem o título grande (fica só para leitor de tela) e com menos espaço embaixo: o conteúdo sobe. Vale para telas sem `valor` e sem `colunas`.
+  compacto?: boolean
   children?: ReactNode
 }
 
@@ -39,10 +41,10 @@ function LogoDoLev({ className = '' }: { className?: string }) {
 const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 
 // Topo azul das telas de Contas: o número principal em destaque, com a mesma fonte das demais telas.
-export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar, children }: Props) {
+export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar, compacto = false, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
-    <header className="bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pb-14 pt-5 text-white">
+    <header className={`bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pt-5 text-white ${compacto ? 'pb-12' : 'pb-14'}`}>
       <div className="mx-auto w-full max-w-2xl">
         <div className="flex items-center justify-between">
           {voltar ? (
@@ -92,7 +94,7 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, graf
             </dl>
           </>
         ) : valor === undefined ? (
-          <h1 className="mt-6 text-3xl font-semibold leading-tight">{rotulo}</h1>
+          <h1 className={compacto ? 'sr-only' : 'mt-6 text-3xl font-semibold leading-tight'}>{rotulo}</h1>
         ) : (
           <>
             <p className="mt-6 text-base text-white/75">{rotulo}</p>

@@ -36,3 +36,20 @@ describe('CabecalhoAzul: primeira linha', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
   })
 })
+
+describe('CabecalhoAzul: compacto', () => {
+  it('sem o título grande (só para leitor de tela) e com o conteúdo extra dentro do topo', () => {
+    render(
+      <CabecalhoAzul rotulo="Detalhes do cartão" compacto mes={{ atual: '2026-12', hoje: '2026-12', rota: '/contas/cartao' }}>
+        <a href="#x">Atalho</a>
+      </CabecalhoAzul>,
+    )
+    const titulo = screen.getByRole('heading', { name: 'Detalhes do cartão' })
+    expect(titulo.className).toContain('sr-only')
+    expect(screen.getByRole('banner').contains(screen.getByRole('link', { name: 'Atalho' }))).toBe(true)
+  })
+  it('sem compacto, o título continua grande', () => {
+    render(<CabecalhoAzul rotulo="Categorias" />)
+    expect(screen.getByRole('heading', { name: 'Categorias' }).className).not.toContain('sr-only')
+  })
+})

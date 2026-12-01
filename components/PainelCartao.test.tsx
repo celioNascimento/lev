@@ -110,6 +110,9 @@ describe('PainelCartao', () => {
     expect(document.getElementById('faturas')).toBeTruthy()
     expect(atalhos.getByRole('link', { name: 'Conferir' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-11')
     expect(document.getElementById('conferir')).toBeNull()
+    // As fichas ficam no topo azul, junto do mês; o título grande some (fica só para leitor de tela).
+    expect(within(screen.getByRole('banner')).getByRole('navigation', { name: 'Atalhos do cartão' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Detalhes do cartão' }).className).toContain('sr-only')
     expect(screen.queryByRole('region', { name: 'Conferir com o app do cartão' })).toBeNull()
   })
   it('mostra os pagamentos de fatura do mês com a pergunta do mês', () => {

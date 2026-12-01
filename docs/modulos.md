@@ -201,6 +201,12 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - Na aba Cartão, o atalho "Conferir" (`AcoesCartao`, agora com `contaId` e `mes`) leva a essa tela já na fatura que está sendo vista. O card "Confirme a fatura" (aviso de fechamento) continua na aba.
 - `lib/financas/cartao-contexto.ts` (`contextoDoCartao`): datas, fatura aberta e mês, iguais para a tela do cartão e a da conferência. Testes: `cartao-contexto.test.ts`, `PainelConferirFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `PainelCartao.test.tsx`.
 
+### 4l. Tela do cartão mais enxuta (feat/cartao-topo-compacto)
+- `CabecalhoAzul` ganhou `compacto`: sem o título grande (fica só para leitor de tela) e com menos espaço embaixo. A tela do cartão o usa quando mostra uma fatura ("Detalhes do cartão").
+- Os atalhos Compras, Conferir e Faturas (`AcoesCartao`) viraram fichas no topo azul, logo abaixo do mês (entram como `children` do cabeçalho), em vez de três blocos brancos depois do card.
+- `ResumoCartao` mais denso: ícone e nome menores; "Fecha em" e "Vence em" na mesma linha; o status ao lado de "Fatura de <mês>" e o valor à direita; o "Registrar pagamento" fica numa linha só dele. Vale para a tela do cartão e para a lista de cartões.
+- Testes: `CabecalhoAzul.test.tsx` (compacto), `PainelCartao.test.tsx`.
+
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
