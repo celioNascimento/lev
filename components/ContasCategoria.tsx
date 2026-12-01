@@ -26,7 +26,7 @@ export async function ContasCategoria({ searchParams }: { searchParams: PedidoCa
   if (grupo === '' || grupo.length > 80) redirect(`/contas?mes=${mes}`)
 
   const db = await criarClienteServidor()
-  // Tudo sai numa só etapa (as consultas não dependem umas das outras). Mesmos dados e mesma configuração do cartão da aba Mês, para a lista bater com o total do card.
+  // Tudo sai numa só etapa (as consultas não dependem umas das outras). Mesmos dados e mesmo critério (data da compra) do card "Onde o dinheiro foi" da aba Mês, para a lista bater com o total do card.
   // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.
   const futuro = mes > hoje
   const [cartoes, configUsuario, faturasDigitadas, categorias, transacoes] = await Promise.all([
@@ -44,5 +44,5 @@ export async function ContasCategoria({ searchParams }: { searchParams: PedidoCa
   if (futuro) {
     return <PainelCategoriaPrevista origem={origemDaCategoria(transacoes, mes, hoje, grupo, categorias.regras, config)} mesAtual={hoje} />
   }
-  return <PainelCategoria dados={gastosDaCategoria(transacoes, mes, grupo, categorias.regras, config)} mesAtual={hoje} grupos={categorias.grupos} />
+  return <PainelCategoria dados={gastosDaCategoria(transacoes, mes, grupo, categorias.regras)} mesAtual={hoje} grupos={categorias.grupos} />
 }

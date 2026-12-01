@@ -49,7 +49,7 @@ export function PainelCategoria({ dados, mesAtual, grupos }: Props) {
           )}
         </section>
         <p className="px-1 text-sm text-zinc-600">
-          A soma é a mesma de &quot;Onde o dinheiro foi&quot;. O cartão conta no mês em que a fatura vence, e estorno abate da categoria.
+          A soma é a mesma de &quot;Onde o dinheiro foi&quot;. As compras contam no mês em que foram feitas, inclusive as do cartão, e estorno abate da categoria.
         </p>
       </main>
     </>

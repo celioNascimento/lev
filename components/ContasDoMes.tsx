@@ -80,7 +80,8 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const serie = saldos ? serieDoMes({ transacoes, saldoAtual, mes, mesAtual: hoje, hoje: hojeDia, previsto: saldos.previsto }) : null
   return (
     <PainelMes
-      painel={montarPainel(transacoes, mes, regras, config)}
+      // "Onde o dinheiro foi": só o que foi gasto no mês, pela data da compra (o cartão entra no mês da compra, não no da fatura).
+      painel={montarPainel(transacoes, mes, regras)}
       caixa={resumoCaixa(transacoes, mes, hojeDia, config, faturaAberta, regras)}
       cartoes={cartoes}
       contas={contas}

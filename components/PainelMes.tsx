@@ -108,6 +108,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         </Link>
 
         <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
+          <p className="mt-1 text-sm text-zinc-600">O que foi gasto neste mês, pela data da compra (no cartão também).</p>
           {linhas.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum gasto registrado neste mês.</p>
           ) : (
