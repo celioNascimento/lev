@@ -4,9 +4,13 @@ import { CardConferencia } from '@/components/CardConferencia'
 import { ConfiguracaoSaude } from '@/components/ConfiguracaoSaude'
 import type { Alerta } from '@/lib/financas/conferencia'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
-import type { MediaDoGrupo, Saude } from '@/lib/financas/saude'
+import { ACOES_POR_MODULO, type SecaoMenu } from '@/lib/menu-lev'
+import type { Saude } from '@/lib/financas/saude'
 
-type Props = { saude: Saude; renda: number | null; investido: number; grupos: string[]; mesAtual: string; alertas: Alerta[]; medias?: Record<string, MediaDoGrupo> }
+type Props = { saude: Saude; renda: number | null; investido: number; mesAtual: string; alertas: Alerta[] }
+
+// O ⋮ da Saúde: a linha dos Orçamentos primeiro, depois as ações de sempre de Contas.
+const ACOES: SecaoMenu[] = [{ titulo: null, itens: [{ rotulo: 'Orçamentos por categoria', href: '/contas/orcamentos', icone: 'orcamento' }] }, ...ACOES_POR_MODULO.contas]
 
 const SITUACAO = {
   tranquilo: { rotulo: 'Tranquilo', classe: 'text-lev-verde' },
@@ -22,7 +26,7 @@ const ESTADO_ORCAMENTO = {
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas, medias = {} }: Props) {
+export function PainelSaude({ saude, renda, investido, mesAtual, alertas }: Props) {
   const g = saude.gastoDaRenda
   const restante = g?.restante ?? 0
 
@@ -31,10 +35,11 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
       <CabecalhoModulo
         rotulo="Saúde financeira"
         titulo="Saúde financeira"
+        acoes={ACOES}
         painel={{
           rotulo: 'Configurar saúde financeira',
           titulo: 'Configurar saúde financeira',
-          conteudo: <ConfiguracaoSaude renda={renda} mesAtual={mesAtual} orcamentos={saude.orcamentos} grupos={grupos} medias={medias} />,
+          conteudo: <ConfiguracaoSaude renda={renda} mesAtual={mesAtual} />,
         }}
         colunas={
           g
@@ -77,13 +82,13 @@ export function PainelSaude({ saude, renda, investido, grupos, mesAtual, alertas
         <section aria-label="Orçamento por categoria" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Orçamento por categoria</h2>
           {saude.orcamentos.length === 0 ? (
-            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Toque em ⋮ e em &quot;Configurar saúde financeira&quot;: o Lev sugere o teto pela média dos meses anteriores e avisa quando você chegar perto.</p>
+            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Toque em ⋮ e em &quot;Orçamentos por categoria&quot;: o Lev sugere o teto pela média dos meses anteriores e avisa quando você chegar perto.</p>
           ) : (
             <ul className="mt-3 divide-y divide-zinc-100">
               {saude.orcamentos.map((o) => (
-                <li key={o.grupo} className="py-3 first:pt-0">
+                <li key={`${o.grupo}/${o.sub ?? ''}`} className="py-3 first:pt-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-base text-zinc-900">{o.grupo}</span>
+                    <span className="text-base text-zinc-900">{o.sub ? `${o.grupo} › ${o.sub}` : o.grupo}</span>
                     <span className="whitespace-nowrap text-base text-zinc-900"><strong>{formatarReais(o.gasto)}</strong> de {formatarReais(o.teto)}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">

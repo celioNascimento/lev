@@ -19,6 +19,8 @@ import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
+import * as o from '@/services/orcamentos'
+import { criarOrcamentosRepo } from '@/services/orcamentos-repo'
 import * as p from '@/services/personalizacao'
 import * as tg from '@/services/tags'
 import { criarTagsRepo } from '@/services/tags-repo'
@@ -218,6 +220,23 @@ export async function definirCategoriaInvestimentoAcao(e: { investimentoIds: unk
 
 export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unknown }) {
   return executarCategoriaInvestimento((r) => ci.tirarCategoriaInvestimento(r, e))
+}
+
+// Tetos por categoria e por subcategoria, gravados de uma vez pela tela de Orçamentos.
+async function executarOrcamentos(f: (r: o.OrcamentosRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarOrcamentosRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function salvarOrcamentosAcao(e: { itens: unknown }) {
+  return executarOrcamentos((r) => o.salvarOrcamentos(r, e))
+}
+
+export async function removerOrcamentoSubAcao(e: { grupo: unknown; sub: unknown }) {
+  return executarOrcamentos((r) => o.removerOrcamentoSub(r, e))
 }
 
 // Tags nos gastos (Viagem, Aniversário...): criar, ajustar, apagar e marcar compras.

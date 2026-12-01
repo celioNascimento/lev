@@ -1,0 +1,46 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { OrcamentosRepo } from './orcamentos'
+import { criarPersonalizacaoRepo } from './personalizacao-repo'
+
+// Leituras usam o cliente do USUÁRIO (RLS). Gravações usam o de SERVIÇO, só depois de obterCasaId().
+
+function falha(acao: string, erro: { message: string }): never {
+  throw new Error(`Falha ao ${acao}: ${erro.message}`)
+}
+
+// Enquanto a migration dos tetos por subcategoria não foi aplicada, a tabela não existe: a tela segue sem eles em vez de quebrar.
+const TABELA_AUSENTE = new Set(['42P01', 'PGRST205'])
+
+// grupo -> subcategoria -> teto.
+export async function listarOrcamentosSub(db: SupabaseClient): Promise<Record<string, Record<string, number>>> {
+  const { data, error } = await db.from('orcamentos_subcategoria').select('grupo, sub, teto')
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return {}
+    falha('ler os orçamentos por subcategoria', error)
+  }
+  const tetos: Record<string, Record<string, number>> = {}
+  for (const o of data ?? []) (tetos[String(o.grupo)] ??= {})[String(o.sub)] = Number(o.teto)
+  return tetos
+}
+
+export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): OrcamentosRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+  const agora = () => new Date().toISOString()
+  return {
+    obterCasaId: () => pers.obterCasaId(),
+    async salvarTetosGrupo(casaId, itens) {
+      const linhas = itens.map((i) => ({ casa_id: casaId, grupo: i.grupo, teto: i.teto, atualizado_em: agora() }))
+      const { error } = await servicoDb.from('orcamentos_categoria').upsert(linhas, { onConflict: 'casa_id,grupo' })
+      if (error) falha('gravar os tetos das categorias', error)
+    },
+    async salvarTetosSub(casaId, itens) {
+      const linhas = itens.map((i) => ({ casa_id: casaId, grupo: i.grupo, sub: i.sub, teto: i.teto, atualizado_em: agora() }))
+      const { error } = await servicoDb.from('orcamentos_subcategoria').upsert(linhas, { onConflict: 'casa_id,grupo,sub' })
+      if (error) falha('gravar os tetos das subcategorias', error)
+    },
+    async removerTetoSub(casaId, grupo, sub) {
+      const { error } = await servicoDb.from('orcamentos_subcategoria').delete().eq('casa_id', casaId).eq('grupo', grupo).eq('sub', sub)
+      if (error) falha('remover o teto da subcategoria', error)
+    },
+  }
+}

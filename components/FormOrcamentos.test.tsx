@@ -1,0 +1,130 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+vi.mock('@/app/contas/acoes', () => ({ salvarOrcamentosAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), removerOrcamentoSubAcao: vi.fn() }))
+
+import type { LinhaGrupoOrcamento } from '@/lib/financas/orcamentos'
+import { FormOrcamentos } from './FormOrcamentos'
+import { PainelOrcamentos } from './PainelOrcamentos'
+
+const linhas: LinhaGrupoOrcamento[] = [
+  {
+    grupo: 'Casa e contas', media: 1500, mesesUsados: 3, sugerido: 1500, salvo: null, aberto: true,
+    subs: [
+      { sub: 'Condomínio', media: 600, sugerido: 600, salvo: null },
+      { sub: 'Energia', media: 201.5, sugerido: 210, salvo: 220 },
+    ],
+  },
+  { grupo: 'Mercado', media: 912.34, mesesUsados: 3, sugerido: 920, salvo: 900, aberto: true, subs: [] },
+  { grupo: 'Pet', media: null, mesesUsados: 0, sugerido: null, salvo: null, aberto: false, subs: [] },
+]
+
+const campo = (nome: string | RegExp) => screen.getByLabelText(nome) as HTMLInputElement
+const ok = async () => ({ ok: true as const })
+
+describe('FormOrcamentos', () => {
+  it('vem pré-preenchido: o valor salvo vale mais que a sugestão, e sem média o campo fica vazio', () => {
+    render(<FormOrcamentos linhas={linhas} acao={ok} />)
+    expect(campo('Teto mensal de Casa e contas').value).toBe('1500')
+    expect(campo(/^Condomínio/).value).toBe('600')
+    expect(campo(/^Energia/).value).toBe('220') // salvo 220, sugestão seria 210
+    expect(campo('Teto mensal de Mercado').value).toBe('900')
+    expect(campo('Teto mensal de Pet').value).toBe('')
+  })
+
+  it('grupo com média vem aberto; sem média fica recolhido', () => {
+    const { container } = render(<FormOrcamentos linhas={linhas} acao={ok} />)
+    const abertos = [...container.querySelectorAll('details')].map((d) => d.open)
+    expect(abertos).toEqual([true, true, false])
+  })
+
+  it('mostra a média e o valor já salvo', () => {
+    render(<FormOrcamentos linhas={linhas} acao={ok} />)
+    expect(screen.getByText(/Média dos últimos 3 meses completos: R\$\s*1\.500,00/)).toBeTruthy()
+    expect(screen.getByText('Ainda não há média dos meses anteriores.')).toBeTruthy()
+    expect(screen.getByText(/Salvo\s+R\$\s*900,00/)).toBeTruthy()
+  })
+
+  it('nada é gravado antes de confirmar; Confirmar todos manda só o que é novo ou mudou', async () => {
+    const acao = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={acao} />)
+    expect(acao).not.toHaveBeenCalled()
+    // Casa e contas (sugerido, não salvo) e Condomínio (sugerido, não salvo) vão; Energia (220) e Mercado (900) já estão salvos.
+    await u.click(screen.getByRole('button', { name: 'Confirmar todos (2)' }))
+    expect(acao).toHaveBeenCalledTimes(1)
+    expect(acao).toHaveBeenCalledWith({
+      itens: [
+        { grupo: 'Casa e contas', sub: null, teto: '1500' },
+        { grupo: 'Casa e contas', sub: 'Condomínio', teto: '600' },
+      ],
+    })
+    expect((await screen.findByRole('status')).textContent).toBe('Salvo.')
+  })
+
+  it('ajuste linha a linha: valor alterado entra, valor igual ao salvo não', async () => {
+    const acao = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={acao} />)
+    await u.clear(campo('Teto mensal de Mercado'))
+    await u.type(campo('Teto mensal de Mercado'), '1.000,50')
+    await u.clear(campo('Teto mensal de Casa e contas'))
+    await u.type(campo('Teto mensal de Pet'), '120')
+    await u.click(screen.getByRole('button', { name: /Confirmar todos/ }))
+    expect(acao).toHaveBeenCalledWith({
+      itens: [
+        { grupo: 'Casa e contas', sub: 'Condomínio', teto: '600' },
+        { grupo: 'Mercado', sub: null, teto: '1.000,50' },
+        { grupo: 'Pet', sub: null, teto: '120' },
+      ],
+    })
+  })
+
+  it('sem nada novo, avisa e não chama o servidor', async () => {
+    const acao = vi.fn(ok)
+    const u = userEvent.setup()
+    const tudoSalvo = linhas.map((l) => ({ ...l, salvo: l.salvo ?? l.sugerido, subs: l.subs.map((s) => ({ ...s, salvo: s.salvo ?? s.sugerido })) }))
+    render(<FormOrcamentos linhas={tudoSalvo} acao={acao} />)
+    await u.click(screen.getByRole('button', { name: 'Confirmar todos' }))
+    expect(screen.getByText('Nada novo para salvar.')).toBeTruthy()
+    expect(acao).not.toHaveBeenCalled()
+  })
+
+  it('mostra o erro do servidor e mantém o que foi digitado', async () => {
+    const acao = vi.fn(async () => ({ ok: false as const, erro: 'Pet: Informe um valor maior que zero.' }))
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={acao} />)
+    await u.type(campo('Teto mensal de Pet'), 'abc')
+    await u.click(screen.getByRole('button', { name: /Confirmar todos/ }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Pet: Informe um valor')
+    expect(campo('Teto mensal de Pet').value).toBe('abc')
+  })
+
+  it('remover teto aparece só onde há teto salvo e chama a ação certa', async () => {
+    const removerGrupo = vi.fn(ok)
+    const removerSub = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} removerGrupo={removerGrupo} removerSub={removerSub} />)
+    expect(screen.getAllByRole('button', { name: /Remover teto/ })).toHaveLength(2) // Mercado e Energia
+    await u.click(screen.getByRole('button', { name: /Remover teto de Mercado/ }))
+    expect(removerGrupo).toHaveBeenCalledWith('Mercado')
+    expect(campo('Teto mensal de Mercado').value).toBe('')
+    await u.click(screen.getByRole('button', { name: /Remover teto de Energia em Casa e contas/ }))
+    expect(removerSub).toHaveBeenCalledWith({ grupo: 'Casa e contas', sub: 'Energia' })
+  })
+})
+
+describe('PainelOrcamentos', () => {
+  it('título, voltar para a Saúde e as linhas', () => {
+    render(<PainelOrcamentos linhas={linhas} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Orçamentos' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Voltar para Saúde financeira/ }).getAttribute('href')).toBe('/contas/saude')
+    expect(within(screen.getByRole('main')).getByText('Mercado')).toBeTruthy()
+  })
+  it('sem nenhuma média, explica em vez de prometer sugestão', () => {
+    render(<PainelOrcamentos linhas={[linhas[2]]} />)
+    expect(screen.getByText(/Ainda não há meses completos/)).toBeTruthy()
+  })
+})
