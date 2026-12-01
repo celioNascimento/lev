@@ -58,16 +58,20 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
   const contas = await cliente.listarContas()
   const ids = await repo.salvarContas(contas.map((c) => mapearConta(c, casaId, conexao.id, stamp)))
 
+  // Cada conta pode estar num espaço diferente do da conexão (se foi movida): o que vem dela fica junto com ela.
+  const casaDeCadaConta = await repo.casaDasContas([...ids.values()])
+
   let transacoes = 0
   let faturas = 0
   for (const conta of contas) {
     const contaId = ids.get(conta.id)
     if (!contaId) continue
+    const casaDaConta = casaDeCadaConta.get(contaId) ?? casaId
     const txs = await cliente.listarTransacoes(conta.id, { dateFrom })
-    transacoes += await repo.salvarTransacoes(txs.map((t) => mapearTransacao(t, casaId, contaId, stamp)))
+    transacoes += await repo.salvarTransacoes(txs.map((t) => mapearTransacao(t, casaDaConta, contaId, stamp)))
     if (conta.type === 'CREDIT') {
       const fs = await cliente.listarFaturas(conta.id)
-      faturas += await repo.salvarFaturas(fs.map((f) => mapearFatura(f, casaId, contaId, stamp)))
+      faturas += await repo.salvarFaturas(fs.map((f) => mapearFatura(f, casaDaConta, contaId, stamp)))
     }
   }
 

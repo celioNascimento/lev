@@ -7,8 +7,9 @@ const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1', itemIds: ['
 const AGORA = Date.parse('2026-11-28T09:00:00Z')
 const DIA = 86_400_000
 
-function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: string | null; status?: string } = {}) {
+function montar(opts: { casas?: Map<string, string>; consentExpiresAt?: string | null; leituraAnterior?: string | null; status?: string } = {}) {
   const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[], historico: [] as Linha[] }
+  const casas = opts.casas ?? new Map<string, string>()
   const repo: BancoRepo = {
     listarConexoes: vi.fn(async () => []),
     removerSeNuncaCarregou: vi.fn(async () => 'removida' as const),
@@ -19,6 +20,7 @@ function montar(opts: { consentExpiresAt?: string | null; leituraAnterior?: stri
       gravado.contas.push(...l)
       return new Map(l.map((x) => [x.pluggy_id as string, `uuid-${x.pluggy_id}`]))
     }),
+    casaDasContas: vi.fn(async () => casas),
     salvarTransacoes: vi.fn(async (l: Linha[]) => (gravado.transacoes.push(...l), l.length)),
     salvarFaturas: vi.fn(async (l: Linha[]) => (gravado.faturas.push(...l), l.length)),
     salvarInvestimentos: vi.fn(async (l: Linha[]) => {
@@ -51,6 +53,14 @@ describe('sincronizar', () => {
     expect(gravado.transacoes.map((t) => t.conta_id)).toEqual(['uuid-b1', 'uuid-k1'])
     expect(gravado.faturas[0]).toMatchObject({ conta_id: 'uuid-k1', casa_id: 'casa-1' })
     expect(repo.marcarLeitura).toHaveBeenCalledWith('conx-1', new Date(AGORA).toISOString())
+  })
+
+  it('grava movimentações e faturas no espaço da conta quando ela foi movida', async () => {
+    const { repo, cliente, gravado } = montar({ casas: new Map([['uuid-k1', 'casa-pessoal']]) })
+    await sincronizar({ cliente, repo, config, agora: () => AGORA })
+
+    expect(gravado.transacoes.map((t) => t.casa_id)).toEqual(['casa-1', 'casa-pessoal'])
+    expect(gravado.faturas[0]).toMatchObject({ conta_id: 'uuid-k1', casa_id: 'casa-pessoal' })
   })
 
   it('guarda um retrato do investimento por dia, no dia de São Paulo', async () => {

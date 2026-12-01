@@ -37,6 +37,15 @@ Com duas casas por pessoa, a casa deixa de ser única. Por isso a casa pessoal s
    - Conferir na homologação com a Giselle: criar algo em Meu, ver que não aparece em Família, e o "Tudo" somando.
 5. Telas, testes e docs; um PR por parte.
 
+6. **Parte 4, em andamento: definir o que é Meu e o que é da Família (mover itens).** Decisões do Célio: ao mover, as ligações entre espaços (tags, gastos de projeto) **se desfazem, com aviso e prévia antes**; categorias e regras da família são **copiadas** para o destino (a origem mantém as dela). Em etapas, um PR por etapa:
+   - **M1, contas e cartões (este PR, branch `feat/mover-conta-de-espaco`)**: migration `20261201230000_mover_conta_de_espaco.sql` com `mover_conta_de_espaco(conta, destino, executar)`: com `executar = false` só **conta** o que mudaria (prévia); com `true` faz tudo ou nada. Acompanham a conta: movimentações, faturas, datas do cartão, importações, observações, ajustes de caixa, correções por compra e marcas de transferência. Desfaz: tags das compras, gasto de projeto e o cartão informado num pagamento de fatura quando ficariam em espaços diferentes. Recusa (mensagem clara) conta com saque ligado a outra conta (ex.: Dinheiro). Só o servidor chama (chave de serviço), depois de conferir que a pessoa é membro da casa da conta e do destino (`services/mover-espaco.ts`, `mover-espaco-repo.ts`; ações `previaMoverContaAcao`/`moverContaAcao`).
+   - **A leitura dos bancos respeita o espaço da conta**: `salvarContas` mantém o `casa_id` de quem já existe e `sincronizacao.ts` grava movimentações e faturas na casa da conta (`casaDasContas`). Sem isso, a próxima leitura devolveria a conta movida para a família.
+   - Tela: ☰ → Configurações → **Espaço de cada conta** (`/contas/configuracoes/espaco-das-contas`): lista as contas de todos os espaços, "Mover para…", mostra a prévia e pede **Confirmar**.
+   - Em `tests/migrations.test.ts` há uma exceção nomeada para os dois `delete from` dessa função (tag_transacao e projeto_gastos); nenhum outro delete é aceito.
+   - Teste SQL: `supabase/tests/rls_mover_conta_de_espaco.sql` (termina com erro de propósito, desfaz tudo). **Passou no banco local (PGlite); falta rodar na homologação, depois do "pode aplicar" da migration.** Produção: ainda não.
+   - **M2 (próxima): projetos** (com itens, previsto, notas e ligações; desfaz gastos ligados a outro espaço). **M3: investimentos** (categoria e histórico).
+   - Ainda não faz: mover uma conexão inteira (o "Meu Pluggy" tem todos os bancos; por isso é por conta/cartão); mover saque ligado a outra conta (desfazer a marca antes).
+
 ### Regras que seguem valendo
 - Trabalhar em homologação antes de produção; nenhuma migration nem mudança em dado real sem "pode aplicar" explícito.
 - Nenhum segredo (Pluggy, chaves) em chat nem em código.
