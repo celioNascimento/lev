@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { AreaProtegida } from '@/components/AreaProtegida'
+import { EsqueletoHome } from '@/components/EsqueletoContas'
 import { Logo } from '@/components/Logo'
 
 export default function Home() {
@@ -15,7 +16,7 @@ export default function Home() {
         </div>
       </header>
       {/* A sessão é lida em tempo de pedido, por isso fica atrás do Suspense. */}
-      <Suspense fallback={<p className="text-base text-zinc-600">Carregando…</p>}>
+      <Suspense fallback={<EsqueletoHome />}>
         <AreaProtegida />
       </Suspense>
     </main>

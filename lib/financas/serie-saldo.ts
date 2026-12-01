@@ -1,4 +1,5 @@
 import { diaLocal, fluxoNormalizado } from './classificar'
+import { diaMesCurto, eixoDoMes } from './eixo-saldo'
 import { diasNoMesDe } from './fatura'
 import type { SaldosFuturos } from './saldos-futuros'
 import type { TransacaoBruta } from './tipos'
@@ -12,9 +13,11 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 export type PontoSaldo = { dia: number; saldo: number }
 
 export type SerieSaldo = {
-  diasNoMes: number
+  diasNoMes: number // tamanho do eixo de baixo em dias: o mês inteiro, ou 6 na janela dos últimos 7 dias
   reais: PontoSaldo[] // o que já aconteceu (linha cheia)
   previstos: PontoSaldo[] // do último ponto real (ou do começo) até o previsto do fim do mês (linha tracejada)
+  eixo?: { x: number; texto: string }[] // rótulos de baixo (dd/mm); sem ele, o gráfico usa os do mês inteiro
+  marcar?: 'todos' | 'extremos' // bolinhas em todos os pontos (últimos 7 dias) ou só no começo e no fim (mês inteiro)
 }
 
 type Pedido = {
@@ -41,11 +44,29 @@ export function serieDoMes({ transacoes, saldoAtual, mes, mesAtual, hoje, previs
 
   const emAndamento = mes === mesAtual && ultimoDia < diasNoMes && previsto !== null
   const previstos = emAndamento ? [reais[reais.length - 1], { dia: diasNoMes, saldo: centavos(previsto) }] : []
-  return { diasNoMes, reais, previstos }
+  return { diasNoMes, reais, previstos, eixo: eixoDoMes(mes, diasNoMes), marcar: 'extremos' }
 }
 
 // Mês futuro: só há o começo e o fim estimados, ligados por uma linha tracejada.
 export function serieFutura(mes: string, saldos: SaldosFuturos): SerieSaldo {
   const diasNoMes = diasNoMesDe(mes)
-  return { diasNoMes, reais: [], previstos: [{ dia: 0, saldo: saldos.inicial }, { dia: diasNoMes, saldo: saldos.previsto }] }
+  return { diasNoMes, reais: [], previstos: [{ dia: 0, saldo: saldos.inicial }, { dia: diasNoMes, saldo: saldos.previsto }], eixo: eixoDoMes(mes, diasNoMes), marcar: 'extremos' }
+}
+
+const DIAS_DA_JANELA = 7
+
+// Dia (AAAA-MM-DD) deslocado `n` dias; negativo = para trás.
+function somarDias(dia: string, n: number): string {
+  const d = new Date(`${dia}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+// Mês em andamento: o saldo no fim de cada um dos últimos 7 dias, até hoje (que vale o saldo de hoje). A janela pode atravessar a virada do mês.
+// Não tem linha prevista: o saldo previsto do fim do mês continua nos números do topo.
+export function serieSemana({ transacoes, saldoAtual, hoje }: { transacoes: TransacaoBruta[]; saldoAtual: number; hoje: string }): SerieSaldo {
+  const movimentos = transacoes.filter((t) => t.contaTipo === 'BANK').map((t) => ({ dia: diaLocal(t.data), fluxo: fluxoNormalizado(t) }))
+  const dias = Array.from({ length: DIAS_DA_JANELA }, (_, i) => somarDias(hoje, i - (DIAS_DA_JANELA - 1)))
+  const reais = dias.map((dia, i) => ({ dia: i, saldo: centavos(saldoAtual - movimentos.filter((m) => m.dia > dia).reduce((s, m) => s + m.fluxo, 0)) }))
+  return { diasNoMes: DIAS_DA_JANELA - 1, reais, previstos: [], eixo: dias.map((dia, i) => ({ x: i, texto: diaMesCurto(dia) })), marcar: 'todos' }
 }

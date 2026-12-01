@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serieDoMes, serieFutura } from './serie-saldo'
+import { serieDoMes, serieFutura, serieSemana } from './serie-saldo'
 import { saldosDoMes } from './saldos'
 import type { TransacaoBruta } from './tipos'
 
@@ -55,6 +55,42 @@ describe('serieDoMes', () => {
 
 describe('serieFutura', () => {
   it('é uma linha tracejada do saldo inicial ao previsto, sem parte real', () => {
-    expect(serieFutura('2026-12', { inicial: 1000, previsto: 1500 })).toEqual({ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }] })
+    expect(serieFutura('2026-12', { inicial: 1000, previsto: 1500 })).toMatchObject({ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 1500 }], marcar: 'extremos' })
+  })
+})
+
+describe('serieSemana', () => {
+  // Saldo de hoje (30/11): 1000; saiu 200 no dia 28 e entrou 500 no dia 26.
+  const semana = [
+    tx({ valor: 500, tipo: 'CREDIT', data: '2026-11-26T15:00:00Z', categoria: 'Salary' }),
+    tx({ valor: -200, data: '2026-11-28T15:00:00Z' }),
+    tx({ valor: -50, data: '2026-11-10T15:00:00Z' }),
+  ]
+
+  it('sete pontos, um por dia, do 7º dia atrás até hoje; hoje vale o saldo de hoje', () => {
+    const s = serieSemana({ transacoes: semana, saldoAtual: 1000, hoje: '2026-11-30' })
+    expect(s.reais).toHaveLength(7)
+    expect(s.eixo?.map((e) => e.texto)).toEqual(['24/11', '25/11', '26/11', '27/11', '28/11', '29/11', '30/11'])
+    expect(s.reais.map((p) => p.saldo)).toEqual([700, 700, 1200, 1200, 1000, 1000, 1000])
+    expect(s.reais[6].saldo).toBe(1000)
+    expect(s.previstos).toEqual([])
+    expect(s.marcar).toBe('todos')
+  })
+
+  it('o saldo de cada dia é o de hoje menos o que se movimentou depois dele', () => {
+    const s = serieSemana({ transacoes: semana, saldoAtual: 1000, hoje: '2026-11-30' })
+    // fim do dia 27: 1000 − (−200 do dia 28) = 1200; fim do dia 25: 1200 − 500 = 700
+    expect(s.reais[3].saldo).toBe(1200)
+    expect(s.reais[1].saldo).toBe(700)
+  })
+
+  it('atravessa a virada do mês', () => {
+    const s = serieSemana({ transacoes: [], saldoAtual: 100, hoje: '2026-12-01' })
+    expect(s.eixo?.map((e) => e.texto)).toEqual(['25/11', '26/11', '27/11', '28/11', '29/11', '30/11', '01/12'])
+  })
+
+  it('cartão não entra no saldo das contas', () => {
+    const s = serieSemana({ transacoes: [tx({ contaTipo: 'CREDIT', valor: 300, data: '2026-11-29T15:00:00Z' })], saldoAtual: 1000, hoje: '2026-11-30' })
+    expect(new Set(s.reais.map((p) => p.saldo))).toEqual(new Set([1000]))
   })
 })
