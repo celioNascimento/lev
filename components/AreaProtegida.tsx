@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { BotaoSair } from '@/components/BotaoSair'
 import { FerramentaCard } from '@/components/FerramentaCard'
+import { HomeResumo } from '@/components/HomeResumo'
 import { FERRAMENTAS } from '@/lib/ferramentas'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 
@@ -26,6 +28,10 @@ export async function AreaProtegida() {
           </Link>
         </p>
       )}
+      {/* O resumo lê o banco e pode demorar um pouco: os atalhos das ferramentas aparecem sem esperar por ele. */}
+      <Suspense fallback={<p className="text-base text-zinc-600">Carregando o resumo…</p>}>
+        <HomeResumo />
+      </Suspense>
       <ul className="flex flex-col gap-4">
         {FERRAMENTAS.map((f) => (
           <FerramentaCard key={f.id} ferramenta={f} />
