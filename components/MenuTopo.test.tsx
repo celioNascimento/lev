@@ -20,8 +20,8 @@ describe('MenuTopo', () => {
     expect(menu.getByRole('heading', { name: 'Ajustes' })).toBeTruthy()
     expect(menu.getByRole('heading', { name: 'Dados' })).toBeTruthy()
     expect(menu.getByRole('link', { name: 'Categorias' }).getAttribute('href')).toBe('/contas/categorias')
-    expect(menu.getByRole('link', { name: 'Nomes dos bancos' }).getAttribute('href')).toBe('/contas/configuracoes#nomes-dos-bancos')
-    expect(menu.getByRole('link', { name: 'Adicionar outro banco' }).getAttribute('href')).toBe('/contas/configuracoes#adicionar-banco')
+    expect(menu.getByRole('link', { name: 'Nomes dos bancos' }).getAttribute('href')).toBe('/contas/configuracoes/nomes-dos-bancos')
+    expect(menu.getByRole('link', { name: 'Adicionar outro banco' }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
     expect(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded')).toBe('true')
   })
 

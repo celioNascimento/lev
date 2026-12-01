@@ -1,0 +1,34 @@
+// As telas de Configurações: a lista da página inicial e os caminhos, num só lugar (o menu ☰ usa os mesmos caminhos).
+// Só dados, sem React.
+
+export const ROTAS_CONFIG = {
+  inicio: '/contas/configuracoes',
+  cartao: '/contas/configuracoes/cartao',
+  nomesDosBancos: '/contas/configuracoes/nomes-dos-bancos',
+  adicionarBanco: '/contas/configuracoes/adicionar-banco',
+  importar: '/contas/importar',
+  categorias: '/contas/categorias',
+} as const
+
+export type IconeConfig = 'cartao' | 'bancos' | 'adicionar' | 'importar' | 'categorias'
+
+export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
+export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
+
+export const SECOES_CONFIG: SecaoConfig[] = [
+  {
+    titulo: 'Ajustes',
+    itens: [
+      { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
+      { rotulo: 'Nomes dos bancos', descricao: 'Um nome curto para suas contas e cartões.', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
+      { rotulo: 'Categorias', descricao: 'Crie, renomeie ou apague as categorias dos gastos.', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
+    ],
+  },
+  {
+    titulo: 'Dados',
+    itens: [
+      { rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
+      { rotulo: 'Importar extratos', descricao: 'Traga meses anteriores com os arquivos do app do Nubank.', href: ROTAS_CONFIG.importar, icone: 'importar' },
+    ],
+  },
+]
