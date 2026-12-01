@@ -1,4 +1,4 @@
-import { AgruparInvestimentos } from '@/components/AgruparInvestimentos'
+import { ArvoreInvestimentos } from '@/components/ArvoreInvestimentos'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CategoriaDaAplicacao } from '@/components/CategoriaDaAplicacao'
 import { ACOES_TELA_INVESTIMENTOS } from '@/lib/menu-lev'
@@ -66,7 +66,7 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
               {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Aplicado e Lucro, no topo, contam só as {painel.comValor.quantidade} aplicações em que o banco informa quanto você colocou. Nas outras (fundos e ações, por exemplo) o lucro não dá para calcular.</p>}
             </section>
 
-            <AgruparInvestimentos grupos={painel.grupos} />
+            <ArvoreInvestimentos instituicoes={painel.arvore} />
 
             <Evolucao pontos={evolucao} />
 
