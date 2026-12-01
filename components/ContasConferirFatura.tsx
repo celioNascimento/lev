@@ -3,7 +3,7 @@ import { PainelConferirFatura } from '@/components/PainelConferirFatura'
 import { PainelEscolherCartao } from '@/components/PainelEscolherCartao'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { contextoDoCartao } from '@/lib/financas/cartao-contexto'
-import { faturaDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
+import { faturaDoCartao } from '@/lib/financas/cartao-fatura'
 import { deslocarMes, diaDeHoje, inicioBusca } from '@/lib/financas/periodo'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
@@ -40,13 +40,6 @@ export async function ContasConferirFatura({ searchParams }: { searchParams: Ped
   const digitada = daFatura(mes)
   const conferencia = conferir(mes)
 
-  // As últimas quatro faturas até a aberta; o mês aberto pela pessoa entra se for mais antigo.
-  const mesesDaFaixa = [...new Set([-3, -2, -1, 0].map((d) => deslocarMes(aberta, d)).concat(mes))].sort()
-  const faixa = mesesDaFaixa.map((m) => {
-    const c = conferir(m)
-    return { mes: m, valor: valorDaFatura(c, m === aberta ? cartao.faturaAtual : null).valor, status: c.status }
-  })
-
   return (
     <PainelConferirFatura
       cartaoId={id}
@@ -54,7 +47,7 @@ export async function ContasConferirFatura({ searchParams }: { searchParams: Ped
       conferencia={conferencia}
       digitada={digitada ? { total: digitada.total, fechamento: digitada.fechamento, vencimento: digitada.vencimento } : null}
       sugestaoPluggy={mes === aberta ? cartao.faturaAtual : null}
-      faturas={faixa}
+      mesAberta={aberta}
     />
   )
 }

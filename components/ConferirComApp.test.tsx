@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
@@ -13,10 +12,7 @@ const base: ConferenciaFatura = {
   mes: '2026-12', totalApp: 3402.86, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 2713.33, diferenca: 689.53,
   situacao: 'falta', status: 'aberta', compras: [item()], vizinhas: [item({ id: 'v1', dia: '2026-12-01', descricao: 'PERTO', valor: 689.53, fechaDiferenca: true })],
 }
-const montar = (c: ConferenciaFatura) => {
-  const { container } = render(<ConferirComApp conferencia={c} contaId="c" digitada={null} sugestaoPluggy={null} />)
-  return container.querySelector('details#conferir') as HTMLDetailsElement
-}
+const montar = (c: ConferenciaFatura) => render(<ConferirComApp conferencia={c} contaId="c" digitada={null} sugestaoPluggy={null} />)
 
 describe('ConferirComApp', () => {
   it('é um card só dele, com título e o resumo na linha', () => {
@@ -35,19 +31,10 @@ describe('ConferirComApp', () => {
     render(<ConferirComApp conferencia={{ ...base, situacao: 'sem_total', diferenca: null, totalApp: null }} contaId="c" digitada={null} sugestaoPluggy={null} />)
     expect(screen.getByText('Sem o total do app')).toBeTruthy()
   })
-  it('abre sozinho quando falta ou sobra; fechado quando confere', () => {
-    expect(montar(base).open).toBe(true)
-  })
-  it('fechado quando confere, e abre ao tocar no título', async () => {
-    const d = montar({ ...base, situacao: 'confere', diferenca: 0, soma: 3402.86 })
-    expect(d.open).toBe(false)
-    await userEvent.click(screen.getByRole('heading', { name: 'Conferir com o app do cartão' }))
-    expect(d.open).toBe(true)
-  })
-  it('por dentro: compras lidas, formulário do total e as compras perto do fechamento', () => {
+  it('mostra as compras lidas e o formulário do total; as compras ficam em cards à parte', () => {
     montar(base)
     expect(screen.getByText('Compras lidas pelo Lev')).toBeTruthy()
-    expect(screen.getByText('Fecha a diferença')).toBeTruthy()
-    expect(screen.getByText(/PERTO/)).toBeTruthy()
+    expect(screen.getByLabelText('Total da fatura no app do cartão')).toBeTruthy()
+    expect(screen.queryByText(/PERTO/)).toBeNull()
   })
 })
