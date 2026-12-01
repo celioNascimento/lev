@@ -1,6 +1,6 @@
 # Lev – gestão pessoal: passagem para a próxima conversa
 
-Atualizada em 2026-11-29 (noite; acrescenta o módulo 2, Projetos: ver `projetos.md`). Substitui a versão anterior.
+Atualizada em 2026-12-01 (tarde; Projetos e Orçamentos atualizados, o resto segue como em 29/11). Substitui a versão anterior.
 Cole este arquivo na primeira mensagem de uma conversa nova (ou deixe no Project "Lev"). Para entender o código, leia [`arquitetura.md`](arquitetura.md) e [`modulos.md`](modulos.md).
 
 ## O que é
@@ -25,7 +25,8 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
 - Extrato por conta (toque na conta), tela de Configurações (fatura + como contar o cartão), tela de Categorias (criar, renomear, apagar), menu hambúrguer de categorias na aba Cartão, card "Onde o dinheiro foi" recolhível.
 - 567 testes passando; lint, tipos e build ok na última conferência (29/11).
-- **Módulo 2, Projetos (`/projetos`), entrega 1 pronta**: a base está na `main` (PR #59); a zona de perigo e os links de referência estão na branch `feat/projetos-links-e-perigo` (PR a abrir): criar projeto (obra, compra, viagem), itens do orçamento com previsto por mês, links de referência por item (título + endereço + preço opcional), zona de perigo para apagar. 664 testes, lint, tipos e build ok. Migrations `20261130014336_projetos` e `20261130020115_projeto_item_links` **aplicadas e testadas (RLS) em homologação**. Migration `20261130023455_projeto_plano_mensal` (plano por mês com notas + observação até 2000 letras) **aplicada e testada (RLS) em homologação**; código no PR #63 (`feat/projetos-plano-mensal`), aguarda o merge do Célio. Nenhuma migration pendente.
+- **Módulo 2, Projetos (`/projetos`), entrega 1 completa e na `main`** (projeto, itens com previsto por mês, links e opções com preço, plano por mês com notas, zona de perigo, cabeçalho padrão com configurações numa folha). Migrations de Projetos todas aplicadas e testadas (RLS) em homologação; nenhuma pendente. **Próximo: entrega 2 (gastos reais marcados)**, ver `projetos.md`.
+- **Orçamentos (tetos por categoria e subcategoria):** PR #117 (`feat/orcamentos-subcategorias`) **mesclado na `main`** (01/12); falta o Célio testar a tela de verdade; migrations `tags`, `subcategorias` e `orcamentos_subcategoria` já aplicadas em homologação. Detalhes em [`passagem-orcamentos.md`](passagem-orcamentos.md).
 
 ### PRs
 **Todos os PRs da fila (#8 a #50) já foram mesclados na `main` (último: #50, `feat/outra-conta`, 29/11 17:27).** Cada um está descrito no próprio PR; o que cada módulo faz está em [`modulos.md`](modulos.md). Todas as migrations estão aplicadas em homologação.
@@ -105,12 +106,12 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
-- [ ] Ferramenta 2, **Projetos e planejamento**: plano e decisões em [`projetos.md`](projetos.md). Entrega 1 (projeto e orçamento previsto) pronta no código em `feat/projetos-orcamento`; migration `20261130014336_projetos.sql` já aplicada e testada (RLS ok) em 29/11. PR #59 e #60 já mesclados (29/11), **mas o #59 entrou antes dos últimos commits**: a zona de perigo, os links de referência (código, migration e teste de RLS) e as últimas docs estão na branch `feat/projetos-links-e-perigo`, que corrige isso (aguarda "pode empurrar" e o merge do Célio; a migration dos links já está aplicada no banco). Zona de perigo e links de referência por item já estão no código dele; a migration `20261130020115_projeto_item_links.sql` já foi aplicada e testada (RLS ok) em 30/11. **Próxima conversa: entrega 2 (gastos reais marcados)**; o desenho está em `projetos.md`, seção "Entrega 2" (sem dúvidas abertas: a aba Mês ficou de fora, decisão do Célio; marcar no extrato, no cartão e na tela do projeto). Depois: 3) previsão, 4) etapas, 5) cotações, links e meta.
+- [ ] Ferramenta 2, **Projetos e planejamento**: plano e decisões em [`projetos.md`](projetos.md). Entrega 1 completa e na `main` (ver "Estado" em `projetos.md`). **Próxima: entrega 2 (gastos reais marcados)**; desenho em `projetos.md`, seção "Entrega 2", sem dúvidas abertas (a aba Mês ficou de fora; marcar no extrato, no cartão e na tela do projeto). Depois: 3) previsão, 4) etapas, 5) cotações, links e meta.
 - [ ] Ferramenta 3 (veículo), em `lib/ferramentas.ts`.
 - [ ] Dúvida em aberto: o nome "Lev" conflita com o assistente pessoal (Jarvis)? (ver `visao.md`)
 
 ## Como começar uma conversa nova
-0. **Próximo trabalho combinado: entrega 2 do módulo Projetos (gastos reais marcados).** Ler `projetos.md` (seção "Entrega 2"): sem dúvidas abertas. Antes de codar, conferir se a `feat/projetos-links-e-perigo` já foi mesclada (se sim, partir da `main`; se não, empilhar nela). Migration `projeto_gastos` só com "pode aplicar" e "pode empurrar" antes do push.
+0. **Próximo trabalho combinado: entrega 2 do módulo Projetos (gastos reais marcados).** Ler `projetos.md` (seção "Entrega 2"): sem dúvidas abertas. Partir da `main` atualizada (a branch `feat/projetos-gastos` está vazia: pode ser apagada ou reaproveitada). Migration `projeto_gastos` só com "pode aplicar"; push só com "pode empurrar".
 1. Ler esta doc, `arquitetura.md` e `modulos.md`.
 2. `git clone` do repo e `git log` para ver em qual branch parou.
 3. Conferir o que já foi mergeado antes de abrir novo PR (os PRs são empilhados).
