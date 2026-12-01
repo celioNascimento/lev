@@ -118,7 +118,7 @@ Cálculo: gasto previsto = compras do cartão **já feitas para aquela fatura** 
 
 ## 4. Contas: aba "Cartão" (`/contas/cartao`)
 
-Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA-MM`, com troca de mês no topo azul) mostra um resumo por cartão **no mês do vencimento escolhido** (sem `?mes`, a fatura aberta do primeiro cartão; até 12 meses à frente). Mês que já fechou: o topo soma todas as faturas do mês e o cartão mostra a conferência dele, sem limite nem saldo do banco (são de agora). Mês futuro: cada cartão mostra só o já comprado para a fatura e as parcelas (`montarPrevisao` com as datas do cartão). O toque leva o mês escolhido para a tela do cartão (`?mes=`); tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, a faixa de faturas, as compras e a conferência.
+Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA-MM`, com troca de mês no topo azul) mostra um resumo por cartão **no mês do vencimento escolhido** (sem `?mes`, a fatura aberta do primeiro cartão; até 12 meses à frente). Mês que já fechou: o topo soma todas as faturas do mês e o cartão mostra a conferência dele, sem limite nem saldo do banco (são de agora). Mês futuro: cada cartão mostra só o já comprado para a fatura e as parcelas (`montarPrevisao` com as datas do cartão). O toque leva o mês escolhido para a tela do cartão (`?mes=`); tocar abre a **tela do cartão** (`/contas/cartao/[id]?mes=AAAA-MM`) com a fatura, as compras e a conferência (as faturas anteriores abrem pelo atalho Faturas).
 
 | Camada | Arquivos |
 |---|---|
@@ -137,7 +137,7 @@ Dois níveis, para caber vários cartões: a **lista** (`/contas/cartao?mes=AAAA
 
 - **Topo azul:** só o título "Detalhes do cartão", o voltar, a troca de mês e a Configurações. O número grande saiu; a fatura aparece no card (`CabecalhoAzul` sem `valor`). Sem a fatura do mês (caso de reserva), o topo volta a mostrar o valor.
 - **Card do cartão** (`ResumoCartao`, igual na lista e na tela do cartão): ícone + nome; **Limite / Limite usado / Disponível** com barra e % do limite; Fecha em / Vence em; valor da fatura; chips de status e de diferença. Mantém o tema claro e a Geist.
-- **Atalhos** (`AcoesCartao`, só na tela do cartão): **Compras** (rola até as compras do mês, `#compras`), **Conferir** (abre "Conferir com o app do cartão", `#conferir`) e **Faturas** (`#faturas`, a faixa de faturas).
+- **Atalhos** (`AcoesCartao`, só na tela do cartão): **Compras** (rola até as compras do mês, `#compras`), **Conferir** (abre "Conferir com o app do cartão", `#conferir`) e **Faturas** (botão que abre uma folha de baixo com as faturas dos últimos seis meses, a mais recente primeiro, com valor e status; escolher uma abre direto a conferência daquele mês, `?cartao=&mes=`). **Conferir** continua abrindo a conferência do mês que está na tela. A faixa horizontal de faturas saiu da tela do cartão (o componente `FaixaFaturas` segue na conferência). A folha usa o componente genérico `Folha`, também base do `FolhaMenu`.
 - **Registrar pagamento** (`RegistrarPagamento`, ao lado do chip de status): abre um dia (padrão hoje) e marca a fatura como **Paga** para pagamento feito fora da conta conectada. **Não lança saída na conta**; só guarda o dia, e dá para **Desfazer**. Fatura já paga pela conta conectada não mostra o botão. Regra: `faturaDoCartao({ pagaManual })` (paga = pagamento do banco **ou** marca manual).
 - **Banco:** tabela `faturas_pagas` (cartão + mês do vencimento + dia; única por cartão e mês; RLS só leitura para a casa), migration `20261129180000_faturas_pagas.sql`. `listarFaturasPagas` devolve vazio se a tabela ainda não existir. Gravação: `marcarFaturaPaga` / `desmarcarFaturaPaga` (`services/fatura-exata.ts`), ações `marcarFaturaPagaAcao` / `desmarcarFaturaPagaAcao`.
 - Testes: `RegistrarPagamento.test.tsx`, `PainelCartao.test.tsx` (atalhos), `cartao-fatura.test.ts` (paga à mão), `services/fatura-exata.test.ts`.
@@ -209,7 +209,7 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
-Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.
+Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, "Já comprometido" e as compras.
 
 O mês da aba é o do **vencimento** (a fatura que vence em dezembro é "Fatura de dezembro"). O Célio digita o total que o app do cartão mostra (`FormTotalFatura`, com datas opcionais e o valor do Pluggy só como sugestão que ele toca para usar). O Lev soma as compras que leu e mostra a diferença: **Confere**, **Faltam R$ X** ou **Sobram R$ X**. Em "Conferir compras" (`ConferenciaCompras`) cada compra pode ser mandada para a fatura vizinha, e compras perto do fechamento de outras faturas podem ser trazidas (destaque "Fecha a diferença" quando o valor zera a diferença). "Voltar ao padrão" desfaz a escolha. Status: Aberta, Fechada ou Paga (paga = há pagamento de fatura daquele mês).
 
