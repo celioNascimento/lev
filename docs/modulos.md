@@ -427,6 +427,10 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - "Onde está o dinheiro" virou uma árvore que abre e fecha (`ArvoreInvestimentos`, sem JS): instituição (ex.: Clear) > classe (Ações, Fundos imobiliários, Renda fixa...) > ativo (ticker, com % da classe e do total; FIIs mostram o nome do fundo). As abas Tipo/Instituição/Valor e o hook `useAgruparPor` saíram.
 - A instituição vem da conexão: nome da conta corrente dela + apelido de "Nomes dos bancos" (XP → Clear). Sem migration. Ações e FIIs vêm separados pelo `subtipo` do Pluggy (STOCK / REAL_ESTATE_FUND). O Pluggy só traz saldo por ticker (sem quantidade, preço médio nem lucro).
 
+## 13. Diagnóstico do que o Pluggy envia de investimentos
+- `scripts/diagnostico-pluggy-investimentos.mjs`: só leitura. Roda na máquina do usuário (`node --env-file=.env.local scripts/diagnostico-pluggy-investimentos.mjs`) e imprime, por conexão e por tipo/subtipo, quais campos vieram preenchidos e os tipos de movimento. Não imprime saldos, nomes, ids nem chaves.
+- O mapeador (`services/pluggy/mapeadores.ts`) só lê saldo, valor aplicado, lucro, emissor e data; quantidade, preço da cota, impostos, taxas e movimentos hoje não são lidos nem guardados.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
