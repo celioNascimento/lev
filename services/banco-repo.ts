@@ -29,7 +29,10 @@ export interface BancoRepo {
   salvarTransacoes(linhas: Linha[]): Promise<number>
   salvarFaturas(linhas: Linha[]): Promise<number>
   // Devolve o id (uuid) de cada investimento, pelo id do Pluggy, para ligar o histórico.
+  // Investimento já movido para outro espaço continua onde está: a leitura não o devolve para o espaço da conexão.
   salvarInvestimentos(linhas: Linha[]): Promise<Map<string, string>>
+  // Espaço (casa) de cada investimento, pelo id do investimento; o retrato diário fica no espaço dele.
+  casaDosInvestimentos(investimentoIds: string[]): Promise<Map<string, string>>
   salvarHistoricoInvestimentos(linhas: Linha[]): Promise<number>
 }
 
@@ -157,12 +160,32 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
 
     salvarTransacoes: (l) => upsertEmLotes('transacoes_bancarias', l, 'conta_id,pluggy_id'),
     salvarFaturas: (l) => upsertEmLotes('faturas_cartao', l, 'conta_id,pluggy_id'),
+    async casaDosInvestimentos(investimentoIds) {
+      const mapa = new Map<string, string>()
+      for (let i = 0; i < investimentoIds.length; i += LOTE) {
+        const { data, error } = await db.from('investimentos').select('id, casa_id').in('id', investimentoIds.slice(i, i + LOTE))
+        if (error) falha('ler o espaço dos investimentos', error)
+        for (const r of data ?? []) mapa.set(r.id as string, r.casa_id as string)
+      }
+      return mapa
+    },
     async salvarInvestimentos(linhas) {
       const mapa = new Map<string, string>()
       for (let i = 0; i < linhas.length; i += LOTE) {
+        const lote = linhas.slice(i, i + LOTE)
+        // Quem já existe mantém o espaço atual (pode ter sido movido); só o investimento novo nasce no espaço da conexão.
+        const conexaoId = lote[0]?.conexao_id
+        const { data: existentes, error: erroLeitura } = await db
+          .from('investimentos')
+          .select('pluggy_id, casa_id')
+          .eq('conexao_id', conexaoId as string)
+          .in('pluggy_id', lote.map((l) => l.pluggy_id as string))
+        if (erroLeitura) falha('ler investimentos', erroLeitura)
+        const casaAtual = new Map((existentes ?? []).map((e) => [e.pluggy_id as string, e.casa_id as string]))
+        const linhasFinais = lote.map((l) => ({ ...l, casa_id: casaAtual.get(l.pluggy_id as string) ?? l.casa_id }))
         const { data, error } = await db
           .from('investimentos')
-          .upsert(linhas.slice(i, i + LOTE), { onConflict: 'conexao_id,pluggy_id' })
+          .upsert(linhasFinais, { onConflict: 'conexao_id,pluggy_id' })
           .select('id, pluggy_id')
         if (error) falha('gravar investimentos', error)
         for (const r of data ?? []) mapa.set(r.pluggy_id as string, r.id as string)

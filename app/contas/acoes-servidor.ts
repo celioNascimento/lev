@@ -20,6 +20,8 @@ import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as me from '@/services/mover-espaco'
+import * as mi from '@/services/mover-investimento'
+import { criarMoverInvestimentoRepo } from '@/services/mover-investimento-repo'
 import { criarMoverEspacoRepo } from '@/services/mover-espaco-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
@@ -362,6 +364,28 @@ export async function moverContaAcao(e: { contaId: unknown; destino: unknown }):
   const r = await moverRepo()
   if (!r) return SEM_SESSAO_MOVER
   const resposta = await me.moverConta(r, e)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+// Mover um investimento entre Meu e Família. Também não depende do espaço ativo.
+const SEM_SESSAO_MOVER_INV: mi.RespostaMoverInvestimento = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+
+async function moverInvestimentoRepo() {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  return criarMoverInvestimentoRepo(await criarClienteServidor(), criarClienteAdmin())
+}
+
+export async function previaMoverInvestimentoAcao(e: { investimentoId: unknown; destino: unknown }): Promise<mi.RespostaMoverInvestimento> {
+  const r = await moverInvestimentoRepo()
+  return r ? mi.previaMoverInvestimento(r, e) : SEM_SESSAO_MOVER_INV
+}
+
+export async function moverInvestimentoAcao(e: { investimentoId: unknown; destino: unknown }): Promise<mi.RespostaMoverInvestimento> {
+  const r = await moverInvestimentoRepo()
+  if (!r) return SEM_SESSAO_MOVER_INV
+  const resposta = await mi.moverInvestimento(r, e)
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }

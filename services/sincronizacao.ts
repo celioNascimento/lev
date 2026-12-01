@@ -81,13 +81,16 @@ export async function sincronizar({ cliente, repo, config, agora = Date.now }: D
   )
   const investimentos = idsInvestimentos.size
 
+  // Cada investimento pode estar num espaço diferente do da conexão (se foi movido): o retrato diário fica junto com ele.
+  const casaDeCadaInvestimento = await repo.casaDosInvestimentos([...idsInvestimentos.values()])
+
   // Um retrato por investimento por dia (dia de São Paulo): é o que permite mostrar a evolução.
   const dia = diaLocal(stamp)
   await repo.salvarHistoricoInvestimentos(
     invs.flatMap((i) => {
       const id = idsInvestimentos.get(i.id)
       if (!id) return []
-      return [{ casa_id: casaId, investimento_id: id, dia, saldo: i.balance ?? 0, valor_aplicado: i.amountOriginal ?? null }]
+      return [{ casa_id: casaDeCadaInvestimento.get(id) ?? casaId, investimento_id: id, dia, saldo: i.balance ?? 0, valor_aplicado: i.amountOriginal ?? null }]
     }),
   )
 

@@ -7,7 +7,7 @@ const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1', itemIds: ['
 const AGORA = Date.parse('2026-11-28T09:00:00Z')
 const DIA = 86_400_000
 
-function montar(opts: { casas?: Map<string, string>; consentExpiresAt?: string | null; leituraAnterior?: string | null; status?: string } = {}) {
+function montar(opts: { casas?: Map<string, string>; casasInvestimentos?: Map<string, string>; consentExpiresAt?: string | null; leituraAnterior?: string | null; status?: string } = {}) {
   const gravado = { contas: [] as Linha[], transacoes: [] as Linha[], faturas: [] as Linha[], investimentos: [] as Linha[], historico: [] as Linha[] }
   const casas = opts.casas ?? new Map<string, string>()
   const repo: BancoRepo = {
@@ -27,6 +27,7 @@ function montar(opts: { casas?: Map<string, string>; consentExpiresAt?: string |
       gravado.investimentos.push(...l)
       return new Map(l.map((x) => [x.pluggy_id as string, `uuid-${x.pluggy_id}`]))
     }),
+    casaDosInvestimentos: vi.fn(async () => opts.casasInvestimentos ?? new Map<string, string>()),
     salvarHistoricoInvestimentos: vi.fn(async (l: Linha[]) => (gravado.historico.push(...l), l.length)),
   }
   const cliente = {
@@ -69,6 +70,15 @@ describe('sincronizar', () => {
 
     expect(gravado.historico).toEqual([
       { casa_id: 'casa-1', investimento_id: 'uuid-inv1', dia: '2026-11-28', saldo: 100, valor_aplicado: null },
+    ])
+  })
+
+  it('grava o retrato do investimento no espaço dele quando ele foi movido', async () => {
+    const { repo, cliente, gravado } = montar({ casasInvestimentos: new Map([['uuid-inv1', 'casa-pessoal']]) })
+    await sincronizar({ cliente, repo, config, agora: () => AGORA })
+
+    expect(gravado.historico).toEqual([
+      { casa_id: 'casa-pessoal', investimento_id: 'uuid-inv1', dia: '2026-11-28', saldo: 100, valor_aplicado: null },
     ])
   })
 
