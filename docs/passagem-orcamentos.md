@@ -1,28 +1,30 @@
 # Passagem — tela de Orçamentos (subcategorias, parte 2)
 
-Estado em 2026-12-01. Leia antes `docs/modulos.md` (seções Saúde, Tags e "Subcategorias — parte 1") e `docs/arquitetura.md`.
+Estado em 2026-12-01 (tarde). Leia antes `docs/modulos.md` (seções 14, 16, 17 e "Subcategorias — parte 1") e `docs/arquitetura.md`.
 
 ## Já feito
-- PR #116 (`feat/subcategorias`): subcategoria opcional nas regras, preenchida pelo banco quando informa, editor de compra, divisão na tela da categoria. Migration `20261201180000_subcategorias.sql` **escrita, não aplicada**.
-- PR #115 (`feat/tags-e-fora-da-media`): tags e "fora da média". Migration `20261201170500_tags.sql` **não aplicada**. Conflito de doc já resolvido (rebase na main).
-- Regras do projeto: homologação antes de produção; migration só com "pode aplicar" explícito; nenhum segredo em chat ou código; testes automatizados; empurrar só com "pode empurrar".
+- PRs #115 (tags e "fora da média") e #116 (subcategorias parte 1) **mergeadas** na `main`.
+- Migrations `tags` e `subcategorias` **aplicadas em `lev-homologacao`** (com o "pode aplicar" do Célio, 01/12). Registradas pelo Supabase como `20261201172648_tags` e `20261201172655_subcategorias`; os arquivos e as docs foram renomeados para essas versões. Conferido: `tags` e `tag_transacao` existem, vazias e com RLS ligada; a coluna `sub` existe em `regras_categoria` (4 regras, nenhuma com sub); advisors sem alerta novo.
+- Branch `feat/orcamentos-subcategorias` (a partir da `main`), **commitada, ainda não empurrada**:
+  - `lib/financas/saude.ts`: `mediaPorSub`, `gastosPorSub`; `avaliarSaude` aceita `orcamentosSub` e `gastosPorSub` (linhas com `sub`).
+  - `lib/financas/orcamentos.ts`: `montarOrcamentos` (linhas abertas/pré-preenchidas com a média; recolhidas sem média) e `chaveOrcamento`.
+  - `services/orcamentos.ts` + `orcamentos-repo.ts`: salvar vários tetos validados (tudo ou nada na validação), remover teto de subcategoria, leitura tolerante à tabela ausente.
+  - Ações `salvarOrcamentosAcao` e `removerOrcamentoSubAcao`; hook `useFormOrcamentos`; página `/contas/orcamentos` com `ContasOrcamentos`, `PainelOrcamentos` e `FormOrcamentos` ("Confirmar todos" + ajuste linha a linha; nada grava antes).
+  - Saúde: folha do ⋮ só com a renda e um link para Orçamentos; linha "Orçamentos por categoria" no ⋮; card de orçamento mostra subcategorias que têm teto.
+  - Migration **escrita, não aplicada**: `20261201190000_orcamentos_subcategoria.sql` (+ teste `supabase/tests/rls_orcamentos_subcategoria.sql`).
+  - Conferido: lint, tipos, 1157 testes (154 arquivos) e build ok.
 
-## Pedido a fazer (decisões já tomadas pelo Célio)
-Página própria **Orçamentos** (ex.: `/contas/orcamentos`), aberta por uma linha no ⋮ da Saúde (a folha da Saúde fica só com a renda e aponta para ela).
-1. **Linhas:** cada grupo que tem média nos meses anteriores vem **aberto** e **pré-preenchido** com a média arredondada (`mediaPorGrupo` + `sugerirTeto`, `lib/financas/saude.ts`); dentro dele, as subcategorias que também têm média. Quem não tem média fica recolhido.
-2. **Confirmar:** botão "Confirmar todos" + ajuste linha a linha; salva tudo de uma vez; nada é gravado antes de tocar em salvar. Mostrar o valor já salvo quando houver.
-3. A média **exclui** gastos "fora da média" (já é a regra de `mediaGastoMensal`/`mediaPorGrupo` na #115) e usa a subcategoria de `classificar(...).sub`.
+## Falta
+1. **"Pode aplicar"** para `20261201190000_orcamentos_subcategoria.sql` em homologação (o do início da tarde cobriu só tags e subcategorias, porque esta ainda não existia). Depois: conferir a tabela, `get_advisors`, rodar `rls_orcamentos_subcategoria.sql` e renomear o arquivo para a versão registrada (`list_migrations`). Até lá a tela funciona para categorias; gravar teto de subcategoria dá erro amigável.
+2. **"Pode empurrar?"** para a branch `feat/orcamentos-subcategorias` e abrir o PR pela API REST (ver "Fluxo de PR" em `arquitetura.md`). Quem faz o merge é o Célio.
+3. Olhar a tela de verdade (celular ou preview da Vercel): linhas abertas/recolhidas, campos pré-preenchidos, botão "Confirmar todos" fixo no rodapé. Só foi verificada por testes, não por foto.
+4. Opcional: `salvarOrcamentoAcao` (um teto só) ficou sem uso na interface; pode sair numa limpeza.
 
-## Falta construir
-- `lib/financas/saude.ts`: `mediaPorSub(transacoes, mesAtual, regras)` análoga a `mediaPorGrupo`.
-- Banco (nova migration, **só escrita**): tabela `orcamentos_subcategoria (casa_id, grupo, sub, teto, atualizado_em; pk casa_id+grupo+sub)` com RLS de leitura via `sou_membro_da_casa`, como `orcamentos_categoria`. Leitura tolerante à tabela ausente (códigos 42P01/PGRST205).
-- Service + repo (`salvarOrcamento` já existe por grupo; criar o equivalente por subcategoria e um "salvar vários" validado) e ação em `app/contas/acoes.ts` com `revalidatePath('/contas','layout')`.
-- Página `app/contas/orcamentos/page.tsx` + `ContasOrcamentos` (servidor) + `PainelOrcamentos`/`FormOrcamentos` (cliente), cabeçalho no padrão `CabecalhoModulo` com voltar para a Saúde.
-- A Saúde passa a comparar o gasto com o teto da subcategoria também (opcional: só mostrar onde houver teto).
-- Testes ao lado dos arquivos; atualizar `docs/modulos.md`.
+## Ainda abertos (de antes)
+- Rodar o diagnóstico do Pluggy em casa: `node --env-file=.env.local scripts/diagnostico-pluggy-investimentos.mjs`.
+- Stash `trabalho-nao-commitado-configuracoes-no-menu-acoes`.
+- Depois, seguir para Projetos.
 
 ## Cuidados
-- Mergear #115 e #116 antes (a média depende de "fora da média" e de `sub`); partir de `origin/main` atualizada.
-- Ler `node_modules/next/dist/docs/` antes de mexer em páginas (AGENTS.md).
-- Pedir "pode aplicar" para aplicar as 3 migrations em homologação (`lev-homologacao`), conferindo as tabelas; produção só depois.
-- Ainda abertos: rodar o diagnóstico do Pluggy em casa (`node --env-file=.env.local scripts/diagnostico-pluggy-investimentos.mjs`); stash `trabalho-nao-commitado-configuracoes-no-menu-acoes`; depois seguir para Projetos.
+- Homologação antes de produção (hoje só existe homologação). Migration só com "pode aplicar" explícito. Nenhum segredo em chat ou código.
+- Ler `node_modules/next/dist/docs/` antes de mexer em páginas (AGENTS.md). Para o typecheck local, rodar `npx next typegen` uma vez (gera `LayoutProps`).

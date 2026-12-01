@@ -6,10 +6,11 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { resumoDoMes } from '@/lib/financas/resumo-mes'
-import { avaliarSaude, diasNoMes, mediaGastoMensal, mediaPorGrupo } from '@/lib/financas/saude'
+import { avaliarSaude, diasNoMes, gastosPorSub, mediaGastoMensal } from '@/lib/financas/saude'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
+import { listarOrcamentosSub } from '@/services/orcamentos-repo'
 import { carregarCategorias, listarOrcamentos, listarRenda } from '@/services/personalizacao-repo'
 
 export async function ContasSaude() {
@@ -19,12 +20,13 @@ export async function ContasSaude() {
   const mes = mesDeHoje()
   const dia = Number(diaDeHoje().slice(8, 10))
   const db = await criarClienteServidor()
-  const [transacoes, cartoes, categorias, rendas, orcamentos, investimentos] = await Promise.all([
+  const [transacoes, cartoes, categorias, rendas, orcamentos, orcamentosSub, investimentos] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))),
     listarCartoes(db),
     carregarCategorias(db),
     listarRenda(db),
     listarOrcamentos(db),
+    listarOrcamentosSub(db),
     listarInvestimentos(db),
   ])
 
@@ -39,11 +41,13 @@ export async function ContasSaude() {
     diaDoMes: dia,
     diasNoMes: diasNoMes(mes),
     orcamentos,
+    orcamentosSub,
+    gastosPorSub: gastosPorSub(transacoes, mes, regras),
     investido,
     mediaMensal: mediaGastoMensal(transacoes, mes, regras),
     fatura: cartoes.length > 0 ? cartoes.reduce((s, c) => s + c.faturaAtual, 0) : null,
     parcelasFuturas: montarPainelCartao(transacoes, mes, null, regras).parcelasFuturas,
   })
 
-  return <PainelSaude saude={saude} renda={renda} investido={investido} grupos={[...categorias.grupos, 'Outros']} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} medias={mediaPorGrupo(transacoes, mes, regras)} />
+  return <PainelSaude saude={saude} renda={renda} investido={investido} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} />
 }

@@ -1,12 +1,13 @@
 import { resumoDoMes } from './resumo-mes'
 import { deslocarMes } from './periodo'
-import { diaLocal } from './classificar'
+import { classificar, diaLocal } from './classificar'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 export type Situacao = 'tranquilo' | 'atencao' | 'estourado'
 
 export type EstadoOrcamento = 'ok' | 'perto' | 'estourou'
-export type LinhaOrcamento = { grupo: string; teto: number; gasto: number; pct: number; estado: EstadoOrcamento }
+// `sub` só existe nas linhas de teto de subcategoria (ex.: grupo "Casa e contas", sub "Condomínio").
+export type LinhaOrcamento = { grupo: string; sub?: string; teto: number; gasto: number; pct: number; estado: EstadoOrcamento }
 
 export type Saude = {
   semRenda: boolean
@@ -23,6 +24,8 @@ type Entrada = {
   diaDoMes: number
   diasNoMes: number
   orcamentos: Record<string, number> // grupo -> teto
+  orcamentosSub?: Record<string, Record<string, number>> // grupo -> sub -> teto
+  gastosPorSub?: GastoDaSub[]
   investido: number
   mediaMensal: { media: number; mesesUsados: number } | null
   fatura: number | null
@@ -30,6 +33,8 @@ type Entrada = {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100
+
+export type GastoDaSub = { grupo: string; sub: string; total: number }
 
 export function diasNoMes(mes: string): number {
   const [a, m] = mes.split('-').map(Number)
@@ -89,6 +94,46 @@ export function mediaPorGrupo(transacoes: TransacaoBruta[], mesAtual: string, re
 // Teto sugerido: a média arredondada para cima, de 10 em 10 reais.
 export const sugerirTeto = (media: number) => Math.ceil(media / 10) * 10
 
+export type MediasPorSub = Record<string, Record<string, MediaDoGrupo>> // grupo -> subcategoria -> média
+
+// Quanto saiu em cada subcategoria no mês (só as compras que têm subcategoria; estorno abate). Mesmo critério de mês de `resumoDoMes`.
+export function gastosPorSub(transacoes: TransacaoBruta[], mes: string, regras: RegraUsuario[] = []): GastoDaSub[] {
+  const soma = new Map<string, GastoDaSub>()
+  for (const t of transacoes) {
+    const c = classificar(t, regras)
+    if (c.mes !== mes || !c.sub || (c.natureza !== 'gasto' && c.natureza !== 'estorno')) continue
+    const chave = `${c.grupo}\u0000${c.sub}`
+    const atual = soma.get(chave) ?? { grupo: c.grupo, sub: c.sub, total: 0 }
+    atual.total -= c.fluxo
+    soma.set(chave, atual)
+  }
+  return [...soma.values()].map((g) => ({ ...g, total: r2(g.total) }))
+}
+
+// Média mensal de cada subcategoria nos últimos meses completos, no mesmo critério de `mediaPorGrupo` (sem "fora da média",
+// dividindo pelos meses completos que tiveram gasto). Só entram subcategorias com média maior que zero.
+export function mediaPorSub(transacoes: TransacaoBruta[], mesAtual: string, regras: RegraUsuario[] = [], quantos = 3): MediasPorSub {
+  const base = transacoes.filter((t) => !t.foraDaMedia)
+  const meses = mesesCompletos(transacoes, mesAtual, quantos)
+    .map((mes) => ({ gastou: resumoDoMes(base, mes, regras).gastou, subs: gastosPorSub(base, mes, regras) }))
+    .filter((m) => m.gastou > 0)
+  if (meses.length === 0) return {}
+  const soma = new Map<string, GastoDaSub>()
+  for (const m of meses) {
+    for (const s of m.subs) {
+      const chave = `${s.grupo}\u0000${s.sub}`
+      const atual = soma.get(chave) ?? { grupo: s.grupo, sub: s.sub, total: 0 }
+      atual.total += s.total
+      soma.set(chave, atual)
+    }
+  }
+  const medias: MediasPorSub = {}
+  for (const s of soma.values()) {
+    if (s.total > 0) (medias[s.grupo] ??= {})[s.sub] = { media: r2(s.total / meses.length), mesesUsados: meses.length }
+  }
+  return medias
+}
+
 const estadoOrcamento = (pct: number): EstadoOrcamento => (pct >= 100 ? 'estourou' : pct >= 80 ? 'perto' : 'ok')
 
 export function avaliarSaude(e: Entrada): Saude {
@@ -127,14 +172,21 @@ export function avaliarSaude(e: Entrada): Saude {
       : null
 
   const gastoPorGrupo = new Map(e.gastosPorGrupo.map((g) => [g.grupo, g.total]))
-  const orcamentos = Object.entries(e.orcamentos)
+  const linha = (grupo: string, teto: number, gasto: number, sub?: string): LinhaOrcamento => {
+    const pct = r2((gasto / teto) * 100)
+    return { grupo, ...(sub ? { sub } : {}), teto: r2(teto), gasto: r2(gasto), pct, estado: estadoOrcamento(pct) }
+  }
+  const doGrupo = Object.entries(e.orcamentos)
     .filter(([, teto]) => teto > 0)
-    .map(([grupo, teto]) => {
-      const gasto = gastoPorGrupo.get(grupo) ?? 0
-      const pct = r2((gasto / teto) * 100)
-      return { grupo, teto: r2(teto), gasto: r2(gasto), pct, estado: estadoOrcamento(pct) }
-    })
-    .sort((a, b) => b.pct - a.pct)
+    .map(([grupo, teto]) => linha(grupo, teto, gastoPorGrupo.get(grupo) ?? 0))
+  // Teto de subcategoria só aparece onde existe (a tela não mostra subcategoria sem teto).
+  const gastoPorSub = new Map((e.gastosPorSub ?? []).map((g) => [`${g.grupo}\u0000${g.sub}`, g.total]))
+  const dasSubs = Object.entries(e.orcamentosSub ?? {}).flatMap(([grupo, subs]) =>
+    Object.entries(subs)
+      .filter(([, teto]) => teto > 0)
+      .map(([sub, teto]) => linha(grupo, teto, gastoPorSub.get(`${grupo}\u0000${sub}`) ?? 0, sub)),
+  )
+  const orcamentos = [...doGrupo, ...dasSubs].sort((a, b) => b.pct - a.pct)
 
   return { semRenda: !temRenda, gastoDaRenda, reserva, cartao, orcamentos }
 }

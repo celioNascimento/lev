@@ -303,12 +303,12 @@ Obs.: a evolução só desenha com 2 ou mais fotos diárias; o lucro ignora apli
 | Camada | Arquivos |
 |---|---|
 | Rota / loader | `app/contas/saude/page.tsx`, `components/ContasSaude.tsx` |
-| Desenho | `PainelSaude`, `FormulariosSaude` (renda e orçamento; a fatura do cartão foi para Configurações) |
+| Desenho | `PainelSaude`, `ConfiguracaoSaude`, `FormulariosSaude` (só a renda; os tetos foram para Orçamentos, seção 17) |
 | Hook | `useEnvioSaude` |
-| Ações | `app/contas/acoes.ts`: `salvarRendaAcao`, `salvarOrcamentoAcao`, `removerOrcamentoAcao` |
+| Ações | `app/contas/acoes.ts`: `salvarRendaAcao` (tetos: `salvarOrcamentosAcao`, seção 17) |
 | Services | `personalizacao.ts` (regras), `personalizacao-repo.ts` (`listarRenda`, `listarOrcamentos`, gravações) |
 | Lib | `lib/financas/saude.ts` (`avaliarSaude`, `mediaGastoMensal`, `diasNoMes`), `validar.ts` (`validarValor`, `validarMesInicio`, `rendaDoMes`) |
-| Banco | `renda_casa`, `orcamentos_categoria` |
+| Banco | `renda_casa`, `orcamentos_categoria`, `orcamentos_subcategoria` |
 | Testes | `services/personalizacao.test.ts`, `lib/financas/estabelecimento-saude.test.ts`, `components/PainelSaude.test.tsx` |
 
 Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de emergência, peso do cartão na renda.
@@ -433,8 +433,8 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 
 ## 14. Saúde financeira: leituras na tela, configurações no ⋮ (feat/saude-painel-e-configuracao)
 - Topo no padrão do trio: Renda · Ainda dá para gastar (ou "Passou da renda em", em vermelho) · Gasto. Sem renda, mostra "Falta a renda" e o card "Comece pela renda" (único formulário que continua na tela, por ser o primeiro passo).
-- Renda da casa e tetos por categoria saíram dos cards e vivem na folha do ⋮ "Configurar saúde financeira" (`ConfiguracaoSaude`): renda, lista de tetos com "Remover teto" e o formulário de novo teto.
-- Teto sugerido pela média: `mediaPorGrupo` (lib/financas/saude.ts) = média mensal de cada categoria nos últimos até 3 meses completos (ignora o mês atual e o primeiro mês se a leitura começou no meio dele; divide pelos meses completos com gasto). `sugerirTeto` arredonda para cima de 10 em 10. O formulário mostra a média e o botão "Usar R$ X", que só preenche o campo: nada é gravado sem o toque em "Salvar teto".
+- Renda da casa saiu do card e vive na folha do ⋮ "Configurar saúde financeira" (`ConfiguracaoSaude`). Os tetos moravam ali também; desde a seção 17 vivem na tela de Orçamentos e a folha só aponta para ela.
+- Teto sugerido pela média: `mediaPorGrupo` (lib/financas/saude.ts) = média mensal de cada categoria nos últimos até 3 meses completos (ignora o mês atual e o primeiro mês se a leitura começou no meio dele; divide pelos meses completos com gasto). `sugerirTeto` arredonda para cima de 10 em 10. Na tela de Orçamentos (seção 17) a sugestão já vem preenchida; nada é gravado sem o toque em "Confirmar todos".
 
 ## 15. Trios nas telas de Contas (feat/titulos-e-trios-contas)
 - Extrato da conta: Entrou · Saldo (centro) · Saiu; categoria do mês: Compras · Gastos (centro) · Do que saiu; cartão previsto: Já comprado · Total (centro) · Parcelas. O previsto da lista de cartões (`PainelCartoes`) segue a mesma ordem. Todos usam `TrioDeValores` pelo `colunas` do cabeçalho, com o nome da tela no título e o seletor de mês logo abaixo (`mesAbaixo`).
@@ -444,9 +444,19 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - Tag = nome + período opcional + "fora da média" (ex.: "Viagem Gramado", "Aniversário da mãe"). Telas: `/contas/tags` (lista com total de cada uma e formulário para criar) e `/contas/tags/[id]` (trio Compras · Total gasto · Maior compra; "Compras do período" com as sugestões, todas marcadas, para você desmarcar e confirmar; compras já marcadas, com "Tirar da tag"; divisão por categoria; ⋮ "Configurar tag" para ajustar ou apagar). Entrada: ⋮ de Contas > "Tags (viagens, festas...)".
 - Só entram na tag gastos de verdade (`natureza = gasto`); entrada, pagamento de fatura e transferência entre contas suas ficam de fora. O período usa a data da compra.
 - Fora da média: o gasto continua no mês, no "Onde o dinheiro foi" e em todos os totais, mas `mediaGastoMensal` (reserva) e `mediaPorGrupo` (teto sugerido) ignoram as compras marcadas (`TransacaoBruta.foraDaMedia`).
-- Banco: migration `20261201170500_tags.sql` (tabelas `tags` e `tag_transacao`, RLS só de leitura para a casa; gravação pelo serviço). Aplicar só com "pode aplicar", em homologação antes. Enquanto a tabela não existe, a leitura devolve vazio (`TABELA_AUSENTE`) e o app segue normal.
+- Banco: migration `20261201172648_tags.sql` (tabelas `tags` e `tag_transacao`, RLS só de leitura para a casa; gravação pelo serviço). **Aplicada em `lev-homologacao` em 01/12/2026** (registrada como `20261201172648`). Enquanto a tabela não existir (outro ambiente), a leitura devolve vazio (`TABELA_AUSENTE`) e o app segue normal.
 - Código: `lib/financas/tags.ts` (regras puras), `services/tags.ts` + `tags-repo.ts` (validação e gravação), ações em `app/contas/acoes.ts`.
 - Próximo passo combinado: subcategorias dentro dos grupos (Casa e contas > Condomínio, Energia, Internet), sugeridas pelo Lev e criadas por você.
+
+## 17. Orçamentos: tetos por categoria e subcategoria (feat/orcamentos-subcategorias)
+- **Tela:** `/contas/orcamentos` ("Orçamentos"), aberta pelo ⋮ da Saúde (linha "Orçamentos por categoria", antes das ações de sempre de Contas) e pelo link na folha "Configurar saúde financeira", que agora só tem a renda. Cabeçalho `CabecalhoModulo` com "voltar" para a Saúde.
+- **Linhas:** cada categoria é um bloco recolhível (`<details>`). Com média nos meses anteriores vem **aberto e pré-preenchido** com a média arredondada para cima de 10 em 10 (`sugerirTeto`); dentro dele, as subcategorias que também têm média (mais as que já têm teto salvo). Sem média, o bloco vem **recolhido** e o campo vazio. Se já há teto salvo, o campo mostra o salvo (vale mais que a sugestão) e o resumo da linha diz "Salvo R$ X".
+- **Confirmar:** nada é gravado ao abrir ou digitar. "Confirmar todos (N)" grava de uma vez só as linhas **novas ou alteradas** (campo vazio = não mexe; linha igual ao que já está salvo não é reenviada). Sem nada novo, avisa e não chama o servidor. "Remover teto" aparece só onde há teto salvo.
+- **Média:** `mediaPorGrupo` e `mediaPorSub` (lib/financas/saude.ts) usam os até 3 últimos meses completos, ignoram as compras de tags "fora da média" e dividem pelos meses completos com gasto. A subcategoria é a de `classificar(...).sub` (regra da pessoa vence a do banco). `gastosPorSub` dá o gasto de um mês por subcategoria.
+- **Saúde:** o card "Orçamento por categoria" passa a mostrar também as subcategorias que têm teto ("Casa e contas › Energia"), no mesmo ranking por % usada; subcategoria sem teto não aparece.
+- **Código:** `lib/financas/orcamentos.ts` (`montarOrcamentos`, `chaveOrcamento`; puro), `services/orcamentos.ts` (`salvarOrcamentos` valida o lote inteiro antes de gravar e repete-seguro; `removerOrcamentoSub`) e `orcamentos-repo.ts` (`listarOrcamentosSub`, tolerante à tabela ausente: 42P01/PGRST205), ações `salvarOrcamentosAcao` e `removerOrcamentoSubAcao`, hook `useFormOrcamentos`, componentes `ContasOrcamentos` (loader), `PainelOrcamentos` e `FormOrcamentos`.
+- **Banco:** migration `20261201190000_orcamentos_subcategoria.sql` (tabela `orcamentos_subcategoria`, PK casa + grupo + sub, RLS só de leitura para a casa) — **escrita, ainda não aplicada**; só com "pode aplicar". Teste de RLS em `supabase/tests/rls_orcamentos_subcategoria.sql` (rodar depois de aplicar). Sem a tabela a tela abre e funciona para categorias; gravar teto de subcategoria só funciona depois da migration.
+- **Testes:** `lib/financas/orcamentos.test.ts`, `saude.test.ts` (médias e tetos por sub), `services/orcamentos.test.ts`, `components/FormOrcamentos.test.tsx`, `PainelSaude.test.tsx`.
 
 ## Onde mexer quando alguém pedir...
 
@@ -480,4 +490,4 @@ O card "Onde o dinheiro foi" da aba Mês (e a lista de uma categoria, `/contas/c
 
 ### Subcategorias — parte 1 (feat/subcategorias)
 Dentro de cada grupo (ex.: Casa e contas › Condomínio, Energia, Internet) a compra pode ter uma **subcategoria**. Regras: (1) quando o banco informa a categoria, o Lev preenche sozinho (`lib/financas/subcategorias.ts`: Electricity→Energia, Internet→Internet, Mobile→Celular, Gas stations→Combustível…); a subcategoria do banco só vale enquanto a compra está no grupo dele. (2) A pessoa corrige uma vez no editor da compra (`EditorCategoria`, campo "Subcategoria (opcional)" com as sugeridas do grupo + as já criadas + campo para criar), e vale para as parecidas pelo mesmo "nome do estabelecimento" da categoria. A regra da pessoa vence a do banco. (3) A tela da categoria (`/contas/categoria`) mostra o card "Por subcategoria" quando há alguma no mês (`GastosDaCategoria.porSub`, soma bate com o total) e a subcategoria em cada compra. Sugestões por grupo em `SUGESTOES_POR_GRUPO` (Casa e contas, Carro e transporte, Comer fora, Saúde, Compras); Condomínio/Água/Gás o banco não identifica, a pessoa ensina uma vez.
-**Banco:** migration `20261201180000_subcategorias.sql` (coluna nula `sub` em `regras_categoria`) — **não aplicada**; só com "pode aplicar", em homologação primeiro. Enquanto não existir, a leitura e a gravação seguem como antes (códigos 42703 tratados em `personalizacao-repo.ts`), só sem subcategoria. **Falta (parte 2):** tetos e médias por subcategoria (tabela própria + sugestão pela média dos meses anteriores sem "fora da média") na ⋮ da Saúde.
+**Banco:** migration `20261201172655_subcategorias.sql` (coluna nula `sub` em `regras_categoria`) — **aplicada em `lev-homologacao` em 01/12/2026** (registrada como `20261201172655`). Em ambiente sem a coluna, a leitura e a gravação seguem como antes (códigos 42703 tratados em `personalizacao-repo.ts`), só sem subcategoria. A parte 2 (tetos e médias por subcategoria) está na seção 17.
