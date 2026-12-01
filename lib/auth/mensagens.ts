@@ -40,3 +40,19 @@ export function traduzirErroMfa(erro: ErroAutenticacao): string {
   }
   return 'Não foi possível verificar agora. Tente de novo em instantes.'
 }
+
+// Erros ao trocar a senha.
+export function traduzirErroSenha(erro: ErroAutenticacao): string {
+  if (erro?.code === 'same_password') return 'A nova senha precisa ser diferente da atual.'
+  if (erro?.code === 'weak_password') return 'Essa senha é fraca demais. Use uma mais longa, misturando letras e números.'
+  if (erro?.code === 'over_request_rate_limit' || erro?.status === 429) {
+    return 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+  }
+  if (erro?.name === 'AuthRetryableFetchError' || erro?.status === 0) {
+    return 'Sem conexão. Verifique a internet e tente de novo.'
+  }
+  if (erro?.message && /fetch|network|load failed/i.test(erro.message)) {
+    return 'Sem conexão. Verifique a internet e tente de novo.'
+  }
+  return 'Não foi possível trocar a senha agora. Tente de novo em instantes.'
+}

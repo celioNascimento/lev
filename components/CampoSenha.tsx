@@ -8,10 +8,11 @@ type Props = {
   value: string
   onChange: (valor: string) => void
   className?: string
+  autoComplete?: 'current-password' | 'new-password'
 }
 
 // Campo de senha com botão para mostrar/ocultar. Útil no celular, onde é fácil errar a digitação.
-export function CampoSenha({ id, value, onChange, className }: Props) {
+export function CampoSenha({ id, value, onChange, className, autoComplete = 'current-password' }: Props) {
   const [visivel, setVisivel] = useState(false)
 
   return (
@@ -20,7 +21,7 @@ export function CampoSenha({ id, value, onChange, className }: Props) {
         id={id}
         name={id}
         type={visivel ? 'text' : 'password'}
-        autoComplete="current-password"
+        autoComplete={autoComplete}
         autoCapitalize="none"
         spellCheck={false}
         value={value}
