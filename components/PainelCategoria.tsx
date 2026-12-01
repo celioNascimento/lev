@@ -14,10 +14,12 @@ export function PainelCategoria({ dados, mesAtual, grupos }: Props) {
     <>
       <CabecalhoModulo
         rotulo={`Gastos em ${grupo}`}
-        valor={formatarReais(total)}
-        detalhes={[
+        titulo={grupo}
+        mesAbaixo
+        colunas={[
           { rotulo: 'Compras', valor: String(quantidade) },
-          ...(participacao > 0 ? [{ rotulo: 'Do que saiu no mês', valor: formatarPct(participacao) }] : []),
+          { rotulo: 'Gastos', valor: formatarReais(total) },
+          { rotulo: 'Do que saiu', valor: formatarPct(participacao) },
         ]}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/categoria', limite: limiteFuturo(mesAtual), consulta: `grupo=${encodeURIComponent(grupo)}` }}
         voltar={{ href: `/contas?mes=${mes}`, rotulo: 'Mês' }}

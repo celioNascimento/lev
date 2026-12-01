@@ -17,9 +17,11 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
     <>
       <CabecalhoModulo
         rotulo={`${conta.nome}${conta.finalNumero ? ` · final ${conta.finalNumero}` : ''}`}
-        valor={formatarReais(conta.saldo)}
-        detalhes={[
+        titulo={`${conta.nome}${conta.finalNumero ? ` · final ${conta.finalNumero}` : ''}`}
+        mesAbaixo
+        colunas={[
           { rotulo: 'Entrou no mês', valor: formatarReais(extrato.entrou), tom: 'bom' },
+          { rotulo: 'Saldo', valor: formatarReais(conta.saldo) },
           { rotulo: 'Saiu no mês', valor: formatarReais(extrato.saiu) },
         ]}
         mes={{ atual: mes, hoje: mesAtual, rota: '/contas/extrato', consulta: `conta=${conta.id}` }}

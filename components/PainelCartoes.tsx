@@ -87,8 +87,8 @@ function ResumoPrevisto({ nome, previsto }: { nome: string; previsto: PrevistoCa
         className="mt-4"
         valores={[
           { rotulo: 'Já comprado', valor: formatarReais(previsto.reais) },
-          { rotulo: 'Parcelas', valor: formatarReais(previsto.parcelas) },
           { rotulo: 'Total', valor: formatarReais(previsto.reais + previsto.parcelas), tom: 'destaque' },
+          { rotulo: 'Parcelas', valor: formatarReais(previsto.parcelas) },
         ]}
       />
     </>

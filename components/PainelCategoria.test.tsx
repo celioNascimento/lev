@@ -25,6 +25,10 @@ describe('PainelCategoria', () => {
     expect(itens[1].textContent).toMatch(/Padaria/)
     expect(itens[0].textContent).toMatch(/05\/11 · Conta/)
     expect(screen.getAllByText(/315,00/).length).toBeGreaterThan(0)
+    // Compras · Gastos (centro, em destaque) · Do que saiu
+    expect(screen.getByRole('heading', { level: 1, name: 'Mercado' })).toBeTruthy()
+    expect(screen.getByText('Gastos').nextElementSibling?.className).toContain('text-xl')
+    expect(screen.getByText('Compras').nextElementSibling?.textContent).toBe('2')
   })
 
   it('cada compra tem o botão para mudar a categoria', () => {
