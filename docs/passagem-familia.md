@@ -7,16 +7,29 @@
 - Dados de hoje viram a família, sem mexer neles. Pluggy de cada um fica no espaço onde for conectado.
 - Convite: o Célio cria o usuário no painel do Supabase com senha provisória; a pessoa troca a senha no Lev.
 
-## Passo 1 (agora, branch feat/home-elegante, PR #125)
+## Passo 1 (feito, PR #125, já na main)
 - Tela `/seguranca/senha` (☰ → Trocar senha): `lib/auth/senha.ts`, `services/autenticacao.ts` (`trocarSenha`), `hooks/useTrocarSenha.ts`, `components/TelaTrocarSenha.tsx`.
 - QR do aparelho corrigido (prefixo duplicado) e links no ☰: Cadastrar outro aparelho, Trocar senha.
-- **Entrada da Giselle (manual, sem código):** (1) painel do Supabase `lev-homologacao`, Authentication → Users → Add user, com o e-mail dela, senha provisória e "Auto Confirm User"; (2) SQL: `insert into public.casa_membros (casa_id, user_id) select c.id, u.id from public.casas c, auth.users u where u.email = '<email dela>'` (só com um "pode aplicar" explícito do Célio); (3) ela entra, cadastra o aparelho (QR) e troca a senha.
+- **Entrada da Giselle (manual, sem código):** (1) painel do Supabase `lev-homologacao`, Authentication → Users → Add user, com o e-mail dela, senha provisória e "Auto Confirm User"; (2) SQL: `insert into public.casa_membros (casa_id, user_id) select c.id, u.id from public.casas c, auth.users u where c.tipo = 'familia' and u.email = '<email dela>'` (só com um "pode aplicar" explícito do Célio; o filtro `tipo = 'familia'` só vale depois da migration 1A, antes dela tire essa condição); (3) ela entra, cadastra o aparelho (QR) e troca a senha.
 - Nada muda nas telas: com uma casa só, `obterCasaId()` continua achando a casa.
 
-## Passo 2 (próxima conversa)
+## Passo 2: espaços família e pessoal
 Problema: `obterCasaId()` (services/personalizacao-repo.ts) devolve a casa só quando a pessoa tem **exatamente uma**; com duas (pessoal + família) devolve null e as ~94 gravações falham. Leituras por RLS já devolvem a união das casas da pessoa.
-1. Migration: `casas.tipo` ('familia' | 'pessoal') e `casas.dono_id` (para a pessoal). Existente vira 'familia'. Criar a pessoal de cada um (aplicar só com "pode aplicar"; testes RLS em `supabase/tests/`).
-2. "Casa ativa": preferência da pessoa (cookie) e `obterCasaId()` passa a devolver a ativa (padrão: família). Onde criar/conectar algo, escolher o espaço.
-3. Seletor Tudo/Meu/Família: filtra leituras por `casa_id`; "Tudo" soma sem duplicar (transferência entre espaços).
-4. Telas, testes e docs; um PR por parte.
-Dúvidas a fechar no passo 2: onde fica a conexão Pluggy já existente (família, pelo plano), e o que acontece ao sair da família.
+
+### Decisões do Célio (01/12)
+- A conexão Pluggy que já existe fica na **família**.
+- Ao sair da família, **tudo fica na família**: a pessoa só perde o acesso (remoção manual por ele no painel). Não há cópia nem mudança de dono.
+- Com o seletor em **Tudo**, ao criar algo (gasto manual, conectar banco, projeto) o app **pergunta o espaço** (Meu ou Família). Em "Meu" ou "Família", grava ali.
+- A casa pessoal de cada um é criada por **migration** para os membros atuais, e por gatilho para quem entrar na família depois.
+
+### Ordem (para as gravações não pararem no meio)
+Com duas casas por pessoa, `obterCasaId()` devolve null. Por isso a casa pessoal só nasce depois que o app souber escolher a casa ativa.
+1. **1A (PR `feat/casas-tipo`)**: migration `20261201210000_casas_tipo_familia_pessoal.sql`: `casas.tipo` ('familia' | 'pessoal', padrão 'familia'), `casas.dono_id` (obrigatório na pessoal, proibido na família), uma pessoal por dono, e gatilho que só deixa o dono ser membro da pessoal. A casa de hoje vira 'familia'; nenhuma casa nova. Teste: `supabase/tests/rls_casas_tipo.sql`. Validada num Postgres local; **falta aplicar em homologação (só com "pode aplicar") e rodar o teste no SQL Editor** (esperado no cabeçalho do arquivo).
+2. **Casa ativa**: preferência da pessoa (cookie) e `obterCasaId()` passa a devolver a ativa (padrão: família). Onde criar/conectar algo, escolher o espaço. Testes automatizados no `personalizacao-repo`.
+3. **1B (junto da etapa 2 ou logo depois)**: migration que cria a casa pessoal de cada membro atual e o gatilho que cria a pessoal de quem entrar na família. **Só aplicar depois que a etapa 2 estiver publicada.**
+4. **Seletor Tudo/Meu/Família**: filtra leituras por `casa_id`; "Tudo" soma sem duplicar (transferência entre espaços). Falta fechar como reconhecer a transferência entre espaços (conta pessoal → conta da família).
+5. Telas, testes e docs; um PR por parte.
+
+### Regras que seguem valendo
+- Trabalhar em homologação antes de produção; nenhuma migration nem mudança em dado real sem "pode aplicar" explícito.
+- Nenhum segredo (Pluggy, chaves) em chat nem em código.
