@@ -34,6 +34,9 @@ export type TransacaoBruta = {
   // Preenchido quando `moeda` é estrangeira e o banco ainda não informou o valor em reais: `valor` passa a ser a
   // estimativa (original x cotação do dia) ou 0 se não houve cotação. Nunca é gravado.
   estimativa?: { moeda: string; original: number; cotacao: number | null } | null
+  // Tags que a pessoa colocou (ids) e se alguma delas é "fora da média": o gasto vale no mês, mas não entra nas médias.
+  tags?: string[]
+  foraDaMedia?: boolean
   // Conta (ou cartão) de onde veio a movimentação.
   contaId?: string
   // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).

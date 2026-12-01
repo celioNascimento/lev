@@ -20,6 +20,8 @@ import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as p from '@/services/personalizacao'
+import * as tg from '@/services/tags'
+import { criarTagsRepo } from '@/services/tags-repo'
 import * as t from '@/services/transferencias'
 import { criarTransferenciasRepo } from '@/services/transferencias-repo'
 import { criarPersonalizacaoRepo } from '@/services/personalizacao-repo'
@@ -216,6 +218,35 @@ export async function definirCategoriaInvestimentoAcao(e: { investimentoIds: unk
 
 export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unknown }) {
   return executarCategoriaInvestimento((r) => ci.tirarCategoriaInvestimento(r, e))
+}
+
+// Tags nos gastos (Viagem, Aniversário...): criar, ajustar, apagar e marcar compras.
+async function executarTags<T extends p.RespostaAcao>(f: (r: tg.TagsRepo) => Promise<T>): Promise<T | p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarTagsRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function criarTagAcao(e: { nome: unknown; foraDaMedia?: unknown; inicio?: unknown; fim?: unknown }) {
+  return executarTags((r) => tg.criarTag(r, e))
+}
+
+export async function atualizarTagAcao(e: { tagId: unknown; nome: unknown; foraDaMedia?: unknown; inicio?: unknown; fim?: unknown }) {
+  return executarTags((r) => tg.atualizarTag(r, e))
+}
+
+export async function apagarTagAcao(e: { tagId: unknown }) {
+  return executarTags((r) => tg.apagarTag(r, e))
+}
+
+export async function marcarComTagAcao(e: { tagId: unknown; transacaoIds: unknown }) {
+  return executarTags((r) => tg.marcarComTag(r, e))
+}
+
+export async function tirarDaTagAcao(e: { tagId: unknown; transacaoIds: unknown }) {
+  return executarTags((r) => tg.tirarDaTag(r, e))
 }
 
 // Lê os bancos conectados em segundo plano (a pessoa não espera). Repetir é seguro: só grava e atualiza.

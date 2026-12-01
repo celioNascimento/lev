@@ -60,8 +60,10 @@ export function mediaGastoMensal(
   regras: RegraUsuario[] = [],
   quantos = 3,
 ): { media: number; mesesUsados: number } | null {
+  // Compras de tags "fora da média" (viagem, festa) ficam de fora; os meses completos são os dos dados todos.
+  const base = transacoes.filter((t) => !t.foraDaMedia)
   const valores = mesesCompletos(transacoes, mesAtual, quantos)
-    .map((mes) => resumoDoMes(transacoes, mes, regras).gastou)
+    .map((mes) => resumoDoMes(base, mes, regras).gastou)
     .filter((g) => g > 0)
   if (valores.length === 0) return null
   return { media: r2(valores.reduce((s, v) => s + v, 0) / valores.length), mesesUsados: valores.length }
@@ -69,11 +71,12 @@ export function mediaGastoMensal(
 
 export type MediaDoGrupo = { media: number; mesesUsados: number }
 
-// Média mensal de cada categoria nos últimos meses completos, para sugerir tetos. Divide pelos meses completos que
+// Média mensal de cada categoria nos últimos meses completos, para sugerir tetos. Compras de tags "fora da média" não entram. Divide pelos meses completos que
 // tiveram algum gasto, então uma categoria que não aparece em todos os meses fica com média menor, como na vida real.
 export function mediaPorGrupo(transacoes: TransacaoBruta[], mesAtual: string, regras: RegraUsuario[] = [], quantos = 3): Record<string, MediaDoGrupo> {
+  const base = transacoes.filter((t) => !t.foraDaMedia)
   const resumos = mesesCompletos(transacoes, mesAtual, quantos)
-    .map((mes) => resumoDoMes(transacoes, mes, regras))
+    .map((mes) => resumoDoMes(base, mes, regras))
     .filter((r) => r.gastou > 0)
   if (resumos.length === 0) return {}
   const soma = new Map<string, number>()
