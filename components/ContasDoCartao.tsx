@@ -10,7 +10,7 @@ import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financa
 import { contextoDoCartao } from '@/lib/financas/cartao-contexto'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { montarPrevisao } from '@/lib/financas/previsao'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarOpcoesProjeto } from '@/services/projetos-repo'
@@ -29,7 +29,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const grupoPedido = typeof pedido.grupo === 'string' ? pedido.grupo : null
   const rota = `/contas/cartao/${id}`
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [cartoes, casa, porCartao, faturas, pagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const cartao = cartoes.find((c) => c.id === id)
   if (!cartao) notFound()

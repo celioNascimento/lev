@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { PainelLancamento } from '@/components/PainelLancamento'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { diaDeHoje } from '@/lib/financas/periodo'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarContas, listarLancamentosManuais } from '@/services/financas-repo'
 import { carregarCategorias } from '@/services/personalizacao-repo'
 
@@ -11,7 +11,7 @@ export async function ContasLancamento() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [contas, cartoes, lancamentos, categorias] = await Promise.all([listarContas(db), listarCartoes(db), listarLancamentosManuais(db), carregarCategorias(db)])
   // Conta manual primeiro: é a que se usa para dinheiro.
   const ordenadas = [...contas.filter((c) => c.manual), ...contas.filter((c) => !c.manual)]

@@ -6,7 +6,7 @@ import { faturaDoCartao, limiteDoCartao, transacoesDoCartao } from '@/lib/financ
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 
@@ -19,7 +19,7 @@ export async function ContasCartoes({ searchParams }: { searchParams: PedidoCont
   const hoje = mesDeHoje()
   const hojeDia = diaDeHoje()
   const pedido = await searchParams
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [cartoes, casa, porCartao, faturas, pagas, categorias] = await Promise.all([
     listarCartoes(db),
     listarConfigCartao(db),

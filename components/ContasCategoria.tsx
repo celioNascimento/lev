@@ -7,7 +7,7 @@ import { gastosDaCategoria } from '@/lib/financas/gastos-categoria'
 import { deslocarMes, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import { origemDaCategoria } from '@/lib/financas/previsao-categoria'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarFaturasMes, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 
@@ -25,7 +25,7 @@ export async function ContasCategoria({ searchParams }: { searchParams: PedidoCa
   // Sem categoria no endereço: volta para o mês.
   if (grupo === '' || grupo.length > 80) redirect(`/contas?mes=${mes}`)
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   // Tudo sai numa só etapa (as consultas não dependem umas das outras). Mesmos dados e mesmo critério (data da compra) do card "Onde o dinheiro foi" da aba Mês, para a lista bater com o total do card.
   // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.
   const futuro = mes > hoje

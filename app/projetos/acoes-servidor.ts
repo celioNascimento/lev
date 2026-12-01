@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
 import * as pj from '@/services/projetos'
@@ -19,7 +19,7 @@ const NEGADO = { ok: false as const, erro: 'Sua sessão expirou. Entre de novo.'
 async function executar(f: (r: pj.ProjetosRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarProjetosRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarProjetosRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/projetos', 'layout')
   return resposta
 }
@@ -28,7 +28,7 @@ async function executar(f: (r: pj.ProjetosRepo) => Promise<RespostaAcao>): Promi
 export async function criarProjetoAcao(e: { nome: unknown; tipo: unknown; observacao?: unknown }): Promise<pj.RespostaCriarProjeto> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await pj.criarProjeto(criarProjetosRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()), e)
+  const resposta = await pj.criarProjeto(criarProjetosRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()), e)
   if (resposta.ok) revalidatePath('/projetos', 'layout')
   return resposta
 }
@@ -77,7 +77,7 @@ export async function salvarNotaMesAcao(e: { projetoId: unknown; mes: unknown; n
 async function executarGasto(f: (r: ProjetoGastosRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarProjetoGastosRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarProjetoGastosRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) {
     revalidatePath('/projetos', 'layout')
     revalidatePath('/contas', 'layout')

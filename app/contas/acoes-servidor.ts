@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { itemIdsDaVercel, lerCredenciaisPluggy } from '@/lib/pluggy-config'
@@ -37,7 +37,7 @@ const NEGADO: p.RespostaAcao = { ok: false, erro: 'Sua sessão expirou. Entre de
 async function repo() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return null
-  return criarPersonalizacaoRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido())
+  return criarPersonalizacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido())
 }
 
 async function executar(f: (r: NonNullable<Awaited<ReturnType<typeof repo>>>) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
@@ -101,7 +101,7 @@ export async function salvarNotaAcao(e: { transacaoId: unknown; nota: unknown })
 async function executarManual(f: (r: m.ManualRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarManualRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarManualRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -130,7 +130,7 @@ export async function apagarLancamentoAcao(id: unknown) {
 async function executarInterna(f: (r: t.TransferenciasRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarTransferenciasRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarTransferenciasRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -151,7 +151,7 @@ export async function desfazerInternaAcao(e: { transacaoId: unknown }) {
 async function executarCaixa(f: (r: caixa.CaixaRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarCaixaRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarCaixaRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -172,7 +172,7 @@ export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unkn
 async function executarFatura(f: (r: fe.FaturaExataRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarFaturaExataRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarFaturaExataRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -210,7 +210,7 @@ export async function voltarCompraAoPadraoAcao(e: { transacaoId: unknown }) {
 async function executarCategoriaInvestimento(f: (r: ci.CategoriaInvestimentoRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarCategoriaInvestimentoRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarCategoriaInvestimentoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -227,7 +227,7 @@ export async function tirarCategoriaInvestimentoAcao(e: { investimentoIds: unkno
 async function executarOrcamentos(f: (r: o.OrcamentosRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarOrcamentosRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarOrcamentosRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -244,7 +244,7 @@ export async function removerOrcamentoSubAcao(e: { grupo: unknown; sub: unknown 
 async function executarTags<T extends p.RespostaAcao>(f: (r: tg.TagsRepo) => Promise<T>): Promise<T | p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarTagsRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarTagsRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -285,7 +285,7 @@ export async function atualizarAgoraAcao(): Promise<p.RespostaAcao> {
   try {
     const usuario = await obterUsuarioAtual()
     if (!usuario) return NEGADO
-    await criarPersonalizacaoRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido()).obterCasaId()
+    await criarPersonalizacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()).obterCasaId()
     lerBancosEmSegundoPlano()
     revalidatePath('/contas', 'layout')
     return { ok: true }
@@ -300,7 +300,7 @@ async function depsItemManual(): Promise<im.ItemManualDeps | null> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return null
   const servico = criarClienteAdmin()
-  const pers = criarPersonalizacaoRepo(await criarClienteServidor(), servico, await lerEspacoDoPedido())
+  const pers = criarPersonalizacaoRepo(await criarClienteDoEspaco(), servico, await lerEspacoDoPedido())
   const banco = criarBancoRepo(servico)
   const credenciais = lerCredenciaisPluggy()
   return {

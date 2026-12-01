@@ -14,14 +14,14 @@ import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/l
 import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
 import { projetosParaPrevisao } from '@/lib/projetos/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { listarItensProjeto, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
 import { carregarCategorias, listarConfigCartao, listarRenda } from '@/services/personalizacao-repo'
 
 // Projetos em planejamento ou andamento, com o previsto de cada item, para a linha "Projetos" da previsão.
 // Se a leitura falhar (ex.: tabela ainda não existe neste ambiente), a previsão segue sem projetos em vez de quebrar a tela.
-async function lerProjetosPlanejados(db: Awaited<ReturnType<typeof criarClienteServidor>>) {
+async function lerProjetosPlanejados(db: Awaited<ReturnType<typeof criarClienteDoEspaco>>) {
   try {
     const [projetos, itens, previstos] = await Promise.all([listarProjetos(db), listarItensProjeto(db), listarPrevistos(db)])
     return projetosParaPrevisao(projetos, itens, previstos)
@@ -42,7 +42,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const pedido = await searchParams
   const mes = resolverMes(pedido.mes, hoje, limiteFuturo(hoje))
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
 
   // Tudo o que a tela precisa sai de uma vez só: as consultas não dependem umas das outras, e cada ida ao banco custa tempo.
   // Mês futuro lê a base da previsão (últimos meses fechados); os demais, os 3 meses antes do pedido.

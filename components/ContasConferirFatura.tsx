@@ -5,7 +5,7 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { contextoDoCartao } from '@/lib/financas/cartao-contexto'
 import { faturaDoCartao } from '@/lib/financas/cartao-fatura'
 import { deslocarMes, diaDeHoje, inicioBusca } from '@/lib/financas/periodo'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { listarConfigCartao } from '@/services/personalizacao-repo'
 
@@ -19,7 +19,7 @@ export async function ContasConferirFatura({ searchParams }: { searchParams: Ped
   if (!usuario) redirect('/entrar')
 
   const pedido = await searchParams
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [cartoes, casa, porCartao, faturas, pagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const comId = cartoes.flatMap((c) => (c.id ? [{ ...c, id: c.id }] : []))
 

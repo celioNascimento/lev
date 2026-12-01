@@ -3,7 +3,7 @@ import { BarraAbas } from '@/components/BarraAbas'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { diaDeHoje } from '@/lib/financas/periodo'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas } from '@/services/financas-repo'
 import { listarConfigCartao } from '@/services/personalizacao-repo'
 
@@ -12,7 +12,7 @@ import { listarConfigCartao } from '@/services/personalizacao-repo'
 async function abasComMarca(): Promise<string[]> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return []
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   try {
     const [cartoes, casa, porCartao, faturas, pagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db), listarFaturasPagas(db)])
     return faturasParaConfirmar({ cartoes, casa, porCartao, faturas, pagas, hoje: diaDeHoje() }).length > 0 ? ['/contas/cartao'] : []
