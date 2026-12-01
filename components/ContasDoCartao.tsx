@@ -13,6 +13,7 @@ import { montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
+import { listarOpcoesProjeto } from '@/services/projetos-repo'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -39,9 +40,10 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     return <PainelCartaoPrevisto previsao={montarPrevisao(transacoesDoCartao(todas, id), mes, hoje, regras, null, config)} mes={mes} mesAtual={aberta} rota={rota} />
   }
 
-  const [todas, categorias] = await Promise.all([
+  const [todas, categorias, projetos] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3))),
     carregarCategorias(db),
+    listarOpcoesProjeto(db),
   ])
   const { regras } = categorias
   const transacoes = transacoesDoCartao(todas, id)
@@ -84,6 +86,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   return (
     <PainelCartao
       pagamentos={pagamentos}
+      projetos={projetos}
       opcoesCartao={cartoes.flatMap((c) => (c.id ? [{ id: c.id, nome: c.nome }] : []))}
       painel={painel}
       cartoes={[cartao]}

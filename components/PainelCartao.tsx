@@ -8,6 +8,7 @@ import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
@@ -17,6 +18,7 @@ import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/fo
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo } from '@/lib/financas/previsao'
 import type { Cartao } from '@/services/financas-repo'
+import type { OpcaoProjeto } from '@/services/projetos-repo'
 
 // A fatura do mês (mês do vencimento), conferida com o total digitado do app. Sem ela, a tela mostra só as compras.
 export type FaturaDoMes = {
@@ -29,9 +31,9 @@ export type FaturaDoMes = {
   // Fatura que fechou e ainda não teve o total confirmado: mostra o card "Confirme a fatura" no topo.
   confirmacao?: { fechamento: string; somaFatura: number; itens: ItemConfirmacao[] } | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[] }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[]; projetos?: OpcaoProjeto[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [] }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [], projetos = [] }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
@@ -177,6 +179,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
                             <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota }} grupos={grupos} />
                             {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
+                            <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />
                             {c.estimada && <span>{c.estimada}, valor estimado</span>}
                           </span>
                         </span>

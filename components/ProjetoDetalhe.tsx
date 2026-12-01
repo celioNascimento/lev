@@ -1,9 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
 import { PainelProjeto } from '@/components/PainelProjeto'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
-import { mesDeHoje } from '@/lib/financas/periodo'
+import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
+import { comprasSemProjeto, gastosDoProjeto, previstoXGasto } from '@/lib/projetos/gastos'
 import { montarOrcamento } from '@/lib/projetos/orcamento'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import { listarTransacoes } from '@/services/financas-repo'
+import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarItensProjeto, listarLinksItens, listarNotasMes, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -20,6 +23,32 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
   if (!projeto) notFound()
   const itens = await listarItensProjeto(db, id)
   const itemIds = itens.map((i) => i.id)
-  const [previstos, links, notas] = await Promise.all([listarPrevistos(db, itemIds), listarLinksItens(db, itemIds), listarNotasMes(db, id)])
-  return <PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos, links)} notas={notas} mesAtual={mesDeHoje()} />
+  const hoje = mesDeHoje()
+  // Compras marcadas podem ser de meses atrás: lê dois anos. As "recentes" para adicionar são só as dos últimos três meses.
+  const [previstos, links, notas, transacoes, categorias, casa] = await Promise.all([
+    listarPrevistos(db, itemIds),
+    listarLinksItens(db, itemIds),
+    listarNotasMes(db, id),
+    listarTransacoes(db, inicioBusca(deslocarMes(hoje, -24))),
+    carregarCategorias(db),
+    listarConfigCartao(db),
+  ])
+  const orcamento = montarOrcamento(itens, previstos, links)
+  const caixa = casa ?? undefined
+  const gastos = gastosDoProjeto(transacoes, id, categorias.regras, caixa)
+  const recentes = transacoes.filter((t) => t.data >= `${deslocarMes(hoje, -3)}-01`)
+  return (
+    <PainelProjeto
+      projeto={projeto}
+      orcamento={orcamento}
+      notas={notas}
+      mesAtual={hoje}
+      gastos={{
+        opcao: { id, nome: projeto.nome, itens: itens.map((i) => ({ id: i.id, nome: i.nome })) },
+        dados: gastos,
+        comparativo: previstoXGasto(orcamento, gastos),
+        avulsas: comprasSemProjeto(recentes, categorias.regras),
+      }}
+    />
+  )
 }

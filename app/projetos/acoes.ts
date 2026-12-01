@@ -7,6 +7,8 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import type { RespostaAcao } from '@/services/personalizacao'
 import * as pj from '@/services/projetos'
 import { criarProjetosRepo } from '@/services/projetos-repo'
+import { desmarcarGastoProjeto, marcarGastoProjeto, type ProjetoGastosRepo } from '@/services/projeto-gastos'
+import { criarProjetoGastosRepo } from '@/services/projeto-gastos-repo'
 
 // Ações chamadas pelas telas de Projetos. Cada uma confere o login antes de qualquer coisa; a
 // casa e o segundo fator são conferidos de novo dentro do serviço (obterCasaId).
@@ -68,4 +70,24 @@ export async function apagarLinkItemAcao(id: string) {
 
 export async function salvarNotaMesAcao(e: { projetoId: unknown; mes: unknown; nota: unknown }) {
   return executar((r) => pj.salvarNotaMes(r, e))
+}
+
+// Gastos reais: marcar uma compra do banco/cartão como do projeto. Atualiza também as telas de Contas (a compra aparece marcada).
+async function executarGasto(f: (r: ProjetoGastosRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarProjetoGastosRepo(await criarClienteServidor(), criarClienteAdmin()))
+  if (resposta.ok) {
+    revalidatePath('/projetos', 'layout')
+    revalidatePath('/contas', 'layout')
+  }
+  return resposta
+}
+
+export async function marcarGastoProjetoAcao(e: { transacaoId: unknown; projetoId: unknown; itemId?: unknown; todasParcelas?: unknown }) {
+  return executarGasto((r) => marcarGastoProjeto(r, e))
+}
+
+export async function desmarcarGastoProjetoAcao(e: { transacaoId: unknown }) {
+  return executarGasto((r) => desmarcarGastoProjeto(r, e))
 }

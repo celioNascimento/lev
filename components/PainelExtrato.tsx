@@ -1,18 +1,20 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
+import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { MarcarRenda } from '@/components/MarcarRenda'
 import type { Extrato } from '@/lib/financas/extrato'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import type { ContaCorrente } from '@/services/financas-repo'
+import type { OpcaoProjeto } from '@/services/projetos-repo'
 
 // `destinos`: contas criadas à mão (como Dinheiro) que podem receber um saque.
-type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; destinos?: { id: string; nome: string }[] }
+type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; destinos?: { id: string; nome: string }[]; projetos?: OpcaoProjeto[] }
 
 const sinal = (n: number) => (n > 0 ? `+ ${formatarReais(n)}` : formatarReais(n))
 
 // Extrato de uma conta: o mês dia a dia, com o saldo no fim de cada dia e a categoria de cada gasto editável.
-export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos = [] }: Props) {
+export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos = [], projetos = [] }: Props) {
   return (
     <>
       <CabecalhoModulo
@@ -50,6 +52,7 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
                             {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}
                           </span>
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
+                          {l.projetavel && <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />}
                           {l.rendavel && <MarcarRenda linha={{ id: l.id, descricao: l.descricao, renda: l.renda }} />}
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>

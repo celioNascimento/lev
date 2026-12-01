@@ -1,6 +1,7 @@
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
+import type { MarcaProjeto } from '@/lib/projetos/gastos'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 export type CompraCartao = {
@@ -13,6 +14,8 @@ export type CompraCartao = {
   hora?: string | null // HH:MM; vazio em lançamento manual
   estimada?: string // compra em moeda estrangeira com valor em reais estimado: o valor original (ex.: 'US$ 20,00')
   parcela: { atual: number; total: number } | null
+  // Projeto a que a compra foi ligada (e o item), se a pessoa marcou.
+  projeto?: MarcaProjeto | null
 }
 
 export type DiaCompras = { dia: string; subtotal: number; compras: CompraCartao[] }
@@ -55,7 +58,7 @@ export function montarPainelCartao(
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
     if ((fatura ? mesDoCaixa(t.data, fatura, t.faturaMes) : c.mes) === mes) {
-      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela })
+      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela, projeto: t.projeto ?? null })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }
   }

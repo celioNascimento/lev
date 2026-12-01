@@ -112,6 +112,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `compras_fatura` | Fatura (mês de vencimento) escolhida pelo usuário para uma compra de cartão. Única por transação | Ações do servidor |
 | `config_cartao_conta` | Fechamento e vencimento de cada cartão. Única por cartão; sem linha, vale `config_cartao` (da casa) | Ações do servidor |
 | `projetos` | Projeto da casa: nome, tipo (obra, compra, viagem, meta), situação e observação | Ações do servidor |
+| `projeto_gastos` | Compra marcada como de um projeto (e item): por transação ou por chave de compra parcelada. **Migration escrita, não aplicada** | Ações do servidor |
 | `projeto_itens` | Itens do orçamento de um projeto (apagar o projeto apaga os itens) | Ações do servidor |
 | `projeto_previsto` | Quanto se planeja gastar em um item em um mês (AAAA-MM). Única por (item, mês) | Ações do servidor |
 | `projeto_item_links` | Links de referência de um item: título, endereço (só http/https) e preço opcional (só referência) | Ações do servidor |

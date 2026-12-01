@@ -37,6 +37,8 @@ export type TransacaoBruta = {
   // Tags que a pessoa colocou (ids) e se alguma delas é "fora da média": o gasto vale no mês, mas não entra nas médias.
   tags?: string[]
   foraDaMedia?: boolean
+  // Compra que a pessoa marcou como de um projeto (e, se quis, de um item do orçamento). Vale da própria compra ou de toda a compra parcelada.
+  projeto?: { projetoId: string; itemId: string | null }
   // Conta (ou cartão) de onde veio a movimentação.
   contaId?: string
   // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).
