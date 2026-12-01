@@ -22,6 +22,10 @@ describe('PainelExtrato', () => {
     expect(screen.getByText(/Conta Nubank · final 1234/)).toBeTruthy()
     expect(screen.getAllByText(/600,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Entrou no mês')).toBeTruthy()
+    // Entrou · Saldo (centro, em destaque) · Saiu
+    expect(screen.getByRole('heading', { level: 1, name: /Conta Nubank · final 1234/ })).toBeTruthy()
+    expect(screen.getByText('Saldo').nextElementSibling?.className).toContain('text-xl')
+    expect(screen.getByText('Saiu no mês').nextElementSibling?.className).toContain('text-sm')
     expect(screen.getAllByText(/Saldo do dia/).length).toBe(3)
     const mercado = screen.getByText('MERCADO CENTRAL').closest('li') as HTMLElement
     expect(within(mercado).getByRole('button', { name: /Mercado/ })).toBeTruthy()

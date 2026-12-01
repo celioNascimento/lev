@@ -13,9 +13,11 @@ export function PainelCartaoPrevisto({ previsao, mes, mesAtual, rota = '/contas/
     <>
       <CabecalhoModulo
         rotulo="Já comprometido nesta fatura"
-        valor={formatarReais(totalReais + totalParcelas)}
-        detalhes={[
+        titulo="Fatura prevista"
+        mesAbaixo
+        colunas={[
           { rotulo: 'Já comprado', valor: formatarReais(totalReais) },
+          { rotulo: 'Total', valor: formatarReais(totalReais + totalParcelas) },
           { rotulo: 'Parcelas', valor: formatarReais(totalParcelas) },
         ]}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}

@@ -436,6 +436,10 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - Renda da casa e tetos por categoria saíram dos cards e vivem na folha do ⋮ "Configurar saúde financeira" (`ConfiguracaoSaude`): renda, lista de tetos com "Remover teto" e o formulário de novo teto.
 - Teto sugerido pela média: `mediaPorGrupo` (lib/financas/saude.ts) = média mensal de cada categoria nos últimos até 3 meses completos (ignora o mês atual e o primeiro mês se a leitura começou no meio dele; divide pelos meses completos com gasto). `sugerirTeto` arredonda para cima de 10 em 10. O formulário mostra a média e o botão "Usar R$ X", que só preenche o campo: nada é gravado sem o toque em "Salvar teto".
 
+## 15. Trios nas telas de Contas (feat/titulos-e-trios-contas)
+- Extrato da conta: Entrou · Saldo (centro) · Saiu; categoria do mês: Compras · Gastos (centro) · Do que saiu; cartão previsto: Já comprado · Total (centro) · Parcelas. O previsto da lista de cartões (`PainelCartoes`) segue a mesma ordem. Todos usam `TrioDeValores` pelo `colunas` do cabeçalho, com o nome da tela no título e o seletor de mês logo abaixo (`mesAbaixo`).
+- Ficaram como estão, por terem número único ou quatro valores: categoria prevista (Parcelas, Já comprado e Média ao lado do total), detalhes do cartão, lista de cartões e telas de configuração.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
