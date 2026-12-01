@@ -30,9 +30,9 @@ type Props = {
 }
 
 // O logo leva ao Início.
-function LogoDoLev({ className = '' }: { className?: string }) {
+function LogoDoLev({ className = '', compacto = false }: { className?: string; compacto?: boolean }) {
   return (
-    <Link href="/" aria-label="Lev, início" className={`flex min-h-11 items-center rounded-full px-2 ${className}`}>
+    <Link href="/" aria-label="Lev, início" className={`flex ${compacto ? 'min-h-10' : 'min-h-11'} items-center rounded-full px-2 ${className}`}>
       <Logo variante="nome-branco" largura={56} />
     </Link>
   )
@@ -44,7 +44,7 @@ const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar, compacto = false, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
-    <header className={`bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pt-5 text-white ${compacto ? 'pb-10' : 'pb-14'}`}>
+    <header className={`bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 text-white ${compacto ? 'pb-8 pt-2' : 'pb-14 pt-5'}`}>
       <div className="mx-auto w-full max-w-2xl">
         <div className="flex items-center justify-between">
           {voltar ? (
@@ -52,16 +52,16 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, graf
               ‹ {voltar.rotulo}
             </Link>
           ) : (
-            <LogoDoLev className="-ml-2" />
+            <LogoDoLev className="-ml-2" compacto={compacto} />
           )}
           <div className="flex items-center gap-1">
-            {voltar && <LogoDoLev />}
+            {voltar && <LogoDoLev compacto={compacto} />}
             <MenuTopo />
           </div>
         </div>
 
         {mes && (
-          <nav aria-label="Escolher o mês" className={`${compacto ? 'mt-2' : 'mt-4'} grid grid-cols-[1fr_auto_1fr] items-center border-b border-lev-ouro/50 pb-1`}>
+          <nav aria-label="Escolher o mês" className={`${compacto ? 'mt-0' : 'mt-4'} grid grid-cols-[1fr_auto_1fr] items-center border-b border-lev-ouro/50 pb-1`}>
             <div className="flex justify-start">
               <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
             </div>
