@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { AcoesCartao } from '@/components/AcoesCartao'
 import { PagamentosFatura, type CartaoOpcao } from '@/components/PagamentosFatura'
@@ -130,14 +131,19 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           {painel.porDia.length === 0 ? (
             <p className="mt-4 text-base text-zinc-600">Nenhuma compra no cartão neste mês{grupo ? ` em ${grupo}` : ''}.</p>
           ) : (
-            <div className="mt-5 flex flex-col gap-5">
-              {painel.porDia.map((d) => (
-                <div key={d.dia}>
-                  <div className="flex items-baseline justify-between border-b border-lev-ouro/50 pb-1">
-                    <h3 className="text-base font-semibold text-zinc-900">{primeiraMaiuscula(formatarDia(d.dia))}</h3>
-                    <span className="text-sm text-zinc-600">{formatarReais(d.subtotal)}</span>
-                  </div>
-                  <ul className="divide-y divide-zinc-100">
+            <div className="mt-5 flex flex-col gap-3">
+              {painel.porDia.map((d, i) => (
+                // Cada dia é um bloco que abre e fecha. Abre só o dia mais recente; com filtro de categoria a lista é curta, então abre tudo.
+                <details key={d.dia} open={i === 0 || grupo !== null} className="group overflow-hidden rounded-xl ring-1 ring-zinc-200">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-zinc-50 px-3 py-2 [&::-webkit-details-marker]:hidden">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <ChevronRight aria-hidden size={18} className="shrink-0 text-lev-azul transition-transform group-open:rotate-90" />
+                      <h3 className="truncate text-base font-semibold text-zinc-900">{primeiraMaiuscula(formatarDia(d.dia))}</h3>
+                      <span className="shrink-0 text-sm text-zinc-600">{d.compras.length === 1 ? '1 compra' : `${d.compras.length} compras`}</span>
+                    </span>
+                    <span className="shrink-0 text-base font-medium tabular-nums text-zinc-900">{formatarReais(d.subtotal)}</span>
+                  </summary>
+                  <ul className="divide-y divide-zinc-100 px-3">
                     {d.compras.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
                         <span className="min-w-0">
@@ -155,7 +161,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                       </li>
                     ))}
                   </ul>
-                </div>
+                </details>
               ))}
             </div>
           )}

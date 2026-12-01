@@ -129,3 +129,41 @@ describe('PainelCartao: compra em dólar estimada', () => {
     expect(screen.getByText(/^≈\s*R\$\s*119,00/)).toBeTruthy()
   })
 })
+
+describe('PainelCartao: dias recolhíveis', () => {
+  const doisDias = [
+    compra({ descricao: 'LOJA NOVA 1', valor: 30, data: '2026-11-20T15:00:00Z' }),
+    compra({ descricao: 'LOJA NOVA 2', valor: 20, data: '2026-11-20T16:00:00Z' }),
+    compra({ descricao: 'LOJA VELHA', valor: 40, data: '2026-11-10T15:00:00Z' }),
+  ]
+  const abrir = (grupo: string | null = null) => {
+    const { container } = render(<PainelCartao painel={montarPainelCartao(doisDias, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={grupo} />)
+    return Array.from(container.querySelectorAll('section#compras details')) as HTMLDetailsElement[]
+  }
+
+  it('cada dia é um bloco; só o mais recente começa aberto', () => {
+    const dias = abrir()
+    expect(dias).toHaveLength(2)
+    expect(dias[0].open).toBe(true)
+    expect(dias[1].open).toBe(false)
+  })
+  it('o título do dia mostra quantas compras e o total, mesmo fechado', () => {
+    const [recente, antigo] = abrir()
+    const titulo = (d: HTMLElement) => within(d.querySelector('summary') as HTMLElement)
+    expect(titulo(recente).getByText('2 compras')).toBeTruthy()
+    expect(titulo(recente).getByText(/50,00/)).toBeTruthy()
+    expect(titulo(antigo).getByText('1 compra')).toBeTruthy()
+    expect(titulo(antigo).getByText(/40,00/)).toBeTruthy()
+  })
+  it('as compras de um dia fechado continuam na página e abrem ao tocar no título', async () => {
+    const [, antigo] = abrir()
+    expect(within(antigo).getByText('LOJA VELHA')).toBeTruthy()
+    await userEvent.click(within(antigo).getByText('1 compra'))
+    expect(antigo.open).toBe(true)
+  })
+  it('com filtro de categoria todos os dias começam abertos', () => {
+    const dias = abrir('Groceries')
+    expect(dias.length).toBeGreaterThan(0)
+    for (const d of dias) expect(d.open).toBe(true)
+  })
+})
