@@ -20,6 +20,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
         rotulo="Previsto"
         titulo={projeto.nome}
         acoes={ACOES_TELA_PROJETO}
+        painel={{ rotulo: 'Configurações do projeto', titulo: 'Configurações', conteudo: <ConfiguracaoProjeto projeto={projeto} /> }}
         valor={formatarReais(orcamento.total)}
         detalhes={[
           { rotulo: 'Tipo', valor: ROTULO_TIPO[projeto.tipo] },
@@ -46,8 +47,6 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
         )}
 
         <PlanoMensal projetoId={projeto.id} plano={montarPlano(orcamento, notas)} mesAtual={mesAtual} />
-
-        <ConfiguracaoProjeto projeto={projeto} />
       </main>
     </>
   )

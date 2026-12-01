@@ -61,14 +61,13 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
 // ⋮ da lista de projetos: criar um projeto abre a lista já com o formulário aberto.
 export const ACOES_LISTA_PROJETOS: SecaoMenu[] = [{ titulo: null, itens: [{ rotulo: 'Novo projeto', href: '/projetos?novo=1', icone: 'novo' }] }]
 
-// ⋮ da tela de um projeto: pula para cada parte da tela (âncoras).
+// ⋮ da tela de um projeto: pula para cada parte da tela (âncoras). As configurações abrem numa folha (`painel` do cabeçalho).
 export const ACOES_TELA_PROJETO: SecaoMenu[] = [
   {
     titulo: 'Ir para',
     itens: [
       { rotulo: 'Orçamento previsto', href: '#orcamento', icone: 'orcamento' },
       { rotulo: 'Plano por mês', href: '#plano', icone: 'plano' },
-      { rotulo: 'Configurações do projeto', href: '#configuracoes', icone: 'configuracoes' },
     ],
   },
 ]
