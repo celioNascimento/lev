@@ -222,7 +222,19 @@ export function classeDe(i: Pick<Investimento, 'tipo' | 'subtipo'>): string {
   return rotuloTipo(i)
 }
 
-export type AtivoDaArvore = { id: string; nome: string; detalhe: string | null; saldo: number; pctClasse: number; pctTotal: number; lucro: number | null; lucroPct: number | null }
+export type AtivoDaArvore = {
+  id: string
+  nome: string
+  detalhe: string | null
+  saldo: number
+  pctClasse: number
+  pctTotal: number
+  lucro: number | null
+  lucroPct: number | null
+  // Categoria que a pessoa deu e os ativos do mesmo tipo ainda sem categoria (para dar a mesma a todos).
+  categoria: string | null
+  semCategoriaDoMesmoTipo: string[]
+}
 export type ClasseDaArvore = { rotulo: string; total: number; pctInstituicao: number; pctTotal: number; ativos: AtivoDaArvore[] }
 export type InstituicaoDaArvore = { rotulo: string; total: number; pctTotal: number; classes: ClasseDaArvore[] }
 
@@ -265,6 +277,8 @@ export function arvoreInvestimentos(lista: Investimento[]): InstituicaoDaArvore[
                 pctTotal: pct1(i.saldo, total),
                 lucro: lucro === null ? null : centavos(lucro),
                 lucroPct: lucro === null ? null : Math.round((lucro / (i.valorAplicado as number)) * 10_000) / 100,
+                categoria: i.categoria && chaveCategoria(i.categoria) ? i.categoria.trim().replace(/\s+/g, ' ') : null,
+                semCategoriaDoMesmoTipo: ativos.filter((o) => o.id !== i.id && rotuloTipo(o) === rotuloTipo(i) && !(o.categoria && chaveCategoria(o.categoria))).map((o) => o.id),
               }
             }),
         }
