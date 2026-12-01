@@ -88,7 +88,7 @@ const origem: OrigemPrevista = {
   total: 780,
   parcelas: [{ descricao: 'Geladeira', grupo: 'Mercado', valor: 250, atual: 4, total: 10 }],
   totalParcelas: 250,
-  comprasFeitas: [{ id: 'a', descricao: 'Feira', nota: null, valor: 130, dia: '2026-11-14', origem: 'cartao', parcela: null }],
+  comprasFeitas: [{ id: 'a', descricao: 'Feira', nota: null, sub: null, valor: 130, dia: '2026-11-14', origem: 'cartao', parcela: null }],
   totalComprasFeitas: 130,
   mediaConta: 300,
   mediaCartao: 100,

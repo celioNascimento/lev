@@ -63,3 +63,24 @@ describe('Onde o dinheiro foi (PainelMes)', () => {
     expect(screen.getByRole('link', { name: 'Ver os gastos de Mercado' }).getAttribute('href')).toBe('/contas/categoria?grupo=Mercado&mes=2026-11')
   })
 })
+
+describe('PainelCategoria — subcategorias', () => {
+  it('mostra a divisão por subcategoria quando existe alguma', () => {
+    const dados = {
+      mes: '2026-11', grupo: 'Casa e contas', total: 700, quantidade: 2, participacao: 40,
+      gastos: [
+        { id: 'a', descricao: 'Condominio', nota: null, sub: 'Condomínio', valor: 500, dia: '2026-11-05', origem: 'conta' as const, parcela: null },
+        { id: 'b', descricao: 'CEMIG', nota: null, sub: null, valor: 200, dia: '2026-11-08', origem: 'conta' as const, parcela: null },
+      ],
+      porSub: [{ sub: 'Condomínio', total: 500, quantidade: 1 }, { sub: null, total: 200, quantidade: 1 }],
+    }
+    render(<PainelCategoria dados={dados} mesAtual="2026-11" grupos={['Casa e contas']} />)
+    expect(screen.getByRole('region', { name: /Subcategorias de Casa e contas/ })).toBeTruthy()
+    expect(screen.getByText('Sem subcategoria')).toBeTruthy()
+  })
+  it('sem nenhuma subcategoria, não mostra a divisão', () => {
+    const dados = { mes: '2026-11', grupo: 'Lazer', total: 50, quantidade: 1, participacao: 5, gastos: [{ id: 'a', descricao: 'Cinema', nota: null, sub: null, valor: 50, dia: '2026-11-05', origem: 'conta' as const, parcela: null }], porSub: [{ sub: null, total: 50, quantidade: 1 }] }
+    render(<PainelCategoria dados={dados} mesAtual="2026-11" grupos={['Lazer']} />)
+    expect(screen.queryByRole('region', { name: /Subcategorias/ })).toBeNull()
+  })
+})

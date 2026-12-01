@@ -31,7 +31,7 @@ describe('EditorCategoria', () => {
     expect(contar).toHaveBeenCalledWith('padaria sao joao')
 
     await u.click(screen.getByRole('button', { name: 'Mudar as 12 compras' }))
-    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Padaria', trecho: 'padaria sao joao' })
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Padaria', trecho: 'padaria sao joao', sub: null })
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -44,7 +44,7 @@ describe('EditorCategoria', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByText(/Encontrei 5/))
     await u.click(screen.getByRole('button', { name: 'Só esta compra' }))
-    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null })
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null, sub: null })
   })
 
   it('quando só há esta compra, oferece apenas "Salvar"', async () => {
@@ -102,7 +102,7 @@ describe('EditorCategoria', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => expect(screen.getByText('Só esta compra tem esse nome.')).toBeTruthy())
     await u.click(screen.getByRole('button', { name: 'Salvar' }))
-    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null })
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-1', grupo: 'Saúde', trecho: null, sub: null })
     expect(nota).toHaveBeenCalledWith({ transacaoId: 'tx-1', nota: 'presente' })
   })
 
