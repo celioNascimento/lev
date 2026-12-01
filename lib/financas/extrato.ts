@@ -1,3 +1,5 @@
+import { detectarParcela } from './cartao'
+import { podeMarcarProjeto, type MarcaProjeto } from '@/lib/projetos/gastos'
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
@@ -25,6 +27,10 @@ export type LinhaExtrato = {
   // Entrada que o banco chama de transferência da mesma pessoa pode ser marcada como renda (ex.: o salário), e se já está marcada.
   rendavel: boolean
   renda: boolean
+  // Compra (gasto ou estorno) que pode ser ligada a um projeto, e a marca atual, se houver.
+  projetavel: boolean
+  projeto: MarcaProjeto | null
+  parcelada: boolean
 }
 
 export type DiaExtrato = {
@@ -85,6 +91,9 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           pessoa: nomeDaPessoa(t.descricao),
           rendavel: t.contaTipo === 'BANK' && !t.manual && !t.interna && c.fluxo > 0 && (Boolean(t.renda) || c.natureza === 'transferencia_propria'),
           renda: Boolean(t.renda),
+          projetavel: podeMarcarProjeto(c.natureza),
+          projeto: t.projeto ?? null,
+          parcelada: Boolean(t.parcela ?? detectarParcela(t.descricao)),
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

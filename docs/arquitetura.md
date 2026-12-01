@@ -112,6 +112,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `compras_fatura` | Fatura (mês de vencimento) escolhida pelo usuário para uma compra de cartão. Única por transação | Ações do servidor |
 | `config_cartao_conta` | Fechamento e vencimento de cada cartão. Única por cartão; sem linha, vale `config_cartao` (da casa) | Ações do servidor |
 | `projetos` | Projeto da casa: nome, tipo (obra, compra, viagem, meta), situação e observação | Ações do servidor |
+| `projeto_gastos` | Compra marcada como de um projeto (e item): por transação ou por chave de compra parcelada.  | Ações do servidor |
 | `projeto_itens` | Itens do orçamento de um projeto (apagar o projeto apaga os itens) | Ações do servidor |
 | `projeto_previsto` | Quanto se planeja gastar em um item em um mês (AAAA-MM). Única por (item, mês) | Ações do servidor |
 | `projeto_item_links` | Links de referência de um item: título, endereço (só http/https) e preço opcional (só referência) | Ações do servidor |
@@ -119,7 +120,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
 Migrations em `supabase/migrations/` (todas aplicadas em homologação):
-`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria` (aplicadas em 01/12).
+`casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria`, `projeto_gastos` (aplicadas em 01/12).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
 

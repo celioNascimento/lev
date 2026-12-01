@@ -8,7 +8,9 @@ import { comFechamentos, mesDoCaixa, type ConfigFatura } from '@/lib/financas/fa
 import { internaDe } from '@/lib/financas/interna'
 import { saldoManual, type TipoLancamento } from '@/lib/financas/manual'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
+import { chaveParcela } from '@/lib/projetos/gastos'
 import { comEstimativas } from './cotacoes'
+import { listarMarcasProjeto } from './projeto-gastos-repo'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
 // é da casa, ou não passou pelo segundo fator, não recebe nada.
@@ -87,7 +89,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     .limit(5000)
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   // As consultas auxiliares não dependem da principal: saem juntas, em vez de uma esperar a outra (cada ida ao banco custa tempo).
-  const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas, tags, tagsDasTransacoes] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db), listarTags(db), listarTagsDasTransacoes(db)])
+  const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas, tags, tagsDasTransacoes, marcasProjeto] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db), listarTags(db), listarTagsDasTransacoes(db), listarMarcasProjeto(db)])
   if (error) falha('ler as movimentações', error)
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
   const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
@@ -98,7 +100,10 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
     const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) }]
+    const chave = chaveParcela({ descricao: l.descricao, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, contaId: String(l.conta_id) })
+    // Compra de um projeto é gasto único e planejado: não entra na média do dia a dia (o gasto continua nos totais do mês).
+    const projeto = marcasProjeto.porTransacao[l.id] ?? (chave ? marcasProjeto.porChave[chave] : undefined)
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto), projeto }]
   })
   // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
   return comEstimativas(lidas)

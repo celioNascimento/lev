@@ -6,6 +6,7 @@ import { inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarContas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias } from '@/services/personalizacao-repo'
+import { listarOpcoesProjeto } from '@/services/projetos-repo'
 
 export type PedidoExtrato = Promise<{ mes?: string | string[]; conta?: string | string[] }>
 
@@ -23,7 +24,7 @@ export async function ContasExtrato({ searchParams }: { searchParams: PedidoExtr
   const conta = contas.find((c) => c.id === pedido.conta)
   if (!conta) redirect(`/contas?mes=${mes}`)
 
-  const [transacoes, categorias] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id), carregarCategorias(db)])
+  const [transacoes, categorias, projetos] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id), carregarCategorias(db), listarOpcoesProjeto(db)])
   const extrato = montarExtrato(transacoes, mes, conta.saldo, categorias.regras)
-  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} />
+  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} projetos={projetos} />
 }

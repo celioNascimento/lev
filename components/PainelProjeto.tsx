@@ -1,18 +1,23 @@
 import { AdicionarItem } from '@/components/AdicionarItem'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ConfiguracaoProjeto } from '@/components/ConfiguracaoProjeto'
+import { GastosDoProjeto } from '@/components/GastosDoProjeto'
 import { ItemOrcamento } from '@/components/ItemOrcamento'
 import { ACOES_TELA_PROJETO } from '@/lib/menu-lev'
 import { PlanoMensal } from '@/components/PlanoMensal'
 import { formatarReais } from '@/lib/financas/formatar'
+import type { CompraAvulsa, GastosDoProjeto as Gastos, PrevistoXGasto } from '@/lib/projetos/gastos'
 import type { Orcamento } from '@/lib/projetos/orcamento'
 import { montarPlano } from '@/lib/projetos/plano'
+import type { OpcaoProjeto } from '@/services/projetos-repo'
 import { ROTULO_STATUS, ROTULO_TIPO, type NotaMes, type Projeto } from '@/lib/projetos/tipos'
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 // Tela de um projeto: orçamento previsto (um cartão por item, com os meses) e, no fim, as configurações. Só desenha.
-export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string }) {
+export type GastosDaTela = { opcao: OpcaoProjeto; dados: Gastos; comparativo: PrevistoXGasto; avulsas: CompraAvulsa[] }
+
+export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual, gastos }: { projeto: Projeto; orcamento: Orcamento; notas?: NotaMes[]; mesAtual: string; gastos?: GastosDaTela }) {
   return (
     <>
       <CabecalhoModulo
@@ -23,6 +28,7 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
         painel={{ rotulo: 'Configurações do projeto', titulo: 'Configurações', conteudo: <ConfiguracaoProjeto projeto={projeto} /> }}
         valor={formatarReais(orcamento.total)}
         detalhes={[
+          ...(gastos ? [{ rotulo: 'Gasto', valor: formatarReais(gastos.dados.total) }] : []),
           { rotulo: 'Tipo', valor: ROTULO_TIPO[projeto.tipo] },
           { rotulo: 'Situação', valor: ROTULO_STATUS[projeto.status] },
           // Soma das opções (links com preço) que a pessoa marcou; à parte do previsto.
@@ -45,6 +51,8 @@ export function PainelProjeto({ projeto, orcamento, notas = [], mesAtual }: { pr
             {orcamento.itens.map((item) => <ItemOrcamento key={item.id} item={item} mesAtual={mesAtual} />)}
           </ul>
         )}
+
+        {gastos && <GastosDoProjeto projeto={gastos.opcao} gastos={gastos.dados} comparativo={gastos.comparativo} avulsas={gastos.avulsas} />}
 
         <PlanoMensal projetoId={projeto.id} plano={montarPlano(orcamento, notas)} mesAtual={mesAtual} />
       </main>

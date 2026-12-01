@@ -164,3 +164,13 @@ export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: Supabase
     },
   }
 }
+
+// Projetos que ainda recebem compras (planejando ou em andamento), com seus itens: as opções do "Marcar como de um projeto".
+export type OpcaoProjeto = { id: string; nome: string; itens: { id: string; nome: string }[] }
+
+export async function listarOpcoesProjeto(db: SupabaseClient): Promise<OpcaoProjeto[]> {
+  const [projetos, itens] = await Promise.all([listarProjetos(db), listarItensProjeto(db)])
+  return projetos
+    .filter((p) => p.status === 'planejando' || p.status === 'andando')
+    .map((p) => ({ id: p.id, nome: p.nome, itens: itens.filter((i) => i.projetoId === p.id).map((i) => ({ id: i.id, nome: i.nome })) }))
+}
