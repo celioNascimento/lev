@@ -5,6 +5,8 @@ import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { comprasSemProjeto, gastosDoProjeto, previstoXGasto } from '@/lib/projetos/gastos'
 import { montarOrcamento } from '@/lib/projetos/orcamento'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { criarClienteServidor } from '@/lib/supabase/server'
+import { espacoDoProjeto } from '@/services/mover-projeto-repo'
 import { listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarItensProjeto, listarLinksItens, listarNotasMes, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
@@ -25,13 +27,15 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
   const itemIds = itens.map((i) => i.id)
   const hoje = mesDeHoje()
   // Compras marcadas podem ser de meses atrás: lê dois anos. As "recentes" para adicionar são só as dos últimos três meses.
-  const [previstos, links, notas, transacoes, categorias, casa] = await Promise.all([
+  const [previstos, links, notas, transacoes, categorias, casa, espaco] = await Promise.all([
     listarPrevistos(db, itemIds),
     listarLinksItens(db, itemIds),
     listarNotasMes(db, id),
     listarTransacoes(db, inicioBusca(deslocarMes(hoje, -24))),
     carregarCategorias(db),
     listarConfigCartao(db),
+    // Onde o projeto está e se há para onde mover: lê com o login da pessoa, não com o filtro do espaço da tela.
+    criarClienteServidor().then((u) => espacoDoProjeto(u, id)),
   ])
   const orcamento = montarOrcamento(itens, previstos, links)
   const caixa = casa ?? undefined
@@ -43,6 +47,7 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
       orcamento={orcamento}
       notas={notas}
       mesAtual={hoje}
+      espaco={espaco ?? undefined}
       gastos={{
         opcao: { id, nome: projeto.nome, itens: itens.map((i) => ({ id: i.id, nome: i.nome })) },
         dados: gastos,
