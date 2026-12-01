@@ -1,19 +1,13 @@
-import { ArvoreInvestimentos } from '@/components/ArvoreInvestimentos'
+import { AplicacoesInvestimentos } from '@/components/AplicacoesInvestimentos'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
-import { CategoriaDaAplicacao } from '@/components/CategoriaDaAplicacao'
 import { ACOES_TELA_INVESTIMENTOS } from '@/lib/menu-lev'
 import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
 
 const SEM_SINAL = (n: number) => formatarReais(Math.abs(n))
 const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${SEM_SINAL(n)}`
-const VISIVEIS = 8
 
 export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; evolucao?: PontoEvolucao[] }) {
-  const { itens } = painel
-  const principais = itens.slice(0, VISIVEIS)
-  const resto = itens.slice(VISIVEIS)
-
   return (
     <>
       <CabecalhoModulo
@@ -66,55 +60,13 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
               {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Aplicado e Lucro, no topo, contam só as {painel.comValor.quantidade} aplicações em que o banco informa quanto você colocou. Nas outras (fundos e ações, por exemplo) o lucro não dá para calcular.</p>}
             </section>
 
-            <ArvoreInvestimentos instituicoes={painel.arvore} />
-
             <Evolucao pontos={evolucao} />
 
-            <section id="aplicacoes" aria-label="Suas aplicações" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
-              <h2 className="text-xl font-medium text-zinc-900">Suas aplicações</h2>
-              <ul className="mt-3 divide-y divide-zinc-100">
-                {principais.map((i) => (
-                  <Linha key={i.id} item={i} sugestoes={painel.categorias} />
-                ))}
-              </ul>
-              {resto.length > 0 && (
-                <details className="group mt-1">
-                  <summary className="cursor-pointer list-none rounded-full py-2.5 text-center text-base font-semibold text-lev-destaque group-open:hidden">
-                    Ver as outras {resto.length} aplicações
-                  </summary>
-                  <ul className="divide-y divide-zinc-100">
-                    {resto.map((i) => (
-                      <Linha key={i.id} item={i} sugestoes={painel.categorias} />
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
+            <AplicacoesInvestimentos instituicoes={painel.arvore} sugestoes={painel.categorias} />
           </>
         )}
       </main>
     </>
-  )
-}
-
-function Linha({ item, sugestoes }: { item: Dados['itens'][number]; sugestoes: string[] }) {
-  return (
-    <li className="flex items-start justify-between gap-3 py-3">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-base text-zinc-900">{item.nome}</span>
-        <span className="block text-sm text-zinc-600">{item.tipo}</span>
-        <CategoriaDaAplicacao id={item.id} categoria={item.categoria} outrasDoMesmoTipo={item.semCategoriaDoMesmoTipo} sugestoes={sugestoes} />
-      </span>
-      <span className="shrink-0 text-right">
-        <span className="block text-base font-semibold text-zinc-900">{formatarReais(item.saldo)}</span>
-        {item.lucro !== null && (
-          <span className={`block text-sm ${item.lucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}`}>
-            {comSinal(item.lucro)}
-            {item.lucroPct !== null && ` · ${formatarPct(item.lucroPct)}`}
-          </span>
-        )}
-      </span>
-    </li>
   )
 }
 

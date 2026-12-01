@@ -28,4 +28,15 @@ describe('arvoreInvestimentos', () => {
     expect(instituicaoDe({ nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', emissor: null, instituicao: 'Clear' })).toBe('Clear')
     expect(instituicaoDe({ nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', emissor: null })).toBe('Bolsa (B3)')
   })
+  it('leva a categoria do ativo e quem ainda não tem, do mesmo tipo', () => {
+    const l = [
+      { id: 'a', nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 300, valorAplicado: null, instituicao: 'Clear', categoria: ' Longo prazo ' },
+      { id: 'b', nome: 'ITUB3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 200, valorAplicado: null, instituicao: 'Clear' },
+    ]
+    const [a, b] = arvoreInvestimentos(l)[0].classes[0].ativos
+    expect(a.categoria).toBe('Longo prazo')
+    expect(a.semCategoriaDoMesmoTipo).toEqual(['b'])
+    expect(b.categoria).toBeNull()
+    expect(b.semCategoriaDoMesmoTipo).toEqual([])
+  })
 })
