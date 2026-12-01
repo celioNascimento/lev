@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resumoDoMes } from './resumo-mes'
-import { mediaPorGrupo, sugerirTeto } from './saude'
+import { mediaGastoMensal, mediaPorGrupo, sugerirTeto } from './saude'
 import type { TransacaoBruta } from './tipos'
 
 let n = 0
@@ -42,6 +42,25 @@ describe('mediaPorGrupo', () => {
   it('ignora o primeiro mês quando a leitura começou no meio dele', () => {
     const meio = [t({ data: '2026-10-20T15:00:00.000Z', valor: -50 }), mercado('2026-11', 200)]
     expect(mediaPorGrupo(meio, '2026-12')[grupoMercado]).toEqual({ media: 200, mesesUsados: 1 })
+  })
+})
+
+describe('compras fora da média', () => {
+  const m = (mes: string, valor: number, o: Partial<TransacaoBruta> = {}) => t({ data: `${mes}-10T15:00:00.000Z`, valor: -valor, ...o })
+  const lista = [
+    t({ data: '2026-09-01T15:00:00.000Z', valor: -1 }),
+    m('2026-09', 300),
+    m('2026-10', 300),
+    m('2026-11', 300),
+    m('2026-11', 1500, { foraDaMedia: true }), // viagem
+  ]
+  const grupo = resumoDoMes(lista, '2026-11').porGrupo[0].grupo
+  it('o gasto da tag continua no mês, mas não entra na média por categoria', () => {
+    expect(resumoDoMes(lista, '2026-11').gastou).toBe(1800)
+    expect(mediaPorGrupo(lista, '2026-12')[grupo].media).toBe(300.33)
+  })
+  it('nem na média mensal da reserva', () => {
+    expect(mediaGastoMensal(lista, '2026-12')?.media).toBe(300.33)
   })
 })
 

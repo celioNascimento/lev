@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'evolucao' | 'lista'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
@@ -35,7 +35,10 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   contas: [
     {
       titulo: null,
-      itens: [{ rotulo: 'Lançar gasto ou entrada à mão', href: '/contas/lancamento', icone: 'lancar' }],
+      itens: [
+        { rotulo: 'Lançar gasto ou entrada à mão', href: '/contas/lancamento', icone: 'lancar' },
+        { rotulo: 'Tags (viagens, festas...)', href: '/contas/tags', icone: 'tag' },
+      ],
     },
     {
       titulo: 'Ajustes',
