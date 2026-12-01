@@ -51,11 +51,10 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
         compacto={Boolean(vf)}
-      >
-        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
-      </CabecalhoAzul>
+      />
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
+        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {faturaDoMes?.confirmacao && (
           <ConfirmarFatura
             key={`${faturaDoMes.contaId}-${mes}-${faturaDoMes.confirmacao.itens.map((i) => `${i.id}${i.atual}`).join(',')}`}
