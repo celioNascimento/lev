@@ -23,6 +23,9 @@ export type ItemFatura = {
 export type SituacaoFatura = 'sem_total' | 'confere' | 'falta' | 'sobra'
 export type StatusFatura = 'aberta' | 'fechada' | 'paga'
 
+// Uma fatura numa lista: mês, valor e status (a folha "Faturas" do cartão).
+export type ResumoFatura = { mes: string; valor: number; status: StatusFatura }
+
 export type ConferenciaFatura = {
   mes: string
   totalApp: number | null

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
@@ -12,24 +12,26 @@ const conf: ConferenciaFatura = {
   mes: '2026-12', totalApp: 3402.86, fechamento: '2026-11-30', vencimento: '2026-12-07', soma: 3402.86, diferenca: 0,
   situacao: 'confere', status: 'fechada', compras: [], vizinhas: [],
 }
-const faturas = [{ mes: '2026-11', valor: 2587.67, status: 'paga' as const }, { mes: '2026-12', valor: 3402.86, status: 'fechada' as const }]
 
 describe('PainelConferirFatura', () => {
-  const montar = () => render(<PainelConferirFatura cartaoId="k1" nome="Nubank" conferencia={conf} digitada={{ total: 3402.86, fechamento: null, vencimento: null }} sugestaoPluggy={null} faturas={faturas} />)
+  const montar = () => render(<PainelConferirFatura cartaoId="k1" nome="Nubank" conferencia={conf} digitada={{ total: 3402.86, fechamento: null, vencimento: null }} sugestaoPluggy={null} mesAberta="2027-01" />)
 
-  it('tela própria: título, cartão, voltar para Configurações e o card já aberto', () => {
+  it('tela própria: título, cartão e os cards separados (total do app, compras desta fatura e perto do fechamento)', () => {
     montar()
     expect(screen.getByRole('heading', { name: 'Conferir fatura com o app' })).toBeTruthy()
     expect(screen.getByText('Nubank')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Configurações/ }).getAttribute('href')).toBe('/contas/configuracoes')
-    const d = document.getElementById('conferir') as HTMLDetailsElement
-    expect(d.open).toBe(true)
-    expect(screen.getByText('Compras lidas pelo Lev')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Conferir com o app do cartão' })).getByText('Compras lidas pelo Lev')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Compras desta fatura' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Compras de faturas ao lado' })).toBeTruthy()
+    // As faturas anteriores não ficam mais numa faixa que desliza: o mês se troca na barra.
+    expect(screen.queryByRole('navigation', { name: 'Faturas' })).toBeNull()
   })
-  it('a faixa troca o mês mantendo o cartão', () => {
+  it('o mês se troca na barra, mantendo o cartão, sem passar da fatura aberta', () => {
     montar()
-    expect(screen.getByRole('link', { name: /novembro/ }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?cartao=k1&mes=2026-11')
-    expect(screen.getByRole('link', { name: /dezembro/ }).getAttribute('aria-current')).toBe('page')
+    const nav = within(screen.getByRole('navigation', { name: 'Escolher o mês' }))
+    expect(nav.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?mes=2026-11&cartao=k1')
+    expect(nav.getByRole('link', { name: 'Próximo mês' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?mes=2027-01&cartao=k1')
+    expect(nav.getByRole('link', { name: 'Hoje' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?mes=2027-01&cartao=k1')
   })
   it('tem o caminho para as compras do cartão no mesmo mês', () => {
     montar()

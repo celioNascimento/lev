@@ -15,7 +15,6 @@ vi.mock('@/app/contas/acoes', () => ({
 
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
 import { CardCartao } from './CardCartao'
-import { FaixaFaturas } from './FaixaFaturas'
 import { ConferenciaCompras } from './ConferenciaCompras'
 import { FormTotalFatura } from './FormTotalFatura'
 
@@ -72,20 +71,6 @@ describe('CardCartao', () => {
   })
 })
 
-describe('FaixaFaturas', () => {
-  it('lista as faturas com valor e status e marca a aberta na tela', () => {
-    render(<FaixaFaturas ativo="2026-12" faturas={[{ mes: '2026-11', valor: 2587.67, status: 'paga' }, { mes: '2026-12', valor: 3402.86, status: 'aberta' }]} />)
-    const atual = screen.getByRole('link', { name: /dezembro/ })
-    expect(atual.getAttribute('href')).toBe('/contas/cartao?mes=2026-12')
-    expect(atual.getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: /novembro/ }).textContent).toMatch(/Paga/)
-  })
-  it('sem faturas, não aparece', () => {
-    const { container } = render(<FaixaFaturas ativo="2026-12" faturas={[]} />)
-    expect(container.textContent).toBe('')
-  })
-})
-
 describe('FormTotalFatura', () => {
   it('salva o total digitado com as datas', async () => {
     const salvar = vi.fn(async () => ({ ok: true as const }))
@@ -126,5 +111,15 @@ describe('ConferenciaCompras', () => {
     expect(colocar).toHaveBeenCalledWith({ transacaoId: 'v1', mes: '2026-12' })
     await userEvent.click(screen.getByRole('button', { name: 'Voltar ao padrão' }))
     expect(voltar).toHaveBeenCalledWith({ transacaoId: 'v1' })
+  })
+})
+
+describe('ConferenciaCompras em cards', () => {
+  it('"Nesta fatura" e "Perto do fechamento" são cards separados', () => {
+    render(<ConferenciaCompras mes="2026-12" compras={[item()]} vizinhas={[item({ id: 'v1', descricao: 'PERTO', fechaDiferenca: true })]} acoes={{ colocar: vi.fn(), voltar: vi.fn() }} />)
+    expect(screen.getByRole('heading', { name: 'Nesta fatura (1)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Perto do fechamento' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Compras desta fatura' })).not.toBe(screen.getByRole('region', { name: 'Compras de faturas ao lado' }))
+    expect(screen.getByText('Fecha a diferença')).toBeTruthy()
   })
 })

@@ -47,26 +47,29 @@ function Linha({ item, aqui, mes, acoes }: { item: ItemFatura; aqui: boolean; me
   )
 }
 
-// Quais compras estão nesta fatura e quais, de faturas ao lado, podem ser trazidas. Cada toque grava e recarrega.
+const card = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+
+// Quais compras estão nesta fatura e quais, de faturas ao lado, podem ser trazidas: dois cards, um para cada lista. Cada toque grava e recarrega.
 export function ConferenciaCompras({ mes, compras, vizinhas, acoes = ACOES_REAIS }: Props) {
   return (
-    <div className="mt-3 flex flex-col gap-5">
-      <section aria-label="Compras desta fatura">
-        <h3 className="text-base font-semibold text-zinc-900">Nesta fatura ({compras.length})</h3>
+    <>
+      <section aria-label="Compras desta fatura" className={card}>
+        <h2 className="text-xl font-medium text-zinc-900">Nesta fatura ({compras.length})</h2>
         {compras.length === 0 ? (
           <p className="mt-1 text-base text-zinc-600">Nenhuma compra foi lida para esta fatura.</p>
         ) : (
-          <ul className="divide-y divide-zinc-100">{compras.map((i) => <Linha key={i.id} item={i} aqui mes={mes} acoes={acoes} />)}</ul>
+          <ul className="mt-1 divide-y divide-zinc-100">{compras.map((i) => <Linha key={i.id} item={i} aqui mes={mes} acoes={acoes} />)}</ul>
         )}
       </section>
-      <section aria-label="Compras de faturas ao lado">
-        <h3 className="text-base font-semibold text-zinc-900">Perto do fechamento, em outras faturas</h3>
+      <section aria-label="Compras de faturas ao lado" className={card}>
+        <h2 className="text-xl font-medium text-zinc-900">Perto do fechamento</h2>
+        <p className="text-sm text-zinc-600">Compras de outras faturas que podem ser trazidas para esta.</p>
         {vizinhas.length === 0 ? (
-          <p className="mt-1 text-base text-zinc-600">Nenhuma compra em faturas ao lado.</p>
+          <p className="mt-2 text-base text-zinc-600">Nenhuma compra em faturas ao lado.</p>
         ) : (
-          <ul className="divide-y divide-zinc-100">{vizinhas.map((i) => <Linha key={i.id} item={i} aqui={false} mes={mes} acoes={acoes} />)}</ul>
+          <ul className="mt-1 divide-y divide-zinc-100">{vizinhas.map((i) => <Linha key={i.id} item={i} aqui={false} mes={mes} acoes={acoes} />)}</ul>
         )}
       </section>
-    </div>
+    </>
   )
 }
