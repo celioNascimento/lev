@@ -97,7 +97,7 @@ describe('PainelCartao', () => {
     expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
   })
-  it('tem quatro atalhos (compras, conferência, faturas e análise) logo depois do card; o Conferir leva à tela de conferência e o card não fica na aba', () => {
+  it('tem quatro atalhos (compras, conferência, faturas e análise) logo depois do card; o Conferir leva à conferência do mês da tela', () => {
     const fatura = {
       conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 3402.86, diferenca: 0, situacao: 'confere' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: null, hoje: '2026-11-29', pagaEm: null,
@@ -105,9 +105,11 @@ describe('PainelCartao', () => {
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} faturas={[{ mes: '2026-11', valor: 3402.86, status: 'aberta' }]} />)
     const atalhos = within(screen.getByRole('navigation', { name: 'Atalhos do cartão' }))
     expect(atalhos.getByRole('link', { name: 'Compras' }).getAttribute('href')).toBe('#compras')
-    expect(atalhos.getByRole('link', { name: 'Faturas' }).getAttribute('href')).toBe('#faturas')
+    expect(atalhos.getByRole('button', { name: 'Faturas' })).toBeTruthy()
     expect(document.getElementById('compras')).toBeTruthy()
-    expect(document.getElementById('faturas')).toBeTruthy()
+    // A faixa de faturas saiu da tela: as faturas abrem numa folha pelo atalho.
+    expect(document.getElementById('faturas')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Faturas' })).toBeNull()
     expect(atalhos.getByRole('link', { name: 'Conferir' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-11')
     expect(document.getElementById('conferir')).toBeNull()
     expect(atalhos.getByRole('link', { name: 'Analisar' }).getAttribute('href')).toBe('#analise')
@@ -115,7 +117,8 @@ describe('PainelCartao', () => {
     expect(within(screen.getByRole('banner')).queryByRole('navigation', { name: 'Atalhos do cartão' })).toBeNull()
     const atalhosNav = within(screen.getByRole('main')).getByRole('navigation', { name: 'Atalhos do cartão' })
     expect(atalhosNav).toBeTruthy()
-    expect(within(atalhosNav).getAllByRole('link')).toHaveLength(4)
+    expect(within(atalhosNav).getAllByRole('link')).toHaveLength(3)
+    expect(within(atalhosNav).getAllByRole('button')).toHaveLength(1)
     const cardDoCartao = screen.getByRole('region', { name: /^Cartão / })
     expect(cardDoCartao.compareDocumentPosition(atalhosNav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // O título agora fica na barra, junto do mês.
@@ -188,5 +191,27 @@ describe('PainelCartao: dias recolhíveis', () => {
     const barra = within(screen.getByRole('banner'))
     expect(barra.getByRole('heading', { level: 1, name: 'Detalhes do cartão' })).toBeTruthy()
     expect(barra.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
+  })
+
+  it('Faturas abre uma folha com as faturas; escolher uma leva à conferência daquele mês', async () => {
+    const fatura = {
+      conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 3402.86, diferenca: 0, situacao: 'confere' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
+      contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: null, hoje: '2026-11-29', pagaEm: null,
+    }
+    const faturas = [{ mes: '2026-09', valor: 1800, status: 'paga' as const }, { mes: '2026-10', valor: 2587.67, status: 'paga' as const }, { mes: '2026-11', valor: 3402.86, status: 'aberta' as const }]
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} faturas={faturas} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Faturas' }))
+    const folha = within(screen.getByRole('dialog', { name: 'Faturas' }))
+    const links = folha.getAllByRole('link')
+    // A mais recente primeiro.
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-11',
+      '/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-10',
+      '/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-09',
+    ])
+    expect(folha.getByRole('link', { name: 'Conferir a fatura de outubro de 2026' }).textContent).toMatch(/2\.587,67/)
+    await userEvent.click(folha.getByRole('link', { name: 'Conferir a fatura de setembro de 2026' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

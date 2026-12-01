@@ -68,12 +68,15 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     pagaEm: pagaDe(mes)?.pagoEm ?? null,
   }
 
-  // As últimas quatro faturas até a aberta, para abrir com um toque; o mês aberto pela pessoa entra se for mais antigo.
-  const mesesDaFaixa = [...new Set([-3, -2, -1, 0].map((d) => deslocarMes(aberta, d)).concat(mes))].sort()
-  const faixa = mesesDaFaixa.map((m) => {
-    const c = conferir(m)
-    return { mes: m, valor: valorDaFatura(c, m === aberta ? cartao.faturaAtual : null).valor, status: c.status }
-  })
+  // As faturas dos últimos seis meses até a aberta, para a lista "Faturas" (escolher uma leva à conferência). Mês sem nada (antes dos dados) fica de fora,
+  // salvo a aberta e o mês que a pessoa está vendo.
+  const mesesDaLista = [...new Set([-5, -4, -3, -2, -1, 0].map((d) => deslocarMes(aberta, d)).concat(mes))].sort()
+  const faixa = mesesDaLista
+    .map((m) => {
+      const c = conferir(m)
+      return { mes: m, valor: valorDaFatura(c, m === aberta ? cartao.faturaAtual : null).valor, status: c.status }
+    })
+    .filter((f) => f.valor > 0 || f.mes === aberta || f.mes === mes)
 
   // Pagamentos feitos na conta que contam neste mês e são deste cartão (ou ainda sem cartão escolhido).
   const pagamentos = pagamentosDeFatura(todas, config).filter((p) => (p.mesFatura === mes || p.mesPago === mes) && (p.cartaoId === id || p.cartaoId === null))

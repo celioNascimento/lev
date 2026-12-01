@@ -8,7 +8,7 @@ import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
-import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
+import type { ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
@@ -77,10 +77,9 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             pagaEm={faturaDoMes.pagaEm}
           />
         )}
-        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
+        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} faturas={faturas} />}
         {/* Pagamentos feitos na conta que contam neste mês: aqui a pessoa diz em que mês cada um conta (e de qual cartão, se houver vários). */}
         <PagamentosFatura pagamentos={pagamentos} cartoes={opcoesCartao} />
-        <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
 
         {(painel.parcelasFuturas > 0 || (temLimite && alemDaFatura >= 50)) && (
           <section aria-label="Parcelas e compras futuras" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
