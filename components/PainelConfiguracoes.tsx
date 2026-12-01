@@ -1,10 +1,10 @@
-import { Landmark, Plus, Tags, Upload, WalletCards, ChevronRight } from 'lucide-react'
+import { ChevronRight, ClipboardCheck, Landmark, Plus, Tags, Upload, WalletCards } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { SECOES_CONFIG, type IconeConfig } from '@/lib/configuracoes'
 
-const ICONES: Record<IconeConfig, LucideIcon> = { cartao: WalletCards, bancos: Landmark, adicionar: Plus, importar: Upload, categorias: Tags }
+const ICONES: Record<IconeConfig, LucideIcon> = { cartao: WalletCards, bancos: Landmark, adicionar: Plus, conferir: ClipboardCheck, importar: Upload, categorias: Tags }
 
 // A página inicial das Configurações: só a lista. Cada assunto tem a sua tela.
 export function PainelConfiguracoes() {

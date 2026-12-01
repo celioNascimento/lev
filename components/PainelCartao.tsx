@@ -6,7 +6,6 @@ import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { CabecalhoAzul } from '@/components/CabecalhoAzul'
 import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
-import { ConferirComApp } from '@/components/ConferirComApp'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { FaixaFaturas, type ResumoFatura } from '@/components/FaixaFaturas'
 import { MenuCategorias } from '@/components/MenuCategorias'
@@ -75,10 +74,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             pagaEm={faturaDoMes.pagaEm}
           />
         )}
-        {faturaDoMes && (
-          <ConferirComApp conferencia={faturaDoMes.conferencia} contaId={faturaDoMes.contaId} digitada={faturaDoMes.digitada} sugestaoPluggy={faturaDoMes.sugestaoPluggy} />
-        )}
-        {faturaDoMes && <AcoesCartao />}
+        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {/* Pagamentos feitos na conta que contam neste mês: aqui a pessoa diz em que mês cada um conta (e de qual cartão, se houver vários). */}
         <PagamentosFatura pagamentos={pagamentos} cartoes={opcoesCartao} />
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />

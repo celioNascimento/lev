@@ -7,9 +7,9 @@ import { pagamentosDeFatura } from '@/lib/financas/caixa'
 import { montarPainelCartao } from '@/lib/financas/cartao'
 import { itensDaConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
-import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
-import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
-import { limiteFuturo, montarPrevisao } from '@/lib/financas/previsao'
+import { contextoDoCartao } from '@/lib/financas/cartao-contexto'
+import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
+import { montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
@@ -32,14 +32,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
   const [cartoes, casa, porCartao, faturas, pagas] = await Promise.all([listarCartoes(db), listarConfigCartao(db), listarConfigCartoes(db), listarFaturasMes(db), listarFaturasPagas(db)])
   const cartao = cartoes.find((c) => c.id === id)
   if (!cartao) notFound()
-  // Datas deste cartão; sem elas, as da casa. O que o Pluggy informar vale mais.
-  const config = comFechamentos(
-    configEfetiva(porCartao[id] ?? casa, { fechamentoISO: cartao.fechamento, vencimentoISO: cartao.vencimento }),
-    faturas.filter((f) => f.contaId === id),
-  )
-  // A fatura aberta hoje (a que vence no próximo vencimento) é a que a tela abre; os meses são os do VENCIMENTO.
-  const aberta = proximoVencimento(hojeDia, config).slice(0, 7)
-  const mes = mesValido(pedido.mes) && pedido.mes <= limiteFuturo(hoje) ? pedido.mes : aberta
+  const { config, aberta, mes } = contextoDoCartao({ cartao, casa, porCartao: porCartao[id], faturas: faturas.filter((f) => f.contaId === id), hojeDia, mesPedido: pedido.mes })
 
   if (mes > aberta) {
     const [todas, { regras }] = await Promise.all([listarTransacoes(db, inicioBusca(deslocarMes(hoje, -3)), undefined), carregarCategorias(db)])

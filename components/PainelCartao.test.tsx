@@ -97,7 +97,7 @@ describe('PainelCartao', () => {
     expect(screen.queryByText(/Valor informado pelo banco/)).toBeNull()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
   })
-  it('tem atalhos para compras, conferência e faturas, e o Conferir abre a conferência', async () => {
+  it('tem atalhos para compras, conferência e faturas; o Conferir leva à tela de conferência e o card não fica na aba', () => {
     const fatura = {
       conferencia: { mes: '2026-11', totalApp: 3402.86, fechamento: '2026-10-31', vencimento: '2026-11-07', soma: 3402.86, diferenca: 0, situacao: 'confere' as const, status: 'aberta' as const, compras: [], vizinhas: [] },
       contaId: 'c1', digitada: { total: 3402.86, fechamento: null, vencimento: null }, sugestaoPluggy: null, hoje: '2026-11-29', pagaEm: null,
@@ -108,10 +108,9 @@ describe('PainelCartao', () => {
     expect(atalhos.getByRole('link', { name: 'Faturas' }).getAttribute('href')).toBe('#faturas')
     expect(document.getElementById('compras')).toBeTruthy()
     expect(document.getElementById('faturas')).toBeTruthy()
-    const detalhes = document.getElementById('conferir') as HTMLDetailsElement
-    expect(detalhes.open).toBe(false)
-    await userEvent.click(atalhos.getByRole('link', { name: 'Conferir' }))
-    expect(detalhes.open).toBe(true)
+    expect(atalhos.getByRole('link', { name: 'Conferir' }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura?cartao=c1&mes=2026-11')
+    expect(document.getElementById('conferir')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Conferir com o app do cartão' })).toBeNull()
   })
   it('mostra os pagamentos de fatura do mês com a pergunta do mês', () => {
     const pagamentos = [{ id: 'p1', dia: '2026-10-31', valor: 2587.67, mesPago: '2026-10', mesFatura: '2026-11', mesSugerido: '2026-11', confirmado: false, cartaoId: null }]

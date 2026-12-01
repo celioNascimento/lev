@@ -6,11 +6,12 @@ export const ROTAS_CONFIG = {
   cartao: '/contas/configuracoes/cartao',
   nomesDosBancos: '/contas/configuracoes/nomes-dos-bancos',
   adicionarBanco: '/contas/configuracoes/adicionar-banco',
+  conferirFatura: '/contas/configuracoes/conferir-fatura',
   importar: '/contas/importar',
   categorias: '/contas/categorias',
 } as const
 
-export type IconeConfig = 'cartao' | 'bancos' | 'adicionar' | 'importar' | 'categorias'
+export type IconeConfig = 'cartao' | 'bancos' | 'adicionar' | 'conferir' | 'importar' | 'categorias'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
@@ -28,6 +29,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
     titulo: 'Dados',
     itens: [
       { rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
+      { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' },
       { rotulo: 'Importar extratos', descricao: 'Traga meses anteriores com os arquivos do app do Nubank.', href: ROTAS_CONFIG.importar, icone: 'importar' },
     ],
   },
