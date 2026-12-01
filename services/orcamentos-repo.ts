@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { OrcamentosRepo } from './orcamentos'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
 // Leituras usam o cliente do USUÁRIO (RLS). Gravações usam o de SERVIÇO, só depois de obterCasaId().
@@ -23,8 +24,8 @@ export async function listarOrcamentosSub(db: SupabaseClient): Promise<Record<st
   return tetos
 }
 
-export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): OrcamentosRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): OrcamentosRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   const agora = () => new Date().toISOString()
   return {
     obterCasaId: () => pers.obterCasaId(),

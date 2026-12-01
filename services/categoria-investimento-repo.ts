@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { CategoriaInvestimentoRepo } from './categoria-investimento'
 
@@ -9,8 +10,8 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
-export function criarCategoriaInvestimentoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): CategoriaInvestimentoRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarCategoriaInvestimentoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): CategoriaInvestimentoRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
     obterCasaId: () => pers.obterCasaId(),
     async contarVisiveis(ids) {

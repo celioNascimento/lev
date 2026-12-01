@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { MarcaProjeto } from '@/lib/projetos/gastos'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { ProjetoGastosRepo } from './projeto-gastos'
 
@@ -31,8 +32,8 @@ export async function listarMarcasProjeto(db: SupabaseClient): Promise<MarcasDeP
   return { porTransacao, porChave }
 }
 
-export function criarProjetoGastosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ProjetoGastosRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarProjetoGastosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): ProjetoGastosRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   const ler = async (consulta: PromiseLike<{ data: { id: unknown; projeto_id: unknown; item_id: unknown } | null; error: { message: string } | null }>) => {
     const { data, error } = await consulta
     if (error) falha('ler a marca do projeto', error)

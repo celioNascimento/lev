@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { casaDaFamilia } from '@/lib/espaco/espaco'
+import { listarCasas } from './casas-repo'
 
 // Acesso ao banco (Supabase) para a sincronização. Só consultas; nenhuma regra de negócio.
 // Usa o cliente de SERVIÇO (ignora RLS), por isso só roda no servidor.
@@ -62,12 +64,10 @@ export function criarBancoRepo(db: SupabaseClient): BancoRepo {
       if (existente.error) falha('buscar a conexão', existente.error)
       if (existente.data) return existente.data.casa_id as string
 
-      const casas = await db.from('casas').select('id').limit(2)
-      if (casas.error) falha('buscar a casa', casas.error)
-      if (!casas.data || casas.data.length !== 1) {
-        throw new Error('Esperava exatamente uma casa para ligar a conexão; há 0 ou mais de 1.')
-      }
-      return casas.data[0].id as string
+      // Sem ninguém na frente (leitura em segundo plano), a conexão nova é da família. Casas pessoais não entram.
+      const casaId = casaDaFamilia(await listarCasas(db))
+      if (!casaId) throw new Error('Esperava exatamente uma casa de família para ligar a conexão; há 0 ou mais de 1.')
+      return casaId
     },
 
     async removerSeNuncaCarregou(casaId, conexaoId, protegidos) {

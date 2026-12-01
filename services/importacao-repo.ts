@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { diaLocal } from '@/lib/financas/classificar'
 import type { ImportacaoRepo, LoteFeito } from './importacao'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
 // Leituras usam o cliente do USUÁRIO (RLS). Gravações usam o de SERVIÇO e só chegam aqui depois de obterCasaId().
@@ -28,8 +29,8 @@ export async function listarLotes(usuarioDb: SupabaseClient): Promise<LoteFeito[
   })
 }
 
-export function criarImportacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ImportacaoRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarImportacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): ImportacaoRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
 
   async function apagarLote(loteId: string) {
     // on delete cascade: leva as movimentações do lote e, com elas, as marcas de renda.

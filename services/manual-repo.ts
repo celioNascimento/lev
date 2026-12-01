@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ManualRepo } from './manual'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
 // Leituras de conferência usam o cliente do USUÁRIO (RLS). Gravações usam o cliente de SERVIÇO e só chegam aqui
@@ -9,8 +10,8 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
-export function criarManualRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ManualRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarManualRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): ManualRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
     obterCasaId: () => pers.obterCasaId(),
     salvarRegraTransacao: (casaId, id, grupo) => pers.salvarRegraTransacao(casaId, id, grupo),

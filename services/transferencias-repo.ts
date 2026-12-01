@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CATEGORIA_TRANSFERENCIA_PROPRIA } from '@/lib/financas/categorias'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { TransferenciasRepo } from './transferencias'
 
@@ -10,8 +11,8 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
-export function criarTransferenciasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): TransferenciasRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarTransferenciasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): TransferenciasRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
     obterCasaId: () => pers.obterCasaId(),
 

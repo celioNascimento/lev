@@ -4,6 +4,8 @@ import { CONTAR_PADRAO, contarValido, type ConfigCartao } from '@/lib/financas/f
 import type { RegraUsuario } from '@/lib/financas/tipos'
 import type { RendaVigencia } from '@/lib/financas/validar'
 import type { PersonalizacaoRepo } from './personalizacao'
+import { casaDoEspaco, ESPACO_PADRAO, type Espaco } from '@/lib/espaco/espaco'
+import { listarCasas } from './casas-repo'
 
 // Leituras usam o cliente do USUÁRIO (RLS). Gravações usam o cliente de SERVIÇO, e só chegam
 // aqui depois de obterCasaId() confirmar, pelo login da pessoa, que ela é da casa.
@@ -78,13 +80,13 @@ export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { t
   if (nova.error) falha(acao, nova.error)
 }
 
-export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): PersonalizacaoRepo {
+// `espaco` é a escolha da pessoa (seletor Tudo/Meu/Família). Sem ela, vale a família.
+export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco: Espaco = ESPACO_PADRAO): PersonalizacaoRepo {
   return {
     async obterCasaId() {
-      // "casas" só responde a membros com segundo fator (política sou_membro_da_casa).
-      const { data, error } = await usuarioDb.from('casas').select('id').limit(2)
-      if (error) falha('conferir a casa', error)
-      return data && data.length === 1 ? String(data[0].id) : null
+      // "casas" só responde a membros com segundo fator (política sou_membro_da_casa): são só as casas da pessoa.
+      // Em "Tudo" devolve null de propósito: ninguém grava sem escolher Meu ou Família.
+      return casaDoEspaco(await listarCasas(usuarioDb), espaco)
     },
     async listarDescricoes() {
       const { data, error } = await usuarioDb.from('transacoes_bancarias').select('id, descricao').limit(10000)

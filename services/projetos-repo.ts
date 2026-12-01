@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LinkItem, LinkValido } from '@/lib/projetos/links'
 import { ehStatus, ehTipo, type ItemProjeto, type NotaMes, type PrevistoItem, type Projeto } from '@/lib/projetos/tipos'
+import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { ProjetosRepo } from './projetos'
 
@@ -75,8 +76,8 @@ export async function listarNotasMes(db: SupabaseClient, projetoId: string): Pro
   return (data ?? []).map((n) => ({ projetoId: String(n.projeto_id), mes: String(n.mes), nota: String(n.nota) }))
 }
 
-export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ProjetosRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb)
+export function criarProjetosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): ProjetosRepo {
+  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
     obterCasaId: () => pers.obterCasaId(),
 
