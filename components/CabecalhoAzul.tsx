@@ -79,12 +79,12 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, graf
           </nav>
         )}
 
-        {grafico && <div className="mt-4">{grafico}</div>}
+        {grafico && <div className={compacto ? 'mt-3' : 'mt-4'}>{grafico}</div>}
 
         {colunas ? (
           <>
             <h1 className="sr-only">{rotulo}</h1>
-            <dl aria-label={rotulo} className={`mt-6 grid gap-2 border-t border-lev-ouro/40 pt-4 ${colunas.length > 2 ? 'grid-cols-[1fr_1.2fr_1fr]' : 'grid-cols-2'}`}>
+            <dl aria-label={rotulo} className={`${compacto ? 'mt-3 pt-3' : 'mt-6 pt-4'} grid gap-2 border-t border-lev-ouro/40 ${colunas.length > 2 ? 'grid-cols-[1fr_1.2fr_1fr]' : 'grid-cols-2'}`}>
               {colunas.map((c, i) => (
                 <div key={c.rotulo} className={i === 0 ? 'text-left' : i === colunas.length - 1 ? 'text-right' : 'text-center'}>
                   <dt className="text-sm text-white/70">{c.rotulo}</dt>

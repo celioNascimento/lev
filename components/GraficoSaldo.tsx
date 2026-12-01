@@ -10,7 +10,7 @@ import type { PontoSaldo, SerieSaldo } from '@/lib/financas/serie-saldo'
 type Props = { serie: SerieSaldo; mes: string; rotulo?: string; nota?: string }
 
 const L = 300
-const A = 96
+const A = 64
 const MARGEM = 10
 
 // A linha do saldo das contas no topo da tela do mês: curva suave até hoje (poucos pontos: começo, de 5 em 5 dias, fim e extremos),

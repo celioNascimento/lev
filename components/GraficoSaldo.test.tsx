@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { GraficoSaldo } from './GraficoSaldo'
 import { PainelMes } from './PainelMes'
@@ -89,16 +89,13 @@ describe('gráfico nas telas', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
-  it('PainelMes abre com investimentos quando há histórico, e o botão volta para só contas', () => {
+  it('PainelMes mostra só as contas, sem botão de investimentos', () => {
     const painel = montarPainel([], '2026-11')
     const caixa = resumoCaixa([], '2026-11', '2026-11-22', cfg, null)
-    const com = { saldos: { inicial: 10457.94, atual: 14882.67, previsto: 11863.65, noFimDoMes: false }, serie: { ...real, reais: real.reais.map((p) => ({ ...p, saldo: p.saldo + 10000 })), previstos: real.previstos.map((p) => ({ ...p, saldo: p.saldo + 10000 })) } }
-    render(<PainelMes painel={painel} caixa={caixa} cartoes={[]} mes="2026-11" mesAtual="2026-11" saldos={saldos} serie={real} comInvestimentos={com} />)
-    expect(screen.getByText(/10\.457,94/)).toBeTruthy()
-    expect(screen.getByRole('img', { name: /contas e investimentos/ })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Só contas' }))
-    expect(screen.queryByText(/10\.457,94/)).toBeNull()
-    expect(screen.getByText(/457,94/)).toBeTruthy()
+    render(<PainelMes painel={painel} caixa={caixa} cartoes={[]} mes="2026-11" mesAtual="2026-11" saldos={saldos} serie={real} />)
+    expect(screen.getByRole('img', { name: /Saldo das contas em novembro/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Só contas' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Com investimentos' })).toBeNull()
   })
 
   it('PainelPrevisao mostra o gráfico do mês futuro quando há saldos', () => {
