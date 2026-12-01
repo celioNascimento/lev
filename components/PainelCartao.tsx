@@ -50,7 +50,10 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         valor={vf ? undefined : formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
-      />
+        compacto={Boolean(vf)}
+      >
+        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
+      </CabecalhoAzul>
 
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-5 px-4">
         {faturaDoMes?.confirmacao && (
@@ -74,7 +77,6 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
             pagaEm={faturaDoMes.pagaEm}
           />
         )}
-        {faturaDoMes && <AcoesCartao contaId={faturaDoMes.contaId} mes={mes} />}
         {/* Pagamentos feitos na conta que contam neste mês: aqui a pessoa diz em que mês cada um conta (e de qual cartão, se houver vários). */}
         <PagamentosFatura pagamentos={pagamentos} cartoes={opcoesCartao} />
         <FaixaFaturas faturas={faturas} ativo={mes} rota={rota} />
