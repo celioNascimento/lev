@@ -16,9 +16,23 @@ const itens = [{ id: 'i1', projetoId: 'p1', nome: 'Pintura' }, { id: 'i2', proje
 const previstos = [{ itemId: 'i1', mes: '2027-01', valor: 1200 }, { itemId: 'i1', mes: '2027-02', valor: 800 }, { itemId: 'i2', mes: '2027-02', valor: 2000 }]
 
 describe('PainelProjeto', () => {
+  it('o ⋮ leva a cada parte da tela e as seções têm as âncoras', () => {
+    render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const folha = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(folha.getByRole('link', { name: 'Orçamento previsto' }).getAttribute('href')).toBe('#orcamento')
+    expect(folha.getByRole('link', { name: 'Plano por mês' }).getAttribute('href')).toBe('#plano')
+    expect(folha.getByRole('link', { name: 'Configurações do projeto' }).getAttribute('href')).toBe('#configuracoes')
+    expect(document.getElementById('orcamento')).toBeTruthy()
+    expect(document.getElementById('plano')).toBeTruthy()
+    expect(document.getElementById('configuracoes')).toBeTruthy()
+  })
+
   it('mostra o total no topo, os itens e o previsto por mês', () => {
     render(<PainelProjeto projeto={projeto} orcamento={montarOrcamento(itens, previstos)} mesAtual="2026-12" />)
-    expect(screen.getByText('Previsto em Reforma')).toBeTruthy()
+    // A barra mostra o nome do projeto; o número vem com o rótulo "Previsto".
+    expect(screen.getByRole('heading', { level: 1, name: 'Reforma' })).toBeTruthy()
+    expect(screen.getByText('Previsto', { selector: 'p' })).toBeTruthy()
     expect(screen.getByText(/4\.000,00/, { selector: 'p' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Pintura/ })).toBeTruthy()
     const plano = within(screen.getByRole('region', { name: 'Plano por mês' }))

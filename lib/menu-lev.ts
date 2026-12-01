@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
@@ -30,7 +30,7 @@ export const MENU_LEV: SecaoMenu[] = [
   },
 ]
 
-// ⋮: o que se pode fazer a partir das telas de cada módulo. Projetos ainda não tem ações (o ⋮ nem aparece).
+// ⋮: o que se pode fazer a partir das telas de cada módulo. Projetos tem ações por tela (abaixo); aqui fica o padrão do módulo.
 export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   contas: [
     {
@@ -57,3 +57,18 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   ],
   projetos: [],
 }
+
+// ⋮ da lista de projetos: criar um projeto abre a lista já com o formulário aberto.
+export const ACOES_LISTA_PROJETOS: SecaoMenu[] = [{ titulo: null, itens: [{ rotulo: 'Novo projeto', href: '/projetos?novo=1', icone: 'novo' }] }]
+
+// ⋮ da tela de um projeto: pula para cada parte da tela (âncoras).
+export const ACOES_TELA_PROJETO: SecaoMenu[] = [
+  {
+    titulo: 'Ir para',
+    itens: [
+      { rotulo: 'Orçamento previsto', href: '#orcamento', icone: 'orcamento' },
+      { rotulo: 'Plano por mês', href: '#plano', icone: 'plano' },
+      { rotulo: 'Configurações do projeto', href: '#configuracoes', icone: 'configuracoes' },
+    ],
+  },
+]

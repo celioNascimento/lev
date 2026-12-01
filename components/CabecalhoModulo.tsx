@@ -6,7 +6,7 @@ import { MenuLev } from '@/components/MenuLev'
 import { SetaDesligada, SetaDoMes } from '@/components/SetaDoMes'
 import { primeiraMaiuscula } from '@/lib/financas/formatar'
 import { deslocarMes, rotuloMes } from '@/lib/financas/periodo'
-import type { ModuloId } from '@/lib/menu-lev'
+import type { ModuloId, SecaoMenu } from '@/lib/menu-lev'
 
 type Detalhe = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
 
@@ -35,6 +35,8 @@ type Props = {
   grafico?: ReactNode
   // Telas internas sem mês: uma seta de voltar ao lado do ☰. Telas com troca de mês não têm a seta (ficaria ao lado das setas do mês); lá se volta pelo botão do celular ou pelo menu.
   voltar?: { href: string; rotulo: string }
+  // Ações do ⋮ desta tela, no lugar das padrão do módulo.
+  acoes?: SecaoMenu[]
   // Dentro do card, depois dos números (atalhos, avisos).
   children?: ReactNode
 }
@@ -44,7 +46,7 @@ const tons = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho' } as const
 // Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Lev).
 // ☰ menu do Lev (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
 // Números e gráfico, quando há, ficam num card logo abaixo da barra.
-export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, children }: Props) {
+export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   const temNumero = valor !== undefined || Boolean(colunas)
   const titulo = tituloDado ?? (temNumero ? NOME_DO_MODULO[modulo] : rotulo)
@@ -79,7 +81,7 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
             )}
 
             <div className="flex items-center justify-end">
-              <MenuAcoes modulo={modulo} />
+              <MenuAcoes modulo={modulo} acoes={acoes} />
             </div>
           </div>
 

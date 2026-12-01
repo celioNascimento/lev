@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACOES_POR_MODULO, MENU_LEV } from './menu-lev'
+import { ACOES_LISTA_PROJETOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, MENU_LEV } from './menu-lev'
 
 const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
 
@@ -35,5 +35,7 @@ describe('ações da tela (⋮)', () => {
 
   it('Projetos ainda não tem ações', () => {
     expect(ACOES_POR_MODULO.projetos).toEqual([])
+    expect(ACOES_LISTA_PROJETOS[0].itens[0].href).toBe('/projetos?novo=1')
+    expect(ACOES_TELA_PROJETO[0].itens.map((i) => i.href)).toEqual(['#orcamento', '#plano', '#configuracoes'])
   })
 })
