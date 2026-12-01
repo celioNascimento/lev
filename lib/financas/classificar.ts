@@ -5,6 +5,7 @@ import {
   grupoDaCategoria,
 } from './categorias'
 import { subDaCategoria } from './subcategorias'
+import { contemTrecho, trechoGenerico } from './trecho'
 import type { Classificada, Natureza, RegraUsuario, TransacaoBruta } from './tipos'
 
 export const FUSO = 'America/Sao_Paulo'
@@ -58,11 +59,10 @@ function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
 
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
-  const desc = normalizarTexto(t.descricao)
   // A correção de uma compra específica vale mais que a regra por trecho.
   const regra =
     regras.find((r) => r.transacaoId === t.id) ??
-    regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && desc.includes(normalizarTexto(r.contem)))
+    regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && !trechoGenerico(r.contem) && contemTrecho(t.descricao, r.contem))
   const grupoDoBanco = grupoDaCategoria(t.categoria)
   // A subcategoria do banco só vale enquanto a compra está no grupo dele; se a pessoa a levou para outro grupo, vale a dela.
   const sub = regra ? (regra.sub ?? (regra.grupo === grupoDoBanco ? subDaCategoria(t.categoria) : null)) : subDaCategoria(t.categoria)

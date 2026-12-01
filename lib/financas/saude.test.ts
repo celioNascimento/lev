@@ -6,7 +6,7 @@ import type { TransacaoBruta } from './tipos'
 let n = 0
 const t = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: `t${++n}`,
-  descricao: 'Compra',
+  descricao: 'Compra Celesc',
   valor: -10,
   tipo: 'DEBIT',
   data: '2026-11-10T15:00:00.000Z',
@@ -98,7 +98,7 @@ describe('mediaPorSub e gastosPorSub', () => {
     expect(Object.keys(m[grupoLuz])).not.toContain('Sem subcategoria')
   })
   it('a subcategoria do banco não vale fora do grupo; a regra da pessoa muda a subcategoria', () => {
-    const regras = [{ grupo: grupoLuz, sub: 'Luz da casa', contem: 'compra' }]
+    const regras = [{ grupo: grupoLuz, sub: 'Luz da casa', contem: 'celesc' }]
     expect(mediaPorSub(lista, '2026-12', regras)[grupoLuz]['Luz da casa']).toBeDefined()
   })
   it('compras de tag "fora da média" não entram na média da subcategoria', () => {
