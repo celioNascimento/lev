@@ -3,11 +3,12 @@
 Plano de 2026-11-29. Segue as regras de [`arquitetura.md`](arquitetura.md): service fala com o banco, lib é regra pura, hook é estado, componente é desenho. O mapa do que já existe está em [`modulos.md`](modulos.md) (seção 10 para este módulo).
 
 ## Estado
-Atualizado em 2026-12-01.
+Atualizado em 2026-12-01 (noite).
 - **Entrega 1 (projeto e orçamento previsto): completa e na `main`.** Além da base (PR #59/#60), já estão mescladas: zona de perigo e links de referência por item, **opções escolhidas com preço** (migration `projeto_links_escolhidos`), **plano por mês** com nota livre (tabela `projeto_notas_mes`; observação do projeto até 2000 letras), botão "+ Novo projeto" (abre direto o projeto criado; concluídos e cancelados numa seção recolhida), itens do orçamento em **cartões recolhidos**, e o cabeçalho padrão com ações no ⋮ e **configurações do projeto numa folha** (PRs #105 e #106).
-- **Banco: nada pendente.** Aplicadas e testadas (RLS) em `lev-homologacao`: `projetos`, `projeto_item_links`, `projeto_plano_mensal`, `projeto_links_escolhidos`. A tabela `projeto_gastos` (entrega 2) ainda não existe nem como arquivo.
-- **Entrega 2 (gastos reais): planejada, nenhum código escrito.** O desenho está em "Entrega 2: decisões e desenho", sem dúvidas abertas. A branch remota `feat/projetos-gastos` existe mas está **vazia** (0 commits à frente da `main`): partir de uma branch nova a partir da `main` atualizada.
-- Entregas 3 a 5: não começadas.
+- **Banco: nada pendente.** Aplicadas e testadas (RLS) em `lev-homologacao`: `projetos`, `projeto_item_links`, `projeto_plano_mensal`, `projeto_links_escolhidos`. `projeto_gastos` (entrega 2) aplicada e testada em 01/12.
+- **Entrega 2 (gastos reais): pronta e na `main`** (PR #119; ver `modulos.md`, seção 18). A branch remota `feat/projetos-gastos` está vazia e pode ser apagada.
+- **Entrega 3 (previsão): pronta no código** (branch `feat/projetos-previsao`, sem migration; ver `modulos.md`, seção 19). Decisões de 01/12 abaixo.
+- Entregas 4 e 5: não começadas.
 - **Fora deste módulo, no mesmo dia:** tetos por categoria e subcategoria na tela Orçamentos (PR #117, já na `main`; ver `passagem-orcamentos.md`). A entrega 3 (previsão) vai mexer em `montarPrevisao`/`mesesDaMedia`, que a média dos Orçamentos também usa a ideia de "fora da média": ao ignorar as compras marcadas do projeto, usar o mesmo critério (`TransacaoBruta.foraDaMedia`) em vez de criar um segundo mecanismo.
 
 ## O que é
@@ -81,6 +82,14 @@ Desenho proposto (segue o padrão de `transferencias_internas`):
 - Tela do projeto: previsto x gasto por item e total (o que falta), mais "Sem item". Gasto no **mês do caixa**.
 - Média da previsão (`mesesDaMedia`/`montarPrevisao`): ignorar compras marcadas. A linha "Projetos" na previsão é a entrega 3.
 - Testes: lib pura da chave e do gasto por projeto, service com repo falso, componentes, RLS (`supabase/tests/rls_projetos_gastos.sql`), e os de extrato/cartão que já existem.
+
+## Entrega 3: previsão (decisões de 01/12, do Célio)
+- **Cálculo por item:** em cada mês futuro, falta = previsto do item no mês − compras marcadas naquele item no mesmo mês de caixa, **nunca negativo**. Estourar um item não esconde o que falta de outro. A linha "Projetos" é a soma dos itens.
+- **Compra marcada sem item não abate** nenhum previsto (só sai da média).
+- **Só projetos "planejando" e "andando"** entram; concluído e cancelado ficam de fora.
+- **Só meses futuros.** O mês atual é uma tela de dados reais (`resumoCaixa`) e não passa por `montarPrevisao`; fica como está.
+- **Sem conta em dobro:** a compra marcada continua na fatura (`totalReais`); só o que falta entra em "Projetos". A parcela futura de uma compra marcada abate do item como se fosse gasto marcado do mês dela.
+- **Média:** `montarPrevisao` ignora `foraDaMedia` (compra marcada de projeto e também a de tag) e a compra fora da média já feita para a fatura não desconta a média do cartão.
 
 ## A decidir durante a construção
 - **Compra parcelada:** decidido (marca todas, via `chave_parcela`); falta só conferir com dados reais se a descrição sem o "n/m" é estável de uma parcela para outra.

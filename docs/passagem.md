@@ -25,7 +25,7 @@ Princípio: sem números que ninguém entende; só o relevante, em linguagem sim
 - Aba Mês: cards compactos de saldo das contas e fatura. Meses futuros (até 12) mostram previsão: parcelas lançadas + média das categorias sem parcelas + renda cadastrada.
 - Extrato por conta (toque na conta), tela de Configurações (fatura + como contar o cartão), tela de Categorias (criar, renomear, apagar), menu hambúrguer de categorias na aba Cartão, card "Onde o dinheiro foi" recolhível.
 - 567 testes passando; lint, tipos e build ok na última conferência (29/11).
-- **Módulo 2, Projetos (`/projetos`), entrega 1 completa e na `main`** (projeto, itens com previsto por mês, links e opções com preço, plano por mês com notas, zona de perigo, cabeçalho padrão com configurações numa folha). Migrations de Projetos todas aplicadas e testadas (RLS) em homologação; nenhuma pendente. **Próximo: entrega 2 (gastos reais marcados)**, ver `projetos.md`.
+- **Módulo 2, Projetos (`/projetos`), entrega 1 completa e na `main`** (projeto, itens com previsto por mês, links e opções com preço, plano por mês com notas, zona de perigo, cabeçalho padrão com configurações numa folha). Migrations de Projetos todas aplicadas e testadas (RLS) em homologação; nenhuma pendente. **Entrega 2 (gastos reais marcados) mesclada (#119); entrega 3 (previsão) pronta na branch `feat/projetos-previsao`**, ver `projetos.md`.
 - **Orçamentos (tetos por categoria e subcategoria):** PR #117 (`feat/orcamentos-subcategorias`) **mesclado na `main`** (01/12); falta o Célio testar a tela de verdade; migrations `tags`, `subcategorias` e `orcamentos_subcategoria` já aplicadas em homologação. Detalhes em [`passagem-orcamentos.md`](passagem-orcamentos.md).
 
 ### PRs
@@ -106,12 +106,12 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] 2º banco, depois que o Célio conectar: ler os dados reais (só leitura), detectar o par do salário, ignorar as marcas "É renda" antigas nos meses cobertos, esconder cartão sem compras, trocar a chave dos apelidos para o id da conta (ver "Decisões de 29/11").
 - [ ] Confirmar que os avisos de `Date.now()` no build da Vercel sumiram.
 - [ ] Multi-casa / esposa: ajustar `obterCasaId` e a conexão por pessoa.
-- [ ] Ferramenta 2, **Projetos e planejamento**: plano e decisões em [`projetos.md`](projetos.md). Entrega 1 completa e na `main` (ver "Estado" em `projetos.md`). **Próxima: entrega 2 (gastos reais marcados)**; desenho em `projetos.md`, seção "Entrega 2", sem dúvidas abertas (a aba Mês ficou de fora; marcar no extrato, no cartão e na tela do projeto). Depois: 3) previsão, 4) etapas, 5) cotações, links e meta.
+- [ ] Ferramenta 2, **Projetos e planejamento**: plano e decisões em [`projetos.md`](projetos.md). Entrega 1 completa e na `main` (ver "Estado" em `projetos.md`). Entregas 2 e 3 prontas (a 3 aguardando teste e merge). **Próxima: entrega 4 (etapas e prazos)**; depois 5) cotações, links e meta.
 - [ ] Ferramenta 3 (veículo), em `lib/ferramentas.ts`.
 - [ ] Dúvida em aberto: o nome "Lev" conflita com o assistente pessoal (Jarvis)? (ver `visao.md`)
 
 ## Como começar uma conversa nova
-0. **Próximo trabalho combinado: entrega 2 do módulo Projetos (gastos reais marcados).** Ler `projetos.md` (seção "Entrega 2"): sem dúvidas abertas. Partir da `main` atualizada (a branch `feat/projetos-gastos` está vazia: pode ser apagada ou reaproveitada). Migration `projeto_gastos` só com "pode aplicar"; push só com "pode empurrar".
+0. **Próximo trabalho combinado: testar a entrega 3 do módulo Projetos (linha "Projetos" na previsão) e, depois do merge, começar a entrega 4 (etapas e prazos).** Ler `projetos.md` (seções "Entrega 3" e as entregas) e `passagem-projetos-previsao.md`. Migration nova só com "pode aplicar"; push só com "pode empurrar".
 1. Ler esta doc, `arquitetura.md` e `modulos.md`.
 2. `git clone` do repo e `git log` para ver em qual branch parou.
 3. Conferir o que já foi mergeado antes de abrir novo PR (os PRs são empilhados).

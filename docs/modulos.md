@@ -470,6 +470,14 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - **Banco:** migration `20261201181027_projeto_gastos.sql` (tabela `projeto_gastos`: `transacao_id` OU `chave_parcela`, índices únicos parciais, RLS só de leitura para a casa) e teste `supabase/tests/rls_projeto_gastos.sql`. **Aplicada em `lev-homologacao` em 01/12/2026** (com "pode aplicar"); teste de RLS ok (membro_aal2=1, aal1=0, estranho=0, anon erro, escrita negada, duas marcas na mesma compra negada, marca vazia negada, apagar projeto leva a marca); advisors só com os 2 avisos antigos; dados intactos (241 transações, 53 investimentos, 4 contas, 1 projeto).
 - **Testes:** `lib/projetos/gastos.test.ts`, `services/projeto-gastos.test.ts`, `components/MarcarProjeto.test.tsx`, `GastosDoProjeto.test.tsx`.
 
+## 19. Projetos: linha "Projetos" na previsão (feat/projetos-previsao)
+- **O que faz:** nos meses futuros da aba Mês, a previsão ganha o que os projetos ainda devem pedir: o previsto de cada item no mês menos o que já foi comprado e marcado naquele item. Entra no gasto previsto e tira da sobra e dos saldos previstos. Regras e decisões em [`projetos.md`](projetos.md), "Entrega 3".
+- **Regra (`lib/financas/previsao-projetos.ts`, pura):** `projetosDoMes(planejados, gastos, mes)`: por item, `max(0, previsto − gasto marcado do item)`; compra sem item não abate; devolve o total e uma linha por projeto (previsto, já comprado, falta).
+- **Preparo (`lib/projetos/previsao.ts`, pura):** `projetosParaPrevisao(projetos, itens, previstos)` mantém só "planejando" e "andando" e monta o previsto de cada item por mês.
+- **`montarPrevisao`** ganhou o último parâmetro `planejados` e devolve `totalProjetos` e `projetos`. `gastoPrevisto` = média na conta + fatura + projetos (`saiDaConta` e `fatura` não mudam). Gasto marcado do mês = compras marcadas do mês de caixa + parcelas projetadas de compras marcadas (`ParcelaPrevista.projeto`). Compra `foraDaMedia` (projeto ou tag) fica fora da média e não desconta a média do cartão.
+- **Tela:** `PainelPrevisao` mostra o bloco "Projetos", a linha em "Como chegamos nisso" e a seção "Projetos neste mês" (um link por projeto). Só aparecem quando há algo a pagar. `ContasDoMes` lê projetos, itens e previsto só nos meses futuros; se a leitura falhar, a previsão segue sem projetos. A aba Cartão (`ContasDoCartao`, `ContasCartoes`) não passa projetos.
+- **Testes:** `previsao-projetos.test.ts`, `lib/projetos/previsao.test.ts`, bloco "montarPrevisao: projetos" em `previsao.test.ts`, `PainelPrevisao.test.tsx`. Sem migration e sem dados novos.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |

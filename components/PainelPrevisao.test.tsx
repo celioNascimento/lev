@@ -10,6 +10,8 @@ const previsao: Previsao = {
   parcelas: [{ descricao: 'SOFA', grupo: 'Casa e contas', valor: 400, atual: 3, total: 3 }],
   totalParcelas: 400,
   totalReais: 0,
+  totalProjetos: 0,
+  projetos: [],
   totalMedia: 1200,
   saiDaConta: 700,
   fatura: 900,
@@ -79,6 +81,37 @@ describe('PainelPrevisao', () => {
     render(<PainelPrevisao previsao={{ ...previsao, totalReais: 500, porGrupo: [{ ...previsao.porGrupo[0], reais: 500 }] }} mes="2026-12" mesAtual="2026-11" />)
     expect(screen.getByText(/compras do cartão que já foram feitas/)).toBeTruthy()
     expect(screen.getByText(/500,00 já comprado/)).toBeTruthy()
+  })
+})
+
+describe('PainelPrevisao: projetos', () => {
+  const comProjetos: Previsao = {
+    ...previsao,
+    totalProjetos: 1000,
+    projetos: [{ projetoId: 'p1', nome: 'Reforma', previsto: 3000, jaGasto: 2500, falta: 1000 }],
+    gastoPrevisto: 2600,
+    sobraPrevista: 2400,
+  }
+
+  it('sem projetos, não mostra bloco nem seção de projetos', () => {
+    render(<PainelPrevisao previsao={previsao} mes="2026-12" mesAtual="2026-11" />)
+    expect(screen.queryByText('Projetos')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'O que ainda falta comprar' })).toBeNull()
+  })
+
+  it('com projetos, mostra o bloco, a linha em "Como chegamos nisso" e a lista com o que falta de cada projeto', () => {
+    render(<PainelPrevisao previsao={comProjetos} mes="2026-12" mesAtual="2026-11" />)
+    const visao = within(screen.getByRole('region', { name: 'Visão geral prevista' }))
+    expect(visao.getByText('Projetos').previousElementSibling?.textContent).toMatch(/1\.000,00/)
+    const lista = within(screen.getByRole('region', { name: 'O que ainda falta comprar' }))
+    expect(lista.getByText('Reforma')).toBeTruthy()
+    expect(lista.getByText(/Previsto R\$\s*3\.000,00, já comprado R\$\s*2\.500,00/)).toBeTruthy()
+    expect(lista.getByRole('link', { name: 'Abrir o projeto Reforma' }).getAttribute('href')).toBe('/projetos/p1')
+  })
+
+  it('projeto sem compra marcada diz que nada foi comprado ainda', () => {
+    render(<PainelPrevisao previsao={{ ...comProjetos, projetos: [{ projetoId: 'p1', nome: 'Reforma', previsto: 1000, jaGasto: 0, falta: 1000 }] }} mes="2026-12" mesAtual="2026-11" />)
+    expect(screen.getByText(/nada comprado ainda/)).toBeTruthy()
   })
 })
 

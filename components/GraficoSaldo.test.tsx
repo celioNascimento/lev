@@ -99,7 +99,7 @@ describe('gráfico nas telas', () => {
   })
 
   it('PainelPrevisao mostra o gráfico do mês futuro quando há saldos', () => {
-    const previsao: Previsao = { mes: '2026-12', parcelas: [], totalParcelas: 0, totalReais: 0, totalMedia: 0, saiDaConta: 0, fatura: 0, gastoPrevisto: 0, renda: 1000, sobraPrevista: 1000, porGrupo: [], mesesNaMedia: [] }
+    const previsao: Previsao = { mes: '2026-12', parcelas: [], totalParcelas: 0, totalReais: 0, totalProjetos: 0, projetos: [], totalMedia: 0, saiDaConta: 0, fatura: 0, gastoPrevisto: 0, renda: 1000, sobraPrevista: 1000, porGrupo: [], mesesNaMedia: [] }
     render(<PainelPrevisao previsao={previsao} mes="2026-12" mesAtual="2026-11" saldos={{ inicial: 1000, previsto: 2000 }} serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 2000 }] }} />)
     expect(screen.getByRole('img', { name: /dezembro de 2026/i })).toBeTruthy()
   })
