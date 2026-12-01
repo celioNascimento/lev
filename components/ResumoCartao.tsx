@@ -74,14 +74,14 @@ export function ResumoCartao({ nome, conferencia: c, limite, banco = null, acao 
         </div>
       </dl>
 
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3">
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-base text-zinc-700">Fatura de {mes}</span>
-          <span className={`rounded-full px-3 py-0.5 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
-        </span>
-        <span className="shrink-0 text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
+      <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-3">
+        <span className="text-base text-zinc-700">Fatura de {mes}</span>
+        <span className="text-2xl font-medium tabular-nums text-zinc-900">{formatarReais(valorFatura)}</span>
       </div>
-      {acao && <div className="mt-2 flex flex-wrap items-center gap-2">{acao}</div>}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span className={`rounded-full px-3 py-0.5 text-sm font-medium ${status.classe}`}>{status.rotulo}</span>
+        {acao}
+      </div>
       {proxima && (
         <div className="mt-3 border-t border-zinc-100 pt-3">
           <div className="flex items-baseline justify-between gap-3">

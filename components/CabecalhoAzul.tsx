@@ -44,7 +44,7 @@ const tons = { bom: 'text-emerald-300', ruim: 'text-red-300' } as const
 export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, grafico, voltar, compacto = false, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   return (
-    <header className={`bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pt-5 text-white ${compacto ? 'pb-12' : 'pb-14'}`}>
+    <header className={`bg-linear-to-b from-lev-azul-escuro via-lev-azul via-55% to-lev-azul-claro px-5 pt-5 text-white ${compacto ? 'pb-10' : 'pb-14'}`}>
       <div className="mx-auto w-full max-w-2xl">
         <div className="flex items-center justify-between">
           {voltar ? (
@@ -61,7 +61,7 @@ export function CabecalhoAzul({ rotulo, valor, detalhes = [], colunas, mes, graf
         </div>
 
         {mes && (
-          <nav aria-label="Escolher o mês" className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center border-b border-lev-ouro/50 pb-1">
+          <nav aria-label="Escolher o mês" className={`${compacto ? 'mt-2' : 'mt-4'} grid grid-cols-[1fr_auto_1fr] items-center border-b border-lev-ouro/50 pb-1`}>
             <div className="flex justify-start">
               <SetaDoMes href={link(deslocarMes(mes.atual, -1))} rotulo="Mês anterior" sentido="anterior" />
             </div>

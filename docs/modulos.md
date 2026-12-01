@@ -202,9 +202,9 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - `lib/financas/cartao-contexto.ts` (`contextoDoCartao`): datas, fatura aberta e mês, iguais para a tela do cartão e a da conferência. Testes: `cartao-contexto.test.ts`, `PainelConferirFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `PainelCartao.test.tsx`.
 
 ### 4l. Tela do cartão mais enxuta (feat/cartao-topo-compacto)
-- `CabecalhoAzul` ganhou `compacto`: sem o título grande (fica só para leitor de tela) e com menos espaço embaixo. A tela do cartão o usa quando mostra uma fatura ("Detalhes do cartão").
-- Os atalhos Compras, Conferir e Faturas (`AcoesCartao`) viraram fichas no topo azul, logo abaixo do mês (entram como `children` do cabeçalho), em vez de três blocos brancos depois do card.
-- `ResumoCartao` mais denso: ícone e nome menores; "Fecha em" e "Vence em" na mesma linha; o status ao lado de "Fatura de <mês>" e o valor à direita; o "Registrar pagamento" fica numa linha só dele. Vale para a tela do cartão e para a lista de cartões.
+- `CabecalhoAzul` ganhou `compacto`: sem o título grande (fica só para leitor de tela), menos espaço embaixo e entre o topo e o mês. A tela do cartão o usa quando mostra uma fatura ("Detalhes do cartão").
+- Os atalhos Compras, Conferir e Faturas (`AcoesCartao`) ficam **antes do card**, três blocos brancos compactos numa linha só (as fichas dentro do topo azul foram testadas e descartadas: quebravam em duas linhas com letra grande).
+- `ResumoCartao` mais denso: ícone e nome menores; "Fecha em" e "Vence em" na mesma linha; "Fatura de <mês>" com o valor à direita; abaixo, o status à esquerda e o "Registrar pagamento" (botão menor) à direita. Vale para a tela do cartão e para a lista de cartões.
 - Testes: `CabecalhoAzul.test.tsx` (compacto), `PainelCartao.test.tsx`.
 
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
