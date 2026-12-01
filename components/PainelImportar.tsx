@@ -10,7 +10,7 @@ const cartao = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200'
 export function PainelImportar({ destinos, lotes }: Props) {
   return (
     <>
-      <CabecalhoAzul rotulo="Importar extratos" voltar={{ href: '/contas', rotulo: 'Mês' }} />
+      <CabecalhoAzul rotulo="Importar extratos" voltar={{ href: '/contas/configuracoes', rotulo: 'Configurações' }} />
       <main className="mx-auto -mt-8 flex w-full max-w-2xl flex-col gap-4 px-5">
         <section aria-label="Novo arquivo" className={cartao}>
           <h2 className="mb-1 text-xl font-medium text-zinc-900">Trazer meses anteriores</h2>

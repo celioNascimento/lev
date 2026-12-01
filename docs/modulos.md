@@ -238,18 +238,18 @@ Só gasto e estorno têm categoria editável. Pagamento de fatura, transferênci
 
 ## 4b. Configurações (`/contas/configuracoes`) e Categorias (`/contas/categorias`)
 
-Engrenagem no topo azul de todas as telas de Contas.
+Configurações é uma **lista** (Ajustes: Cartão, Nomes dos bancos, Categorias; Dados: Adicionar outro banco, Importar extratos) e cada item abre a sua tela, com "‹ Configurações" para voltar. Lista e caminhos vêm de `lib/configuracoes.ts` (`SECOES_CONFIG`, `ROTAS_CONFIG`), que o menu ☰ também usa. Os antigos atalhos `#cartao`, `#nomes-dos-bancos` e `#adicionar-banco` deixaram de existir (a lista abre no lugar).
 
 | Camada | Arquivos |
 |---|---|
-| Rotas / loaders | `app/contas/configuracoes/page.tsx` + `ContasConfiguracoes`; `app/contas/categorias/page.tsx` + `ContasCategorias` |
-| Desenho | `PainelConfiguracoes`, `FormFatura` (fechamento, vencimento, **contar o cartão no mês da compra ou do pagamento**), `PainelCategorias`, `GerenciarCategorias` (`FormNovaCategoria`, `LinhaCategoria`), `camposForm` |
+| Rotas / loaders | `/contas/configuracoes` (só a lista, sem ler dado); `/contas/configuracoes/cartao` + `ContasConfigCartao`; `/contas/configuracoes/nomes-dos-bancos` + `ContasNomesBancos`; `/contas/configuracoes/adicionar-banco` + `ContasAdicionarBanco` (`maxDuration = 300`: a primeira leitura de um banco novo roda depois de conectar); `app/contas/categorias/page.tsx` + `ContasCategorias`; importar em `/contas/importar` |
+| Desenho | `PainelConfiguracoes` (lista), `PainelConfigCartao`, `PainelNomesBancos`, `PainelAdicionarBanco`, `FormFatura` (fechamento, vencimento, **contar o cartão no mês da compra ou do pagamento**), `PainelCategorias`, `GerenciarCategorias` (`FormNovaCategoria`, `LinhaCategoria`), `camposForm` |
 | Hooks | `useEnvioSaude`, `useModoLinha` (ver / renomear / apagar) |
 | Ações | `salvarConfigCartaoAcao`, `criarCategoriaAcao`, `renomearCategoriaAcao`, `apagarCategoriaAcao` |
 | Services | `personalizacao.ts` (`criarCategoria`, `renomearCategoria`, `apagarCategoria`), `personalizacao-repo.ts` (`carregarCategorias`, `listarCategoriasUsuario`, `listarConfigCartao`) |
 | Lib | `fatura.ts` (`ContarFatura`, `ConfigCartao`), `categorias.ts` (`categoriasProprias`, `gruposDisponiveis(regras, extras)`), `categorias-uso.ts` |
 | Banco | `config_cartao.contar_fatura`, `categorias_usuario` (migration `20261128191201_categorias_usuario_e_contar_fatura.sql`), `apelidos_banco` (migration `20261128192114_apelidos_banco.sql`) |
-| Testes | `FormFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `GerenciarCategorias.test.tsx`, `categorias-uso.test.ts`, `services/personalizacao.test.ts` |
+| Testes | `FormFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `PainelConfigCartao.test.tsx`, `PainelNomesBancos.test.tsx`, `PainelAdicionarBanco.test.tsx`, `GerenciarCategorias.test.tsx`, `categorias-uso.test.ts`, `services/personalizacao.test.ts` |
 
 **Nomes dos bancos** (Configurações): cada conta e cartão conectado pode ganhar um nome curto (`FormApelidosBanco`, `salvarApelidoBancoAcao` → `personalizacao.ts` `salvarApelidoBanco`). A chave é o nome que o banco informa (`contas_bancarias.nome`); `financas-repo.ts` (`listarApelidos`) aplica o apelido em `listarContas` e `listarCartoes`, então vale em todas as telas (`nomeOriginal` guarda o nome do banco). Apelido vazio volta ao original.
 
@@ -328,7 +328,7 @@ Análises: quanto da renda já foi gasto, orçamento por categoria, reserva de e
 
 | Camada | Arquivos |
 |---|---|
-| Tela | `PainelConfiguracoes` (seção "Adicionar outro banco": botão para o dashboard do Pluggy (`PLUGGY_DASHBOARD_URL`, lido por `lerEnderecoDashboard`), `ListaConexoes`, `FormItemId`, `AtualizarAgora`) |
+| Tela | `PainelAdicionarBanco` (tela "Adicionar outro banco": botão para o dashboard do Pluggy (`PLUGGY_DASHBOARD_URL`, lido por `lerEnderecoDashboard`), `ListaConexoes`, `FormItemId`, `AtualizarAgora`) |
 | Hooks | `useAtualizarAgora` (pede a leitura e recarrega a tela em 10, 30 e 60 s), `useRecarregarEnquanto` (a cada 15 s enquanto algum banco carrega) |
 | Ação | `atualizarAgoraAcao` em `app/contas/acoes.ts` (`after()`; só quem é da casa com 2FA) |
 | Services | `services/sincronizar-tudo.ts` (usado pelo cron diário e pelo botão), `services/sincronizacao.ts` (`aguardando_pluggy`), `services/financas-repo.ts` (`listarConexoes`) |

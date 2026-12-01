@@ -1,3 +1,5 @@
+import { ROTAS_CONFIG } from './configuracoes'
+
 // O que aparece no menu (☰) do topo azul. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 
 export type IconeMenu = 'inicio' | 'lancar' | 'configuracoes' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'importar'
@@ -17,17 +19,17 @@ export const SECOES_MENU: SecaoMenu[] = [
   {
     titulo: 'Ajustes',
     itens: [
-      { rotulo: 'Configurações', href: '/contas/configuracoes', icone: 'configuracoes' },
-      { rotulo: 'Categorias', href: '/contas/categorias', icone: 'categorias' },
-      { rotulo: 'Nomes dos bancos', href: '/contas/configuracoes#nomes-dos-bancos', icone: 'bancos' },
-      { rotulo: 'Cartão: fechamento e vencimento', href: '/contas/configuracoes#cartao', icone: 'cartao' },
+      { rotulo: 'Configurações', href: ROTAS_CONFIG.inicio, icone: 'configuracoes' },
+      { rotulo: 'Categorias', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
+      { rotulo: 'Nomes dos bancos', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
+      { rotulo: 'Cartão: fechamento e vencimento', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
     ],
   },
   {
     titulo: 'Dados',
     itens: [
-      { rotulo: 'Adicionar outro banco', href: '/contas/configuracoes#adicionar-banco', icone: 'adicionar' },
-      { rotulo: 'Importar extratos', href: '/contas/importar', icone: 'importar' },
+      { rotulo: 'Adicionar outro banco', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
+      { rotulo: 'Importar extratos', href: ROTAS_CONFIG.importar, icone: 'importar' },
     ],
   },
 ]

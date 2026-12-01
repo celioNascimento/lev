@@ -1,17 +1,9 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { ContasConfiguracoes } from '@/components/ContasConfiguracoes'
-import { EsqueletoContas } from '@/components/EsqueletoContas'
+import { PainelConfiguracoes } from '@/components/PainelConfiguracoes'
 
 export const metadata: Metadata = { title: 'Configurações | Lev' }
 
-// A primeira leitura de um banco novo (90 dias) roda em segundo plano depois de conectar; precisa de tempo.
-export const maxDuration = 300
-
+// Só a lista dos assuntos: não lê dado nenhum. Cada item abre a sua própria tela.
 export default function PaginaConfiguracoes() {
-  return (
-    <Suspense fallback={<EsqueletoContas />}>
-      <ContasConfiguracoes />
-    </Suspense>
-  )
+  return <PainelConfiguracoes />
 }
