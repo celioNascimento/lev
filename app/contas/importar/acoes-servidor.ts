@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import * as imp from '@/services/importacao'
 import { criarImportacaoRepo } from '@/services/importacao-repo'
@@ -16,7 +16,7 @@ const NEGADO = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' } as con
 async function repo() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return null
-  return criarImportacaoRepo(await criarClienteServidor(), criarClienteAdmin(), await lerEspacoDoPedido())
+  return criarImportacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido())
 }
 
 export async function previaImportacaoAcao(e: { contaId: unknown; arquivos: unknown }) {

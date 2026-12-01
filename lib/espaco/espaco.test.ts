@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { casaDaFamilia, casaDoEspaco, espacoValido, temVariosEspacos, type CasaVisivel } from './espaco'
+import { casaDaFamilia, casaDoEspaco, casaIdsDoEspaco, espacoValido, temVariosEspacos, type CasaVisivel } from './espaco'
 
 const familia: CasaVisivel = { id: 'casa-familia', tipo: 'familia' }
 const pessoal: CasaVisivel = { id: 'casa-pessoal', tipo: 'pessoal' }
@@ -47,5 +47,21 @@ describe('casaDaFamilia', () => {
   it('sem família única, não escolhe', () => {
     expect(casaDaFamilia([pessoal])).toBeNull()
     expect(casaDaFamilia([familia, { id: 'f2', tipo: 'familia' }])).toBeNull()
+  })
+})
+
+describe('casaIdsDoEspaco (o que as leituras mostram)', () => {
+  const outraPessoal: CasaVisivel = { id: 'outra-pessoal', tipo: 'pessoal' }
+  it('com uma casa só, ou em "Tudo", não filtra (null)', () => {
+    expect(casaIdsDoEspaco([familia], 'meu')).toBeNull()
+    expect(casaIdsDoEspaco([familia, pessoal], 'tudo')).toBeNull()
+  })
+  it('Meu mostra só a pessoal e Família só a família', () => {
+    expect(casaIdsDoEspaco([familia, pessoal], 'meu')).toEqual(['casa-pessoal'])
+    expect(casaIdsDoEspaco([familia, pessoal], 'familia')).toEqual(['casa-familia'])
+  })
+  it('sem casa do tipo pedido, devolve lista vazia (não mostra nada em vez de mostrar o espaço errado)', () => {
+    expect(casaIdsDoEspaco([familia, { id: 'f2', tipo: 'familia' }], 'meu')).toEqual([])
+    expect(casaIdsDoEspaco([familia, pessoal, outraPessoal], 'meu')).toEqual(['casa-pessoal', 'outra-pessoal'])
   })
 })

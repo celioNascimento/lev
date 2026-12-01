@@ -4,12 +4,12 @@ import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { resumoProjetosHome } from '@/lib/projetos/resumo-home'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarItensProjeto, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
 
-type Db = Awaited<ReturnType<typeof criarClienteServidor>>
+type Db = Awaited<ReturnType<typeof criarClienteDoEspaco>>
 
 // Um pedaço que falha (ex.: tabela que ainda não existe neste ambiente) some do resumo em vez de derrubar a tela inicial.
 async function tentar<T>(ler: () => Promise<T>): Promise<T | null> {
@@ -66,7 +66,7 @@ async function resumoDosProjetos(db: Db) {
 
 // O topo da tela inicial: o consolidado das contas e o resumo dos projetos ativos. Lê no servidor a cada visita.
 export async function HomeResumo() {
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [contas, projetos] = await Promise.all([tentar(() => resumoDasContas(db)), tentar(() => resumoDosProjetos(db))])
   return <ResumoHome saldoContas={contas?.saldoContas ?? null} fatura={contas?.fatura ?? null} investimentos={contas?.investimentos ?? null} projetos={projetos} />
 }

@@ -40,3 +40,10 @@ export function casaDaFamilia(casas: CasaVisivel[]): string | null {
   const familias = casas.filter((c) => c.tipo === 'familia')
   return familias.length === 1 ? familias[0].id : null
 }
+
+// Quais casas as LEITURAS devem mostrar. null = sem filtro (tudo o que a pessoa enxerga): com uma casa só, ou em "Tudo".
+export function casaIdsDoEspaco(casas: CasaVisivel[], espaco: Espaco): string[] | null {
+  if (casas.length <= 1 || espaco === 'tudo') return null
+  const tipo: TipoCasa = espaco === 'meu' ? 'pessoal' : 'familia'
+  return casas.filter((c) => c.tipo === tipo).map((c) => c.id)
+}

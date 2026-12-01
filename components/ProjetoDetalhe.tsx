@@ -4,7 +4,7 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { comprasSemProjeto, gastosDoProjeto, previstoXGasto } from '@/lib/projetos/gastos'
 import { montarOrcamento } from '@/lib/projetos/orcamento'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarItensProjeto, listarLinksItens, listarNotasMes, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
@@ -17,7 +17,7 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
   if (!usuario) redirect('/entrar')
   if (!ID.test(id)) notFound()
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const projetos = await listarProjetos(db)
   const projeto = projetos.find((p) => p.id === id)
   if (!projeto) notFound()

@@ -3,7 +3,7 @@ import { PainelTags } from '@/components/PainelTags'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { resumoDaTag } from '@/lib/financas/tags'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarTags, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias } from '@/services/personalizacao-repo'
 
@@ -12,7 +12,7 @@ export async function ContasTags() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [tags, transacoes, { regras }] = await Promise.all([listarTags(db), listarTransacoes(db, inicioBusca(deslocarMes(mesDeHoje(), -12))), carregarCategorias(db)])
   const itens = tags.map((tag) => {
     const r = resumoDaTag(transacoes, tag.id, regras)

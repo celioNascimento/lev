@@ -4,7 +4,7 @@ import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { montarOrcamentos } from '@/lib/financas/orcamentos'
 import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { mediaPorGrupo, mediaPorSub } from '@/lib/financas/saude'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarTransacoes } from '@/services/financas-repo'
 import { listarOrcamentosSub } from '@/services/orcamentos-repo'
 import { carregarCategorias, listarOrcamentos } from '@/services/personalizacao-repo'
@@ -15,7 +15,7 @@ export async function ContasOrcamentos() {
   if (!usuario) redirect('/entrar')
 
   const mes = mesDeHoje()
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [transacoes, categorias, orcamentos, orcamentosSub] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))),
     carregarCategorias(db),

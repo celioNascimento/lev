@@ -3,7 +3,7 @@ import { PainelExtrato } from '@/components/PainelExtrato'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { montarExtrato } from '@/lib/financas/extrato'
 import { inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarContas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias } from '@/services/personalizacao-repo'
 import { listarOpcoesProjeto } from '@/services/projetos-repo'
@@ -18,7 +18,7 @@ export async function ContasExtrato({ searchParams }: { searchParams: PedidoExtr
   const pedido = await searchParams
   const mes = resolverMes(pedido.mes, hoje)
 
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const contas = await listarContas(db)
   // Conta que não existe (link antigo ou inventado): volta para o mês.
   const conta = contas.find((c) => c.id === pedido.conta)

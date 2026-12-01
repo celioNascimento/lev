@@ -8,7 +8,7 @@ import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/p
 import { resumoDoMes } from '@/lib/financas/resumo-mes'
 import { avaliarSaude, diasNoMes, gastosPorSub, mediaGastoMensal } from '@/lib/financas/saude'
 import { rendaDoMes } from '@/lib/financas/validar'
-import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarCartoes, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
 import { listarOrcamentosSub } from '@/services/orcamentos-repo'
 import { carregarCategorias, listarOrcamentos, listarRenda } from '@/services/personalizacao-repo'
@@ -19,7 +19,7 @@ export async function ContasSaude() {
 
   const mes = mesDeHoje()
   const dia = Number(diaDeHoje().slice(8, 10))
-  const db = await criarClienteServidor()
+  const db = await criarClienteDoEspaco()
   const [transacoes, cartoes, categorias, rendas, orcamentos, orcamentosSub, investimentos] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))),
     listarCartoes(db),
