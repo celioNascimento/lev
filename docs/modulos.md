@@ -195,6 +195,12 @@ O Pluggy manda data **e hora** de cada lançamento (o Lev já guardava; nenhum v
 - "Conferir com o app do cartão" saiu de dentro do card do cartão e virou um card só dele, retrátil (`ConferirComApp`, um `<details id="conferir">`). Fechado, mostra na própria linha o resumo: "Confere", "Faltam R$ X", "Sobram R$ X" ou "Sem o total do app". Abre sozinho quando falta ou sobra; o atalho "Conferir" (`AcoesCartao`) continua abrindo pelo id.
 - `CardCartao` ficou só com limite, datas e fatura (perdeu a prop `digitada`). Testes: `ConferirComApp.test.tsx`, `CardCartao.test.tsx`, `PainelCartao.test.tsx`.
 
+### 4k. Conferir fatura com o app em Configurações (feat/conferir-em-configuracoes)
+- A conferência saiu da aba Cartão e ganhou tela própria: `/contas/configuracoes/conferir-fatura` (item "Conferir fatura com o app" em Configurações > Dados e no menu ☰). Substitui o card da 4j, que agora só existe nessa tela (`ConferirComApp` com `aberto`).
+- Um cartão só: abre direto na fatura aberta; vários: `PainelEscolherCartao` pergunta qual (`?cartao=`). A faixa de faturas troca o mês (`?mes=`, nunca além da aberta) e mantém o cartão (`FaixaFaturas` ganhou `consulta`). Link "Ver as compras do cartão" volta para a aba Cartão no mesmo mês.
+- Na aba Cartão, o atalho "Conferir" (`AcoesCartao`, agora com `contaId` e `mes`) leva a essa tela já na fatura que está sendo vista. O card "Confirme a fatura" (aviso de fechamento) continua na aba.
+- `lib/financas/cartao-contexto.ts` (`contextoDoCartao`): datas, fatura aberta e mês, iguais para a tela do cartão e a da conferência. Testes: `cartao-contexto.test.ts`, `PainelConferirFatura.test.tsx`, `PainelConfiguracoes.test.tsx`, `PainelCartao.test.tsx`.
+
 ### 4c. Fatura exata e cartão (card do cartão e faixa de faturas na aba Cartão)
 
 Topo azul: total da fatura do mês e seletor de mês. Abaixo: `CardCartao`, `FaixaFaturas`, "Já comprometido" e as compras.

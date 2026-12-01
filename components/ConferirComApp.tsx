@@ -9,6 +9,8 @@ type Props = {
   contaId: string
   digitada: { total: number; fechamento: string | null; vencimento: string | null } | null
   sugestaoPluggy: number | null
+  // Na tela própria da conferência ele já nasce aberto.
+  aberto?: boolean
 }
 
 // Em uma linha, mesmo com o card fechado: se a conferência está em dia ou o que falta.
@@ -21,8 +23,8 @@ function resumo(c: ConferenciaFatura): { texto: string; atencao: boolean } {
 
 // Card próprio e retrátil: o total do app, as compras lidas pelo Lev e as que estão perto do fechamento.
 // Começa aberto só quando falta ou sobra; o atalho "Conferir" (AcoesCartao) abre pelo id.
-export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPluggy }: Props) {
-  const abrir = c.situacao === 'falta' || c.situacao === 'sobra'
+export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPluggy, aberto = false }: Props) {
+  const abrir = aberto || c.situacao === 'falta' || c.situacao === 'sobra'
   const r = resumo(c)
 
   return (

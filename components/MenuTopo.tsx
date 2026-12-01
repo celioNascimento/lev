@@ -1,6 +1,6 @@
 'use client'
 
-import { Home, Landmark, Menu, PencilLine, Plus, Settings, Tags, Upload, WalletCards } from 'lucide-react'
+import { ClipboardCheck, Home, Landmark, Menu, PencilLine, Plus, Settings, Tags, Upload, WalletCards } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useId } from 'react'
@@ -15,6 +15,7 @@ const ICONES: Record<IconeMenu, LucideIcon> = {
   bancos: Landmark,
   cartao: WalletCards,
   adicionar: Plus,
+  conferir: ClipboardCheck,
   importar: Upload,
 }
 
