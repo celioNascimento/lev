@@ -23,11 +23,15 @@ Problema: `obterCasaId()` (services/personalizacao-repo.ts) devolve a casa só q
 - A casa pessoal de cada um é criada por **migration** para os membros atuais, e por gatilho para quem entrar na família depois.
 
 ### Ordem (para as gravações não pararem no meio)
-Com duas casas por pessoa, `obterCasaId()` devolve null. Por isso a casa pessoal só nasce depois que o app souber escolher a casa ativa.
-1. **1A (PR `feat/casas-tipo`)**: migration `20261201210000_casas_tipo_familia_pessoal.sql`: `casas.tipo` ('familia' | 'pessoal', padrão 'familia'), `casas.dono_id` (obrigatório na pessoal, proibido na família), uma pessoal por dono, e gatilho que só deixa o dono ser membro da pessoal. A casa de hoje vira 'familia'; nenhuma casa nova. Teste: `supabase/tests/rls_casas_tipo.sql`. Validada num Postgres local; **falta aplicar em homologação (só com "pode aplicar") e rodar o teste no SQL Editor** (esperado no cabeçalho do arquivo).
-2. **Casa ativa**: preferência da pessoa (cookie) e `obterCasaId()` passa a devolver a ativa (padrão: família). Onde criar/conectar algo, escolher o espaço. Testes automatizados no `personalizacao-repo`.
-3. **1B (junto da etapa 2 ou logo depois)**: migration que cria a casa pessoal de cada membro atual e o gatilho que cria a pessoal de quem entrar na família. **Só aplicar depois que a etapa 2 estiver publicada.**
-4. **Seletor Tudo/Meu/Família**: filtra leituras por `casa_id`; "Tudo" soma sem duplicar (transferência entre espaços). Falta fechar como reconhecer a transferência entre espaços (conta pessoal → conta da família).
+Com duas casas por pessoa, a casa deixa de ser única. Por isso a casa pessoal só nasce depois que o app souber escolher a casa ativa **e** filtrar as leituras.
+1. **1A, feita (PR #128)**: migration `20261201210000_casas_tipo_familia_pessoal.sql`: `casas.tipo` ('familia' | 'pessoal', padrão 'familia'), `casas.dono_id` (obrigatório na pessoal, proibido na família), uma pessoal por dono e gatilho que só deixa o dono ser membro da pessoal. **Aplicada na homologação em 01/12; `supabase/tests/rls_casas_tipo.sql` passou em tudo** e a casa de hoje ficou como 'familia', sem mexer em dados. Produção: ainda não (só com "pode aplicar").
+2. **Casa ativa + seletor, feita (PR #129, aberto)**:
+   - `lib/espaco/` (regras puras, cookie `lev_espaco`, conferência no navegador); padrão família; com uma casa só tudo segue como hoje.
+   - `obterCasaId()` devolve a casa do espaço; em "Tudo" devolve null (o servidor nunca grava em "Tudo"). `banco-repo`: conexão nova sem ninguém na frente vai para a família.
+   - Seletor Tudo/Meu/Família (`FaixaEspaco`) na home e em /contas, só visível com família **e** pessoal. Folha "Em qual espaço?" ao **criar** em Tudo (categoria, conta manual, tag, projeto, conectar banco); em Tudo, **alterar/apagar** pede Meu ou Família (decisão do Célio: em Tudo só ver e criar).
+   - **Ações**: `acoes.ts` (porta de entrada do navegador, com `criando`/`editando`) e `acoes-servidor.ts` (as ações 'use server'). **Ação nova entra em `acoes.ts`.**
+3. **Parte 3 (próxima)**: filtrar as leituras por `casa_id` conforme o seletor ("Meu" só o pessoal, "Família" só a família) e "Tudo" somar sem duplicar. Falta fechar como reconhecer a transferência entre espaços (conta pessoal → conta da família). Depois, se quiserem, editar em Tudo pelo espaço do próprio item.
+4. **1B**: migration que cria a casa pessoal de cada membro atual e o gatilho que cria a pessoal de quem entrar na família. **Só aplicar depois da parte 3**, senão o espaço pessoal apareceria misturado nas telas. Entrada da Giselle (passo 1) segue valendo.
 5. Telas, testes e docs; um PR por parte.
 
 ### Regras que seguem valendo
