@@ -4,7 +4,7 @@ import { ACOES_LISTA_PROJETOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, MENU_LEV } 
 const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
 
 describe('menu do Lev (☰)', () => {
-  it('leva ao Início, a Contas, a Projetos, às Configurações e ao cadastro de outro aparelho', () => {
+  it('leva ao Início, a Contas, a Projetos, às Configurações, ao cadastro de outro aparelho e à troca de senha', () => {
     const itens = MENU_LEV.flatMap((s) => s.itens)
     expect(itens.map((i) => [i.rotulo, i.href])).toEqual([
       ['Início', '/'],
@@ -12,6 +12,7 @@ describe('menu do Lev (☰)', () => {
       ['Projetos', '/projetos'],
       ['Configurações', '/contas/configuracoes'],
       ['Cadastrar outro aparelho', '/seguranca/configurar'],
+      ['Trocar senha', '/seguranca/senha'],
     ])
   })
 

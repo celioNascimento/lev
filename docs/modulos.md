@@ -522,3 +522,5 @@ Dentro de cada grupo (ex.: Casa e contas › Condomínio, Energia, Internet) a c
 
 
 **QR do segundo aparelho (01/12):** o `supabase-js` já devolve `qr_code` com o prefixo `data:image/svg+xml;utf-8,`; o Lev acrescentava de novo e a imagem quebrava. `comoImagem` em `services/segundoFator.ts` só prefixa se vier SVG puro.
+
+**Contas individuais (01/12):** ver `docs/passagem-familia.md`. Passo 1 feito: tela `/seguranca/senha` (☰ → Trocar senha). Passo 2 (espaço pessoal + família, casa ativa, seletor Tudo/Meu/Família) a fazer.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { traduzirErroLogin, traduzirErroMfa } from './mensagens'
+import { traduzirErroLogin, traduzirErroMfa, traduzirErroSenha } from './mensagens'
 
 describe('traduzirErroLogin', () => {
   it('credenciais erradas: mensagem única, sem revelar se o e-mail existe', () => {
@@ -43,5 +43,17 @@ describe('traduzirErroMfa', () => {
     const msg = traduzirErroMfa({ code: 'xpto', message: 'detalhe interno' })
     expect(msg).toMatch(/Não foi possível verificar/)
     expect(msg).not.toMatch(/interno/)
+  })
+})
+
+describe('traduzirErroSenha', () => {
+  it('senha igual à atual, fraca, limite e rede', () => {
+    expect(traduzirErroSenha({ code: 'same_password' })).toMatch(/diferente da atual/)
+    expect(traduzirErroSenha({ code: 'weak_password' })).toMatch(/fraca demais/)
+    expect(traduzirErroSenha({ status: 429 })).toMatch(/Muitas tentativas/)
+    expect(traduzirErroSenha({ name: 'AuthRetryableFetchError' })).toMatch(/Sem conexão/)
+  })
+  it('qualquer outro erro: frase genérica, sem detalhes técnicos', () => {
+    expect(traduzirErroSenha({ code: 'x', message: 'segredo interno' })).toBe('Não foi possível trocar a senha agora. Tente de novo em instantes.')
   })
 })

@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
@@ -29,6 +29,7 @@ export const MENU_LEV: SecaoMenu[] = [
     itens: [
       { rotulo: 'Configurações', href: ROTAS_CONFIG.inicio, icone: 'configuracoes' },
       { rotulo: 'Cadastrar outro aparelho', href: '/seguranca/configurar', icone: 'seguranca' },
+      { rotulo: 'Trocar senha', href: '/seguranca/senha', icone: 'senha' },
     ],
   },
 ]
