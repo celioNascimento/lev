@@ -94,11 +94,45 @@ function EsqueletoMes() {
   )
 }
 
-export type VarianteEsqueleto = 'lista' | 'mes'
+// Investimentos (visão geral e uma instituição): barra, cartão com os três números e a nota, e um cartão com título,
+// a rosca (anel) e as linhas da lista (instituições ou tipos).
+function EsqueletoInvestimentos() {
+  return (
+    <>
+      <BarraEsqueleto />
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-4">
+        <div className={card}>
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="flex flex-col items-center gap-2">
+                <Pulso className="h-3 w-12" />
+                <Pulso className="h-6 w-20" />
+              </div>
+            ))}
+          </div>
+          <Pulso className="mt-4 h-3 w-full" />
+          <Pulso className="mt-2 h-3 w-2/3" />
+        </div>
+        <div className={`${card} p-5`}>
+          <Pulso className="h-5 w-40" />
+          <div aria-hidden className="mx-auto mt-4 size-40 rounded-full border-[22px] border-zinc-200 motion-safe:animate-pulse" />
+          <div className="mt-4 flex flex-col divide-y divide-zinc-100">
+            {Array.from({ length: 3 }, (_, i) => (
+              <LinhaEsqueleto key={i} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
 
-// Enquanto a tela de um módulo carrega. Padrão: lista; `mes` para as telas com gráfico e números no topo.
+export type VarianteEsqueleto = 'lista' | 'mes' | 'investimentos'
+
+// Enquanto a tela de um módulo carrega. Padrão: lista; `mes` para as telas com gráfico e números no topo;
+// `investimentos` para as duas telas de Investimentos (números, rosca e lista).
 export function EsqueletoContas({ variante = 'lista' }: { variante?: VarianteEsqueleto }) {
-  return <Moldura>{variante === 'mes' ? <EsqueletoMes /> : <EsqueletoLista />}</Moldura>
+  return <Moldura>{variante === 'mes' ? <EsqueletoMes /> : variante === 'investimentos' ? <EsqueletoInvestimentos /> : <EsqueletoLista />}</Moldura>
 }
 
 // O resumo do topo da tela inicial: três cartões de números e o cartão dos projetos.
