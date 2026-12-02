@@ -11,6 +11,8 @@ import { colunasDe } from '@/lib/financas/colunas-saldos'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
+import type { ResumoRenda } from '@/lib/financas/renda'
+import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import type { SaldosDoMes } from '@/lib/financas/saldos'
 import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 import { limiteFuturo } from '@/lib/financas/previsao'
@@ -33,6 +35,8 @@ type Props = {
   serie?: SerieSaldo | null
   // Só no mês atual: as compras do cartão que já vão para a próxima fatura.
   andamento?: DadosAndamento | null
+  // De onde veio o dinheiro: as entradas do mês por categoria de renda. Sem ele, o card não aparece.
+  renda?: ResumoRenda | null
   // O mesmo saldo e a mesma linha somados aos investimentos (só quando há histórico no mês) e o dia em que o histórico começou.
 }
 
@@ -44,7 +48,7 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, andamento = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, andamento = null, renda = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
   const maior = Math.max(1, ...linhas.map((l) => l.total))
 
@@ -138,6 +142,43 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
             </ul>
           )}
         </SecaoRecolhivel>
+
+        {renda && (
+          <SecaoRecolhivel titulo="De onde veio o dinheiro" rotulo="Entradas por categoria">
+            <p className="mt-1 text-sm text-zinc-600">O que entrou na conta corrente neste mês, por categoria de renda.</p>
+            {renda.porCategoria.length === 0 ? (
+              <p className="mt-2 text-base text-zinc-600">Nenhuma entrada registrada neste mês.</p>
+            ) : (
+              <>
+                {renda.semCategoria.quantidade > 0 && (
+                  <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-base text-amber-950 ring-1 ring-amber-200">
+                    {renda.semCategoria.quantidade === 1 ? '1 entrada ainda sem categoria' : `${renda.semCategoria.quantidade} entradas ainda sem categoria`} ({formatarReais(renda.semCategoria.total)}). Toque em &quot;{SEM_CATEGORIA_RENDA}&quot; para separar.
+                  </p>
+                )}
+                <ul className="mt-4 flex flex-col divide-y divide-zinc-100">
+                  {renda.porCategoria.map((l) => (
+                    <li key={l.categoria} className="py-1 first:pt-0 last:pb-0">
+                      <Link href={`/contas/renda?categoria=${encodeURIComponent(l.categoria)}&mes=${mes}`} aria-label={`Ver as entradas de ${l.categoria}`} className="block rounded-xl py-2">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="text-base text-zinc-900">
+                            {l.categoria} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, renda.total)) * 100)}</span>
+                          </span>
+                          <span className="flex items-baseline gap-1 text-base font-semibold text-lev-verde">
+                            {formatarReais(l.total)}
+                            <span aria-hidden className="text-zinc-400">›</span>
+                          </span>
+                        </span>
+                        <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
+                          <span className="block h-1.5 rounded-full bg-lev-verde" style={{ width: `${Math.max(3, (l.total / Math.max(1, ...renda.porCategoria.map((c) => c.total))) * 100)}%` }} />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </SecaoRecolhivel>
+        )}
 
         {revisar.length > 0 && (
           <section aria-label="Para revisar" className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">

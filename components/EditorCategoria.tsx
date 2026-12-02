@@ -3,7 +3,7 @@
 import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId } from 'react'
-import { contarSemelhantesAcao, corrigirCategoriaAcao, salvarNotaAcao } from '@/app/contas/acoes'
+import { contarSemelhantesAcao, corrigirCategoriaAcao, corrigirCategoriaRendaAcao, salvarNotaAcao } from '@/app/contas/acoes'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
 import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
@@ -13,20 +13,35 @@ type Props = {
   // Subcategorias que a pessoa já criou, por grupo (as sugeridas pelo Lev vêm de `lib/financas/subcategorias`).
   subsCriadas?: { grupo: string; sub: string }[]
   rotulo?: string
+  // 'renda' para uma entrada: escolhe entre as categorias de renda (sem subcategoria) e já a marca como renda. Sem isso, é um gasto.
+  tipo?: 'gasto' | 'renda'
   // Só para testes: troca as chamadas ao servidor.
   acoes?: AcoesEditor
 }
 
 const ACOES_REAIS: AcoesEditor = { corrigir: corrigirCategoriaAcao, contar: contarSemelhantesAcao, nota: salvarNotaAcao }
+const ACOES_RENDA: AcoesEditor = {
+  corrigir: (e) => corrigirCategoriaRendaAcao({ transacaoId: e.transacaoId, categoria: e.grupo, trecho: e.trecho }),
+  contar: contarSemelhantesAcao,
+  nota: salvarNotaAcao,
+}
+
+const TEXTOS = {
+  gasto: { confirmar: 'Aplicar às outras compras?', com: 'Compras com este nome', so: 'Só esta compra', exemplo: 'Ex.: Padaria', um: 'Só esta compra tem esse nome.', varias: (n: number) => `Encontrei ${n} compras com esse nome.`, dica: 'Escreva o nome do estabelecimento (sem só "compra" ou "pix"), para eu achar as compras iguais.', todas: (n: number) => `Mudar as ${n} compras` },
+  renda: { confirmar: 'Aplicar às outras entradas?', com: 'Entradas com este nome', so: 'Só esta entrada', exemplo: 'Ex.: Projeto PQF', um: 'Só esta entrada tem esse nome.', varias: (n: number) => `Encontrei ${n} entradas com esse nome.`, dica: 'Escreva o nome de quem paga (sem só "pix" ou "transferência"), para eu achar as entradas iguais.', todas: (n: number) => `Mudar as ${n} entradas` },
+}
 
 // O nome da categoria da compra é um botão: toca, escolhe outra (ou cria), e decide se vale para as iguais.
-export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes = ACOES_REAIS }: Props) {
+export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = 'gasto', acoes }: Props) {
   const router = useRouter()
+  const renda = tipo === 'renda'
+  const t = TEXTOS[tipo]
   const titulo = useId()
-  const e = useEditorCategoria(transacao, acoes, () => router.refresh())
+  const e = useEditorCategoria(transacao, acoes ?? (renda ? ACOES_RENDA : ACOES_REAIS), () => router.refresh())
   const grupoAtual = e.grupoFinal || transacao.grupo
-  const subsDoGrupo = e.novoNome.trim() ? [] : subcategoriasDoGrupo(grupoAtual, subsCriadas)
-  const opcoes = grupos.includes(transacao.grupo) ? grupos : [transacao.grupo, ...grupos]
+  const subsDoGrupo = renda || e.novoNome.trim() ? [] : subcategoriasDoGrupo(grupoAtual, subsCriadas)
+  // Na renda, "Sem categoria" não é uma escolha: só as categorias de renda.
+  const opcoes = renda || grupos.includes(transacao.grupo) ? grupos : [transacao.grupo, ...grupos]
 
   return (
     <>
@@ -40,7 +55,7 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 sm:items-center sm:justify-center" onKeyDown={(ev) => ev.key === 'Escape' && e.fechar()}>
           <div role="dialog" aria-modal="true" aria-labelledby={titulo} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">
-              {e.etapa === 'escolher' ? 'Categoria e observação' : 'Aplicar às outras compras?'}
+              {e.etapa === 'escolher' ? 'Categoria e observação' : t.confirmar}
             </h2>
             <p className="mt-1 truncate text-base text-zinc-600">{transacao.descricao}</p>
 
@@ -59,9 +74,9 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                 </fieldset>
                 <label className="mt-4 block text-base text-zinc-800">
                   Ou crie uma nova categoria
-                  <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder="Ex.: Padaria" className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
+                  <input value={e.novoNome} onChange={(ev) => e.digitarNovo(ev.target.value)} maxLength={40} placeholder={t.exemplo} className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
                 </label>
-                {(subsDoGrupo.length > 0 || e.grupoFinal) && (
+                {!renda && (subsDoGrupo.length > 0 || e.grupoFinal) && (
                   <fieldset className="mt-4">
                     <legend className="text-base text-zinc-800">Subcategoria (opcional)</legend>
                     {e.novoNome.trim() && <p className="mt-1 text-sm text-zinc-600">Categoria nova: ainda não há subcategorias sugeridas. Se quiser, crie uma abaixo.</p>}
@@ -87,11 +102,11 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                   Categoria: <strong>{e.grupoFinal}</strong>{e.subFinal && <> › <strong>{e.subFinal}</strong></>}
                 </p>
                 <label className="mt-3 block text-base text-zinc-800">
-                  Compras com este nome
+                  {t.com}
                   <input value={e.trecho} onChange={(ev) => e.editarTrecho(ev.target.value)} maxLength={80} className="mt-1 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base" />
                 </label>
                 <p aria-live="polite" className="mt-2 text-base text-zinc-600">
-                  {e.semelhantes === null ? 'Contando…' : e.semelhantes === 0 ? 'Escreva o nome do estabelecimento (sem só "compra" ou "pix"), para eu achar as compras iguais.' : e.semelhantes === 1 ? 'Só esta compra tem esse nome.' : `Encontrei ${e.semelhantes} compras com esse nome.`}
+                  {e.semelhantes === null ? 'Contando…' : e.semelhantes === 0 ? t.dica : e.semelhantes === 1 ? t.um : t.varias(e.semelhantes)}
                 </p>
               </div>
             )}
@@ -113,11 +128,11 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, acoes 
                 <>
                   {(e.semelhantes ?? 0) > 1 && (
                     <button type="button" onClick={() => e.salvar(true)} disabled={e.salvando} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-60">
-                      {e.salvando ? 'Salvando…' : `Mudar as ${e.semelhantes} compras`}
+                      {e.salvando ? 'Salvando…' : t.todas(e.semelhantes ?? 0)}
                     </button>
                   )}
                   <button type="button" onClick={() => e.salvar(false)} disabled={e.salvando} className={`rounded-full px-5 py-3 text-base font-semibold disabled:opacity-60 ${(e.semelhantes ?? 0) > 1 ? 'bg-lev-card text-lev-destaque ring-1 ring-lev-azul' : 'bg-lev-azul text-white'}`}>
-                    {e.salvando ? 'Salvando…' : (e.semelhantes ?? 0) > 1 ? 'Só esta compra' : 'Salvar'}
+                    {e.salvando ? 'Salvando…' : (e.semelhantes ?? 0) > 1 ? t.so : 'Salvar'}
                   </button>
                   <button type="button" onClick={e.voltar} className="rounded-full px-5 py-2.5 text-base text-zinc-700">Voltar</button>
                 </>

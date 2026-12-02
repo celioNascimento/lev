@@ -47,14 +47,46 @@ export const CATEGORIA_PAGAMENTO_FATURA = 'Credit card payment'
 export const CATEGORIA_TRANSFERENCIA_PROPRIA = 'Same person transfer'
 export const CATEGORIAS_INVESTIMENTO = ['Investments', 'Mutual funds']
 
-// Categorias criadas pela pessoa: as de `categorias_usuario` (podem estar vazias) mais as que aparecem nas suas regras.
-export function categoriasProprias(regras: { grupo: string }[], extras: string[] = []): string[] {
-  return [...new Set([...extras, ...regras.map((r) => r.grupo)])]
+type RegraComNatureza = { grupo: string; natureza?: 'gasto' | 'renda' }
+
+// Categorias de gasto criadas pela pessoa: as de `categorias_usuario` (podem estar vazias) mais as que aparecem nas suas regras de gasto.
+export function categoriasProprias(regras: RegraComNatureza[], extras: string[] = []): string[] {
+  return [...new Set([...extras, ...regras.filter((r) => (r.natureza ?? 'gasto') === 'gasto').map((r) => r.grupo)])]
     .filter((g) => !GRUPOS.includes(g))
     .sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
 // Categorias que a pessoa pode escolher: as do Lev mais as que ela mesma criou.
-export function gruposDisponiveis(regras: { grupo: string }[], extras: string[] = []): string[] {
+export function gruposDisponiveis(regras: RegraComNatureza[], extras: string[] = []): string[] {
   return [...GRUPOS.filter((g) => g !== GRUPO_OUTROS), ...categoriasProprias(regras, extras)]
+}
+
+// ---- Categorias de renda ----
+
+// Entrada que ainda não tem categoria de renda.
+export const SEM_CATEGORIA_RENDA = 'Sem categoria'
+
+// Sugestões prontas; a pessoa pode criar as dela (ex.: renda que vem de um negócio).
+export const CATEGORIAS_RENDA_SUGERIDAS = ['Salário', '13º salário', 'Férias', 'Bônus/PLR', 'Rendimentos', 'Reembolso', 'Outras rendas']
+
+// Categorias do banco (Pluggy) que o Lev já traduz sozinho para uma categoria de renda. A pessoa pode corrigir.
+const RENDA_POR_CATEGORIA: Record<string, string> = {
+  'Proceeds interests and dividends': 'Rendimentos',
+}
+
+export function rendaDaCategoria(categoria: string | null): string | null {
+  if (!categoria) return null
+  return RENDA_POR_CATEGORIA[categoria] ?? null
+}
+
+// Categorias de renda criadas pela pessoa: as de `categorias_renda_usuario` mais as que aparecem nas suas regras de renda.
+export function categoriasDeRendaProprias(regras: RegraComNatureza[], extras: string[] = []): string[] {
+  return [...new Set([...extras, ...regras.filter((r) => r.natureza === 'renda').map((r) => r.grupo)])]
+    .filter((g) => !CATEGORIAS_RENDA_SUGERIDAS.includes(g) && g !== SEM_CATEGORIA_RENDA)
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+}
+
+// Categorias de renda que a pessoa pode escolher: as sugeridas mais as que ela criou.
+export function gruposDeRenda(regras: RegraComNatureza[], extras: string[] = []): string[] {
+  return [...CATEGORIAS_RENDA_SUGERIDAS, ...categoriasDeRendaProprias(regras, extras)]
 }

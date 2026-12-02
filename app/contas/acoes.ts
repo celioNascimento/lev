@@ -5,6 +5,7 @@ import { criando, editando } from '@/lib/espaco/com-espaco'
 import * as servidor from './acoes-servidor'
 
 export const corrigirCategoriaAcao = editando(servidor.corrigirCategoriaAcao)
+export const corrigirCategoriaRendaAcao = editando(servidor.corrigirCategoriaRendaAcao)
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao
 export const salvarRendaAcao = editando(servidor.salvarRendaAcao)
 export const salvarOrcamentoAcao = editando(servidor.salvarOrcamentoAcao)
@@ -14,6 +15,9 @@ export const salvarConfigCartaoContaAcao = editando(servidor.salvarConfigCartaoC
 export const criarCategoriaAcao = criando(servidor.criarCategoriaAcao)
 export const renomearCategoriaAcao = editando(servidor.renomearCategoriaAcao)
 export const apagarCategoriaAcao = editando(servidor.apagarCategoriaAcao)
+export const criarCategoriaRendaAcao = criando(servidor.criarCategoriaRendaAcao)
+export const renomearCategoriaRendaAcao = editando(servidor.renomearCategoriaRendaAcao)
+export const apagarCategoriaRendaAcao = editando(servidor.apagarCategoriaRendaAcao)
 export const salvarApelidoBancoAcao = editando(servidor.salvarApelidoBancoAcao)
 export const salvarNotaAcao = editando(servidor.salvarNotaAcao)
 export const criarContaManualAcao = criando(servidor.criarContaManualAcao)

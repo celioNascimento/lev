@@ -50,6 +50,8 @@ export type RegraUsuario = {
   sub?: string // subcategoria dentro do grupo (ex.: Energia); vazia = só o grupo
   contem?: string // trecho da descrição (sem diferenciar maiúsculas/acentos): vale para todas as iguais
   transacaoId?: string // ou uma compra específica; vence a regra por trecho
+  // 'gasto' (padrão, quando ausente) classifica gastos e estornos; 'renda' classifica entradas.
+  natureza?: 'gasto' | 'renda'
 }
 
 // gasto/entrada entram nos totais; os demais ficam de fora para não contar duas vezes.
@@ -71,6 +73,10 @@ export type Classificada = {
   fluxo: number
   mes: string // YYYY-MM no fuso de São Paulo
   porRegra: boolean
+  // Só em entrada: a categoria de renda (a da pessoa, a que o Lev traduz do banco ou "Sem categoria"). Nas demais, null.
+  categoriaRenda: string | null
+  // A categoria de renda veio de uma regra da pessoa (e não da tradução do banco).
+  rendaPorRegra: boolean
 }
 
 export type LinhaGrupo = { grupo: string; total: number; quantidade: number }

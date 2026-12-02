@@ -88,3 +88,29 @@ describe('dinheiro da casa no extrato', () => {
     expect(montarExtrato([{ ...g, valor: 5, tipo: 'CREDIT', categoria: 'Same person transfer', manual: true }], '2026-11', null).dias[0].linhas[0].rendavel).toBe(false)
   })
 })
+
+describe('montarExtrato: categoria de renda', () => {
+  const entrada = (o: Partial<TransacaoBruta> = {}) => tx({ id: 'e1', descricao: 'EMPRESA X', valor: 3000, tipo: 'CREDIT', categoria: 'Transfers', data: '2026-11-05T15:00:00Z', ...o })
+  const um = (t: TransacaoBruta, regras: Parameters<typeof montarExtrato>[3] = []) => montarExtrato([t], '2026-11', null, regras).dias[0].linhas[0]
+
+  it('entrada traz "Sem categoria" e pode receber categoria de renda; gasto não', () => {
+    expect(um(entrada())).toMatchObject({ categoriaRenda: 'Sem categoria', editavelRenda: true, editavel: false })
+    expect(um(tx({ id: 'g', valor: -5, categoria: 'Shopping' }))).toMatchObject({ categoriaRenda: null, editavelRenda: false, editavel: true })
+  })
+
+  it('a categoria escolhida aparece na linha', () => {
+    expect(um(entrada(), [{ grupo: 'Salário', contem: 'empresa x', natureza: 'renda' }]).categoriaRenda).toBe('Salário')
+  })
+
+  it('transferência da mesma pessoa ainda não marcada aceita categoria de renda (que a marca como renda)', () => {
+    const sal = entrada({ id: 's', categoria: 'Same person transfer' })
+    expect(um(sal)).toMatchObject({ natureza: 'transferencia_propria', categoriaRenda: null, editavelRenda: true })
+    expect(um(sal, [{ grupo: 'Salário', transacaoId: 's', natureza: 'renda' }])).toMatchObject({ natureza: 'entrada', categoriaRenda: 'Salário', editavelRenda: true })
+  })
+
+  it('cartão, pagamento de fatura e resgate de investimento não aceitam categoria de renda', () => {
+    expect(um(tx({ id: 'c', contaTipo: 'CREDIT', valor: -50, tipo: 'CREDIT' })).editavelRenda).toBe(false)
+    expect(um(entrada({ id: 'p', categoria: 'Credit card payment' })).editavelRenda).toBe(false)
+    expect(um(entrada({ id: 'i', categoria: 'Investments' })).editavelRenda).toBe(false)
+  })
+})

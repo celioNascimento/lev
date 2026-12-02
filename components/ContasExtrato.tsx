@@ -26,5 +26,5 @@ export async function ContasExtrato({ searchParams }: { searchParams: PedidoExtr
 
   const [transacoes, categorias, projetos] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id), carregarCategorias(db), listarOpcoesProjeto(db)])
   const extrato = montarExtrato(transacoes, mes, conta.saldo, categorias.regras)
-  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} projetos={projetos} />
+  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} gruposRenda={categorias.gruposRenda} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} projetos={projetos} />
 }

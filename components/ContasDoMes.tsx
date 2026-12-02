@@ -7,6 +7,7 @@ import { cartaoEmAndamento } from '@/lib/financas/cartao-andamento'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainel } from '@/lib/financas/painel'
+import { resumoDeRenda } from '@/lib/financas/renda'
 import { saldosDoMes } from '@/lib/financas/saldos'
 import { serieDoMes, serieFutura, serieSemana } from '@/lib/financas/serie-saldo'
 import { saldoBaseDaPrevisao, saldosFuturos } from '@/lib/financas/saldos-futuros'
@@ -105,6 +106,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       hoje={hojeDia}
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
+      renda={resumoDeRenda(transacoes, mes, regras)}
       saldos={saldos}
       serie={serie}
       andamento={mes === hoje && cartoes.length > 0 ? cartaoEmAndamento(transacoes, hojeDia, config, regras) : null}

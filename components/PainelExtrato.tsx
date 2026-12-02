@@ -3,18 +3,20 @@ import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { MarcarRenda } from '@/components/MarcarRenda'
+import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import type { Extrato } from '@/lib/financas/extrato'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import type { ContaCorrente } from '@/services/financas-repo'
 import type { OpcaoProjeto } from '@/services/projetos-repo'
 
 // `destinos`: contas criadas à mão (como Dinheiro) que podem receber um saque.
-type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; destinos?: { id: string; nome: string }[]; projetos?: OpcaoProjeto[] }
+// `gruposRenda`: as categorias de renda para escolher numa entrada.
+type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; gruposRenda?: string[]; destinos?: { id: string; nome: string }[]; projetos?: OpcaoProjeto[] }
 
 const sinal = (n: number) => (n > 0 ? `+ ${formatarReais(n)}` : formatarReais(n))
 
 // Extrato de uma conta: o mês dia a dia, com o saldo no fim de cada dia e a categoria de cada gasto editável.
-export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos = [], projetos = [] }: Props) {
+export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRenda = [], destinos = [], projetos = [] }: Props) {
   return (
     <>
       <CabecalhoModulo
@@ -49,7 +51,16 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, destinos 
                           {l.nota && <span className="block text-sm text-zinc-700">{l.nota}</span>}
                           <span className="block text-sm text-zinc-600">
                             {l.estimada && <span className="mr-2">{l.estimada}, valor estimado</span>}
-                            {l.editavel ? <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} /> : l.aviso}
+                            {l.editavel ? (
+                              <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} />
+                            ) : l.editavelRenda ? (
+                              <>
+                                {l.natureza === 'transferencia_propria' && l.aviso && <span className="mr-2">{l.aviso}</span>}
+                                <EditorCategoria tipo="renda" transacao={{ id: l.id, descricao: l.descricao, grupo: l.categoriaRenda ?? SEM_CATEGORIA_RENDA, nota: l.nota }} grupos={gruposRenda} rotulo={l.categoriaRenda ?? 'Dar categoria de renda'} />
+                              </>
+                            ) : (
+                              l.aviso
+                            )}
                           </span>
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
                           {l.projetavel && <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />}

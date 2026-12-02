@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PainelMes } from './PainelMes'
 import { montarPainel } from '@/lib/financas/painel'
 import { resumoCaixa } from '@/lib/financas/caixa'
+import { resumoDeRenda } from '@/lib/financas/renda'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
@@ -109,5 +110,46 @@ describe('seletor do mês', () => {
     expect(within(screen.getByRole('region', { name: 'Cartão em andamento' })).getByText(/LOJA NOVA/)).toBeTruthy()
     rerender(<PainelMes painel={montarPainel(dados, '2026-10')} caixa={caixaDe(dados, '2026-10')} cartoes={[cartao]} mes="2026-10" mesAtual="2026-11" andamento={andamento} />)
     expect(screen.queryByRole('region', { name: 'Cartão em andamento' })).toBeNull()
+  })
+})
+
+describe('PainelMes: De onde veio o dinheiro', () => {
+  const dados = [
+    tx({ descricao: 'EMPRESA X', valor: 4000, tipo: 'CREDIT', categoria: 'Transfers' }),
+    tx({ descricao: 'Pix amigo', valor: 300, tipo: 'CREDIT', categoria: 'Transfers' }),
+    tx({ valor: -250 }),
+  ]
+  const regras = [{ grupo: 'Salário', contem: 'empresa x', natureza: 'renda' as const }]
+  const montar = (renda: ReturnType<typeof resumoDeRenda> | null) =>
+    render(<PainelMes painel={montarPainel(dados, '2026-11', regras)} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" renda={renda} />)
+
+  it('mostra as categorias de renda com link para as entradas e avisa quantas faltam classificar', () => {
+    montar(resumoDeRenda(dados, '2026-11', regras))
+    const card = within(screen.getByRole('region', { name: 'Entradas por categoria' }))
+    expect(card.getByRole('link', { name: 'Ver as entradas de Salário' }).getAttribute('href')).toBe('/contas/renda?categoria=Sal%C3%A1rio&mes=2026-11')
+    expect(card.getByRole('link', { name: 'Ver as entradas de Sem categoria' }).getAttribute('href')).toBe('/contas/renda?categoria=Sem%20categoria&mes=2026-11')
+    expect(card.getByText(/1 entrada ainda sem categoria/)).toBeTruthy()
+    expect(card.getAllByText(/4\.000,00/).length).toBeGreaterThan(0)
+  })
+
+  it('a soma das categorias é o "Entrou" do mês', () => {
+    montar(resumoDeRenda(dados, '2026-11', regras))
+    const conta = within(screen.getByRole('region', { name: 'Como chegamos nisso' }))
+    expect(conta.getByText('Entrou').nextElementSibling?.textContent).toMatch(/4\.300,00/)
+    expect(resumoDeRenda(dados, '2026-11', regras).total).toBe(4300)
+  })
+
+  it('sem aviso quando tudo tem categoria, e sem o card quando não vem o resumo', () => {
+    const tudo = [{ grupo: 'Salário', contem: 'empresa x', natureza: 'renda' as const }, { grupo: 'Outras rendas', contem: 'pix amigo', natureza: 'renda' as const }]
+    const { unmount } = montar(resumoDeRenda(dados, '2026-11', tudo))
+    expect(screen.queryByText(/ainda sem categoria/)).toBeNull()
+    unmount()
+    montar(null)
+    expect(screen.queryByRole('region', { name: 'Entradas por categoria' })).toBeNull()
+  })
+
+  it('mês sem entradas avisa', () => {
+    montar(resumoDeRenda([], '2026-11', []))
+    expect(screen.getByText('Nenhuma entrada registrada neste mês.')).toBeTruthy()
   })
 })
