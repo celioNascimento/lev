@@ -39,6 +39,14 @@
   --tema-destaque: #1e1c6e;
   --tema-verde: #1b6b47;
   --tema-vermelho: #b42318;
+  /* Cores dos gráficos de proporção (roscas), na ordem de uso; validadas para daltonismo. "Outros" é cinza. */
+  --tema-serie-1: #257de0;
+  --tema-serie-2: #f47230;
+  --tema-serie-3: #00b894;
+  --tema-serie-4: #f2a600;
+  --tema-serie-5: #ee7fac;
+  --tema-serie-6: #008a17;
+  --tema-serie-outros: #9ca3af;
 }
 
 /* Tema escuro: a classe "dark" vai no <html> (ver lib/tema.ts). Remapeia a escala de cinza do Tailwind (de modo que
@@ -53,6 +61,13 @@
   --tema-destaque: #a9a9ff;
   --tema-verde: #4ec58f;
   --tema-vermelho: #ff8a80;
+  --tema-serie-1: #338ced;
+  --tema-serie-2: #e76624;
+  --tema-serie-3: #00a888;
+  --tema-serie-4: #d28e05;
+  --tema-serie-5: #e24d8b;
+  --tema-serie-6: #0aac23;
+  --tema-serie-outros: #6b6b7d;
 
   --color-zinc-50: #22222c;
   --color-zinc-100: #272732;

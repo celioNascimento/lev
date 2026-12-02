@@ -78,14 +78,3 @@ export const ACOES_TELA_PROJETO: SecaoMenu[] = [
     ],
   },
 ]
-
-// ⋮ da tela de Investimentos: pula para cada parte da tela (âncoras).
-export const ACOES_TELA_INVESTIMENTOS: SecaoMenu[] = [
-  {
-    titulo: 'Ir para',
-    itens: [
-      { rotulo: 'Evolução', href: '#evolucao', icone: 'evolucao' },
-      { rotulo: 'Suas aplicações', href: '#aplicacoes', icone: 'lista' },
-    ],
-  },
-]
