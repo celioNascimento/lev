@@ -1,25 +1,33 @@
-import { AplicacoesInvestimentos } from '@/components/AplicacoesInvestimentos'
+import { ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
-import { ACOES_TELA_INVESTIMENTOS } from '@/lib/menu-lev'
-import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
-import type { PainelInvestimentos as Dados, PontoEvolucao } from '@/lib/financas/investimentos'
+import { NotaAplicado } from '@/components/NotaAplicado'
+import { corDaPosicao, RoscaProporcoes } from '@/components/RoscaProporcoes'
+import { formatarPct, formatarReais } from '@/lib/financas/formatar'
+import type { PainelInvestimentos as Dados } from '@/lib/financas/investimentos'
+import { fatiasDaRosca, slugInstituicao } from '@/lib/financas/investimentos-telas'
 
-const SEM_SINAL = (n: number) => formatarReais(Math.abs(n))
-const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${SEM_SINAL(n)}`
+export const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${formatarReais(Math.abs(n))}`
 
-export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; evolucao?: PontoEvolucao[] }) {
+// Visão geral dos investimentos: o trio da carteira toda e a rosca com a proporção de cada instituição.
+// Tocar numa instituição abre a tela dela (tipos e ativos).
+export function PainelInvestimentos({ painel }: { painel: Dados }) {
+  const instituicoes = painel.arvore
+  const fatias = fatiasDaRosca(instituicoes.map((i) => ({ rotulo: i.rotulo, total: i.total })))
+
   return (
     <>
       <CabecalhoModulo
         rotulo="Total investido"
         titulo="Investimentos"
-        acoes={ACOES_TELA_INVESTIMENTOS}
         colunas={[
           { rotulo: 'Aplicado', valor: formatarReais(painel.aplicado) },
           { rotulo: 'Total investido', valor: formatarReais(painel.total) },
           { rotulo: 'Lucro', valor: comSinal(painel.lucro), tom: painel.lucro >= 0 ? 'bom' : 'ruim' },
         ]}
-      />
+      >
+        <NotaAplicado painel={painel} />
+      </CabecalhoModulo>
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {painel.quantidade === 0 ? (
@@ -27,88 +35,29 @@ export function PainelInvestimentos({ painel, evolucao = [] }: { painel: Dados; 
             Nenhum investimento lido ainda. Eles chegam na próxima sincronização com o banco.
           </p>
         ) : (
-          <>
-            <section aria-label="Total consolidado" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
-              <h2 className="text-xl font-medium text-zinc-900">Como o total se divide</h2>
-              <dl className="mt-3 flex flex-col gap-2.5 text-base">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-900">Total investido ({painel.quantidade})</dt>
-                  <dd className="font-semibold text-zinc-900">{formatarReais(painel.total)}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-700">Lucro calculado em {painel.comValor.quantidade} de {painel.quantidade}</dt>
-                  <dd className="font-semibold text-zinc-900">{formatarReais(painel.comValor.saldo)}</dd>
-                </div>
-                <div className="flex justify-between gap-3 pl-4 text-sm">
-                  <dt className="text-zinc-600">Aplicado</dt>
-                  <dd className="text-zinc-900">{formatarReais(painel.comValor.aplicado)}</dd>
-                </div>
-                <div className="flex justify-between gap-3 pl-4 text-sm">
-                  <dt className="text-zinc-600">Lucro</dt>
-                  <dd className={painel.comValor.lucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}>
-                    {comSinal(painel.comValor.lucro)}
-                    {painel.comValor.lucroPct !== null && ` (${formatarPct(painel.comValor.lucroPct)})`}
-                  </dd>
-                </div>
-                {painel.semValor.quantidade > 0 && (
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-zinc-700">Lucro não informado pelo banco ({painel.semValor.quantidade})</dt>
-                    <dd className="font-semibold text-zinc-900">{formatarReais(painel.semValor.saldo)}</dd>
-                  </div>
-                )}
-              </dl>
-              {painel.semValor.quantidade > 0 && <p className="mt-3 text-sm text-zinc-600">Aplicado e Lucro, no topo, contam só as {painel.comValor.quantidade} aplicações em que o banco informa quanto você colocou. Nas outras (fundos e ações, por exemplo) o lucro não dá para calcular.</p>}
-            </section>
-
-            <Evolucao pontos={evolucao} />
-
-            <AplicacoesInvestimentos instituicoes={painel.arvore} sugestoes={painel.categorias} />
-          </>
+          <section aria-label="Por instituição" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+            <h2 className="text-xl font-medium text-zinc-900">Por instituição</h2>
+            <div className="mt-4">
+              <RoscaProporcoes fatias={fatias} descricao={`Proporção do total por instituição: ${fatias.map((f) => `${f.rotulo} ${formatarPct(f.pct)}`).join(', ')}`} />
+            </div>
+            <ul className="mt-4 flex flex-col divide-y divide-zinc-100">
+              {instituicoes.map((inst, i) => (
+                <li key={inst.rotulo}>
+                  <Link href={`/contas/investimentos/${slugInstituicao(inst.rotulo)}`} className="flex min-h-14 items-center gap-3 py-2">
+                    <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: corDaPosicao(i, instituicoes.length) }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-medium text-zinc-900">{inst.rotulo}</span>
+                      <span className="block text-sm text-zinc-600">{formatarPct(inst.pctTotal)} do total</span>
+                    </span>
+                    <span className="shrink-0 text-base font-semibold tabular-nums text-zinc-900">{formatarReais(inst.total)}</span>
+                    <ChevronRight aria-hidden className="size-5 shrink-0 text-zinc-400" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
     </>
-  )
-}
-
-function Evolucao({ pontos }: { pontos: PontoEvolucao[] }) {
-  const primeiro = pontos[0]
-  const ultimo = pontos[pontos.length - 1]
-  const L = 320
-  const A = 90
-
-  return (
-    <section id="evolucao" aria-label="Evolução" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
-      <h2 className="text-xl font-medium text-zinc-900">Evolução</h2>
-      {pontos.length < 2 ? (
-        <p className="mt-2 text-base text-zinc-600">
-          O Lev começou a guardar o histórico agora. A curva aparece a partir do segundo dia de leitura.
-        </p>
-      ) : (
-        (() => {
-          const minimo = Math.min(...pontos.map((p) => p.saldo))
-          const maximo = Math.max(...pontos.map((p) => p.saldo))
-          const faixa = Math.max(1, maximo - minimo)
-          const xs = (i: number) => (i / (pontos.length - 1)) * L
-          const ys = (v: number) => A - 8 - ((v - minimo) / faixa) * (A - 16)
-          const linha = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'}${xs(i).toFixed(1)},${ys(p.saldo).toFixed(1)}`).join(' ')
-          const dLucro = ultimo.lucro - primeiro.lucro
-          return (
-            <>
-              <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`Saldo de ${formatarReais(primeiro.saldo)} em ${formatarDia(primeiro.dia)} a ${formatarReais(ultimo.saldo)} em ${formatarDia(ultimo.dia)}`} className="mt-3 h-24 w-full">
-                <path d={`${linha} L${L},${A} L0,${A} Z`} className="fill-lev-destaque" fillOpacity="0.12" />
-                <path d={linha} fill="none" className="stroke-lev-destaque" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                <circle cx={L} cy={ys(ultimo.saldo)} r="3.5" className="fill-lev-ouro" />
-              </svg>
-              <p className="mt-2 text-sm text-zinc-600">
-                {formatarDia(primeiro.dia)} a {formatarDia(ultimo.dia)}. Saldo de {formatarReais(primeiro.saldo)} para {formatarReais(ultimo.saldo)}; novos aportes entram nessa conta.
-              </p>
-              <p className={`mt-1 text-base font-semibold ${dLucro >= 0 ? 'text-lev-verde' : 'text-lev-vermelho'}`}>
-                Lucro no período: {dLucro >= 0 ? '+' : '−'} {formatarReais(Math.abs(dLucro))}
-              </p>
-            </>
-          )
-        })()
-      )}
-    </section>
   )
 }

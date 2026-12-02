@@ -285,13 +285,13 @@ A coluna `config_cartao.contar_fatura` deixou de decidir a visão da aba Mês: o
 
 | Camada | Arquivos |
 |---|---|
-| Rota / loader | `app/contas/investimentos/page.tsx`, `components/ContasInvestimentos.tsx` |
-| Desenho | `PainelInvestimentos` (total consolidado, lista, evolução), `AgruparInvestimentos` (seletor Tipo / Instituição / Minhas categorias / Valor), `CategoriaDaAplicacao` (dar ou tirar categoria) |
-| Hooks | `useAgruparPor`, `useCategoriaInvestimento` |
+| Rota / loader | `app/contas/investimentos/page.tsx` + `components/ContasInvestimentos.tsx` (visão geral); `app/contas/investimentos/[instituicao]/page.tsx` + `components/ContasInstituicaoInvestimentos.tsx` (uma instituição; endereço inexistente = 404). Ver seção 12a |
+| Desenho | `PainelInvestimentos` (visão geral: trio + rosca por instituição), `PainelInstituicao` (trio, rosca por tipo, tipos recolhíveis com os ativos), `RoscaProporcoes`, `NotaAplicado`, `CategoriaDaAplicacao` (dar ou tirar categoria) |
+| Hooks | `useCategoriaInvestimento` |
 | Services | `financas-repo.ts` (`listarInvestimentos` já com emissor e categoria, `listarCategoriasInvestimento`, `listarHistoricoInvestimentos`), `categoria-investimento.ts` + `-repo.ts`; ações em `app/contas/acoes.ts` |
-| Lib | `lib/financas/investimentos.ts` (`rotuloTipo`, `nomeCurto`, `instituicaoDe`, `faixaDeValor`, `agruparInvestimentos`, `montarPainelInvestimentos`, `evolucaoInvestimentos`) |
+| Lib | `lib/financas/investimentos.ts` (`rotuloTipo`, `nomeCurto`, `instituicaoDe`, `faixaDeValor`, `agruparInvestimentos`, `montarPainelInvestimentos`, `arvoreInvestimentos`, `evolucaoInvestimentos`), `lib/financas/investimentos-telas.ts` (`slugInstituicao`, `fatiasDaRosca`, `ehOutros`, `dadosDaInstituicao`) |
 | Banco | `investimentos`, `historico_investimentos`, `categoria_investimento` (migration `20261129200000`, uma categoria por aplicação) |
-| Testes | `cartao-investimentos.test.ts`, `components/PainelInvestimentos.test.tsx`, `services/categoria-investimento.test.ts` |
+| Testes | `cartao-investimentos.test.ts`, `investimentos-telas.test.ts`, `components/PainelInvestimentos.test.tsx`, `PainelInstituicao.test.tsx`, `RoscaProporcoes.test.tsx`, `services/categoria-investimento.test.ts` |
 
 Obs.: a evolução só desenha com 2 ou mais fotos diárias; o lucro ignora aplicações sem `valor_aplicado`.
 
@@ -427,7 +427,18 @@ Testes: `CabecalhoModulo.test.tsx`, `MenuLev.test.tsx`, `SeletorTema.test.tsx`, 
 - `components/TrioDeValores.tsx`: três números lado a lado, pontas menores e o do meio em destaque (cai para `text-lg` se passar de 12 caracteres, para caber em 360px). Usado no cabeçalho (`colunas`), em `ResumoCartao` (Limite · Limite usado · Disponível) e em `PainelCartoes` (Já comprado · Parcelas · Total). Telas novas com 3 números devem usá-lo.
 - Investimentos: título "Investimentos"; topo = Aplicado · Total investido · Lucro (os dois das pontas contam só as aplicações em que o banco informa o valor aplicado, o card "Como o total se divide" explica); gráfico, barras e abas usam as cores do tema (`lev-destaque`, `lev-ouro`) e não mais azul fixo; ⋮ "Ir para" leva a Onde está o dinheiro, Evolução e Suas aplicações (`ACOES_TELA_INVESTIMENTOS`); o texto fixo "tudo está no Nubank" saiu.
 - Um card só, "Suas aplicações" (`AplicacoesInvestimentos`): filtro Todos · Clear · Nubank... (`useFiltroInstituicao`); abaixo, classe (Ações, Fundos imobiliários, Renda fixa...) > ativo (ticker, com % da classe e do total; FIIs mostram o nome do fundo) e "Dar categoria". Com uma instituição escolhida, total e % passam a ser dela. O card "Onde está o dinheiro", as abas Tipo/Instituição/Valor e o hook `useAgruparPor` saíram.
+- **Substituído pela seção 12a:** o card "Suas aplicações", o filtro de instituição, o card "Como o total se divide", a Evolução e o ⋮ "Ir para" da tela de Investimentos saíram.
 - A instituição vem da conexão: nome da conta corrente dela + apelido de "Nomes dos bancos" (XP → Clear). Sem migration. Ações e FIIs vêm separados pelo `subtipo` do Pluggy (STOCK / REAL_ESTATE_FUND). O Pluggy só traz saldo por ticker (sem quantidade, preço médio nem lucro).
+
+## 12a. Investimentos: Instituição → tipo de ativo → ticker (feat/investimentos-instituicao-tipo-ticker)
+Decisões do Célio (02/12): a tela estava bagunçada; a visão geral mostra as proporções e, ao tocar numa instituição, abre os detalhes.
+- **Visão geral** (`/contas/investimentos`, `PainelInvestimentos`): trio Aplicado · Total investido · Lucro da carteira toda; sob o trio, `NotaAplicado` (frase curta, só quando há aplicações sem valor aplicado informado: Aplicado e Lucro contam só as que informam); um card "Por instituição" com a rosca (`RoscaProporcoes`) e a lista (cor, nome, % do total, valor, ›). Cada linha é um link para a instituição.
+- **Instituição** (`/contas/investimentos/[instituicao]`, `PainelInstituicao`, com a seta ‹ para a visão geral): trio só dela; rosca por tipo (Ações, Fundos imobiliários, Renda fixa...); cada tipo é um bloco recolhível (`<details>`, o maior começa aberto) com os ativos: ticker (renda fixa mostra o nome do título; FII traz o nome do fundo), valor, lucro quando o banco informa, % do tipo, % da instituição e "Dar categoria". Os dados vêm de `arvoreInvestimentos` da carteira inteira, então "dar a mesma categoria aos outros do mesmo tipo" continua valendo para todas as instituições.
+- **Endereço:** `slugInstituicao` ("Bolsa (B3)" → `bolsa-b3`); slug sem instituição com saldo = 404 (`notFound()` no loader, fora de `try/catch`). `dadosDaInstituicao` (puro) devolve a instituição, o trio dela e as categorias sugeridas.
+- **Rosca:** SVG próprio, até 6 partes; da 6ª em diante (se houver mais de 6) viram "Outros" em cinza, e a lista ao lado mostra todas (`fatiasDaRosca`, `ehOutros`, `corDaPosicao`). Cores em `--tema-serie-1..6` e `--tema-serie-outros` (`app/globals.css`, claro e escuro), validadas para daltonismo; o valor e o nome de cada parte ficam sempre visíveis na lista (as cores sozinhas não bastam).
+- **Saíram da tela:** Evolução, card "Como o total se divide", chips de filtro (`AplicacoesInvestimentos` e `useFiltroInstituicao` removidos) e o ⋮ "Ir para" (`ACOES_TELA_INVESTIMENTOS` removido; o ⋮ volta às ações padrão de Contas). A foto diária (`historico_investimentos`) continua sendo gravada e `evolucaoInvestimentos` / `listarHistoricoInvestimentos` continuam no código, **sem uso na tela**, para a Evolução poder voltar.
+- Sem migration e sem mudar dado. Testes: `investimentos-telas.test.ts`, `PainelInvestimentos.test.tsx`, `PainelInstituicao.test.tsx`, `RoscaProporcoes.test.tsx`.
+- **Ainda por fazer:** conferir as duas telas com os dados reais (as fotos foram com dados de exemplo); decidir se a Evolução volta (e onde).
 
 ## 13. Diagnóstico do que o Pluggy envia de investimentos
 - `scripts/diagnostico-pluggy-investimentos.mjs`: só leitura. Roda na máquina do usuário (`node --env-file=.env.local scripts/diagnostico-pluggy-investimentos.mjs`) e imprime, por conexão e por tipo/subtipo, quais campos vieram preenchidos e os tipos de movimento. Não imprime saldos, nomes, ids nem chaves.

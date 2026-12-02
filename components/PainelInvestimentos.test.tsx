@@ -1,80 +1,76 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/app/contas/acoes', () => ({ definirCategoriaInvestimentoAcao: vi.fn(), tirarCategoriaInvestimentoAcao: vi.fn() }))
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import { PainelInvestimentos } from './PainelInvestimentos'
-import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
+import { montarPainelInvestimentos, type Investimento } from '@/lib/financas/investimentos'
 
-const base = { tipo: 'FIXED_INCOME', subtipo: 'CDB' }
-const lista = [
-  { id: 'f', nome: 'NU RESERVA IMEDIATA FUNDO DE INVESTIMENTO', tipo: 'MUTUAL_FUND', subtipo: null, saldo: 10000, valorAplicado: null },
-  ...Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, nome: 'CDB - NU FINANCEIRA S.A. - X', ...base, saldo: 100 + i, valorAplicado: 90 })),
+const lista: Investimento[] = [
+  { id: 'a', nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 3000, valorAplicado: null, instituicao: 'Clear' },
+  { id: 'b', nome: 'ITUB3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 1000, valorAplicado: null, instituicao: 'Clear' },
+  { id: 'c', nome: 'CDB - NU FINANCEIRA S.A. - X', tipo: 'FIXED_INCOME', subtipo: 'CDB', saldo: 6000, valorAplicado: 4000, instituicao: 'Nubank' },
 ]
 
-describe('PainelInvestimentos', () => {
-  it('mostra total consolidado: com valor aplicado, sem valor e lucro', () => {
+describe('PainelInvestimentos (visão geral)', () => {
+  it('mostra o trio da carteira toda no cabeçalho', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
-    expect(screen.getByText('Total investido')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Investimentos' })).toBeTruthy()
-    expect(screen.getAllByText('Fundos').length).toBeGreaterThan(0)
-    expect(screen.getByText('Total investido (11)')).toBeTruthy()
-    expect(screen.getByText('Lucro calculado em 10 de 11')).toBeTruthy()
-    expect(screen.getByText('Lucro não informado pelo banco (1)')).toBeTruthy()
-    expect(screen.getAllByText(/^\+ R\$/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Aplicado')).toBeTruthy()
+    expect(screen.getByText('Lucro')).toBeTruthy()
+    expect(screen.getAllByText('R$ 10.000,00').length).toBeGreaterThan(0)
   })
-  it('"Suas aplicações": filtro Todos + instituições, ações separadas de FIIs e totais do filtro', () => {
-    const clear = [
-      { id: 'a', nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 3000, valorAplicado: null, instituicao: 'Clear' },
-      { id: 'b', nome: 'ITUB3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 1000, valorAplicado: null, instituicao: 'Clear' },
-      { id: 'c', nome: 'HGBS11', tipo: 'EQUITY', subtipo: 'REAL_ESTATE_FUND', saldo: 1000, valorAplicado: null, emissor: 'HEDGE BRASIL SHOPPING FDO INV IMOB', instituicao: 'Clear' },
-      { id: 'd', nome: 'CDB - NU FINANCEIRA S.A. - X', ...base, saldo: 5000, valorAplicado: 4000, instituicao: 'Nubank' },
-    ]
-    render(<PainelInvestimentos painel={montarPainelInvestimentos(clear)} />)
-    const secao = screen.getByRole('region', { name: 'Suas aplicações' })
-    // Todos: as duas instituições, total geral
-    expect(secao.textContent).toContain('Clear')
-    expect(secao.textContent).toContain('Nubank')
-    expect(secao.textContent).toContain('R$ 10.000,00')
-    expect(secao.textContent).toContain('Ações')
-    expect(secao.textContent).toContain('Fundos imobiliários (FIIs)')
-    expect(secao.textContent).toContain('Hedge Brasil Shopping')
-    expect(screen.queryByRole('region', { name: 'Onde está o dinheiro' })).toBeNull()
-    // Filtrando a Clear: some o Nubank e o total e as % passam a ser da Clear
-    fireEvent.click(within(secao).getByRole('button', { name: 'Clear' }))
-    expect(within(secao).getByRole('button', { name: 'Clear' }).getAttribute('aria-pressed')).toBe('true')
-    expect(secao.textContent).not.toContain('CDB Nu Financeira')
-    expect(secao.textContent).toContain('Clear · 50% do total')
-    expect(secao.textContent).toContain('R$ 5.000,00')
-    expect(secao.textContent).toContain('60% de Clear')
-    fireEvent.click(within(secao).getByRole('button', { name: 'Todos' }))
-    expect(secao.textContent).toContain('CDB Nu Financeira')
+
+  it('lista cada instituição, da maior para a menor, com valor e % do total, e cada uma leva à sua tela', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    const secao = screen.getByRole('region', { name: 'Por instituição' })
+    const links = within(secao).getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/contas/investimentos/nubank', '/contas/investimentos/clear'])
+    expect(links[0].textContent).toContain('Nubank')
+    expect(links[0].textContent).toContain('60% do total')
+    expect(links[0].textContent).toContain('R$ 6.000,00')
+    expect(links[1].textContent).toContain('40% do total')
   })
-  it('com uma instituição só, não mostra o filtro', () => {
-    render(<PainelInvestimentos painel={montarPainelInvestimentos([{ id: 'a', nome: 'CPLE3', tipo: 'EQUITY', subtipo: 'STOCK', saldo: 100, valorAplicado: null, instituicao: 'Clear' }])} />)
+
+  it('desenha a rosca com a proporção por instituição para o leitor de tela', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    expect(screen.getByRole('img', { name: 'Proporção do total por instituição: Nubank 60%, Clear 40%' })).toBeTruthy()
+  })
+
+  it('não mostra mais evolução, "Como o total se divide", chips de filtro nem tipos e tickers', () => {
+    const { container } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    expect(screen.queryByText('Evolução')).toBeNull()
+    expect(screen.queryByText('Como o total se divide')).toBeNull()
     expect(screen.queryByRole('group', { name: 'Filtrar por instituição' })).toBeNull()
+    expect(container.textContent).not.toContain('CPLE3')
   })
-  it('evolução: avisa enquanto há só um dia e mostra a curva com dois ou mais', () => {
-    const { rerender } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} evolucao={[{ dia: '2026-11-28', saldo: 100, lucro: 10 }]} />)
-    expect(screen.getByText(/começou a guardar o histórico/)).toBeTruthy()
-    rerender(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} evolucao={[{ dia: '2026-11-28', saldo: 100, lucro: 10 }, { dia: '2026-11-29', saldo: 110, lucro: 15 }]} />)
-    expect(screen.getByRole('img', { name: /Saldo de/ })).toBeTruthy()
-    expect(screen.getByText(/Lucro no período: \+ R\$ 5,00/)).toBeTruthy()
+
+  it('explica Aplicado e Lucro só quando há aplicações sem valor informado', () => {
+    const { rerender } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    expect(screen.getByText(/Só 1 aplicação informa o valor aplicado/)).toBeTruthy()
+    rerender(<PainelInvestimentos painel={montarPainelInvestimentos([lista[2]])} />)
+    expect(screen.queryByText(/informa o valor aplicado/)).toBeNull()
   })
+
   it('sem investimentos, explica', () => {
     render(<PainelInvestimentos painel={montarPainelInvestimentos([])} />)
     expect(screen.getByText(/Nenhum investimento lido/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Por instituição' })).toBeNull()
   })
-  it('cabeçalho: total no meio em destaque; texto não cita um banco só', () => {
-    render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
-    const total = screen.getAllByText(/^R\$ /).find((e) => e.className.includes('text-xl'))
-    expect(total).toBeTruthy()
-    expect(screen.queryByText(/investido no Nubank/)).toBeNull()
-    expect(screen.getByText(/contam só as 10 aplicações/)).toBeTruthy()
+
+  it('com uma instituição só, a rosca é inteira e a lista tem uma linha', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos([lista[0]])} />)
+    expect(screen.getByRole('img', { name: /Clear 100%/ })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Por instituição' })).getAllByRole('link')).toHaveLength(1)
   })
-  it('cores seguem o tema (sem azul fixo) e as seções têm âncora para o ⋮', () => {
-    const { container } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} evolucao={[{ dia: '2026-11-28', saldo: 100, lucro: 10 }, { dia: '2026-11-29', saldo: 110, lucro: 15 }]} />)
+
+  it('com mais de 6 instituições, a rosca junta o resto em "Outros" mas a lista mostra todas', () => {
+    const muitas: Investimento[] = Array.from({ length: 8 }, (_, i) => ({ id: `i${i}`, nome: `X${i}`, tipo: 'EQUITY', subtipo: 'STOCK', saldo: 1000 - i * 10, valorAplicado: null, instituicao: `Banco ${i}` }))
+    render(<PainelInvestimentos painel={montarPainelInvestimentos(muitas)} />)
+    expect(screen.getByRole('img', { name: /Outros/ })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Por instituição' })).getAllByRole('link')).toHaveLength(8)
+  })
+
+  it('cores seguem o tema (sem azul fixo)', () => {
+    const { container } = render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
     expect(container.innerHTML).not.toContain('#1e1c6e')
-    expect(container.querySelector('#evolucao')).toBeTruthy()
-    expect(container.querySelector('#aplicacoes')).toBeTruthy()
+    expect(container.innerHTML).toContain('var(--tema-serie-1)')
   })
 })
