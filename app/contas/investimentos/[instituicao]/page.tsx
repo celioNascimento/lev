@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Investimentos | Lev' }
 
 export default function PaginaInstituicaoInvestimentos({ params }: { params: Promise<{ instituicao: string }> }) {
   return (
-    <Suspense fallback={<EsqueletoContas variante="mes" />}>
+    <Suspense fallback={<EsqueletoContas variante="investimentos" />}>
       <InstituicaoDaRota params={params} />
     </Suspense>
   )
