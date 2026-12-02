@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { salvarNota, salvarApelidoBanco, apagarCategoria, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarConfigCartaoConta, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
+import { salvarNota, salvarApelidoBanco, apagarCategoria, corrigirCategoriaRenda, criarCategoriaRenda, renomearCategoriaRenda, apagarCategoriaRenda, contarSemelhantes, criarCategoria, renomearCategoria, corrigirCategoria, removerOrcamento, salvarConfigCartao, salvarConfigCartaoConta, salvarOrcamento, salvarRenda, type PersonalizacaoRepo } from './personalizacao'
 import { rendaDoMes } from '@/lib/financas/validar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -11,9 +11,11 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: str
       { id: 'a', descricao: 'PADARIA SÃO JOÃO 01' }, { id: 'b', descricao: 'Padaria Sao Joao' }, { id: 'c', descricao: 'MERCADO' },
     ]),
     transacaoVisivel: vi.fn(async () => visivel),
+    entradaVisivel: vi.fn(async () => visivel),
     salvarRegraTrecho: vi.fn(async () => {}), salvarRegraTransacao: vi.fn(async () => {}), apagarRegraTransacao: vi.fn(async () => {}),
     salvarRenda: vi.fn(async () => {}), salvarOrcamento: vi.fn(async () => {}), removerOrcamento: vi.fn(async () => {}), salvarConfigCartao: vi.fn(async () => {}), cartaoExiste: vi.fn(async () => true), salvarConfigCartaoConta: vi.fn(async () => {}),
     listarCategoriasProprias: vi.fn(async () => proprias), listarNomesBancos: vi.fn(async () => ['Nu Pagamentos S.A.', 'platinum']), salvarApelidoBanco: vi.fn(async () => {}), removerApelidoBanco: vi.fn(async () => {}), salvarNota: vi.fn(async () => {}), removerNota: vi.fn(async () => {}), criarCategoria: vi.fn(async () => {}), renomearCategoria: vi.fn(async () => {}), apagarCategoria: vi.fn(async () => {}),
+    listarCategoriasRendaProprias: vi.fn(async () => proprias), criarCategoriaRenda: vi.fn(async () => {}), renomearCategoriaRenda: vi.fn(async () => {}), apagarCategoriaRenda: vi.fn(async () => {}),
   }
   return r
 }
@@ -245,5 +247,82 @@ describe('salvarConfigCartaoConta', () => {
     expect((await salvarConfigCartaoConta(r, { contaId: CARTAO, fechamento: '25', vencimento: '5' })).ok).toBe(false)
     expect((await salvarConfigCartaoConta(repoFalso(null), { contaId: CARTAO, fechamento: '25', vencimento: '5' })).ok).toBe(false)
     expect(r.salvarConfigCartaoConta).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('categorias de renda', () => {
+  describe('corrigirCategoriaRenda', () => {
+    it('sem trecho: categoria só desta entrada, gravada como regra de renda', async () => {
+      const r = repoFalso()
+      expect(await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: '  13º salário ' })).toEqual({ ok: true, afetadas: 1 })
+      expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', ID, '13º salário', null, 'renda')
+      expect(r.salvarRegraTrecho).not.toHaveBeenCalled()
+    })
+    it('com trecho: regra por nome (o salário todo mês), limpa a avulsa e conta as parecidas', async () => {
+      const r = repoFalso()
+      const res = await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário', trecho: 'Padaria São João' })
+      expect(res).toEqual({ ok: true, afetadas: 2 })
+      expect(r.salvarRegraTrecho).toHaveBeenCalledWith('casa-1', 'padaria sao joao', 'Salário', null, 'renda')
+      expect(r.apagarRegraTransacao).toHaveBeenCalledWith(ID)
+    })
+    it('só aceita entrada: gasto ou movimentação de outra casa é recusada sem gravar', async () => {
+      const r = repoFalso('casa-1', false)
+      expect(await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário' })).toEqual({ ok: false, erro: 'Entrada não encontrada.' })
+      expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+    })
+    it('recusa entradas inválidas e "Sem categoria" sem gravar', async () => {
+      const r = repoFalso()
+      expect((await corrigirCategoriaRenda(r, { transacaoId: 'x', categoria: 'Salário' })).ok).toBe(false)
+      expect((await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: '' })).ok).toBe(false)
+      expect(await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'sem categoria' })).toEqual({ ok: false, erro: 'Escolha uma categoria de renda.' })
+      expect((await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário', trecho: 'a' })).ok).toBe(false)
+      expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+      expect(r.salvarRegraTrecho).not.toHaveBeenCalled()
+    })
+    it('sem acesso à casa, nada é gravado', async () => {
+      const r = repoFalso(null)
+      expect((await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário' })).ok).toBe(false)
+      expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('criar, renomear e apagar', () => {
+    it('cria uma categoria de renda nova', async () => {
+      const r = repoFalso('casa-1', true, ['Projeto PQF'])
+      expect(await criarCategoriaRenda(r, { nome: '  Aluguel recebido ' })).toEqual({ ok: true })
+      expect(r.criarCategoriaRenda).toHaveBeenCalledWith('casa-1', 'Aluguel recebido')
+    })
+    it('recusa nome repetido, igual a uma sugerida ou a "Sem categoria" (sem diferenciar acento e maiúsculas)', async () => {
+      const r = repoFalso('casa-1', true, ['Projeto PQF'])
+      for (const nome of ['projeto pqf', 'SALARIO', '13º Salário', 'sem categoria']) {
+        expect((await criarCategoriaRenda(r, { nome })).ok, nome).toBe(false)
+      }
+      expect(r.criarCategoriaRenda).not.toHaveBeenCalled()
+    })
+    it('o mesmo nome pode existir como categoria de gasto e de renda', async () => {
+      const r = repoFalso('casa-1', true, ['Pet'])
+      // "Pet" é só a lista de renda neste fake; um nome de gasto como "Mercado" não bloqueia criar renda "Mercado".
+      expect((await criarCategoriaRenda(r, { nome: 'Mercado' })).ok).toBe(true)
+    })
+    it('renomeia só categoria de renda que a pessoa criou, e recusa nome que já existe', async () => {
+      const r = repoFalso('casa-1', true, ['Projeto PQF', 'Aluguel'])
+      expect(await renomearCategoriaRenda(r, { de: 'Projeto PQF', para: 'PQF' })).toEqual({ ok: true })
+      expect(r.renomearCategoriaRenda).toHaveBeenCalledWith('casa-1', 'Projeto PQF', 'PQF')
+      expect((await renomearCategoriaRenda(r, { de: 'Salário', para: 'Outro' })).ok).toBe(false)
+      expect((await renomearCategoriaRenda(r, { de: 'Projeto PQF', para: 'aluguel' })).ok).toBe(false)
+      expect((await renomearCategoriaRenda(r, { de: 'Projeto PQF', para: 'Férias' })).ok).toBe(false)
+    })
+    it('apaga só categoria de renda que a pessoa criou', async () => {
+      const r = repoFalso('casa-1', true, ['Projeto PQF'])
+      expect(await apagarCategoriaRenda(r, { nome: 'Projeto PQF' })).toEqual({ ok: true })
+      expect(r.apagarCategoriaRenda).toHaveBeenCalledWith('casa-1', 'Projeto PQF')
+      expect((await apagarCategoriaRenda(r, { nome: 'Salário' })).ok).toBe(false)
+    })
+    it('sem acesso à casa, nada é gravado', async () => {
+      const r = repoFalso(null)
+      expect((await criarCategoriaRenda(r, { nome: 'X' })).ok).toBe(false)
+      expect(r.criarCategoriaRenda).not.toHaveBeenCalled()
+    })
   })
 })

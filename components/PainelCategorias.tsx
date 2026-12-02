@@ -5,11 +5,14 @@ type Props = {
   proprias: { nome: string; compras: number }[]
   // Categorias que já vêm com o Lev: só leitura.
   doLev: string[]
+  // Categorias de renda (das entradas): as que a pessoa criou, com o uso nos últimos meses, e as sugeridas, só leitura.
+  renda?: { nome: string; entradas: number }[]
+  rendaDoLev?: string[]
 }
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelCategorias({ proprias, doLev }: Props) {
+export function PainelCategorias({ proprias, doLev, renda = [], rendaDoLev = [] }: Props) {
   return (
     <>
       <CabecalhoModulo rotulo="Categorias" voltar={{ href: '/contas/configuracoes', rotulo: 'Configurações' }} />
@@ -38,6 +41,35 @@ export function PainelCategorias({ proprias, doLev }: Props) {
             {doLev.map((g) => <li key={g} className="rounded-full bg-zinc-100 px-3 py-1.5 text-base text-zinc-800">{g}</li>)}
           </ul>
         </section>
+
+        {rendaDoLev.length > 0 && (
+          <>
+            <section aria-label="Nova categoria de renda" className={cartao}>
+              <h2 className="mb-3 text-xl font-medium text-zinc-900">Criar categoria de renda</h2>
+              <FormNovaCategoria tipo="renda" />
+              <p className="mt-3 text-sm text-zinc-600">Para separar de onde vem o dinheiro que entra. Depois, escolha a categoria em qualquer entrada: toque no nome da categoria da entrada.</p>
+            </section>
+
+            <section aria-label="Suas categorias de renda" className={cartao}>
+              <h2 className="text-xl font-medium text-zinc-900">Suas categorias de renda</h2>
+              {renda.length === 0 ? (
+                <p className="mt-2 text-base text-zinc-600">Você ainda não criou nenhuma. As categorias abaixo já vêm com o Lev.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-zinc-100">
+                  {renda.map((c) => <LinhaCategoria key={c.nome} tipo="renda" nome={c.nome} compras={c.entradas} />)}
+                </ul>
+              )}
+            </section>
+
+            <section aria-label="Categorias de renda do Lev" className={cartao}>
+              <h2 className="text-xl font-medium text-zinc-900">Categorias de renda do Lev</h2>
+              <p className="mt-1 text-sm text-zinc-600">Fixas: não dá para renomear nem apagar.</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {rendaDoLev.map((g) => <li key={g} className="rounded-full bg-zinc-100 px-3 py-1.5 text-base text-zinc-800">{g}</li>)}
+              </ul>
+            </section>
+          </>
+        )}
       </main>
     </>
   )

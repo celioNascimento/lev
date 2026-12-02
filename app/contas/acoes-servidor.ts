@@ -57,6 +57,10 @@ export async function corrigirCategoriaAcao(e: p.EntradaCorrecao) {
   return executar((r) => p.corrigirCategoria(r, e))
 }
 
+export async function corrigirCategoriaRendaAcao(e: p.EntradaCorrecaoRenda) {
+  return executar((r) => p.corrigirCategoriaRenda(r, e))
+}
+
 export async function contarSemelhantesAcao(trecho: string): Promise<number> {
   const r = await repo()
   return r ? p.contarSemelhantes(r, trecho) : 0
@@ -92,6 +96,18 @@ export async function renomearCategoriaAcao(e: { de: unknown; para: unknown }) {
 
 export async function apagarCategoriaAcao(e: { nome: unknown }) {
   return executar((r) => p.apagarCategoria(r, e))
+}
+
+export async function criarCategoriaRendaAcao(e: { nome: unknown }) {
+  return executar((r) => p.criarCategoriaRenda(r, e))
+}
+
+export async function renomearCategoriaRendaAcao(e: { de: unknown; para: unknown }) {
+  return executar((r) => p.renomearCategoriaRenda(r, e))
+}
+
+export async function apagarCategoriaRendaAcao(e: { nome: unknown }) {
+  return executar((r) => p.apagarCategoriaRenda(r, e))
 }
 
 export async function salvarApelidoBancoAcao(e: { original: unknown; apelido: unknown }) {

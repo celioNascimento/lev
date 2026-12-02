@@ -42,6 +42,22 @@ describe('gravarRegra', () => {
     await gravarRegra(a.db, 'casa-1', { trecho: 'condominio' }, 'Casa e contas', 'gravar a regra', 'Condomínio')
     expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Casa e contas', sub: 'Condomínio', trecho: 'condominio' }])
   })
+  it('regra de renda: grava a natureza junto, e por nome só atualiza a regra de renda (a de gasto é outra linha)', async () => {
+    const a = clienteFalso([])
+    await gravarRegra(a.db, 'casa-1', { trecho: 'empresa x' }, 'Salário', 'gravar a regra', null, 'renda')
+    expect(a.chamadas).toContainEqual(['eq', 'natureza', 'renda'])
+    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Salário', sub: null, natureza: 'renda', trecho: 'empresa x' }])
+    const b = clienteFalso([{ id: 'r1' }])
+    await gravarRegra(b.db, 'casa-1', { transacao_id: 't1' }, '13º salário', 'gravar a correção', null, 'renda')
+    expect(b.chamadas).toContainEqual(['update', { grupo: '13º salário', sub: null, natureza: 'renda' }])
+    expect(b.chamadas.some((c) => c[0] === 'insert')).toBe(false)
+  })
+  it('regra de gasto por nome só mexe na regra de gasto, e não grava natureza (é o padrão da coluna)', async () => {
+    const a = clienteFalso([])
+    await gravarRegra(a.db, 'casa-1', { trecho: 'padaria' }, 'Padaria', 'gravar a regra')
+    expect(a.chamadas).toContainEqual(['eq', 'natureza', 'gasto'])
+    expect(a.chamadas).toContainEqual(['insert', { casa_id: 'casa-1', grupo: 'Padaria', sub: null, trecho: 'padaria' }])
+  })
   it('devolve erro claro quando o banco recusa', async () => {
     await expect(gravarRegra(clienteFalso([], 'falhou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/gravar a regra: falhou/)
     await expect(gravarRegra(clienteFalso([], null, 'recusou').db, 'c', { trecho: 'x' }, 'G', 'gravar a regra')).rejects.toThrow(/recusou/)

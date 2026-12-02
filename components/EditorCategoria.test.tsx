@@ -149,3 +149,50 @@ describe('EditorCategoria', () => {
     expect(screen.getByLabelText('Nova subcategoria')).toBeTruthy()
   })
 })
+
+describe('EditorCategoria: entrada (renda)', () => {
+  const entrada = { id: 'tx-9', descricao: 'EMPRESA X PAGAMENTO', grupo: 'Sem categoria' }
+  const gruposRenda = ['Salário', '13º salário', 'Rendimentos']
+
+  function montarRenda(contagem = 4) {
+    const corrigir = vi.fn(async () => ({ ok: true as const, afetadas: contagem }))
+    const contar = vi.fn(async () => contagem)
+    const nota = vi.fn(async () => ({ ok: true as const }))
+    render(<EditorCategoria tipo="renda" transacao={entrada} grupos={gruposRenda} rotulo="Sem categoria" acoes={{ corrigir, contar, nota }} />)
+    return { corrigir, contar }
+  }
+
+  it('só oferece categorias de renda: sem "Sem categoria" e sem subcategoria', async () => {
+    const u = userEvent.setup()
+    montarRenda()
+    await u.click(screen.getByRole('button', { name: /Sem categoria/ }))
+    expect(screen.getByLabelText('Salário')).toBeTruthy()
+    expect(screen.getByLabelText('13º salário')).toBeTruthy()
+    expect(screen.queryByLabelText('Sem categoria')).toBeNull()
+    await u.click(screen.getByLabelText('Salário'))
+    expect(screen.queryByText('Subcategoria (opcional)')).toBeNull()
+  })
+
+  it('fala em entradas e aplica a todas as entradas com o mesmo nome', async () => {
+    const u = userEvent.setup()
+    const { corrigir } = montarRenda(4)
+    await u.click(screen.getByRole('button', { name: /Sem categoria/ }))
+    await u.click(screen.getByLabelText('Salário'))
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => expect(screen.getByText('Encontrei 4 entradas com esse nome.')).toBeTruthy())
+    expect(screen.getByText('Aplicar às outras entradas?')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Mudar as 4 entradas' }))
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-9', grupo: 'Salário', trecho: expect.any(String), sub: null })
+  })
+
+  it('"Só esta entrada" não manda trecho, e uma categoria nova vale como escolha', async () => {
+    const u = userEvent.setup()
+    const { corrigir } = montarRenda(3)
+    await u.click(screen.getByRole('button', { name: /Sem categoria/ }))
+    await u.type(screen.getByLabelText('Ou crie uma nova categoria'), 'Projeto PQF')
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText(/Encontrei 3/))
+    await u.click(screen.getByRole('button', { name: 'Só esta entrada' }))
+    expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-9', grupo: 'Projeto PQF', trecho: null, sub: null })
+  })
+})

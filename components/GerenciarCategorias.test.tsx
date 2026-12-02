@@ -5,7 +5,7 @@ import { FormNovaCategoria, LinhaCategoria } from './GerenciarCategorias'
 import { PainelCategorias } from './PainelCategorias'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ criarCategoriaAcao: vi.fn(), renomearCategoriaAcao: vi.fn(), apagarCategoriaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ criarCategoriaAcao: vi.fn(), renomearCategoriaAcao: vi.fn(), apagarCategoriaAcao: vi.fn(), criarCategoriaRendaAcao: vi.fn(), renomearCategoriaRendaAcao: vi.fn(), apagarCategoriaRendaAcao: vi.fn() }))
 
 const ok = async () => ({ ok: true as const })
 
@@ -71,5 +71,18 @@ describe('PainelCategorias', () => {
     expect(screen.getByText(/ainda não criou nenhuma/)).toBeTruthy()
     expect(screen.getByText('Saúde')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Voltar para Configurações' }).getAttribute('href')).toBe('/contas/configuracoes')
+  })
+})
+
+describe('categorias de renda', () => {
+  it('FormNovaCategoria de renda usa o texto de renda', () => {
+    render(<FormNovaCategoria tipo="renda" acoes={{ criar: vi.fn(ok) }} />)
+    expect(screen.getByLabelText('Nome da nova categoria de renda')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Criar categoria de renda' })).toBeTruthy()
+  })
+
+  it('LinhaCategoria de renda conta entradas, não compras', () => {
+    render(<ul><LinhaCategoria tipo="renda" nome="Projeto PQF" compras={3} acoes={{ renomear: vi.fn(ok), apagar: vi.fn(ok) }} /></ul>)
+    expect(screen.getByText('3 entradas nos últimos meses')).toBeTruthy()
   })
 })

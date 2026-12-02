@@ -44,7 +44,8 @@ describe('migrations', () => {
       let semComentarios = texto.replace(/--.*$/gm, '')
       // Exceção nomeada: mover uma conta de espaço desfaz as tags e os gastos de projeto que ficariam entre dois espaços.
       // Só roda quando a pessoa confirma (a função faz uma prévia sem gravar antes); nenhum outro delete é aceito.
-      if (f === '20261201230000_mover_conta_de_espaco.sql') {
+      // A migration de categorias de renda reescreve essa mesma função (só para copiar a natureza das regras): mesma exceção.
+      if (f === '20261201230000_mover_conta_de_espaco.sql' || f === '20261202233924_categorias_de_renda.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(tag_transacao|projeto_gastos)\b/gi, '')
       }
       // Mesma ideia para mover um projeto: os gastos reais ligados a ele saem (as compras ficam no espaço de origem).

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { GRUPOS, gruposDisponiveis } from '@/lib/financas/categorias'
+import { GRUPOS, categoriasDeRendaProprias, gruposDeRenda, gruposDisponiveis } from '@/lib/financas/categorias'
 import { CONTAR_PADRAO, contarValido, type ConfigCartao } from '@/lib/financas/fatura'
 import type { RegraUsuario } from '@/lib/financas/tipos'
 import type { RendaVigencia } from '@/lib/financas/validar'
@@ -14,11 +14,14 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
-// Coluna `sub` ainda não existe (migration das subcategorias não aplicada): tudo segue sem subcategoria.
+// Coluna `sub` ou `natureza` ainda não existe (migration não aplicada): tudo segue sem subcategoria e como regra de gasto.
 const COLUNA_AUSENTE = '42703'
 
 export async function listarRegras(db: SupabaseClient): Promise<RegraUsuario[]> {
-  let { data, error } = (await db.from('regras_categoria').select('grupo, trecho, transacao_id, sub').order('criada_em', { ascending: false })) as { data: Record<string, unknown>[] | null; error: { code?: string; message: string } | null }
+  let { data, error } = (await db.from('regras_categoria').select('grupo, trecho, transacao_id, sub, natureza').order('criada_em', { ascending: false })) as { data: Record<string, unknown>[] | null; error: { code?: string; message: string } | null }
+  if (error?.code === COLUNA_AUSENTE) {
+    ;({ data, error } = await db.from('regras_categoria').select('grupo, trecho, transacao_id, sub').order('criada_em', { ascending: false }))
+  }
   if (error?.code === COLUNA_AUSENTE) {
     ;({ data, error } = await db.from('regras_categoria').select('grupo, trecho, transacao_id').order('criada_em', { ascending: false }))
   }
@@ -27,6 +30,7 @@ export async function listarRegras(db: SupabaseClient): Promise<RegraUsuario[]> 
     grupo: String(r.grupo),
     ...(r.sub ? { sub: String(r.sub) } : {}),
     ...(r.transacao_id ? { transacaoId: String(r.transacao_id) } : { contem: String(r.trecho) }),
+    natureza: r.natureza === 'renda' ? ('renda' as const) : ('gasto' as const),
   }))
 }
 
@@ -60,23 +64,38 @@ export async function listarCategoriasUsuario(db: SupabaseClient): Promise<strin
   return (data ?? []).map((c) => String(c.nome))
 }
 
-// As regras e a lista de categorias que a pessoa pode escolher (as do Lev mais as suas).
-export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: RegraUsuario[]; grupos: string[] }> {
-  const [regras, extras] = await Promise.all([listarRegras(db), listarCategoriasUsuario(db)])
-  return { regras, grupos: gruposDisponiveis(regras, extras) }
+// Só os nomes guardados em `categorias_renda_usuario`; os que vêm das regras de renda entram por gruposDeRenda().
+export async function listarCategoriasRendaUsuario(db: SupabaseClient): Promise<string[]> {
+  const { data, error } = await db.from('categorias_renda_usuario').select('nome')
+  if (error) {
+    // Tabela ainda não existe (migration não aplicada): é como se a pessoa não tivesse criado nenhuma.
+    if (error.code === '42P01' || error.code === 'PGRST205') return []
+    falha('ler as categorias de renda', error)
+  }
+  return (data ?? []).map((c) => String(c.nome))
+}
+
+// As regras e as listas de categorias que a pessoa pode escolher (as do Lev mais as suas): `grupos` para gastos, `gruposRenda` para entradas.
+export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: RegraUsuario[]; grupos: string[]; gruposRenda: string[] }> {
+  const [regras, extras, extrasRenda] = await Promise.all([listarRegras(db), listarCategoriasUsuario(db), listarCategoriasRendaUsuario(db)])
+  return { regras, grupos: gruposDisponiveis(regras, extras), gruposRenda: gruposDeRenda(regras, extrasRenda) }
 }
 
 // As regras têm índices únicos PARCIAIS (só onde trecho ou transacao_id existe), e o `upsert` do Supabase
 // não consegue usá-los em ON CONFLICT. Por isso: atualiza e, se não havia nada, cria.
-export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { trecho: string } | { transacao_id: string }, grupo: string, acao: string, sub: string | null = null): Promise<void> {
+export async function gravarRegra(db: SupabaseClient, casaId: string, chave: { trecho: string } | { transacao_id: string }, grupo: string, acao: string, sub: string | null = null, natureza: 'gasto' | 'renda' = 'gasto'): Promise<void> {
   const [coluna, valor] = Object.entries(chave)[0]
+  // A natureza só viaja na regra de renda (a de gasto é o padrão da coluna). Por nome, a regra de gasto e a de renda são linhas diferentes.
+  const extra = natureza === 'renda' ? { natureza } : {}
   // A subcategoria vai junto (nula limpa a anterior). Se a coluna ainda não existe e não há subcategoria, grava como antes.
-  let atual = await db.from('regras_categoria').update({ grupo, sub }).eq('casa_id', casaId).eq(coluna, valor).select('id')
-  if (atual.error?.code === COLUNA_AUSENTE && sub === null) atual = await db.from('regras_categoria').update({ grupo }).eq('casa_id', casaId).eq(coluna, valor).select('id')
+  let consulta = db.from('regras_categoria').update({ grupo, sub, ...extra }).eq('casa_id', casaId).eq(coluna, valor)
+  if (coluna === 'trecho') consulta = consulta.eq('natureza', natureza)
+  let atual = await consulta.select('id')
+  if (atual.error?.code === COLUNA_AUSENTE && sub === null && natureza === 'gasto') atual = await db.from('regras_categoria').update({ grupo }).eq('casa_id', casaId).eq(coluna, valor).select('id')
   if (atual.error) falha(acao, atual.error)
   if ((atual.data ?? []).length > 0) return
-  let nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, sub, ...chave })
-  if (nova.error?.code === COLUNA_AUSENTE && sub === null) nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, ...chave })
+  let nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, sub, ...extra, ...chave })
+  if (nova.error?.code === COLUNA_AUSENTE && sub === null && natureza === 'gasto') nova = await db.from('regras_categoria').insert({ casa_id: casaId, grupo, ...chave })
   if (nova.error) falha(acao, nova.error)
 }
 
@@ -98,11 +117,19 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       if (error) falha('conferir a compra', error)
       return Boolean(data)
     },
-    async salvarRegraTrecho(casaId, trecho, grupo, sub = null) {
-      await gravarRegra(servicoDb, casaId, { trecho }, grupo, 'gravar a regra', sub)
+    async salvarRegraTrecho(casaId, trecho, grupo, sub = null, natureza = 'gasto') {
+      await gravarRegra(servicoDb, casaId, { trecho }, grupo, 'gravar a regra', sub, natureza)
     },
-    async salvarRegraTransacao(casaId, transacaoId, grupo, sub = null) {
-      await gravarRegra(servicoDb, casaId, { transacao_id: transacaoId }, grupo, 'gravar a correção', sub)
+    async salvarRegraTransacao(casaId, transacaoId, grupo, sub = null, natureza = 'gasto') {
+      await gravarRegra(servicoDb, casaId, { transacao_id: transacaoId }, grupo, 'gravar a correção', sub, natureza)
+    },
+    async entradaVisivel(transacaoId) {
+      // Entrada de verdade: crédito (valor positivo) numa conta corrente que a pessoa enxerga (RLS).
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('valor, contas_bancarias(tipo)').eq('id', transacaoId).maybeSingle()
+      if (error) falha('conferir a entrada', error)
+      if (!data) return false
+      const conta = Array.isArray(data.contas_bancarias) ? data.contas_bancarias[0] : data.contas_bancarias
+      return conta?.tipo === 'BANK' && Number(data.valor) > 0
     },
     async apagarRegraTransacao(transacaoId) {
       const { error } = await servicoDb.from('regras_categoria').delete().eq('transacao_id', transacaoId)
@@ -135,7 +162,11 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
     },
     async listarCategoriasProprias() {
       const [nomes, regras] = await Promise.all([listarCategoriasUsuario(usuarioDb), listarRegras(usuarioDb)])
-      return [...new Set([...nomes, ...regras.map((r) => r.grupo)])].filter((g) => !GRUPOS.includes(g))
+      return [...new Set([...nomes, ...regras.filter((r) => r.natureza !== 'renda').map((r) => r.grupo)])].filter((g) => !GRUPOS.includes(g))
+    },
+    async listarCategoriasRendaProprias() {
+      const [nomes, regras] = await Promise.all([listarCategoriasRendaUsuario(usuarioDb), listarRegras(usuarioDb)])
+      return categoriasDeRendaProprias(regras, nomes)
     },
     async listarNomesBancos() {
       const { data, error } = await usuarioDb.from('contas_bancarias').select('nome')
@@ -170,7 +201,7 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       // Em passos que podem ser repetidos sem estragar nada: o nome novo entra primeiro e o antigo sai por último.
       const nova = await servicoDb.from('categorias_usuario').upsert({ casa_id: casaId, nome: para }, { onConflict: 'casa_id,nome' })
       if (nova.error) falha('criar o novo nome', nova.error)
-      const regras = await servicoDb.from('regras_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de)
+      const regras = await servicoDb.from('regras_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de).eq('natureza', 'gasto')
       if (regras.error) falha('atualizar as regras', regras.error)
       const tetos = await servicoDb.from('orcamentos_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de)
       if (tetos.error) falha('atualizar o teto', tetos.error)
@@ -178,12 +209,32 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       if (velha.error) falha('remover o nome antigo', velha.error)
     },
     async apagarCategoria(casaId, nome) {
-      const regras = await servicoDb.from('regras_categoria').delete().eq('casa_id', casaId).eq('grupo', nome)
+      const regras = await servicoDb.from('regras_categoria').delete().eq('casa_id', casaId).eq('grupo', nome).eq('natureza', 'gasto')
       if (regras.error) falha('apagar as regras', regras.error)
       const tetos = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', nome)
       if (tetos.error) falha('apagar o teto', tetos.error)
       const cat = await servicoDb.from('categorias_usuario').delete().eq('casa_id', casaId).eq('nome', nome)
       if (cat.error) falha('apagar a categoria', cat.error)
+    },
+    async criarCategoriaRenda(casaId, nome) {
+      const { error } = await servicoDb.from('categorias_renda_usuario').upsert({ casa_id: casaId, nome }, { onConflict: 'casa_id,nome' })
+      if (error) falha('criar a categoria de renda', error)
+    },
+    async renomearCategoriaRenda(casaId, de, para) {
+      // Mesma ideia das categorias de gasto: o nome novo entra primeiro e o antigo sai por último, em passos repetíveis.
+      const nova = await servicoDb.from('categorias_renda_usuario').upsert({ casa_id: casaId, nome: para }, { onConflict: 'casa_id,nome' })
+      if (nova.error) falha('criar o novo nome', nova.error)
+      const regras = await servicoDb.from('regras_categoria').update({ grupo: para }).eq('casa_id', casaId).eq('grupo', de).eq('natureza', 'renda')
+      if (regras.error) falha('atualizar as regras de renda', regras.error)
+      const velha = await servicoDb.from('categorias_renda_usuario').delete().eq('casa_id', casaId).eq('nome', de)
+      if (velha.error) falha('remover o nome antigo', velha.error)
+    },
+    async apagarCategoriaRenda(casaId, nome) {
+      // As entradas voltam para "Sem categoria" (a regra some). Nenhum lançamento é apagado.
+      const regras = await servicoDb.from('regras_categoria').delete().eq('casa_id', casaId).eq('grupo', nome).eq('natureza', 'renda')
+      if (regras.error) falha('apagar as regras de renda', regras.error)
+      const cat = await servicoDb.from('categorias_renda_usuario').delete().eq('casa_id', casaId).eq('nome', nome)
+      if (cat.error) falha('apagar a categoria de renda', cat.error)
     },
     async removerOrcamento(casaId, grupo) {
       const { error } = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', grupo)

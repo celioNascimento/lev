@@ -2,7 +2,9 @@ import {
   CATEGORIAS_INVESTIMENTO,
   CATEGORIA_PAGAMENTO_FATURA,
   CATEGORIA_TRANSFERENCIA_PROPRIA,
+  SEM_CATEGORIA_RENDA,
   grupoDaCategoria,
+  rendaDaCategoria,
 } from './categorias'
 import { subDaCategoria } from './subcategorias'
 import { contemTrecho, trechoGenerico } from './trecho'
@@ -44,9 +46,9 @@ export function fluxoNormalizado(t: Pick<TransacaoBruta, 'valor' | 'contaTipo'>)
 
 const PAGAMENTO_FATURA_NA_CONTA = /(pagamento|pgto|pag)\s+(de\s+)?fatura|fatura\s+(do\s+)?cart/
 
-function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
-  // Marcada como renda pela pessoa: vale mesmo que o banco a trate como transferência da mesma pessoa.
-  if (t.renda && t.contaTipo === 'BANK' && fluxo > 0) return 'entrada'
+function naturezaDe(t: TransacaoBruta, fluxo: number, porRegraDeRenda = false): Natureza {
+  // Marcada como renda pela pessoa (ou com categoria de renda escolhida): vale mesmo que o banco a trate como transferência da mesma pessoa.
+  if ((t.renda || porRegraDeRenda) && t.contaTipo === 'BANK' && fluxo > 0) return 'entrada'
   if (t.categoria === CATEGORIA_PAGAMENTO_FATURA) return 'pagamento_fatura'
   if (t.contaTipo === 'BANK' && PAGAMENTO_FATURA_NA_CONTA.test(normalizarTexto(t.descricao))) {
     return 'pagamento_fatura'
@@ -57,12 +59,20 @@ function naturezaDe(t: TransacaoBruta, fluxo: number): Natureza {
   return t.contaTipo === 'CREDIT' ? 'estorno' : 'entrada'
 }
 
+// A correção de uma compra específica vale mais que a regra por trecho. Regra de gasto só vale para gasto/estorno; de renda, só para entrada.
+function acharRegra(t: TransacaoBruta, regras: RegraUsuario[], natureza: 'gasto' | 'renda'): RegraUsuario | undefined {
+  const doTipo = (r: RegraUsuario) => (r.natureza ?? 'gasto') === natureza
+  return (
+    regras.find((r) => doTipo(r) && r.transacaoId === t.id) ??
+    regras.find((r) => doTipo(r) && !r.transacaoId && r.contem && r.contem.trim() !== '' && !trechoGenerico(r.contem) && contemTrecho(t.descricao, r.contem))
+  )
+}
+
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
-  // A correção de uma compra específica vale mais que a regra por trecho.
-  const regra =
-    regras.find((r) => r.transacaoId === t.id) ??
-    regras.find((r) => !r.transacaoId && r.contem && r.contem.trim() !== '' && !trechoGenerico(r.contem) && contemTrecho(t.descricao, r.contem))
+  const regra = acharRegra(t, regras, 'gasto')
+  const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 ? acharRegra(t, regras, 'renda') : undefined
+  const natureza = naturezaDe(t, fluxo, Boolean(regraRenda))
   const grupoDoBanco = grupoDaCategoria(t.categoria)
   // A subcategoria do banco só vale enquanto a compra está no grupo dele; se a pessoa a levou para outro grupo, vale a dela.
   const sub = regra ? (regra.sub ?? (regra.grupo === grupoDoBanco ? subDaCategoria(t.categoria) : null)) : subDaCategoria(t.categoria)
@@ -70,9 +80,11 @@ export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Cla
     id: t.id,
     grupo: regra ? regra.grupo : grupoDoBanco,
     sub,
-    natureza: naturezaDe(t, fluxo),
+    natureza,
     fluxo,
     mes: mesLocal(t.data),
     porRegra: Boolean(regra),
+    categoriaRenda: natureza === 'entrada' ? (regraRenda?.grupo ?? rendaDaCategoria(t.categoria) ?? SEM_CATEGORIA_RENDA) : null,
+    rendaPorRegra: Boolean(regraRenda),
   }
 }

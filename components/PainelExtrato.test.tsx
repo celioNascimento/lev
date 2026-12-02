@@ -63,3 +63,27 @@ describe('PainelExtrato: dinheiro da casa', () => {
     expect(within(screen.getByText('SALARIO').closest('li') as HTMLElement).queryByRole('button', { name: /É renda/ })).toBeNull()
   })
 })
+
+describe('PainelExtrato: categoria de renda', () => {
+  const entradas = [
+    tx({ id: 'e1', descricao: 'EMPRESA X', valor: 3000, tipo: 'CREDIT', categoria: 'Transfers', data: '2026-11-03T16:00:00Z' }),
+    tx({ id: 'e2', descricao: 'Transferência Recebida|FULANO', valor: 2000, tipo: 'CREDIT', categoria: 'Same person transfer', data: '2026-11-04T16:00:00Z' }),
+    tx({ id: 'g1', descricao: 'MERCADO', valor: -50, data: '2026-11-05T16:00:00Z' }),
+  ]
+  const regras = [{ grupo: 'Salário', contem: 'empresa x', natureza: 'renda' as const }]
+  const montar = () => render(<PainelExtrato conta={conta} extrato={montarExtrato(entradas, '2026-11', 600, regras)} mes="2026-11" mesAtual="2026-11" grupos={['Mercado']} gruposRenda={['Salário', 'Rendimentos']} />)
+
+  it('a entrada mostra a categoria de renda para mudar; o gasto continua com a de gasto', () => {
+    montar()
+    expect(within(screen.getByText('EMPRESA X').closest('li') as HTMLElement).getByRole('button', { name: /Salário/ })).toBeTruthy()
+    expect(within(screen.getByText('MERCADO').closest('li') as HTMLElement).getByRole('button', { name: /Mercado/ })).toBeTruthy()
+  })
+
+  it('transferência da mesma pessoa ainda não marcada: oferece "Dar categoria de renda" e mantém o aviso e o botão de renda', () => {
+    montar()
+    const linha = screen.getByText('Transferência Recebida|FULANO').closest('li') as HTMLElement
+    expect(within(linha).getByRole('button', { name: /Dar categoria de renda/ })).toBeTruthy()
+    expect(within(linha).getByText(/Entre contas suas/)).toBeTruthy()
+    expect(within(linha).getByRole('button', { name: /^É renda/ })).toBeTruthy()
+  })
+})
