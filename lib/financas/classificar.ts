@@ -68,10 +68,16 @@ function acharRegra(t: TransacaoBruta, regras: RegraUsuario[], natureza: 'gasto'
   )
 }
 
+// Parte de um lançamento dividido: a categoria dela vale no lugar de qualquer regra (como uma correção da compra específica).
+function regraDaParte(t: TransacaoBruta, natureza: 'gasto' | 'renda'): RegraUsuario | undefined {
+  if (!t.parte || t.parte.natureza !== natureza) return undefined
+  return { grupo: t.parte.grupo, sub: t.parte.sub ?? undefined, transacaoId: t.id, natureza }
+}
+
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
-  const regra = acharRegra(t, regras, 'gasto')
-  const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 ? acharRegra(t, regras, 'renda') : undefined
+  const regra = regraDaParte(t, 'gasto') ?? acharRegra(t, regras, 'gasto')
+  const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 ? (regraDaParte(t, 'renda') ?? acharRegra(t, regras, 'renda')) : undefined
   const natureza = naturezaDe(t, fluxo, Boolean(regraRenda))
   const grupoDoBanco = grupoDaCategoria(t.categoria)
   // A subcategoria do banco só vale enquanto a compra está no grupo dele; se a pessoa a levou para outro grupo, vale a dela.

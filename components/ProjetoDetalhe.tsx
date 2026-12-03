@@ -31,7 +31,7 @@ export async function ProjetoDetalhe({ id }: { id: string }) {
     listarPrevistos(db, itemIds),
     listarLinksItens(db, itemIds),
     listarNotasMes(db, id),
-    listarTransacoes(db, inicioBusca(deslocarMes(hoje, -24))),
+    listarTransacoes(db, inicioBusca(deslocarMes(hoje, -24)), undefined, { inteiras: true }),
     carregarCategorias(db),
     listarConfigCartao(db),
     // Onde o projeto está e se há para onde mover: lê com o login da pessoa, não com o filtro do espaço da tela.

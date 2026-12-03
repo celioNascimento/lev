@@ -1,4 +1,5 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { DividirLancamento } from '@/components/DividirLancamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
@@ -51,7 +52,9 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                           {l.nota && <span className="block text-sm text-zinc-700">{l.nota}</span>}
                           <span className="block text-sm text-zinc-600">
                             {l.estimada && <span className="mr-2">{l.estimada}, valor estimado</span>}
-                            {l.editavel ? (
+                            {l.divisao ? (
+                              <DividirLancamento transacao={{ id: l.id, descricao: l.descricao }} grupos={grupos} gruposRenda={gruposRenda} rotulo={`Dividido em ${l.divisao.length}: ${l.divisao.map((p) => p.grupo).join(', ')}`} />
+                            ) : l.editavel ? (
                               <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} />
                             ) : l.editavelRenda ? (
                               <>

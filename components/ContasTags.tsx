@@ -13,7 +13,7 @@ export async function ContasTags() {
   if (!usuario) redirect('/entrar')
 
   const db = await criarClienteDoEspaco()
-  const [tags, transacoes, { regras }] = await Promise.all([listarTags(db), listarTransacoes(db, inicioBusca(deslocarMes(mesDeHoje(), -12))), carregarCategorias(db)])
+  const [tags, transacoes, { regras }] = await Promise.all([listarTags(db), listarTransacoes(db, inicioBusca(deslocarMes(mesDeHoje(), -12)), undefined, { inteiras: true }), carregarCategorias(db)])
   const itens = tags.map((tag) => {
     const r = resumoDaTag(transacoes, tag.id, regras)
     return { tag, total: r.total, quantidade: r.quantidade }

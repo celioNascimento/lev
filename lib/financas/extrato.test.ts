@@ -114,3 +114,29 @@ describe('montarExtrato: categoria de renda', () => {
     expect(um(entrada({ id: 'i', categoria: 'Investments' })).editavelRenda).toBe(false)
   })
 })
+
+describe('extrato: lançamento dividido', () => {
+  it('mostra as partes na linha do lançamento inteiro e não muda o total', () => {
+    const inteira: TransacaoBruta = {
+      id: 'x1',
+      descricao: 'Transferência Célio',
+      valor: 4775.45,
+      tipo: 'CREDIT',
+      data: '2026-11-29T00:40:26.991Z',
+      categoria: 'Same person transfer',
+      contaTipo: 'BANK',
+      renda: true,
+      divisao: [{ grupo: 'Salário', sub: null, natureza: 'renda', valor: 3000 }, { grupo: '13º salário', sub: null, natureza: 'renda', valor: 1775.45 }],
+    }
+    const e = montarExtrato([inteira], '2026-11', null)
+    const linha = e.dias[0].linhas[0]
+    expect(linha.divisao).toHaveLength(2)
+    expect(linha.dividivel).toBe(true)
+    expect(linha.fluxo).toBe(4775.45)
+    expect(e.entrou).toBe(4775.45)
+  })
+  it('compra interna ou pagamento de fatura não é divisível', () => {
+    const pag: TransacaoBruta = { id: 'p1', descricao: 'Pagamento de fatura', valor: -500, tipo: 'DEBIT', data: '2026-11-10T12:00:00Z', categoria: 'Credit card payment', contaTipo: 'BANK' }
+    expect(montarExtrato([pag], '2026-11', null).dias[0].linhas[0].dividivel).toBe(false)
+  })
+})

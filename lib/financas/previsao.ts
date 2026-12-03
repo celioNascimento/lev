@@ -94,7 +94,8 @@ function ultimasParcelas(transacoes: TransacaoBruta[], regras: RegraUsuario[], c
     const c = classificar(t, regras)
     const descricao = semSufixoParcela(t.descricao)
     const valor = centavos(-c.fluxo)
-    const chave = `${descricao.toLowerCase()}|${p.total}|${Math.round(valor)}`
+    // Cada parte de uma compra parcelada dividida em categorias projeta as parcelas que faltam na sua própria categoria.
+    const chave = `${descricao.toLowerCase()}|${p.total}|${Math.round(valor)}|${t.parte?.ordem ?? 0}`
     const vista: ParcelaVista = { chave, mes: mesDaMovimentacao(t, regras, caixa), dia: t.data, atual: p.atual, total: p.total, valor, descricao, grupo: c.grupo, projeto: t.projeto }
     const atual = porCompra.get(chave)
     if (!atual || vista.atual > atual.atual || (vista.atual === atual.atual && vista.dia > atual.dia)) porCompra.set(chave, vista)

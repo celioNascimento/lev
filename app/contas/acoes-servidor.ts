@@ -17,6 +17,8 @@ import { criarClientePluggy } from '@/services/pluggy/cliente'
 import * as ci from '@/services/categoria-investimento'
 import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investimento-repo'
 import { criarCaixaRepo } from '@/services/caixa-repo'
+import * as dv from '@/services/divisoes'
+import { criarDivisoesRepo } from '@/services/divisoes-repo'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as me from '@/services/mover-espaco'
@@ -59,6 +61,29 @@ export async function corrigirCategoriaAcao(e: p.EntradaCorrecao) {
 
 export async function corrigirCategoriaRendaAcao(e: p.EntradaCorrecaoRenda) {
   return executar((r) => p.corrigirCategoriaRenda(r, e))
+}
+
+// Dividir um lançamento em várias categorias (ex.: salário + 13º) e desfazer a divisão.
+async function executarDivisao(f: (r: dv.DivisoesRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function dividirLancamentoAcao(e: dv.EntradaDivisao) {
+  return executarDivisao((r) => dv.dividirLancamento(r, e))
+}
+
+export async function lerDivisaoAcao(e: { transacaoId: unknown }): Promise<dv.RespostaDivisao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  return dv.lerDivisao(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()), e)
+}
+
+export async function desfazerDivisaoAcao(e: { transacaoId: unknown }) {
+  return executarDivisao((r) => dv.desfazerDivisao(r, e))
 }
 
 export async function contarSemelhantesAcao(trecho: string): Promise<number> {

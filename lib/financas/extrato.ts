@@ -3,7 +3,7 @@ import { podeMarcarProjeto, type MarcaProjeto } from '@/lib/projetos/gastos'
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
-import type { Natureza, RegraUsuario, TransacaoBruta } from './tipos'
+import type { Natureza, ParteDividida, RegraUsuario, TransacaoBruta } from './tipos'
 
 // Extrato de uma conta: tudo o que entrou e saiu, dia a dia. Funções puras.
 
@@ -35,6 +35,10 @@ export type LinhaExtrato = {
   projetavel: boolean
   projeto: MarcaProjeto | null
   parcelada: boolean
+  // As partes da divisão em categorias (lançamento dividido), ou null. O valor de cada parte já é o desta movimentação.
+  divisao: ParteDividida[] | null
+  // Dá para dividir em categorias: gasto, ou entrada em conta corrente (não interna). O que já está dividido também pode ser refeito.
+  dividivel: boolean
 }
 
 export type DiaExtrato = {
@@ -100,6 +104,8 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           projetavel: podeMarcarProjeto(c.natureza),
           projeto: t.projeto ?? null,
           parcelada: Boolean(t.parcela ?? detectarParcela(t.descricao)),
+          divisao: t.divisao && t.divisao.length > 1 ? t.divisao : null,
+          dividivel: !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

@@ -6,6 +6,9 @@ import * as servidor from './acoes-servidor'
 
 export const corrigirCategoriaAcao = editando(servidor.corrigirCategoriaAcao)
 export const corrigirCategoriaRendaAcao = editando(servidor.corrigirCategoriaRendaAcao)
+export const dividirLancamentoAcao = editando(servidor.dividirLancamentoAcao)
+export const lerDivisaoAcao = servidor.lerDivisaoAcao
+export const desfazerDivisaoAcao = editando(servidor.desfazerDivisaoAcao)
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao
 export const salvarRendaAcao = editando(servidor.salvarRendaAcao)
 export const salvarOrcamentoAcao = editando(servidor.salvarOrcamentoAcao)

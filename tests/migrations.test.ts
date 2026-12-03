@@ -48,6 +48,11 @@ describe('migrations', () => {
       if (f === '20261201230000_mover_conta_de_espaco.sql' || f === '20261202233924_categorias_de_renda.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(tag_transacao|projeto_gastos)\b/gi, '')
       }
+      // Dividir lançamentos: regravar uma divisão troca as partes que ela mesma já tinha (só nesta tabela nova, e só quando a pessoa
+      // salva); a função de mover conta é reescrita com as mesmas exceções de antes, mais levar as divisões junto.
+      if (f === '20261203000000_dividir_lancamentos.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(tag_transacao|projeto_gastos|divisoes_transacao)\b/gi, '')
+      }
       // Mesma ideia para mover um projeto: os gastos reais ligados a ele saem (as compras ficam no espaço de origem).
       if (f === '20261201233000_mover_projeto_de_espaco.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.projeto_gastos\b/gi, '')

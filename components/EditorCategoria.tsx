@@ -2,9 +2,11 @@
 
 import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { contarSemelhantesAcao, corrigirCategoriaAcao, corrigirCategoriaRendaAcao, salvarNotaAcao } from '@/app/contas/acoes'
+import { DividirLancamento } from '@/components/DividirLancamento'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
+import { ehParte, origemDoId } from '@/lib/financas/divisao'
 import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
 type Props = {
@@ -32,8 +34,19 @@ const TEXTOS = {
 }
 
 // O nome da categoria da compra é um botão: toca, escolhe outra (ou cria), e decide se vale para as iguais.
-export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = 'gasto', acoes }: Props) {
+// Numa parte de lançamento dividido (id `origem#ordem`), o botão abre a divisão do lançamento inteiro.
+export function EditorCategoria(props: Props) {
+  const { transacao, grupos, subsCriadas, rotulo, tipo = 'gasto' } = props
+  if (ehParte(transacao.id)) {
+    const renda = tipo === 'renda'
+    return <DividirLancamento transacao={{ id: origemDoId(transacao.id), descricao: transacao.descricao }} grupos={renda ? [] : grupos} gruposRenda={renda ? grupos : []} subsCriadas={subsCriadas} rotulo={`${rotulo ?? transacao.grupo} · dividido`} />
+  }
+  return <EditorDeUmaCategoria {...props} />
+}
+
+function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = 'gasto', acoes }: Props) {
   const router = useRouter()
+  const [dividindo, setDividindo] = useState(false)
   const renda = tipo === 'renda'
   const t = TEXTOS[tipo]
   const titulo = useId()
@@ -114,6 +127,9 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, tipo =
             {e.erro && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{e.erro}</p>}
 
             <div className="mt-5 flex flex-col gap-2">
+              {e.etapa === 'escolher' && (
+                <button type="button" onClick={() => { e.fechar(); setDividindo(true) }} className="rounded-full px-5 py-2.5 text-base text-lev-destaque underline">Dividir em várias categorias</button>
+              )}
               {e.etapa === 'escolher' ? (
                 !e.grupoFinal && e.notaMudou ? (
                   <button type="button" onClick={() => void e.salvarSoNota()} disabled={e.salvando} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-60">
@@ -142,6 +158,7 @@ export function EditorCategoria({ transacao, grupos, subsCriadas, rotulo, tipo =
           </div>
         </div>
       )}
+      <DividirLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} grupos={renda ? [] : grupos} gruposRenda={renda ? grupos : []} subsCriadas={subsCriadas} aberta={dividindo} aoFechar={() => setDividindo(false)} />
     </>
   )
 }
