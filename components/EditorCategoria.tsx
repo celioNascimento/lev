@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { contarSemelhantesAcao, corrigirCategoriaAcao, corrigirCategoriaRendaAcao, salvarNotaAcao } from '@/app/contas/acoes'
 import { DividirLancamento } from '@/components/DividirLancamento'
+import { OcultarLancamento } from '@/components/OcultarLancamento'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
+import { useEspacoAtual } from '@/hooks/useEspacoAtual'
 import { ehParte, origemDoId } from '@/lib/financas/divisao'
 import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
@@ -47,6 +49,9 @@ export function EditorCategoria(props: Props) {
 function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = 'gasto', acoes }: Props) {
   const router = useRouter()
   const [dividindo, setDividindo] = useState(false)
+  const [ocultando, setOcultando] = useState(false)
+  // Só lançamento da Família se oculta: em "Meu" o link nem aparece (em "Tudo" a folha avisa se o lançamento for do Meu).
+  const podeOcultar = useEspacoAtual() !== 'meu'
   const renda = tipo === 'renda'
   const t = TEXTOS[tipo]
   const titulo = useId()
@@ -130,6 +135,9 @@ function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = '
               {e.etapa === 'escolher' && (
                 <button type="button" onClick={() => { e.fechar(); setDividindo(true) }} className="rounded-full px-5 py-2.5 text-base text-lev-destaque underline">Dividir em várias categorias</button>
               )}
+              {e.etapa === 'escolher' && podeOcultar && (
+                <button type="button" onClick={() => { e.fechar(); setOcultando(true) }} className="rounded-full px-5 py-2.5 text-base text-lev-destaque underline">Ocultar por um tempo</button>
+              )}
               {e.etapa === 'escolher' ? (
                 !e.grupoFinal && e.notaMudou ? (
                   <button type="button" onClick={() => void e.salvarSoNota()} disabled={e.salvando} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-60">
@@ -159,6 +167,7 @@ function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = '
         </div>
       )}
       <DividirLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} grupos={renda ? [] : grupos} gruposRenda={renda ? grupos : []} subsCriadas={subsCriadas} aberta={dividindo} aoFechar={() => setDividindo(false)} />
+      <OcultarLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} aberta={ocultando} aoFechar={() => setOcultando(false)} />
     </>
   )
 }

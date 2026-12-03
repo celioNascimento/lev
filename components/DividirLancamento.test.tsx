@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn() }))
 
 import { DividirLancamento } from './DividirLancamento'
+import { abrirOcultacaoAcao } from '@/app/contas/acoes'
 import type { AcoesDivisao } from '@/hooks/useDivisao'
 
 const GRUPOS_RENDA = ['Salário', '13º salário', 'Férias']
@@ -112,5 +113,30 @@ describe('DividirLancamento', () => {
     montar(acoes)
     await userEvent.click(screen.getByRole('button', { name: /Dividir/ }))
     expect(await screen.findByText(/não se divide/)).toBeTruthy()
+  })
+
+  it('oferece "Ocultar por um tempo" na Família e abre a folha de ocultar (compra dividida pode ser ocultada)', async () => {
+    document.cookie = 'lev_espaco=; path=/; max-age=0'
+    vi.mocked(abrirOcultacaoAcao).mockResolvedValueOnce({ ok: true, dados: { hoje: '2026-12-03', membros: [{ id: 'u-gi', nome: 'Giselle' }], parcelas: null, atual: null } })
+    const { acoes } = acoesFalsas()
+    montar(acoes)
+    await userEvent.click(screen.getByRole('button', { name: /Dividir/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ocultar por um tempo' }))
+    expect(abrirOcultacaoAcao).toHaveBeenCalledWith({ transacaoId: 'abc' })
+    expect(await screen.findByLabelText('Giselle')).toBeTruthy()
+    expect(screen.queryByText('Dividir em categorias')).toBeNull()
+  })
+
+  it('em "Meu" não oferece "Ocultar por um tempo"', async () => {
+    document.cookie = 'lev_espaco=meu; path=/'
+    try {
+      const { acoes } = acoesFalsas()
+      montar(acoes)
+      await userEvent.click(screen.getByRole('button', { name: /Dividir/ }))
+      await screen.findByText(/A última parte completa o que faltar/)
+      expect(screen.queryByRole('button', { name: 'Ocultar por um tempo' })).toBeNull()
+    } finally {
+      document.cookie = 'lev_espaco=; path=/; max-age=0'
+    }
   })
 })

@@ -1,10 +1,12 @@
 'use client'
 
 import { Split } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dividirLancamentoAcao, desfazerDivisaoAcao, lerDivisaoAcao } from '@/app/contas/acoes'
 import { Folha } from '@/components/Folha'
+import { OcultarLancamento } from '@/components/OcultarLancamento'
 import { useDivisao, type AcoesDivisao } from '@/hooks/useDivisao'
+import { useEspacoAtual } from '@/hooks/useEspacoAtual'
 import { formatarReais } from '@/lib/financas/formatar'
 import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
@@ -31,6 +33,9 @@ const campo = 'mt-1 block w-full rounded-xl border border-zinc-300 bg-lev-card p
 export function DividirLancamento({ transacao, grupos, gruposRenda = [], subsCriadas, rotulo, aberta, aoFechar, acoes }: Props) {
   const d = useDivisao(transacao.id, acoes ?? ACOES_REAIS, aoFechar)
   const abriu = useRef(false)
+  const [ocultando, setOcultando] = useState(false)
+  // Só lançamento da Família se oculta: em "Meu" o link nem aparece.
+  const podeOcultar = useEspacoAtual() !== 'meu'
   useEffect(() => {
     if (aberta && !abriu.current) { abriu.current = true; void d.abrir() }
     if (!aberta) abriu.current = false
@@ -119,12 +124,16 @@ export function DividirLancamento({ transacao, grupos, gruposRenda = [], subsCri
                 {d.jaDividido && (
                   <button type="button" onClick={() => void d.desfazer()} disabled={d.salvando} className="rounded-full px-5 py-2.5 text-base text-zinc-700 underline disabled:opacity-60">Desfazer divisão</button>
                 )}
+                {podeOcultar && (
+                  <button type="button" onClick={() => { fechar(); setOcultando(true) }} className="rounded-full px-5 py-2.5 text-base text-lev-destaque underline">Ocultar por um tempo</button>
+                )}
                 <button type="button" onClick={fechar} className="rounded-full px-5 py-2.5 text-base text-zinc-700">Cancelar</button>
               </div>
             </>
           )}
         </Folha>
       )}
+      <OcultarLancamento transacao={transacao} aberta={ocultando} aoFechar={() => setOcultando(false)} />
     </>
   )
 }
