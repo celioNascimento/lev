@@ -9,6 +9,8 @@ import type { RespostaAcao } from './personalizacao'
 // O total do lançamento não muda; a gravação é tudo-ou-nada, na função `dividir_lancamento` do banco.
 
 export type LancamentoParaDividir = {
+  // Casa dona do lançamento (é nela que a divisão vale, em qualquer visão: Tudo, Meu ou Família).
+  casaId: string
   descricao: string
   valor: number
   contaId: string
@@ -19,18 +21,16 @@ export type LancamentoParaDividir = {
 }
 
 export interface DivisoesRepo {
-  obterCasaId(): Promise<string | null>
-  // Movimentação visível para a pessoa (RLS).
+  // Movimentação visível para a pessoa (RLS); quem não enxerga recebe null.
   lancamento(id: string): Promise<LancamentoParaDividir | null>
   // Grava a divisão inteira de uma vez. Com `chave`, vale para a compra parcelada inteira. Erros de regra voltam em `erro`.
   gravar(transacaoId: string, partes: { grupo: string; sub: string | null; natureza: 'gasto' | 'renda'; valor: number }[], chave: string | null): Promise<{ ok: true } | { ok: false; erro: string }>
   // A divisão salva que vale para o lançamento (a dele ou, se não houver, a da compra parcelada) ou null.
   divisaoSalva(transacaoId: string, chave: string | null): Promise<{ divisao: DivisaoSalva; daCompra: boolean } | null>
   // Apaga a divisão deste lançamento e, se houver, a da compra parcelada dele.
-  desfazer(transacaoId: string, chave: string | null): Promise<void>
+  desfazer(transacaoId: string, chave: string | null, casaId: string): Promise<void>
 }
 
-const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function tentar(f: () => Promise<RespostaAcao>): Promise<RespostaAcao> {
@@ -49,8 +49,6 @@ export function dividirLancamento(repo: DivisoesRepo, e: EntradaDivisao): Promis
   return tentar(async () => {
     if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Lançamento não encontrado.' }
     if (!Array.isArray(e.partes)) return { ok: false, erro: 'Informe as partes da divisão.' }
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return NAO_AUTORIZADO
 
     const t = await repo.lancamento(e.transacaoId)
     if (!t) return { ok: false, erro: 'Lançamento não encontrado.' }
@@ -87,12 +85,10 @@ export function dividirLancamento(repo: DivisoesRepo, e: EntradaDivisao): Promis
 export function desfazerDivisao(repo: DivisoesRepo, e: { transacaoId: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
     if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Lançamento não encontrado.' }
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return NAO_AUTORIZADO
     const t = await repo.lancamento(e.transacaoId)
     if (!t) return { ok: false, erro: 'Lançamento não encontrado.' }
     const chave = chaveParcela({ descricao: t.descricao, parcela: t.parcela ?? detectarParcela(t.descricao), contaId: t.contaId })
-    await repo.desfazer(e.transacaoId, chave)
+    await repo.desfazer(e.transacaoId, chave, t.casaId)
     return { ok: true }
   })
 }

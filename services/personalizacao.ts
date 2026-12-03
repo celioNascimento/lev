@@ -11,6 +11,9 @@ export interface PersonalizacaoRepo {
   // Casa de quem está logado. Vem de uma consulta com o login da pessoa, então só responde
   // para quem é da casa e passou pelo segundo fator.
   obterCasaId(): Promise<string | null>
+  // A casa dona do lançamento, lida com o login da pessoa (RLS): só responde se ela enxerga o lançamento.
+  // É por ela que se grava a categoria/nota de um lançamento que já existe, inclusive na visão "Tudo".
+  casaDoLancamento(transacaoId: string): Promise<string | null>
   listarDescricoes(): Promise<{ id: string; descricao: string }[]>
   // Confere, com o login da pessoa, que a compra existe e é da casa dela.
   transacaoVisivel(transacaoId: string): Promise<boolean>
@@ -77,10 +80,10 @@ export function corrigirCategoria(repo: PersonalizacaoRepo, e: EntradaCorrecao):
     const sub = validarSub(e.sub)
     if (!sub.ok) return sub
 
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return NAO_AUTORIZADO
-
     if (!(await repo.transacaoVisivel(e.transacaoId))) return { ok: false, erro: 'Compra não encontrada.' }
+    // Vale a casa do próprio lançamento: assim também funciona em "Tudo".
+    const casaId = await repo.casaDoLancamento(e.transacaoId)
+    if (!casaId) return NAO_AUTORIZADO
 
     if (trecho) {
       await repo.salvarRegraTrecho(casaId, trecho.valor, grupo.valor, sub.valor)
@@ -107,9 +110,9 @@ export function corrigirCategoriaRenda(repo: PersonalizacaoRepo, e: EntradaCorre
     const trecho = e.trecho === undefined || e.trecho === null ? null : validarTrecho(e.trecho)
     if (trecho && !trecho.ok) return trecho
 
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return NAO_AUTORIZADO
     if (!(await repo.entradaVisivel(e.transacaoId))) return { ok: false, erro: 'Entrada não encontrada.' }
+    const casaId = await repo.casaDoLancamento(e.transacaoId)
+    if (!casaId) return NAO_AUTORIZADO
 
     if (trecho) {
       await repo.salvarRegraTrecho(casaId, trecho.valor, categoria.valor, null, 'renda')
@@ -325,9 +328,9 @@ export function salvarNota(repo: PersonalizacaoRepo, e: { transacaoId: unknown; 
     if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Compra não encontrada.' }
     const nota = validarNota(e.nota)
     if (!nota.ok) return nota
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return NAO_AUTORIZADO
     if (!(await repo.transacaoVisivel(e.transacaoId))) return { ok: false, erro: 'Compra não encontrada.' }
+    const casaId = await repo.casaDoLancamento(e.transacaoId)
+    if (!casaId) return NAO_AUTORIZADO
     if (nota.valor === '') await repo.removerNota(e.transacaoId)
     else await repo.salvarNota(casaId, e.transacaoId, nota.valor)
     return { ok: true }

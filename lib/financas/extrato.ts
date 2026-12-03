@@ -24,9 +24,6 @@ export type LinhaExtrato = {
   interna: Interna | null
   saida: boolean
   pessoa: string | null
-  // Entrada que o banco chama de transferência da mesma pessoa pode ser marcada como renda (ex.: o salário), e se já está marcada.
-  rendavel: boolean
-  renda: boolean
   // Categoria de renda (a da pessoa, a que o Lev traduz do banco ou "Sem categoria"); só em entrada, nas demais é null.
   categoriaRenda: string | null
   // Dá para escolher a categoria de renda: entrada de conta corrente, ou transferência da mesma pessoa (escolher a categoria a marca como renda).
@@ -93,12 +90,10 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           natureza: c.natureza,
           editavel: c.natureza === 'gasto' || c.natureza === 'estorno',
           aviso: t.interna ? AVISOS_INTERNA[t.interna] : t.renda ? 'Renda' : (AVISOS[c.natureza] ?? null),
-          marcavel: t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto' || c.natureza === 'entrada'),
+          marcavel: t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto'),
           interna: t.interna ?? null,
           saida: c.fluxo < 0,
           pessoa: nomeDaPessoa(t.descricao),
-          rendavel: t.contaTipo === 'BANK' && !t.manual && !t.interna && c.fluxo > 0 && (Boolean(t.renda) || c.natureza === 'transferencia_propria'),
-          renda: Boolean(t.renda),
           categoriaRenda: c.categoriaRenda,
           editavelRenda: t.contaTipo === 'BANK' && !t.interna && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'),
           projetavel: podeMarcarProjeto(c.natureza),

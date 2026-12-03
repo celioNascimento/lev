@@ -67,7 +67,7 @@ export async function corrigirCategoriaRendaAcao(e: p.EntradaCorrecaoRenda) {
 async function executarDivisao(f: (r: dv.DivisoesRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  const resposta = await f(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }
@@ -79,7 +79,7 @@ export async function dividirLancamentoAcao(e: dv.EntradaDivisao) {
 export async function lerDivisaoAcao(e: { transacaoId: unknown }): Promise<dv.RespostaDivisao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
-  return dv.lerDivisao(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()), e)
+  return dv.lerDivisao(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin()), e)
 }
 
 export async function desfazerDivisaoAcao(e: { transacaoId: unknown }) {
@@ -200,14 +200,6 @@ async function executarCaixa(f: (r: caixa.CaixaRepo) => Promise<p.RespostaAcao>)
   const resposta = await f(criarCaixaRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
-}
-
-export async function marcarRendaAcao(e: { transacaoId: unknown }) {
-  return executarCaixa((r) => caixa.marcarRenda(r, e))
-}
-
-export async function desmarcarRendaAcao(e: { transacaoId: unknown }) {
-  return executarCaixa((r) => caixa.desmarcarRenda(r, e))
 }
 
 export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unknown; cartaoId?: unknown }) {

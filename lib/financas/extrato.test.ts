@@ -75,17 +75,17 @@ describe('dinheiro da casa no extrato', () => {
     expect([manual.marcavel, cartao.marcavel, fatura.marcavel]).toEqual([false, false, false])
   })
 
-  it('transferência da mesma pessoa pode virar renda; marcada, vira entrada com o aviso "Renda"', () => {
+  it('transferência da mesma pessoa recebe categoria de renda; a marca antiga "É renda" continua valendo (entrada com o aviso "Renda")', () => {
     const sal = { id: 's', descricao: 'Transferência Recebida|CELIO ROBERTO R', valor: 2969.23, tipo: 'CREDIT' as const, data: '2026-11-05T15:00:00Z', categoria: 'Same person transfer', contaTipo: 'BANK' as const }
     const [antes] = montarExtrato([sal], '2026-11', null).dias[0].linhas
-    expect(antes).toMatchObject({ rendavel: true, renda: false, natureza: 'transferencia_propria' })
+    expect(antes).toMatchObject({ editavelRenda: true, natureza: 'transferencia_propria' })
     const [depois] = montarExtrato([{ ...sal, renda: true }], '2026-11', null).dias[0].linhas
-    expect(depois).toMatchObject({ rendavel: true, renda: true, natureza: 'entrada', aviso: 'Renda' })
+    expect(depois).toMatchObject({ editavelRenda: true, natureza: 'entrada', aviso: 'Renda' })
   })
-  it('gasto, cartão e lançamento manual não são marcáveis como renda', () => {
-    const g = { id: 'g', descricao: 'X', valor: -5, tipo: 'DEBIT' as const, data: '2026-11-05T15:00:00Z', categoria: 'Shopping', contaTipo: 'BANK' as const }
-    expect(montarExtrato([g], '2026-11', null).dias[0].linhas[0].rendavel).toBe(false)
-    expect(montarExtrato([{ ...g, valor: 5, tipo: 'CREDIT', categoria: 'Same person transfer', manual: true }], '2026-11', null).dias[0].linhas[0].rendavel).toBe(false)
+  it('"Não foi gasto?" não aparece em entrada nova; já marcada, continua aparecendo para poder desfazer', () => {
+    const pix = { id: 'p', descricao: 'Transferência Recebida|Maria Souza', valor: 100, tipo: 'CREDIT' as const, data: '2026-11-05T15:00:00Z', categoria: 'Transfer', contaTipo: 'BANK' as const }
+    expect(montarExtrato([pix], '2026-11', null).dias[0].linhas[0].marcavel).toBe(false)
+    expect(montarExtrato([{ ...pix, interna: 'marca' }], '2026-11', null).dias[0].linhas[0].marcavel).toBe(true)
   })
 })
 

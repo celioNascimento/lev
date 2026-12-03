@@ -7,6 +7,7 @@ const ID = '11111111-1111-4111-8111-111111111111'
 function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: string[] = ['Padaria', 'Pet']) {
   const r: PersonalizacaoRepo = {
     obterCasaId: vi.fn(async () => casa),
+    casaDoLancamento: vi.fn(async () => casa),
     listarDescricoes: vi.fn(async () => [
       { id: 'a', descricao: 'PADARIA SÃO JOÃO 01' }, { id: 'b', descricao: 'Padaria Sao Joao' }, { id: 'c', descricao: 'MERCADO' },
     ]),
@@ -19,6 +20,40 @@ function repoFalso(casa: string | null = 'casa-1', visivel = true, proprias: str
   }
   return r
 }
+
+// Visão "Tudo": não há casa única (obterCasaId é null), mas o lançamento já pertence a uma casa, e é nela que se grava.
+describe('em "Tudo": grava na casa do próprio lançamento', () => {
+  function emTudo(visivel = true) {
+    const r = repoFalso(null, visivel)
+    r.casaDoLancamento = vi.fn(async () => (visivel ? 'casa-fam' : null))
+    return r
+  }
+  it('categoria de gasto, só desta compra e para todas com o nome', async () => {
+    const r = emTudo()
+    expect(await corrigirCategoria(r, { transacaoId: ID, grupo: 'Padaria' })).toEqual({ ok: true, afetadas: 1 })
+    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-fam', ID, 'Padaria', null)
+    await corrigirCategoria(r, { transacaoId: ID, grupo: 'Padaria', trecho: 'padaria' })
+    expect(r.salvarRegraTrecho).toHaveBeenCalledWith('casa-fam', 'padaria', 'Padaria', null)
+  })
+  it('categoria de renda (a conta compartilhada gera renda da Família)', async () => {
+    const r = emTudo()
+    expect((await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário' })).ok).toBe(true)
+    expect(r.salvarRegraTransacao).toHaveBeenCalledWith('casa-fam', ID, 'Salário', null, 'renda')
+  })
+  it('nota', async () => {
+    const r = emTudo()
+    expect(await salvarNota(r, { transacaoId: ID, nota: 'Presente da mãe' })).toEqual({ ok: true })
+    expect(r.salvarNota).toHaveBeenCalledWith('casa-fam', ID, 'Presente da mãe')
+  })
+  it('lançamento que a pessoa não enxerga não grava nada', async () => {
+    const r = emTudo(false)
+    expect((await corrigirCategoria(r, { transacaoId: ID, grupo: 'Padaria' })).ok).toBe(false)
+    expect((await corrigirCategoriaRenda(r, { transacaoId: ID, categoria: 'Salário' })).ok).toBe(false)
+    expect((await salvarNota(r, { transacaoId: ID, nota: 'x' })).ok).toBe(false)
+    expect(r.salvarRegraTransacao).not.toHaveBeenCalled()
+    expect(r.salvarNota).not.toHaveBeenCalled()
+  })
+})
 
 describe('corrigirCategoria', () => {
   it('sem trecho: corrige só a compra', async () => {
@@ -53,7 +88,7 @@ describe('corrigirCategoria', () => {
     expect((await corrigirCategoria(r, { transacaoId: ID, grupo: '   ' })).ok).toBe(false)
     expect((await corrigirCategoria(r, { transacaoId: ID, grupo: 'A'.repeat(41) })).ok).toBe(false)
     expect((await corrigirCategoria(r, { transacaoId: ID, grupo: 'A', trecho: 'a' })).ok).toBe(false)
-    expect(r.obterCasaId).not.toHaveBeenCalled()
+    expect(r.casaDoLancamento).not.toHaveBeenCalled()
   })
   it('quem não é da casa (ou sem segundo fator) não grava nada', async () => {
     const r = repoFalso(null)

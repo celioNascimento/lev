@@ -1,8 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Espaco } from '@/lib/espaco/espaco'
 import type { DivisaoSalva } from '@/lib/financas/divisao'
 import type { DivisoesRepo } from './divisoes'
-import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
 // Leitura com o cliente do USUÁRIO (RLS). Gravação pelo cliente de SERVIÇO (função do banco), só depois de conferir o acesso.
 
@@ -32,17 +30,16 @@ export async function listarDivisoes(db: SupabaseClient): Promise<DivisoesSalvas
   return { porTransacao, porChave }
 }
 
-export function criarDivisoesRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): DivisoesRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
+export function criarDivisoesRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): DivisoesRepo {
   return {
-    obterCasaId: () => pers.obterCasaId(),
     async lancamento(id) {
-      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('descricao, valor, conta_id, categoria, data, parcela_atual, parcela_total, contas_bancarias(tipo)').eq('id', id).maybeSingle()
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('casa_id, descricao, valor, conta_id, categoria, data, parcela_atual, parcela_total, contas_bancarias(tipo)').eq('id', id).maybeSingle()
       if (error) falha('ler o lançamento', error)
       if (!data) return null
       const conta = Array.isArray(data.contas_bancarias) ? data.contas_bancarias[0] : data.contas_bancarias
       if (!conta) return null
       return {
+        casaId: String(data.casa_id),
         descricao: String(data.descricao),
         valor: Number(data.valor),
         contaId: String(data.conta_id),
@@ -78,12 +75,10 @@ export function criarDivisoesRepo(usuarioDb: SupabaseClient, servicoDb: Supabase
       }
       return { ok: true as const }
     },
-    async desfazer(transacaoId, chave) {
+    async desfazer(transacaoId, chave, casaId) {
       const propria = await servicoDb.from('divisoes_transacao').delete().eq('transacao_id', transacaoId)
       if (propria.error) falha('desfazer a divisão', propria.error)
       if (chave) {
-        const casaId = await pers.obterCasaId()
-        if (!casaId) return
         const daCompra = await servicoDb.from('divisoes_transacao').delete().eq('casa_id', casaId).eq('chave_parcela', chave)
         if (daCompra.error) falha('desfazer a divisão da compra', daCompra.error)
       }

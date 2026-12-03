@@ -4,13 +4,13 @@ import { desfazerDivisao, dividirLancamento, lerDivisao, type DivisoesRepo, type
 const ID = '11111111-1111-4111-8111-111111111111'
 const CONTA = '22222222-2222-4222-8222-222222222222'
 
-const entrada: LancamentoParaDividir = { descricao: 'Transferência Célio', valor: 4775.45, contaId: CONTA, contaTipo: 'BANK', categoria: 'Same person transfer', data: '2026-11-29T00:40:00Z', parcela: null }
-const compra: LancamentoParaDividir = { descricao: 'Loja X 2/5', valor: 200, contaId: CONTA, contaTipo: 'CREDIT', categoria: 'Shopping', data: '2026-11-10T12:00:00Z', parcela: { atual: 2, total: 5 } }
+const entrada: LancamentoParaDividir = { casaId: 'casa-fam', descricao: 'Transferência Célio', valor: 4775.45, contaId: CONTA, contaTipo: 'BANK', categoria: 'Same person transfer', data: '2026-11-29T00:40:00Z', parcela: null }
+const compra: LancamentoParaDividir = { casaId: 'casa-fam', descricao: 'Loja X 2/5', valor: 200, contaId: CONTA, contaTipo: 'CREDIT', categoria: 'Shopping', data: '2026-11-10T12:00:00Z', parcela: { atual: 2, total: 5 } }
 
-function repoFalso(l: LancamentoParaDividir | null, casa: string | null = 'casa-1') {
+function repoFalso(l: LancamentoParaDividir | null) {
   const gravar = vi.fn(async () => ({ ok: true as const }))
   const desfazer = vi.fn(async () => {})
-  const repo: DivisoesRepo = { obterCasaId: async () => casa, lancamento: async () => l, gravar, desfazer, divisaoSalva: async () => null }
+  const repo: DivisoesRepo = { lancamento: async () => l, gravar, desfazer, divisaoSalva: async () => null }
   return { repo, gravar, desfazer }
 }
 
@@ -37,8 +37,7 @@ describe('dividirLancamento', () => {
     expect(gravar).not.toHaveBeenCalled()
   })
 
-  it('exige login/casa, lançamento visível e id válido', async () => {
-    expect((await dividirLancamento(repoFalso(entrada, null).repo, { transacaoId: ID, partes: salarioE13 })).ok).toBe(false)
+  it('exige lançamento visível e id válido', async () => {
     expect((await dividirLancamento(repoFalso(null).repo, { transacaoId: ID, partes: salarioE13 })).ok).toBe(false)
     expect((await dividirLancamento(repoFalso(entrada).repo, { transacaoId: 'x', partes: salarioE13 })).ok).toBe(false)
     expect((await dividirLancamento(repoFalso(entrada).repo, { transacaoId: ID, partes: 'x' })).ok).toBe(false)
@@ -88,17 +87,16 @@ describe('desfazerDivisao', () => {
   it('apaga a divisão do lançamento e, se parcelado, a da compra', async () => {
     const a = repoFalso(entrada)
     expect((await desfazerDivisao(a.repo, { transacaoId: ID })).ok).toBe(true)
-    expect(a.desfazer).toHaveBeenCalledWith(ID, null)
+    // A divisão vale na casa dona do lançamento, em qualquer visão (Tudo, Meu ou Família).
+    expect(a.desfazer).toHaveBeenCalledWith(ID, null, 'casa-fam')
     const b = repoFalso(compra)
     await desfazerDivisao(b.repo, { transacaoId: ID })
-    expect(b.desfazer).toHaveBeenCalledWith(ID, expect.stringMatching(/\|5\|/))
+    expect(b.desfazer).toHaveBeenCalledWith(ID, expect.stringMatching(/\|5\|/), 'casa-fam')
   })
-  it('sem login ou lançamento, não apaga', async () => {
-    const a = repoFalso(entrada, null)
+  it('lançamento que a pessoa não enxerga: não apaga', async () => {
+    const a = repoFalso(null)
     expect((await desfazerDivisao(a.repo, { transacaoId: ID })).ok).toBe(false)
     expect(a.desfazer).not.toHaveBeenCalled()
-    const b = repoFalso(null)
-    expect((await desfazerDivisao(b.repo, { transacaoId: ID })).ok).toBe(false)
   })
 })
 
@@ -118,10 +116,6 @@ describe('lerDivisao', () => {
   it('pagamento de fatura não se divide (natureza nula)', async () => {
     const r = await lerDivisao(repoFalso({ ...entrada, valor: -500, categoria: 'Credit card payment', descricao: 'Pagamento de fatura' }).repo, { transacaoId: ID })
     expect(r.ok && r.dados.natureza).toBeNull()
-  })
-  it('abre mesmo sem uma casa única (visão "Tudo"): ler só depende do que a pessoa enxerga', async () => {
-    const r = await lerDivisao(repoFalso(entrada, null).repo, { transacaoId: ID })
-    expect(r.ok && r.dados.natureza).toBe('renda')
   })
   it('lançamento que a pessoa não enxerga devolve erro', async () => {
     expect((await lerDivisao(repoFalso(null).repo, { transacaoId: ID })).ok).toBe(false)

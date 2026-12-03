@@ -112,6 +112,11 @@ export function criarPersonalizacaoRepo(usuarioDb: SupabaseClient, servicoDb: Su
       if (error) falha('ler as descrições', error)
       return (data ?? []).map((t) => ({ id: String(t.id), descricao: String(t.descricao) }))
     },
+    async casaDoLancamento(transacaoId) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('casa_id').eq('id', transacaoId).maybeSingle()
+      if (error) falha('conferir a casa do lançamento', error)
+      return data?.casa_id ? String(data.casa_id) : null
+    },
     async transacaoVisivel(transacaoId) {
       const { data, error } = await usuarioDb.from('transacoes_bancarias').select('id').eq('id', transacaoId).maybeSingle()
       if (error) falha('conferir a compra', error)
