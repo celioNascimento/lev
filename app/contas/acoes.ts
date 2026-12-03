@@ -1,6 +1,6 @@
 // As ações do servidor, na porta de entrada que as telas usam. Aqui o navegador confere o espaço antes de chamar:
 // em "Tudo", criar algo novo pergunta "Em qual espaço?" e alterar/apagar pede para escolher Meu ou Família.
-// Exceção: categorizar, dividir e anotar um lançamento que já existe vale em "Tudo" (sem `editando`), porque o
+// Exceção: categorizar, dividir, ocultar por um tempo e anotar um lançamento que já existe vale em "Tudo" (sem `editando`), porque o
 // lançamento já pertence a uma casa e o servidor grava nela. O resto o servidor confere de novo.
 import { criando, editando } from '@/lib/espaco/com-espaco'
 import * as servidor from './acoes-servidor'
@@ -10,6 +10,9 @@ export const corrigirCategoriaRendaAcao = servidor.corrigirCategoriaRendaAcao
 export const dividirLancamentoAcao = servidor.dividirLancamentoAcao
 export const lerDivisaoAcao = servidor.lerDivisaoAcao
 export const desfazerDivisaoAcao = servidor.desfazerDivisaoAcao
+export const ocultarLancamentoAcao = servidor.ocultarLancamentoAcao
+export const mostrarLancamentoAcao = servidor.mostrarLancamentoAcao
+export const lerOcultacaoAcao = servidor.lerOcultacaoAcao
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao
 export const salvarRendaAcao = editando(servidor.salvarRendaAcao)
 export const salvarOrcamentoAcao = editando(servidor.salvarOrcamentoAcao)

@@ -53,6 +53,11 @@ describe('migrations', () => {
       if (f === '20261203000000_dividir_lancamentos.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(tag_transacao|projeto_gastos|divisoes_transacao)\b/gi, '')
       }
+      // Presente oculto: "mostrar de novo" apaga só a ocultação que a própria pessoa criou (tabela nova desta migration);
+      // as linhas dos lançamentos não são tocadas (só perdem a ligação com a ocultação).
+      if (f === '20261203230000_presente_oculto.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.ocultacoes_transacao\b/gi, '')
+      }
       // Mesma ideia para mover um projeto: os gastos reais ligados a ele saem (as compras ficam no espaço de origem).
       if (f === '20261201233000_mover_projeto_de_espaco.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.projeto_gastos\b/gi, '')

@@ -2,6 +2,7 @@ import {
   CATEGORIAS_INVESTIMENTO,
   CATEGORIA_PAGAMENTO_FATURA,
   CATEGORIA_TRANSFERENCIA_PROPRIA,
+  GRUPO_EM_PROCESSAMENTO,
   SEM_CATEGORIA_RENDA,
   grupoDaCategoria,
   rendaDaCategoria,
@@ -74,8 +75,15 @@ function regraDaParte(t: TransacaoBruta, natureza: 'gasto' | 'renda'): RegraUsua
   return { grupo: t.parte.grupo, sub: t.parte.sub ?? undefined, transacaoId: t.id, natureza }
 }
 
+// Lançamento escondido de quem lê: vale nos totais (gasto ou entrada pelo sentido do dinheiro), mas sem categoria nem regra.
+function classificarReservada(t: TransacaoBruta, fluxo: number): Classificada {
+  const natureza: Natureza = fluxo < 0 ? 'gasto' : t.contaTipo === 'CREDIT' ? 'estorno' : 'entrada'
+  return { id: t.id, grupo: GRUPO_EM_PROCESSAMENTO, sub: null, natureza, fluxo, mes: mesLocal(t.data), porRegra: false, categoriaRenda: natureza === 'entrada' ? GRUPO_EM_PROCESSAMENTO : null, rendaPorRegra: false }
+}
+
 export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Classificada {
   const fluxo = fluxoNormalizado(t)
+  if (t.reservada) return classificarReservada(t, fluxo)
   const regra = regraDaParte(t, 'gasto') ?? acharRegra(t, regras, 'gasto')
   const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 ? (regraDaParte(t, 'renda') ?? acharRegra(t, regras, 'renda')) : undefined
   const natureza = naturezaDe(t, fluxo, Boolean(regraRenda))

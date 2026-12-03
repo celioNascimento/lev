@@ -9,6 +9,7 @@ type Linha = { id: string; casa_id: string; descricao: string; valor: number; da
 function clienteComMovimentacoes(linhas: Linha[]): SupabaseClient {
   const completas = linhas.map((l) => ({ conta_id: `conta-${l.casa_id}`, tipo: l.valor < 0 ? 'DEBIT' : 'CREDIT', categoria: null, parcela_atual: null, parcela_total: null, fatura_mes_previsto: null, manual: false, moeda: null, contas_bancarias: { tipo: 'BANK' }, ...l }))
   return {
+    rpc: async () => ({ data: [], error: null }),
     from: (tabela: string) => {
       const resultado = { data: tabela === 'transacoes_bancarias' ? completas : [], error: null }
       // Qualquer método da cadeia (select, gte, order, limit, eq...) devolve o mesmo objeto; esperar por ele entrega o resultado.
