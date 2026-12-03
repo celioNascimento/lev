@@ -19,6 +19,8 @@ import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investiment
 import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as dv from '@/services/divisoes'
 import { criarDivisoesRepo } from '@/services/divisoes-repo'
+import * as oc from '@/services/ocultacoes'
+import { criarOcultacoesRepo } from '@/services/ocultacoes-repo'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as me from '@/services/mover-espaco'
@@ -84,6 +86,30 @@ export async function lerDivisaoAcao(e: { transacaoId: unknown }): Promise<dv.Re
 
 export async function desfazerDivisaoAcao(e: { transacaoId: unknown }) {
   return executarDivisao((r) => dv.desfazerDivisao(r, e))
+}
+
+// Presente oculto: esconder um lançamento da Família de um membro (ou da casa toda) até uma data, e mostrar de novo.
+// Como categorizar e dividir, vale em "Tudo": o lançamento já pertence a uma casa e o banco confere o resto.
+async function executarOcultacao(f: (r: oc.OcultacoesRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarOcultacoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), usuario.id))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function ocultarLancamentoAcao(e: oc.EntradaOcultacao) {
+  return executarOcultacao((r) => oc.ocultarLancamento(r, e))
+}
+
+export async function mostrarLancamentoAcao(e: { transacaoId: unknown }) {
+  return executarOcultacao((r) => oc.mostrarLancamento(r, e))
+}
+
+export async function lerOcultacaoAcao(e: { transacaoId: unknown }): Promise<oc.RespostaOcultacao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  return oc.lerOcultacao(criarOcultacoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), usuario.id), e)
 }
 
 export async function contarSemelhantesAcao(trecho: string): Promise<number> {

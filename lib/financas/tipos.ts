@@ -49,6 +49,9 @@ export type TransacaoBruta = {
   // Só nas partes geradas por `expandirPartes`: de qual lançamento vieram e a categoria da parte. A parte é uma
   // "mini-movimentação" (id `origem#ordem`, valor = o da parte) e `classificar` usa esta categoria no lugar da regra.
   parte?: { origemId: string; ordem: number; de: number; grupo: string; sub: string | null; natureza: 'gasto' | 'renda' }
+  // Lançamento que outra pessoa da casa escondeu de quem está lendo (presente oculto): só valor, data e conta são verdadeiros.
+  // A descrição é um texto neutro e a categoria some; não se edita, não entra em tag, projeto nem regra.
+  reservada?: boolean
 }
 
 export type ParteDividida = { grupo: string; sub: string | null; natureza: 'gasto' | 'renda'; valor: number }

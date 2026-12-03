@@ -14,6 +14,8 @@ import { comEstimativas } from './cotacoes'
 import { expandirPartes, resolverDivisao } from '@/lib/financas/divisao'
 import { listarDivisoes } from './divisoes-repo'
 import { listarMarcasProjeto } from './projeto-gastos-repo'
+import { listarReservadas } from './ocultacoes-repo'
+import { transacaoReservada } from '@/lib/financas/reservada'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
 // é da casa, ou não passou pelo segundo fator, não recebe nada.
@@ -83,6 +85,21 @@ export async function listarNotas(db: SupabaseClient): Promise<Record<string, st
   return Object.fromEntries((data ?? []).map((n) => [String(n.transacao_id), String(n.nota)]))
 }
 
+// Lançamentos que outra pessoa da casa escondeu de quem lê (presente oculto). A função do banco não passa pelo filtro de espaço
+// (Meu/Família/Tudo), então só valem os de contas que a consulta de contas, já filtrada pelo espaço, devolve.
+async function lerReservadas(db: SupabaseClient, desdeISO: string, contaId?: string): Promise<TransacaoBruta[]> {
+  const linhas = await listarReservadas(db, desdeISO)
+  const doExtrato = contaId ? linhas.filter((l) => l.conta_id === contaId) : linhas
+  if (doExtrato.length === 0) return []
+  const { data, error } = await db.from('contas_bancarias').select('id, tipo').in('id', [...new Set(doExtrato.map((l) => l.conta_id))])
+  if (error) falha('ler as contas dos lançamentos reservados', error)
+  const tipos = new Map((data ?? []).map((c) => [String(c.id), c.tipo === 'CREDIT' ? ('CREDIT' as const) : ('BANK' as const)]))
+  return doExtrato.flatMap((l) => {
+    const tipo = tipos.get(l.conta_id)
+    return tipo ? [transacaoReservada(l, tipo)] : []
+  })
+}
+
 // `contaId` limita a uma conta (extrato); sem ele vêm as de todas as contas.
 // Lançamento que a pessoa dividiu em várias categorias vem trocado pelas suas partes (cada parte é uma mini-movimentação com o valor
 // dela; a soma é o total). `inteiras: true` devolve o lançamento inteiro, com `divisao` preenchida (extrato e conferência).
@@ -97,6 +114,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
   // As consultas auxiliares não dependem da principal: saem juntas, em vez de uma esperar a outra (cada ida ao banco custa tempo).
   const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas, tags, tagsDasTransacoes, marcasProjeto, divisoes] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db), listarTags(db), listarTagsDasTransacoes(db), listarMarcasProjeto(db), listarDivisoes(db)])
   if (error) falha('ler as movimentações', error)
+  const reservadas = await lerReservadas(db, desdeISO, contaId)
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
   const configsCartao = Object.fromEntries(Object.entries(configsBase).map(([id, c]) => [id, comFechamentos(c, faturasDigitadas.filter((f) => f.contaId === id))]))
   const linhas = (data ?? []) as unknown as LinhaTransacao[]
@@ -126,7 +144,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto), projeto, divisao }]
   })
   // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
-  const todas = await comEstimativas(lidas)
+  const todas = await comEstimativas([...lidas, ...reservadas])
   return opcoes.inteiras ? todas : expandirPartes(todas)
 }
 
@@ -246,6 +264,11 @@ export async function listarContas(db: SupabaseClient): Promise<ContaCorrente[]>
     const lancs = await db.from('transacoes_bancarias').select('conta_id, valor').in('conta_id', manuais).limit(20000)
     if (lancs.error) falha('ler os lançamentos manuais', lancs.error)
     for (const l of lancs.data ?? []) somas.set(String(l.conta_id), [...(somas.get(String(l.conta_id)) ?? []), Number(l.valor)])
+    // O que outra pessoa escondeu de quem lê também mexe no saldo (só valor e conta; só das contas manuais já filtradas pelo espaço).
+    const doEspaco = new Set(manuais)
+    for (const l of await listarReservadas(db, '1970-01-01T00:00:00Z')) {
+      if (doEspaco.has(l.conta_id)) somas.set(l.conta_id, [...(somas.get(l.conta_id) ?? []), Number(l.valor)])
+    }
   }
   const apelidos = await listarApelidos(db)
   return (data ?? []).map((c) => ({

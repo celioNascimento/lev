@@ -2,6 +2,8 @@
 
 export const GRUPO_OUTROS = 'Outros'
 export const GRUPO_PIX = 'Pix e transferências'
+// Onde caem os lançamentos que a pessoa não pode ver (presente oculto): entram nos totais, mas sem categoria.
+export const GRUPO_EM_PROCESSAMENTO = 'Em processamento'
 
 const GRUPOS_POR_CATEGORIA: Record<string, string> = {
   Groceries: 'Mercado',

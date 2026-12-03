@@ -1,0 +1,101 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { diaDeHoje } from '@/lib/financas/periodo'
+import type { LinhaReservada } from '@/lib/financas/reservada'
+import type { OcultacoesRepo } from './ocultacoes'
+
+// Leitura com o cliente do USUÁRIO (RLS). Gravação pelo cliente de SERVIÇO (funções do banco), só depois de conferir o acesso.
+
+function falha(acao: string, erro: { message: string }): never {
+  throw new Error(`Falha ao ${acao}: ${erro.message}`)
+}
+
+// Função ainda não criada no banco (migration não aplicada): 42883 no Postgres, PGRST202 no PostgREST.
+const funcaoAusente = (e: { code?: string }) => e.code === '42883' || e.code === 'PGRST202'
+const tabelaAusente = (e: { code?: string }) => e.code === '42P01' || e.code === 'PGRST205'
+
+// Lançamentos que outra pessoa da casa escondeu de quem lê: só valor, data, tipo, conta, moeda e parcela (sem nome nem categoria).
+// Atenção: esta chamada não passa pelo filtro de espaço (Meu/Família/Tudo): quem usa filtra pelas contas do espaço.
+export async function listarReservadas(db: SupabaseClient, desdeISO: string): Promise<LinhaReservada[]> {
+  const { data, error } = await db.rpc('lancamentos_reservados', { p_desde: desdeISO })
+  if (error) {
+    if (funcaoAusente(error)) return []
+    falha('ler os lançamentos reservados', error)
+  }
+  return ((data ?? []) as LinhaReservada[]).map((l) => ({
+    id: String(l.id),
+    conta_id: String(l.conta_id),
+    valor: l.valor,
+    tipo: l.tipo === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+    data: String(l.data),
+    parcela_atual: l.parcela_atual === null ? null : Number(l.parcela_atual),
+    parcela_total: l.parcela_total === null ? null : Number(l.parcela_total),
+    moeda: l.moeda ? String(l.moeda) : null,
+    fatura_mes_previsto: l.fatura_mes_previsto ? String(l.fatura_mes_previsto) : null,
+    manual: Boolean(l.manual),
+  }))
+}
+
+function mensagemDeRegra(erro: { message?: string }): string | null {
+  // Só as mensagens que escrevemos ("LEV: ...") vão para a tela; o resto é detalhe interno.
+  const msg = erro.message ?? ''
+  return msg.startsWith('LEV:') ? msg.slice(4).trim() : null
+}
+
+export function criarOcultacoesRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, usuarioId: string): OcultacoesRepo {
+  return {
+    async lancamento(id) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('casa_id, descricao, conta_id, parcela_atual, parcela_total').eq('id', id).maybeSingle()
+      if (error) falha('ler o lançamento', error)
+      if (!data) return null
+      return {
+        casaId: String(data.casa_id),
+        descricao: String(data.descricao),
+        contaId: String(data.conta_id),
+        parcela: data.parcela_atual && data.parcela_total ? { atual: Number(data.parcela_atual), total: Number(data.parcela_total) } : null,
+      }
+    },
+    async ocultar(d) {
+      const { error } = await servicoDb.rpc('ocultar_lancamento', {
+        p_transacao: d.transacaoId,
+        p_quem: usuarioId,
+        p_casa_toda: d.casaToda,
+        p_usuarios: d.usuarios,
+        p_ate: d.ate,
+        p_chave_ts: d.chave,
+        p_executar: true,
+      })
+      if (error) {
+        const msg = mensagemDeRegra(error)
+        if (msg) return { ok: false as const, erro: msg }
+        falha('ocultar o lançamento', error)
+      }
+      return { ok: true as const }
+    },
+    async mostrar(transacaoId) {
+      const { error } = await servicoDb.rpc('mostrar_lancamento', { p_transacao: transacaoId, p_quem: usuarioId })
+      if (error) {
+        const msg = mensagemDeRegra(error)
+        if (msg) return { ok: false as const, erro: msg }
+        falha('mostrar o lançamento', error)
+      }
+      return { ok: true as const }
+    },
+    async ocultacaoDe(transacaoId) {
+      const t = await usuarioDb.from('transacoes_bancarias').select('oculta_id').eq('id', transacaoId).maybeSingle()
+      if (t.error) falha('ler o lançamento', t.error)
+      const ocultaId = t.data?.oculta_id ? String(t.data.oculta_id) : null
+      if (!ocultaId) return null
+      // A tabela só devolve as ocultações da própria pessoa (RLS): quem não ocultou recebe null.
+      const o = await usuarioDb.from('ocultacoes_transacao').select('casa_toda, usuarios, ate').eq('id', ocultaId).maybeSingle()
+      if (o.error) {
+        if (tabelaAusente(o.error)) return null
+        falha('ler a ocultação', o.error)
+      }
+      if (!o.data) return null
+      const ate = String(o.data.ate)
+      // Já passou o dia de reaparecer: não há mais nada escondido.
+      if (ate <= diaDeHoje()) return null
+      return { ate, casaToda: Boolean(o.data.casa_toda), usuarios: ((o.data.usuarios ?? []) as unknown[]).map(String) }
+    },
+  }
+}
