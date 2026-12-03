@@ -187,3 +187,12 @@ describe('entradasDaCategoria', () => {
     expect(r.entradas.map((e) => e.descricao)).toEqual(['Pix amigo'])
   })
 })
+
+describe('"Interests charged" positivo (JCP/dividendo)', () => {
+  it('entrada vira Rendimentos; juros cobrados (saída) continuam gasto', () => {
+    const jcp = t({ descricao: 'JUROS S/ CAPITAL DE CLIENTES TAEE11', valor: 7.12, categoria: 'Interests charged' })
+    expect(classificar(jcp)).toMatchObject({ natureza: 'entrada', categoriaRenda: 'Rendimentos' })
+    const cobrado = t({ descricao: 'Juros cheque especial', valor: -7.12, tipo: 'DEBIT', categoria: 'Interests charged' })
+    expect(classificar(cobrado)).toMatchObject({ natureza: 'gasto', categoriaRenda: null })
+  })
+})

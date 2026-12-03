@@ -72,6 +72,8 @@ export const CATEGORIAS_RENDA_SUGERIDAS = ['Salário', '13º salário', 'Férias
 // Categorias do banco (Pluggy) que o Lev já traduz sozinho para uma categoria de renda. A pessoa pode corrigir.
 const RENDA_POR_CATEGORIA: Record<string, string> = {
   'Proceeds interests and dividends': 'Rendimentos',
+  // O Pluggy chama assim o JCP/dividendo que cai na conta (ex.: TAEE11). Só vale em entrada: juros cobrados (saída) seguem como gasto.
+  'Interests charged': 'Rendimentos',
 }
 
 export function rendaDaCategoria(categoria: string | null): string | null {
