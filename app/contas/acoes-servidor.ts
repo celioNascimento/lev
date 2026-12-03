@@ -19,6 +19,8 @@ import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investiment
 import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as dv from '@/services/divisoes'
 import { criarDivisoesRepo } from '@/services/divisoes-repo'
+import * as pf from '@/services/perfil'
+import { criarPerfilRepo } from '@/services/perfil-repo'
 import * as oc from '@/services/ocultacoes'
 import { criarOcultacoesRepo } from '@/services/ocultacoes-repo'
 import * as fe from '@/services/fatura-exata'
@@ -110,6 +112,15 @@ export async function lerOcultacaoAcao(e: { transacaoId: unknown }): Promise<oc.
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
   return oc.lerOcultacao(criarOcultacoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), usuario.id), e)
+}
+
+// O nome da pessoa (pedido no primeiro acesso e editável em Configurações). Vale nos dois espaços: não depende de Meu/Família.
+export async function salvarMeuNomeAcao(e: { nome: unknown }): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await pf.salvarMeuNome(criarPerfilRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), e)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
 }
 
 export async function contarSemelhantesAcao(trecho: string): Promise<number> {

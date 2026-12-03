@@ -10,6 +10,7 @@ describe('PainelConfiguracoes (lista)', () => {
     expect(screen.getByRole('region', { name: 'Ajustes' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Dados' })).toBeTruthy()
     const caminhos: Record<string, string> = {
+      'Meu nome': '/contas/configuracoes/meu-nome',
       'Cartão: fechamento e vencimento': '/contas/configuracoes/cartao',
       'Nomes dos bancos': '/contas/configuracoes/nomes-dos-bancos',
       'Espaço de cada conta': '/contas/configuracoes/espaco-das-contas',
@@ -22,7 +23,7 @@ describe('PainelConfiguracoes (lista)', () => {
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(8)
+    expect(screen.getAllByRole('listitem')).toHaveLength(9)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

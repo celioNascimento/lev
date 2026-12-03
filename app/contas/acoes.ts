@@ -13,6 +13,7 @@ export const desfazerDivisaoAcao = servidor.desfazerDivisaoAcao
 export const ocultarLancamentoAcao = servidor.ocultarLancamentoAcao
 export const mostrarLancamentoAcao = servidor.mostrarLancamentoAcao
 export const lerOcultacaoAcao = servidor.lerOcultacaoAcao
+export const salvarMeuNomeAcao = servidor.salvarMeuNomeAcao
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao
 export const salvarRendaAcao = editando(servidor.salvarRendaAcao)
 export const salvarOrcamentoAcao = editando(servidor.salvarOrcamentoAcao)
