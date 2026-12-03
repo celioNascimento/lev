@@ -119,8 +119,11 @@ describe('lerDivisao', () => {
     const r = await lerDivisao(repoFalso({ ...entrada, valor: -500, categoria: 'Credit card payment', descricao: 'Pagamento de fatura' }).repo, { transacaoId: ID })
     expect(r.ok && r.dados.natureza).toBeNull()
   })
-  it('sem acesso ou lançamento, devolve erro', async () => {
-    expect((await lerDivisao(repoFalso(entrada, null).repo, { transacaoId: ID })).ok).toBe(false)
+  it('abre mesmo sem uma casa única (visão "Tudo"): ler só depende do que a pessoa enxerga', async () => {
+    const r = await lerDivisao(repoFalso(entrada, null).repo, { transacaoId: ID })
+    expect(r.ok && r.dados.natureza).toBe('renda')
+  })
+  it('lançamento que a pessoa não enxerga devolve erro', async () => {
     expect((await lerDivisao(repoFalso(null).repo, { transacaoId: ID })).ok).toBe(false)
   })
 })
