@@ -8,7 +8,7 @@ import { resumoCaixa } from '@/lib/financas/caixa'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'X', valor: -10, tipo: 'DEBIT',

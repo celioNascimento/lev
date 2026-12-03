@@ -33,7 +33,7 @@ export async function ContasConferirFatura({ searchParams }: { searchParams: Ped
   const hojeDia = diaDeHoje()
   const { config, aberta, mes } = contextoDoCartao({ cartao, casa, porCartao: porCartao[id], faturas: faturas.filter((f) => f.contaId === id), hojeDia, mesPedido: pedido.mes, ateAberta: true })
 
-  const todas = await listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3)))
+  const todas = await listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3)), undefined, { inteiras: true })
   const daFatura = (m: string) => faturas.find((f) => f.contaId === id && f.mes === m) ?? null
   const pagaDe = (m: string) => pagas.some((p) => p.contaId === id && p.mes === m)
   const conferir = (m: string) => faturaDoCartao({ transacoes: todas, cartaoId: id, totalCartoes: cartoes.length, mes: m, hoje: hojeDia, config, digitada: daFatura(m), pagaManual: pagaDe(m) })

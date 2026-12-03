@@ -16,7 +16,7 @@ export async function ContasTag({ id }: { id: string }) {
   if (!ID.test(id)) notFound()
 
   const db = await criarClienteDoEspaco()
-  const [tags, transacoes, { regras }] = await Promise.all([listarTags(db), listarTransacoes(db, inicioBusca(deslocarMes(mesDeHoje(), -12))), carregarCategorias(db)])
+  const [tags, transacoes, { regras }] = await Promise.all([listarTags(db), listarTransacoes(db, inicioBusca(deslocarMes(mesDeHoje(), -12)), undefined, { inteiras: true }), carregarCategorias(db)])
   const tag = tags.find((t) => t.id === id)
   if (!tag) notFound()
   return <PainelTag tag={tag} resumo={resumoDaTag(transacoes, id, regras)} sugestoes={sugestoesDoPeriodo(transacoes, tag, regras)} />

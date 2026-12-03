@@ -43,7 +43,15 @@ export type TransacaoBruta = {
   contaId?: string
   // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).
   cartaoPago?: string | null
+  // A pessoa dividiu este lançamento em várias categorias. Valores em reais (positivos) já ajustados a este lançamento;
+  // a soma é exatamente o total dele. Só existe no lançamento inteiro (antes de `expandirPartes`).
+  divisao?: ParteDividida[]
+  // Só nas partes geradas por `expandirPartes`: de qual lançamento vieram e a categoria da parte. A parte é uma
+  // "mini-movimentação" (id `origem#ordem`, valor = o da parte) e `classificar` usa esta categoria no lugar da regra.
+  parte?: { origemId: string; ordem: number; de: number; grupo: string; sub: string | null; natureza: 'gasto' | 'renda' }
 }
+
+export type ParteDividida = { grupo: string; sub: string | null; natureza: 'gasto' | 'renda'; valor: number }
 
 export type RegraUsuario = {
   grupo: string
