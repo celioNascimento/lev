@@ -114,8 +114,7 @@ export type RespostaDivisao = { ok: true; dados: DivisaoParaEditar } | { ok: fal
 export async function lerDivisao(repo: DivisoesRepo, e: { transacaoId: unknown }): Promise<RespostaDivisao> {
   try {
     if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Lançamento não encontrado.' }
-    const casaId = await repo.obterCasaId()
-    if (!casaId) return { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
+    // Só leitura, pelo login da pessoa (RLS): vale também em "Tudo", onde não há uma casa única (só gravar exige escolher Meu ou Família).
     const t = await repo.lancamento(e.transacaoId)
     if (!t) return { ok: false, erro: 'Lançamento não encontrado.' }
     const total = Math.abs(t.valor)
