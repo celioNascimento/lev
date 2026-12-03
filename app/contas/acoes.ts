@@ -1,14 +1,15 @@
 // As ações do servidor, na porta de entrada que as telas usam. Aqui o navegador confere o espaço antes de chamar:
 // em "Tudo", criar algo novo pergunta "Em qual espaço?" e alterar/apagar pede para escolher Meu ou Família.
-// O servidor confere tudo de novo (nunca grava em "Tudo"): isto só poupa a ida e dá a mensagem certa.
+// Exceção: categorizar, dividir e anotar um lançamento que já existe vale em "Tudo" (sem `editando`), porque o
+// lançamento já pertence a uma casa e o servidor grava nela. O resto o servidor confere de novo.
 import { criando, editando } from '@/lib/espaco/com-espaco'
 import * as servidor from './acoes-servidor'
 
-export const corrigirCategoriaAcao = editando(servidor.corrigirCategoriaAcao)
-export const corrigirCategoriaRendaAcao = editando(servidor.corrigirCategoriaRendaAcao)
-export const dividirLancamentoAcao = editando(servidor.dividirLancamentoAcao)
+export const corrigirCategoriaAcao = servidor.corrigirCategoriaAcao
+export const corrigirCategoriaRendaAcao = servidor.corrigirCategoriaRendaAcao
+export const dividirLancamentoAcao = servidor.dividirLancamentoAcao
 export const lerDivisaoAcao = servidor.lerDivisaoAcao
-export const desfazerDivisaoAcao = editando(servidor.desfazerDivisaoAcao)
+export const desfazerDivisaoAcao = servidor.desfazerDivisaoAcao
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao
 export const salvarRendaAcao = editando(servidor.salvarRendaAcao)
 export const salvarOrcamentoAcao = editando(servidor.salvarOrcamentoAcao)
@@ -22,7 +23,7 @@ export const criarCategoriaRendaAcao = criando(servidor.criarCategoriaRendaAcao)
 export const renomearCategoriaRendaAcao = editando(servidor.renomearCategoriaRendaAcao)
 export const apagarCategoriaRendaAcao = editando(servidor.apagarCategoriaRendaAcao)
 export const salvarApelidoBancoAcao = editando(servidor.salvarApelidoBancoAcao)
-export const salvarNotaAcao = editando(servidor.salvarNotaAcao)
+export const salvarNotaAcao = servidor.salvarNotaAcao
 export const criarContaManualAcao = criando(servidor.criarContaManualAcao)
 export const apagarContaManualAcao = editando(servidor.apagarContaManualAcao)
 export const criarLancamentoAcao = editando(servidor.criarLancamentoAcao)
@@ -31,8 +32,6 @@ export const apagarLancamentoAcao = editando(servidor.apagarLancamentoAcao)
 export const marcarSaqueAcao = editando(servidor.marcarSaqueAcao)
 export const marcarPessoaDaCasaAcao = editando(servidor.marcarPessoaDaCasaAcao)
 export const desfazerInternaAcao = editando(servidor.desfazerInternaAcao)
-export const marcarRendaAcao = editando(servidor.marcarRendaAcao)
-export const desmarcarRendaAcao = editando(servidor.desmarcarRendaAcao)
 export const escolherMesFaturaAcao = editando(servidor.escolherMesFaturaAcao)
 export const salvarFaturaMesAcao = editando(servidor.salvarFaturaMesAcao)
 export const apagarFaturaMesAcao = editando(servidor.apagarFaturaMesAcao)

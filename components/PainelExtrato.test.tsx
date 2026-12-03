@@ -5,7 +5,7 @@ import { montarExtrato } from '@/lib/financas/extrato'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn(), marcarRendaAcao: vi.fn(), desmarcarRendaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: 'x', descricao: 'X', valor: -10, tipo: 'DEBIT', data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
 const dados = [
@@ -56,11 +56,11 @@ describe('PainelExtrato: dinheiro da casa', () => {
     render(<PainelExtrato conta={{ id: 'c1', nome: 'Nubank', finalNumero: null, saldo: 0, atualizadaEm: '2026-11-28T12:00:00Z' }} extrato={extrato} mes="2026-11" mesAtual="2026-11" grupos={['Mercado']} destinos={[{ id: 'd1', nome: 'Dinheiro' }]} />)
     expect(screen.getAllByRole('button', { name: /Não foi gasto\?/ }).length).toBe(1)
   })
-  it('o salário que chega como transferência da mesma pessoa ganha o botão "É renda"; renda comum não', () => {
+  it('entrada não oferece "Não foi gasto?" nem "É renda"; quem já tem a marca antiga segue contando como renda', () => {
     const salario = tx({ id: 's', descricao: 'Transferência Recebida|CELIO ROBERTO R', valor: 2969.23, tipo: 'CREDIT', categoria: 'Same person transfer', data: '2026-11-03T16:00:00Z' })
     render(<PainelExtrato conta={conta} extrato={montarExtrato([salario, ...dados], '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={['Outros']} />)
-    expect(within(screen.getAllByText(/CELIO ROBERTO R/)[0].closest('li') as HTMLElement).getByRole('button', { name: /É renda/ })).toBeTruthy()
-    expect(within(screen.getByText('SALARIO').closest('li') as HTMLElement).queryByRole('button', { name: /É renda/ })).toBeNull()
+    const linha = within(screen.getAllByText(/CELIO ROBERTO R/)[0].closest('li') as HTMLElement)
+    expect(linha.queryByRole('button', { name: /É renda|Tirar de renda|Não foi gasto/ })).toBeNull()
   })
 })
 
@@ -79,11 +79,11 @@ describe('PainelExtrato: categoria de renda', () => {
     expect(within(screen.getByText('MERCADO').closest('li') as HTMLElement).getByRole('button', { name: /Mercado/ })).toBeTruthy()
   })
 
-  it('transferência da mesma pessoa ainda não marcada: oferece "Dar categoria de renda" e mantém o aviso e o botão de renda', () => {
+  it('transferência da mesma pessoa ainda não marcada: oferece "Dar categoria de renda" e mantém o aviso, sem o botão "É renda"', () => {
     montar()
     const linha = screen.getByText('Transferência Recebida|FULANO').closest('li') as HTMLElement
     expect(within(linha).getByRole('button', { name: /Dar categoria de renda/ })).toBeTruthy()
     expect(within(linha).getByText(/Entre contas suas/)).toBeTruthy()
-    expect(within(linha).getByRole('button', { name: /^É renda/ })).toBeTruthy()
+    expect(within(linha).queryByRole('button', { name: /É renda/ })).toBeNull()
   })
 })

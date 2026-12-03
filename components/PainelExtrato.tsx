@@ -3,7 +3,6 @@ import { DividirLancamento } from '@/components/DividirLancamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
-import { MarcarRenda } from '@/components/MarcarRenda'
 import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import type { Extrato } from '@/lib/financas/extrato'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -67,7 +66,6 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                           </span>
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
                           {l.projetavel && <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />}
-                          {l.rendavel && <MarcarRenda linha={{ id: l.id, descricao: l.descricao, renda: l.renda }} />}
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>
                       </li>
