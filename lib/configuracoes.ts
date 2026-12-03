@@ -3,6 +3,7 @@
 
 export const ROTAS_CONFIG = {
   inicio: '/contas/configuracoes',
+  meuNome: '/contas/configuracoes/meu-nome',
   cartao: '/contas/configuracoes/cartao',
   espacoDasContas: '/contas/configuracoes/espaco-das-contas',
   nomesDosBancos: '/contas/configuracoes/nomes-dos-bancos',
@@ -13,7 +14,7 @@ export const ROTAS_CONFIG = {
   categorias: '/contas/categorias',
 } as const
 
-export type IconeConfig = 'cartao' | 'bancos' | 'contas' | 'adicionar' | 'conferir' | 'importar' | 'categorias' | 'espacos'
+export type IconeConfig = 'cartao' | 'bancos' | 'contas' | 'adicionar' | 'conferir' | 'importar' | 'categorias' | 'espacos' | 'pessoa'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
@@ -22,6 +23,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
   {
     titulo: 'Ajustes',
     itens: [
+      { rotulo: 'Meu nome', descricao: 'Como as pessoas da sua casa veem você no Lev.', href: ROTAS_CONFIG.meuNome, icone: 'pessoa' },
       { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
       { rotulo: 'Nomes dos bancos', descricao: 'Um nome curto para suas contas e cartões.', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
       { rotulo: 'Espaço de cada conta', descricao: 'Defina o que é seu (Meu) e o que é da Família.', href: ROTAS_CONFIG.espacoDasContas, icone: 'espacos' },
