@@ -88,12 +88,13 @@ export const ACOES_TELA_PROJETO: SecaoMenu[] = [
 // ⋮ da lista de veículos: criar um veículo abre a lista já com o formulário aberto.
 export const ACOES_LISTA_VEICULOS: SecaoMenu[] = [{ titulo: null, itens: [{ rotulo: 'Novo veículo', href: '/veiculos?novo=1', icone: 'novo' }] }]
 
-// ⋮ da tela de um veículo: abrem a mesma tela com o formulário já aberto (?abastecer=1 e ?km=1). As configurações abrem numa folha (`painel` do cabeçalho).
+// ⋮ da tela de um veículo: abrem a mesma tela com o formulário já aberto (?abastecer=1, ?gasto=1 e ?km=1). As configurações abrem numa folha (`painel` do cabeçalho).
 export const acoesTelaVeiculo = (id: string): SecaoMenu[] => [
   {
     titulo: null,
     itens: [
       { rotulo: 'Registrar abastecimento', href: `/veiculos/${id}?abastecer=1`, icone: 'lancar' },
+      { rotulo: 'Lançar gasto', href: `/veiculos/${id}?gasto=1`, icone: 'lancar' },
       { rotulo: 'Atualizar km', href: `/veiculos/${id}?km=1`, icone: 'evolucao' },
     ],
   },

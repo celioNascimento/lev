@@ -4,8 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { ocultasDaPessoaEntre } from '@/services/ocultacoes-repo'
+import { recusarSeOculta } from '@/services/ocultas'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
+import { criarManualRepo } from '@/services/manual-repo'
+import * as vg from '@/services/veiculo-gastos'
+import { criarVeiculoGastosRepo } from '@/services/veiculo-gastos-repo'
 import * as km from '@/services/veiculo-km'
 import { criarVeiculoKmRepo } from '@/services/veiculo-km-repo'
 import * as vc from '@/services/veiculos'
@@ -60,8 +65,8 @@ async function executarKm(f: (r: km.VeiculoKmRepo) => Promise<RespostaAcao>): Pr
   return resposta
 }
 
-export async function registrarAbastecimentoAcao(e: km.EntradaAbastecimento) {
-  return executarKm((r) => km.registrarAbastecimento(r, e))
+export async function registrarAbastecimentoAcao(e: km.EntradaAbastecimento & { pagamento?: vg.PagamentoAbastecimento }) {
+  return executarDinheiro((kmRepo, gastos, manual) => vg.registrarAbastecimentoPago(kmRepo, gastos, manual, e))
 }
 
 export async function atualizarAbastecimentoAcao(e: km.EntradaAbastecimento & { id: unknown }) {
@@ -78,4 +83,41 @@ export async function registrarKmAcao(e: km.EntradaLeitura) {
 
 export async function apagarLeituraKmAcao(e: { veiculoId: unknown; id: unknown }) {
   return executarKm((r) => km.apagarLeituraKm(r, e))
+}
+
+// ---- Dinheiro (PR 3): marcar compras das Contas como do veículo, lançar gasto à mão, completar abastecimento ----
+
+async function executarDinheiro(f: (kmRepo: km.VeiculoKmRepo, gastos: vg.VeiculoGastosRepo, manual: ReturnType<typeof criarManualRepo>) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const usuarioDb = await criarClienteDoEspaco()
+  const servicoDb = criarClienteAdmin()
+  const espaco = await lerEspacoDoPedido()
+  const resposta = await f(criarVeiculoKmRepo(usuarioDb, servicoDb, espaco), criarVeiculoGastosRepo(usuarioDb, servicoDb, espaco), criarManualRepo(usuarioDb, servicoDb, espaco))
+  if (resposta.ok) {
+    revalidatePath('/veiculos', 'layout')
+    revalidatePath('/contas', 'layout')
+  }
+  return resposta
+}
+
+export async function marcarCompraVeiculoAcao(e: vg.EntradaMarca) {
+  // Compra que a própria pessoa escondeu (presente oculto) não entra em veículo.
+  if (!(await obterUsuarioAtual())) return NEGADO
+  const db = await criarClienteDoEspaco()
+  const recusa = await recusarSeOculta({ ocultasEntre: (l) => ocultasDaPessoaEntre(db, l) }, e.transacaoId)
+  if (recusa) return recusa
+  return executarDinheiro((_k, gastos) => vg.marcarCompraVeiculo(gastos, e))
+}
+
+export async function desmarcarCompraVeiculoAcao(e: { transacaoId: unknown }) {
+  return executarDinheiro((_k, gastos) => vg.desmarcarCompraVeiculo(gastos, e))
+}
+
+export async function lancarGastoVeiculoAcao(e: vg.EntradaGastoEmDinheiro) {
+  return executarDinheiro((_k, gastos, manual) => vg.lancarGastoVeiculo(gastos, manual, e))
+}
+
+export async function completarAbastecimentoAcao(e: km.EntradaAbastecimento & { gastoId: unknown }) {
+  return executarDinheiro((kmRepo, gastos) => vg.completarAbastecimento(kmRepo, gastos, e))
 }

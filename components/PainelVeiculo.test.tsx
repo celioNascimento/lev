@@ -7,6 +7,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/app/veiculos/acoes', () => ({
   atualizarVeiculoAcao: vi.fn(), criarVeiculoAcao: vi.fn(), arquivarVeiculoAcao: vi.fn(), apagarVeiculoAcao: vi.fn(),
   registrarAbastecimentoAcao: vi.fn(), atualizarAbastecimentoAcao: vi.fn(), apagarAbastecimentoAcao: vi.fn(), registrarKmAcao: vi.fn(), apagarLeituraKmAcao: vi.fn(),
+  marcarCompraVeiculoAcao: vi.fn(), desmarcarCompraVeiculoAcao: vi.fn(), lancarGastoVeiculoAcao: vi.fn(), completarAbastecimentoAcao: vi.fn(),
 }))
 
 const vazio = { leituras: [], abastecimentos: [], hoje: '2026-12-04' }
@@ -40,17 +41,17 @@ describe('PainelVeiculo', () => {
     expect(screen.getByText(/Nenhum registro ainda/)).toBeTruthy()
   })
 
-  it('mostra km atual, consumo médio e último trecho; o elétrico usa kWh', () => {
+  it('mostra o consumo médio no topo; o elétrico usa kWh', () => {
     const abastecimentos = [
       { id: 'a1', data: '2026-11-01', quantidade: 40, km: 1000, tanqueCheio: true },
       { id: 'a2', data: '2026-11-15', quantidade: 40, km: 1400, tanqueCheio: true },
     ]
     const { unmount } = render(<PainelVeiculo veiculo={{ ...base, combustivel: 'flex' }} {...vazio} abastecimentos={abastecimentos} />)
-    expect(screen.getAllByText('10,0 km/l')).toHaveLength(2)
+    expect(screen.getAllByText('10,0 km/l')).toHaveLength(1)
     expect(screen.getAllByText('1.400 km').length).toBeGreaterThan(0)
     unmount()
     render(<PainelVeiculo veiculo={{ ...base, combustivel: 'eletrico' }} {...vazio} abastecimentos={abastecimentos} />)
-    expect(screen.getAllByText('10,0 km/kWh')).toHaveLength(2)
+    expect(screen.getAllByText('10,0 km/kWh')).toHaveLength(1)
     expect(screen.getByRole('button', { name: '+ Registrar carga' })).toBeTruthy()
   })
 

@@ -9,6 +9,7 @@ import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
+import { MarcarVeiculo, type OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { SeloOculta } from '@/components/SeloOculta'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
@@ -33,9 +34,9 @@ export type FaturaDoMes = {
   // Fatura que fechou e ainda não teve o total confirmado: mostra o card "Confirme a fatura" no topo.
   confirmacao?: { fechamento: string; somaFatura: number; itens: ItemConfirmacao[] } | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[]; projetos?: OpcaoProjeto[] }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[]; projetos?: OpcaoProjeto[]; veiculos?: OpcaoVeiculo[] }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [], projetos = [] }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [], projetos = [], veiculos = [] }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
@@ -201,7 +202,10 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
                             <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota, ocultaAte: c.ocultaAte }} grupos={grupos} />
                             {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
-                            {c.ocultaAte ? <span>Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />}
+                            {c.ocultaAte ? <span>Compra oculta não entra em projeto</span> : (<>
+                              {!c.veiculo && <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />}
+                              {!c.projeto && <MarcarVeiculo linha={{ id: c.id, descricao: c.descricao, veiculo: c.veiculo ?? null, parcelada: Boolean(c.parcela) }} opcoes={veiculos} />}
+                            </>)}
                             {c.estimada && <span>{c.estimada}, valor estimado</span>}
                             <SeloOculta ate={c.ocultaAte} />
                           </span>

@@ -3,6 +3,7 @@ import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
 import type { MarcaProjeto } from '@/lib/projetos/gastos'
+import type { MarcaVeiculo } from '@/lib/veiculos/gastos'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 export type CompraCartao = {
@@ -17,6 +18,7 @@ export type CompraCartao = {
   parcela: { atual: number; total: number } | null
   // Projeto a que a compra foi ligada (e o item), se a pessoa marcou.
   projeto?: MarcaProjeto | null
+  veiculo?: MarcaVeiculo | null
   // Escondida de quem lê por outra pessoa da casa: só valor, hora e texto neutro, sem categoria e sem clique.
   reservada?: boolean
   // Dia em que reaparece, se foi a própria pessoa que escondeu.
@@ -63,7 +65,7 @@ export function montarPainelCartao(
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
     if ((fatura ? mesDoCaixa(t.data, fatura, t.faturaMes) : c.mes) === mes) {
-      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela, projeto: t.projeto ?? null, reservada: Boolean(t.reservada), ocultaAte: t.ocultaAte ?? null })
+      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela, projeto: t.projeto ?? null, veiculo: t.veiculo ?? null, reservada: Boolean(t.reservada), ocultaAte: t.ocultaAte ?? null })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }
   }

@@ -8,7 +8,7 @@ import type { RespostaAcao } from './personalizacao'
 // Regras do km e dos abastecimentos de um veículo. Fala com o banco só pela interface VeiculoKmRepo, para testar sem rede.
 // O valor em reais NÃO passa por aqui: o dinheiro mora nas Contas (ligação na próxima entrega).
 
-export type DadosAbastecimento = { data: string; quantidade: number; km: number; tanqueCheio: boolean }
+export type DadosAbastecimento = { data: string; quantidade: number; km: number; tanqueCheio: boolean; gastoId?: string | null }
 export type DadosLeitura = { data: string; km: number }
 
 export type VeiculoKmRepo = {
@@ -57,7 +57,7 @@ async function contexto(repo: VeiculoKmRepo, veiculoId: unknown): Promise<Contex
   return { casaId: veiculo.casaId, combustivel: veiculo.combustivel, registros: await repo.registrosKm(veiculoId) }
 }
 
-const ehResposta = (c: Contexto | RespostaAcao): c is RespostaAcao => 'ok' in c
+export const ehResposta = (c: Contexto | RespostaAcao): c is RespostaAcao => 'ok' in c
 
 function validarAbastecimento(e: EntradaAbastecimento, eletrico: boolean, hoje: string): { ok: true; valor: DadosAbastecimento } | { ok: false; erro: string } {
   const data = validarDataRegistro(e.data, hoje)
@@ -71,16 +71,28 @@ function validarAbastecimento(e: EntradaAbastecimento, eletrico: boolean, hoje: 
   return { ok: true, valor: { data: data.valor, quantidade: quantidade.valor, km: km.valor, tanqueCheio: tanqueCheio.valor } }
 }
 
+export type AbastecimentoPreparado = { casaId: string; veiculoId: string; eletrico: boolean; dados: DadosAbastecimento }
+
+// Confere acesso, veículo, dados e a ordem do km. Devolve o que falta para gravar, ou o erro. Não grava nada.
+export async function prepararAbastecimento(repo: VeiculoKmRepo, e: EntradaAbastecimento, hoje: string = diaDeHoje()): Promise<AbastecimentoPreparado | { ok: false; erro: string }> {
+  const c = await contexto(repo, e.veiculoId)
+  if (ehResposta(c)) return c as { ok: false; erro: string }
+  const eletrico = c.combustivel === 'eletrico'
+  const dados = validarAbastecimento(e, eletrico, hoje)
+  if (!dados.ok) return dados
+  if (c.registros.length >= MAX_REGISTROS_KM_POR_VEICULO) return { ok: false, erro: `Um veículo pode ter até ${MAX_REGISTROS_KM_POR_VEICULO} registros de km.` }
+  const erroKm = conferirKm(c.registros, dados.valor)
+  if (erroKm) return { ok: false, erro: erroKm }
+  return { casaId: c.casaId, veiculoId: e.veiculoId as string, eletrico, dados: dados.valor }
+}
+
+export const ehErroPreparo = (p: AbastecimentoPreparado | { ok: false; erro: string }): p is { ok: false; erro: string } => 'ok' in p
+
 export function registrarAbastecimento(repo: VeiculoKmRepo, e: EntradaAbastecimento, hoje: string = diaDeHoje()): Promise<RespostaAcao> {
   return tentar(async () => {
-    const c = await contexto(repo, e.veiculoId)
-    if (ehResposta(c)) return c
-    const dados = validarAbastecimento(e, c.combustivel === 'eletrico', hoje)
-    if (!dados.ok) return dados
-    if (c.registros.length >= MAX_REGISTROS_KM_POR_VEICULO) return { ok: false, erro: `Um veículo pode ter até ${MAX_REGISTROS_KM_POR_VEICULO} registros de km.` }
-    const erroKm = conferirKm(c.registros, dados.valor)
-    if (erroKm) return { ok: false, erro: erroKm }
-    await repo.criarAbastecimento(c.casaId, e.veiculoId as string, dados.valor)
+    const p = await prepararAbastecimento(repo, e, hoje)
+    if (ehErroPreparo(p)) return p
+    await repo.criarAbastecimento(p.casaId, p.veiculoId, p.dados)
     return { ok: true }
   })
 }

@@ -66,6 +66,15 @@ export function criarProjetoGastosRepo(usuarioDb: SupabaseClient, servicoDb: Sup
       if (error) falha('ler o item', error)
       return Boolean(data)
     },
+    async ehDeVeiculo(transacaoId, chave) {
+      const porTransacao = await usuarioDb.from('veiculo_gastos').select('id').eq('transacao_id', transacaoId).maybeSingle()
+      if (porTransacao.error && !tabelaAusente(porTransacao.error)) falha('ler a marca do veículo', porTransacao.error)
+      if (porTransacao.data) return true
+      if (!chave) return false
+      const porChave = await usuarioDb.from('veiculo_gastos').select('id').eq('chave_parcela', chave).maybeSingle()
+      if (porChave.error && !tabelaAusente(porChave.error)) falha('ler a marca do veículo', porChave.error)
+      return Boolean(porChave.data)
+    },
     marcaDaTransacao: (transacaoId) => ler(usuarioDb.from('projeto_gastos').select('id, projeto_id, item_id').eq('transacao_id', transacaoId).maybeSingle()),
     marcaDaChave: (chave) => ler(usuarioDb.from('projeto_gastos').select('id, projeto_id, item_id').eq('chave_parcela', chave).maybeSingle()),
     async criarMarca(m) {

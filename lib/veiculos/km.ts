@@ -3,7 +3,8 @@
 import { dataBR } from './formatar'
 
 export type Leitura = { id: string; data: string; km: number }
-export type Abastecimento = { id: string; data: string; quantidade: number; km: number; tanqueCheio: boolean }
+// `gastoId`: a marca em veiculo_gastos (a compra) que pagou o abastecimento; ausente ou nulo = valor não informado.
+export type Abastecimento = { id: string; data: string; quantidade: number; km: number; tanqueCheio: boolean; gastoId?: string | null }
 
 // Um ponto da linha do tempo do odômetro (de uma leitura ou de um abastecimento).
 export type RegistroKm = { id: string; origem: 'leitura' | 'abastecimento'; data: string; km: number }
@@ -45,3 +46,18 @@ export function conferirKm(registros: readonly RegistroKm[], novo: { data: strin
   }
   return null
 }
+
+// Km rodados entre duas datas (AAAA-MM-DD, inclusive): o km mais recente dentro do período menos o último km registrado antes dele
+// (ou, se não há registro antes, o primeiro de dentro). Assim o trecho entre meses não se perde. Sem registro dentro, ou sem km rodado, null.
+export function kmRodadosNoPeriodo(registros: readonly RegistroKm[], de: string, ate: string): number | null {
+  const ateAqui = registros.filter((r) => r.data <= ate)
+  const dentro = ateAqui.filter((r) => r.data >= de)
+  if (dentro.length === 0) return null
+  const fim = Math.max(...dentro.map((r) => r.km))
+  const antes = ateAqui.filter((r) => r.data < de)
+  const base = antes.length > 0 ? Math.max(...antes.map((r) => r.km)) : Math.min(...dentro.map((r) => r.km))
+  return fim - base > 0 ? fim - base : null
+}
+
+// Custo por km: gasto do período ÷ km rodados. Sem km rodado, null ("sem dados").
+export const custoPorKm = (custo: number, km: number | null): number | null => (km !== null && km > 0 ? custo / km : null)

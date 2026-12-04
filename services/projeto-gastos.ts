@@ -15,6 +15,8 @@ export type ProjetoGastosRepo = {
   projetoExiste(projetoId: string): Promise<boolean>
   // O item existe e pertence a esse projeto.
   itemDoProjeto(itemId: string, projetoId: string): Promise<boolean>
+  // A compra (ou a compra parcelada, pela chave) já é de um veículo? Uma compra é de projeto OU de veículo.
+  ehDeVeiculo(transacaoId: string, chave: string | null): Promise<boolean>
   marcaDaTransacao(transacaoId: string): Promise<MarcaGasto | null>
   marcaDaChave(chave: string): Promise<MarcaGasto | null>
   criarMarca(m: { casaId: string; projetoId: string; itemId: string | null; transacaoId?: string; chave?: string }): Promise<void>
@@ -59,6 +61,7 @@ export function marcarGastoProjeto(repo: ProjetoGastosRepo, e: { transacaoId: un
     if (itemId !== null && !(await repo.itemDoProjeto(itemId, e.projetoId))) return { ok: false, erro: 'Esse item não é deste projeto.' }
 
     const parcela = t.parcela ?? detectarParcela(t.descricao)
+    if (await repo.ehDeVeiculo(e.transacaoId, chaveParcela({ descricao: t.descricao, parcela, contaId: t.contaId }))) return { ok: false, erro: 'Essa compra já é de um veículo. Tire do veículo antes de ligá-la a um projeto.' }
     if (e.todasParcelas === true) {
       const chave = chaveParcela({ descricao: t.descricao, parcela, contaId: t.contaId })
       if (!chave) return { ok: false, erro: 'Essa compra não é parcelada.' }
