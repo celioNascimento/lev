@@ -1,0 +1,122 @@
+# Lev: inventário de dados pessoais e relatório de impacto (LGPD)
+
+Criado em 04/12/2026. Frente de LGPD: [`passagem-lgpd.md`](passagem-lgpd.md) (PR 0 de 7). Este documento **só descreve**; não muda código nem banco.
+
+> Desenho técnico, não parecer jurídico. As bases legais abaixo são **propostas** para um advogado confirmar antes do lançamento público. Itens marcados com **(confirmar)** dependem de uma conferência do Célio no painel de cada serviço.
+
+## 1. Quem são os titulares
+
+| Titular | Quem é | Observação |
+|---|---|---|
+| Adulto | Quem cria a casa, entra por convite e vê o dinheiro | Papel `adulto` em `casa_membros` |
+| Filho (menor) | Conta criada por um adulto, com senha provisória; vê só o Quadro | Papel `filho`. **Menor de idade: consentimento específico do responsável (LGPD, art. 14)** |
+| Tablet | Conta de aparelho fixo da casa, só leitura do Quadro | Papel `quadro`. Não é uma pessoa, mas mostra dados da família |
+| Terceiros citados | Convidados de compromissos, nomes em descrições de compras e lançamentos | Dados que a pessoa digita ou que vêm do banco (nome de quem recebeu um Pix, por exemplo) |
+
+## 2. Como o dado se organiza (importa para exclusão e exportação)
+
+- **Tudo mora numa casa** (`casas`). Cada pessoa tem uma **casa pessoal** (espaço "Meu") e participa de uma **casa de família** (espaço "Família"). As tabelas de dinheiro, projetos, veículos, cofre e Quadro guardam `casa_id`, **não o id da pessoa**.
+- A pessoa aparece nas tabelas por poucos campos: `user_id` (conta, perfil, cofre, push), `criado_por`, `responsavel_id`, `filho_id`, `ator_id`, `alvo_nome`.
+- Consequência boa: **apagar a casa pessoal** leva (`on delete cascade`) tudo o que é "Meu". O que a pessoa fez na Família não guarda o id dela na maioria das tabelas e, onde guarda, a chave é `on delete set null` (vira anônimo sozinho).
+- Pontos que **seguem identificando a pessoa depois de apagar o login** e precisam de regra na exclusão (PR 4): `casa_registro.alvo_nome` (nome em texto), `casa_convites.nome`, `casa_tablet_codigos.nome` e textos livres (`quadro_*`, notas, apelidos).
+- Tabelas que **apagam junto com o login** (`on delete cascade` em `auth.users`): `casa_membros`, `perfis_pessoa`, `cofre_perfis`, `assinaturas_push`, `quadro_pedidos` (do filho), `quadro_tarefas` (do responsável).
+
+## 3. Inventário por módulo
+
+Legenda de sensibilidade: **B** = baixa; **M** = média (financeiro ou identificação); **A** = alta (bancário detalhado, menores, documento).
+Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser excluída; prazos de carência e backup estão na seção 6.
+
+### 3.1 Conta e acesso
+
+| Tabela / local | Dado pessoal | Titular | Sens. | Finalidade | Base legal (proposta) | Quem acessa | Retenção | Operador |
+|---|---|---|---|---|---|---|---|---|
+| `auth.users` (Supabase Auth) | E-mail, senha (hash), aparelhos de 2º fator, datas de acesso | Todos | M | Entrar com segurança | Execução do contrato (art. 7º, V) | A própria pessoa; servidor | Enquanto a conta existir | Supabase |
+| `perfis_pessoa` | Nome (até 30), preferências (jsonb) | Todos | B | Mostrar o nome da pessoa na casa | Execução do contrato | A própria pessoa; membros veem o nome | Enquanto a conta existir | Supabase |
+| `casas`, `casa_membros` | Quem é de qual casa, papel (adulto, filho, quadro) | Todos | B | Separar o que é de cada casa | Execução do contrato | Membros da casa | Enquanto a casa existir | Supabase |
+| `casa_convites` | Nome do convidado (até 30), hash do código, quem convidou | Adulto convidado | B | Convidar um adulto | Execução do contrato | Adultos da casa | Até expirar/usar; depois limpeza (PR 6) | Supabase |
+| `casa_tablet_codigos` | Nome do tablet, hash do código | Tablet | B | Parear o tablet | Execução do contrato | Adultos da casa | Até expirar/usar; depois limpeza (PR 6) | Supabase |
+| `casa_registro` | Quem fez o quê na família (ator, alvo e nome do alvo, ação) | Adulto, filho | M | Transparência e segurança da família | Legítimo interesse / segurança (art. 7º, IX) | Adultos da casa | Enquanto a casa existir; **nome do alvo vira anônimo na exclusão** | Supabase |
+| `assinaturas_push` | Endereço do aparelho no serviço de aviso (endpoint) e chaves | Todos | M | Avisos no celular | **Consentimento** (a pessoa liga o aviso) | A própria pessoa; servidor envia | Até a pessoa desligar ou excluir a conta | Supabase; **Google FCM (envio)** |
+
+### 3.2 Dinheiro (Contas)
+
+| Tabela / local | Dado pessoal | Titular | Sens. | Finalidade | Base legal (proposta) | Quem acessa | Retenção | Operador |
+|---|---|---|---|---|---|---|---|---|
+| `conexoes_bancarias` | Id da conexão no Pluggy, apelido, status, validade | Adulto | A | Ler as contas pelo Open Finance | **Consentimento** (art. 7º, I), registrado no PR 2 | Adultos da casa | Enquanto a conexão existir; autorização vale 1 ano | Supabase; **Pluggy** |
+| `contas_bancarias`, `investimentos`, `historico_investimentos`, `faturas_cartao` | Saldos, cartões, aplicações | Adulto | A | Mostrar a vida financeira da casa | Consentimento (Open Finance) e execução do contrato (lançamentos manuais) | Adultos da casa (RLS) | Enquanto a casa existir | Supabase; Pluggy (origem) |
+| `transacoes_bancarias` | Cada movimentação: valor, data, descrição (nome de quem recebeu ou pagou), conta | Adulto e **terceiros citados** | A | Gastos, previsão, orçamentos | Consentimento e execução do contrato | Adultos da casa (RLS); `ocultacoes_transacao` esconde de membros | Enquanto a casa existir | Supabase; Pluggy (origem) |
+| `ajustes_caixa`, `compras_fatura`, `divisoes_transacao`, `notas_transacao`, `transferencias_internas`, `regras_categoria`, `categorias_usuario`, `categorias_renda_usuario`, `apelidos_banco`, `tags`, `tag_transacao`, `sugestoes_recusadas` | Escolhas e **textos livres** da pessoa (observações, nomes de categorias, tags) | Adulto | M | Personalizar a leitura do dinheiro | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `faturas_mes`, `faturas_pagas`, `config_cartao`, `config_cartao_conta`, `importacoes` | Totais e datas de fatura, arquivos importados (só os dados lidos, o arquivo não é guardado) | Adulto | M | Conferir faturas | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `renda_casa`, `orcamentos_*` | Renda e tetos por categoria | Adulto | M | Saúde financeira | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `contas_a_pagar`, `pagamentos_conta` | Contas, vencimentos, valores | Adulto | M | Avisar o que vence | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `ocultacoes_transacao` | Quem escondeu um lançamento de quem (presente oculto) | Adulto | M | Surpresas de presente | Execução do contrato | Quem escondeu | Até a data configurada | Supabase |
+
+### 3.3 Projetos, veículos, cofre
+
+| Tabela / local | Dado pessoal | Titular | Sens. | Finalidade | Base legal (proposta) | Quem acessa | Retenção | Operador |
+|---|---|---|---|---|---|---|---|---|
+| `projetos`, `projeto_itens`, `projeto_previsto`, `projeto_gastos`, `projeto_notas_mes`, `projeto_item_links` | Planos, valores, links e notas | Adulto | B/M | Planejar obras, viagens, metas | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `veiculos` | Apelido, marca, modelo, ano, **placa**, valor de compra | Adulto | M | Custos e manutenção | Execução do contrato | Adultos da casa (filho e tablet não leem) | Enquanto a casa existir | Supabase |
+| `veiculo_leituras`, `veiculo_abastecimentos`, `veiculo_gastos`, `veiculo_planos`, `veiculo_manutencoes` | Km, abastecimentos, serviços | Adulto | B | Custo por km, aviso de manutenção | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `veiculo_vencimentos`, `veiculo_vencimento_historico` | IPVA, licenciamento, seguro e **vencimento da CNH** (só na casa pessoal de quem cadastrou) | Adulto | **A** (CNH) | Avisar vencimentos | Execução do contrato | CNH: só quem cadastrou; demais: adultos da casa | Enquanto a casa existir | Supabase |
+| `cofre_perfis` | **Só dado cifrado no aparelho**: chaves e envelopes (o servidor não lê) | Adulto | A | Guardar senhas sem o servidor poder ler | Execução do contrato | A própria pessoa (o servidor só guarda texto cifrado) | Enquanto a conta existir | Supabase |
+| `cofre_itens`, `cofre_chave_casa`, `cofre_avisos_saida` | **Só texto cifrado** (inclusive o nome do site); avisos de saída de membro | Adulto | A | Cofre Meu e da Família | Execução do contrato | Quem tem a chave (adultos liberados) | Lixeira com `apagado_em`; enquanto a casa existir | Supabase |
+
+### 3.4 Quadro da Família
+
+| Tabela / local | Dado pessoal | Titular | Sens. | Finalidade | Base legal (proposta) | Quem acessa | Retenção | Operador |
+|---|---|---|---|---|---|---|---|---|
+| `quadro_compromissos`, `quadro_convites` | Título, dia, hora, local, respostas (Vou/Não vou/Talvez) | Adulto, filho, terceiros citados | M | Agenda da família | Execução do contrato; **consentimento do responsável** para o filho | Conforme `para_todos` e `so_adultos` (RLS) | Enquanto a casa existir | Supabase |
+| `quadro_pedidos`, `quadro_pedidos_vistos`, `quadro_pedidos_respostas` | Pedido de permissão do filho, local, recado, decisão dos adultos | **Filho (menor)** | **A** | Pedir e dar permissão | Consentimento do responsável (art. 14) | O filho lê só o dele; adultos da casa | Enquanto a casa existir | Supabase |
+| `quadro_tarefas` | Tarefas do filho (matéria, prazo, conferida) | **Filho (menor)** | **A** | Rotina da casa | Consentimento do responsável (art. 14) | Dono e adultos; privada só dono e adultos | Tarefas conferidas saem da tela em 14 dias, **seguem no banco** | Supabase |
+| `quadro_lembretes`, `quadro_compras` | Lembretes (pessoal ou da família), lista de compras | Todos | B | Organização da casa | Execução do contrato | Conforme o tipo (RLS) | Enquanto a casa existir | Supabase |
+
+## 4. Operadores e transferência internacional
+
+| Operador | O que recebe | Onde fica | Situação |
+|---|---|---|---|
+| **Supabase** (banco, login, arquivos) | Todo o dado das seções 3.1 a 3.4 | Projeto em São Paulo (`sa-east-1`) | Dados no Brasil. **(confirmar)** o contrato de tratamento de dados (DPA) aceito na conta |
+| **Vercel** (hospedagem do site) | Páginas e chamadas de servidor; registros de acesso da hospedagem | Funções em São Paulo (`gru1`, `vercel.json`); rede de entrega global | **(confirmar)** DPA aceito e por quanto tempo a Vercel guarda os registros de acesso |
+| **Pluggy** (Open Finance) | Id da conexão e o dado bancário lido, a pedido da pessoa | Empresa brasileira | **(confirmar)** contrato e política de retenção do Pluggy; o que acontece com o dado quando a conexão é removida |
+| **Google FCM** (avisos no celular) | Endereço do aparelho e o texto do aviso | **Fora do Brasil** | **Transferência internacional (art. 33).** Texto do aviso deve evitar dado financeiro detalhado. **(confirmar)** o que o aviso leva hoje |
+| **Banco Central (PTAX)** | Só a data da consulta de cotação, sem dado pessoal | Brasil | Sem dado pessoal |
+
+Cookies e analytics: o app guarda a sessão de login (essencial) e a escolha de tema no aparelho. **Não há analytics nem anúncio** nos docs. **(confirmar)** que nenhum script de terceiros foi adicionado; se não houver, não é preciso aviso de cookies.
+
+## 5. Relatório de impacto simplificado (RIPD)
+
+Por que existe: o Lev trata **dados financeiros detalhados** (Open Finance), **dados de menores** e **senhas** (cofre), e vai abrir ao público.
+
+| Risco | Probabilidade | Impacto | O que já reduz o risco | O que falta |
+|---|---|---|---|---|
+| Vazamento do dado bancário | Baixa | Alto | RLS em tudo; gravação só pelo servidor; 2º fator; nada indexado; segredos só no servidor | Plano de incidente (PR 6); revisar acessos periodicamente |
+| Acesso indevido a menores | Baixa | Alto | Filho entra com senha + código; barrado no banco; não vê dinheiro nem cofre | Consentimento registrado do responsável (PR 2); texto próprio na política (PR 1) |
+| Cofre: perda ou exposição | Baixa | Alto | Cifra no aparelho, senha-mestra e chave de recuperação; o servidor só guarda texto cifrado | Avisar na exclusão que o cofre não é recuperável |
+| Dado de terceiros (nomes em lançamentos e compromissos) | Média | Médio | Exportação deixa dados de terceiros de fora | Dizer na política e no export |
+| Retenção excessiva (dado que sobra depois da saída) | Média | Médio | `on delete cascade` e `set null` já limpam boa parte | Regras de retenção (PR 6) e exclusão (PR 4) |
+| Transferência internacional (avisos pelo FCM) | Média | Baixo | O dado enviado é só o aviso | Documentar na política; conferir o conteúdo do aviso |
+| Exclusão deixar rastro (`casa_registro.alvo_nome`, nomes em textos livres) | Média | Médio | Chaves `set null` | Anonimizar esses campos na exclusão (PR 4) |
+
+Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do lançamento. Revisar este relatório a cada módulo novo que guarde dado pessoal.
+
+## 6. Retenção proposta (a confirmar)
+
+| Situação | Proposta |
+|---|---|
+| Conta e dados | Enquanto a conta existir |
+| Pedido de exclusão | **Carência de 30 dias** (conta suspensa, cancelável); depois exclusão definitiva |
+| Backups do Supabase | Mantêm cópia por um período que depende do plano **(confirmar)**; a política precisa dizer que o dado apagado sai dos backups ao fim desse período |
+| Convites e códigos de tablet vencidos | Limpar depois de 90 dias (PR 6) |
+| Lixeira do cofre | Prazo a definir (PR 6) |
+| Registro da família (`casa_registro`) | Enquanto a casa existir; nome do alvo anonimizado na exclusão |
+| Aceite de termos e consentimentos | Guardar a prova (pessoa anonimizada) pelo prazo que o advogado indicar **(confirmar)** |
+
+## 7. Lacunas que viram trabalho
+
+1. Política de privacidade e termos (PR 1).
+2. Registro de consentimento: termos, Open Finance e responsável pelo menor (PR 2).
+3. Ver e exportar os próprios dados (PR 3).
+4. Excluir a conta, com carência, pergunta sobre a conexão Pluggy e passagem da Família aos filhos (PR 4).
+5. Pedidos do titular e canal do encarregado (PR 5).
+6. Retenção automática e plano de incidente (PR 6).
+7. Conferir DPAs (Supabase, Vercel, Pluggy), retenção de backups e o conteúdo dos avisos do FCM (Célio).
