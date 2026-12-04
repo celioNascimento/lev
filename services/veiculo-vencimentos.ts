@@ -20,6 +20,8 @@ export type VencimentosRepo = {
   // Tipo e nome dos vencimentos do veículo (para não repetir).
   doVeiculo(veiculoId: string): Promise<{ tipo: TipoVencimento; nome: string | null }[]>
   temCnh(casaId: string): Promise<boolean>
+  // Contas a pagar ligadas a vencimentos do veículo que ainda não têm nenhum pagamento (as abertas).
+  contasAbertasDoVeiculo(veiculoId: string): Promise<string[]>
   criar(casaId: string, v: { veiculoId: string | null; tipo: TipoVencimento; nome: string | null; venceEm: string }): Promise<void>
   // Guarda a data antiga (e a conta que a pagou) no histórico e passa a valer a nova; solta a conta ligada.
   renovar(id: string, e: { casaId: string; novaData: string; antiga: { venceuEm: string; contaId: string | null } }): Promise<void>
@@ -149,6 +151,19 @@ export function criarContaDoVencimento(repo: VencimentosRepo, e: { id: unknown; 
       await repo.apagarConta(contaId).catch(() => undefined)
       throw erro
     }
+    return { ok: true }
+  })
+}
+
+// Ao arquivar o veículo: apaga as contas a pagar ligadas aos vencimentos que ainda estão abertas (sem pagamento). As já pagas ficam, com o histórico.
+export function encerrarContasDoVeiculo(repo: VencimentosRepo, e: { veiculoId: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.veiculoId)) return { ok: false, erro: 'Veículo não encontrado.' }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const veiculo = await repo.veiculo(e.veiculoId)
+    if (!veiculo || veiculo.casaId !== casaId) return { ok: false, erro: 'Veículo não encontrado.' }
+    for (const contaId of await repo.contasAbertasDoVeiculo(e.veiculoId)) await repo.apagarConta(contaId)
     return { ok: true }
   })
 }

@@ -7,11 +7,11 @@ import { ACOES_LISTA_VEICULOS } from '@/lib/menu-lev'
 import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
 import { descricaoDoVeiculo, formatarPlaca, ROTULO_TIPO_VEICULO, separarVeiculos, type Veiculo } from '@/lib/veiculos/tipos'
 
-export type VeiculoNaLista = { veiculo: Veiculo }
+export type VeiculoNaLista = { veiculo: Veiculo; atencao?: number }
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
-function LinhaVeiculo({ veiculo }: VeiculoNaLista) {
+function LinhaVeiculo({ veiculo, atencao = 0 }: VeiculoNaLista) {
   const detalhe = descricaoDoVeiculo(veiculo)
   return (
     <li className="relative py-3">
@@ -21,7 +21,10 @@ function LinhaVeiculo({ veiculo }: VeiculoNaLista) {
             {veiculo.apelido}
             <span className="block text-sm text-zinc-600">{[ROTULO_TIPO_VEICULO[veiculo.tipo], detalhe].filter(Boolean).join(' · ')}</span>
           </span>
-          {veiculo.placa && <span className="whitespace-nowrap text-sm tabular-nums text-zinc-700">{formatarPlaca(veiculo.placa)}</span>}
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            {veiculo.placa && <span className="whitespace-nowrap text-sm tabular-nums text-zinc-700">{formatarPlaca(veiculo.placa)}</span>}
+            {atencao > 0 && <span className="rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-900">{atencao} {atencao === 1 ? 'pede atenção' : 'pedem atenção'}</span>}
+          </span>
         </span>
       </Link>
     </li>

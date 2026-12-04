@@ -45,4 +45,11 @@ describe('PainelVeiculos', () => {
     render(<PainelVeiculos veiculos={[]} mostrarCnh />)
     expect(screen.getByRole('button', { name: 'Cadastrar CNH' })).toBeTruthy()
   })
+
+  it('mostra o selo de atenção só nos veículos que têm algo vencido ou perto', () => {
+    render(<PainelVeiculos veiculos={[{ veiculo: v({ id: 'a', apelido: 'Carro A' }), atencao: 2 }, { veiculo: v({ id: 'b', apelido: 'Carro B' }), atencao: 0 }, { veiculo: v({ id: 'c', apelido: 'Carro C' }), atencao: 1 }]} />)
+    expect(screen.getByText('2 pedem atenção')).toBeTruthy()
+    expect(screen.getByText('1 pede atenção')).toBeTruthy()
+    expect(screen.getAllByText(/pede/)).toHaveLength(2)
+  })
 })

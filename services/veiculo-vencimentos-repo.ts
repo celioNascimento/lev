@@ -86,6 +86,16 @@ export function criarVencimentosRepo(usuarioDb: SupabaseClient, servicoDb: Supab
       if (error) falha('conferir a CNH', error)
       return (count ?? 0) > 0
     },
+    async contasAbertasDoVeiculo(veiculoId) {
+      const { data, error } = await usuarioDb.from('veiculo_vencimentos').select('conta_a_pagar_id').eq('veiculo_id', veiculoId).not('conta_a_pagar_id', 'is', null).limit(100)
+      if (error) falha('ler as contas dos vencimentos', error)
+      const ids = (data ?? []).map((r) => String(r.conta_a_pagar_id))
+      if (ids.length === 0) return []
+      const pg = await usuarioDb.from('pagamentos_conta').select('conta_id').in('conta_id', ids).limit(1000)
+      if (pg.error) falha('ler os pagamentos', pg.error)
+      const pagas = new Set((pg.data ?? []).map((r) => String(r.conta_id)))
+      return ids.filter((i) => !pagas.has(i))
+    },
     async criar(casaId, v) {
       const { error } = await servicoDb.from('veiculo_vencimentos').insert({ casa_id: casaId, veiculo_id: v.veiculoId, tipo: v.tipo, nome: v.nome, vence_em: v.venceEm })
       if (error) falha('salvar o vencimento', error)

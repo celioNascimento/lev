@@ -60,7 +60,7 @@ export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, 
           { rotulo: 'Consumo médio', valor: consumo.medio !== null ? formatarConsumo(consumo.medio, eletrico) : 'Sem dados' },
         ]}
         acoes={acoesTelaVeiculo(veiculo.id)}
-        painel={{ rotulo: 'Configurações do veículo', titulo: 'Configurações', conteudo: <ConfiguracaoVeiculo veiculo={veiculo} /> }}
+        painel={{ rotulo: 'Configurações do veículo', titulo: 'Configurações', conteudo: <ConfiguracaoVeiculo veiculo={veiculo} contasAbertas={vencimentos?.itens.filter((i) => i.contaId !== null && i.estado !== 'pago').length ?? 0} /> }}
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         {dinheiro && <CartaoParaCompletar veiculoId={veiculo.id} compras={dinheiro.paraCompletar} eletrico={eletrico} hoje={hoje} />}
