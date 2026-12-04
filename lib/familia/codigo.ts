@@ -12,3 +12,8 @@ export function codigoDosBytes(bytes: Uint8Array): string {
 export const gerarCodigo = (): string => codigoDosBytes(randomBytes(TAMANHO_DO_CODIGO))
 
 export const hashDoCodigo = (codigo: string): string => createHash('sha256').update(normalizarCodigo(codigo)).digest('hex')
+
+import { senhaDosBytes } from './filho'
+
+export const gerarSenhaProvisoria = (): string => senhaDosBytes(randomBytes(12))
+export const gerarSufixoDoLogin = (): string => codigoDosBytes(randomBytes(TAMANHO_DO_CODIGO)).slice(0, 4)

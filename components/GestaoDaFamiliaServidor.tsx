@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ConvitesDaFamilia } from '@/components/ConvitesDaFamilia'
+import { FilhosDaFamilia } from '@/components/FilhosDaFamilia'
 import { GestaoDaFamilia } from '@/components/GestaoDaFamilia'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { cadastroAberto } from '@/lib/familia/chave'
@@ -28,6 +29,7 @@ export async function GestaoDaFamiliaServidor() {
       <CabecalhoModulo rotulo="Família" titulo="Gerir a família" modulo="quadro" voltar={{ href: '/quadro', rotulo: 'Quadro' }} />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-4">
         <ConvitesDaFamilia convites={convites ?? []} agora={agora.toISOString()} />
+        <FilhosDaFamilia filhos={dados.membros.filter((m) => m.papel === 'filho')} />
         <GestaoDaFamilia membros={dados.membros} registro={dados.registro} eu={usuario.id} />
       </main>
     </>

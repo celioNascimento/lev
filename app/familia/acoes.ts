@@ -6,6 +6,8 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import * as c from '@/services/familia-convite'
 import { criarConviteRepo } from '@/services/familia-convite-repo'
+import * as f from '@/services/familia-filho'
+import { criarFilhoRepo } from '@/services/familia-filho-repo'
 import * as g from '@/services/familia-gestao'
 import { criarGestaoRepo } from '@/services/familia-gestao-repo'
 import type { RespostaAcao } from '@/services/personalizacao'
@@ -49,6 +51,24 @@ export async function cancelarConviteAcao(id: unknown): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const r = await c.cancelarConvite(criarConviteRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, id)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+// ---- filhos ----
+
+export async function cadastrarFilhoAcao(e: { nome: unknown }): Promise<f.AcessoDoFilho> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await f.cadastrarFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function redefinirAcessoAcao(alvoId: unknown): Promise<f.AcessoDoFilho> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await f.redefinirAcessoDoFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
   if (r.ok) revalidatePath('/familia')
   return r
 }

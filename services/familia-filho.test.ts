@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { MembroGestao } from '@/lib/familia/gestao'
+import type { ContextoGestao } from './familia-gestao'
+import { cadastrarFilho, escolherPrimeiraSenha, redefinirAcessoDoFilho, type FilhoRepo, type PrimeiraSenhaRepo } from './familia-filho'
+
+const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const GESTOR: ContextoGestao = { casaId: 'c', papel: 'adulto', podeGerir: true }
+const leo: MembroGestao = { userId: U(3), nome: 'Léo', papel: 'filho', podeGerir: false }
+const ana: MembroGestao = { userId: U(1), nome: 'Ana', papel: 'adulto', podeGerir: true }
+
+function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; membros?: MembroGestao[]; login?: Awaited<ReturnType<FilhoRepo['criarLogin']>>; concluirFalha?: boolean } = {}): FilhoRepo {
+  return {
+    aberto: () => o.aberto ?? true,
+    contexto: async () => (o.ctx === undefined ? GESTOR : o.ctx),
+    membros: async () => o.membros ?? [ana, leo],
+    criarLogin: vi.fn(async () => o.login ?? { userId: 'novo' }),
+    apagarLogin: vi.fn(async () => {}),
+    concluir: vi.fn(async () => { if (o.concluirFalha) throw new Error('x') }),
+    redefinirAcesso: vi.fn(async () => 'leo.k3x9@familia.lev.invalid'),
+    registrar: vi.fn(async () => {}),
+  }
+}
+const gerar = [() => 'SENHA-PROVISORIA', () => 'k3x9'] as const
+
+describe('cadastrarFilho', () => {
+  it('cria o login interno com a senha provisória e conclui', async () => {
+    const r = repo()
+    const x = await cadastrarFilho(r, 'a', { nome: 'Léo' }, ...gerar)
+    expect(x).toEqual({ ok: true, nome: 'Léo', login: 'leo.k3x9@familia.lev.invalid', senha: 'SENHA-PROVISORIA' })
+    expect(r.criarLogin).toHaveBeenCalledWith('leo.k3x9@familia.lev.invalid', 'SENHA-PROVISORIA')
+    expect(r.concluir).toHaveBeenCalledWith('c', 'a', 'novo', 'Léo')
+  })
+  it('chave fechada ou sem permissão: não cria nada', async () => {
+    for (const r of [repo({ aberto: false }), repo({ ctx: null }), repo({ ctx: { casaId: 'c', papel: 'adulto', podeGerir: false } }), repo({ ctx: { casaId: 'c', papel: 'filho', podeGerir: false } })]) {
+      expect((await cadastrarFilho(r, 'a', { nome: 'Léo' }, ...gerar)).ok).toBe(false)
+      expect(r.criarLogin).not.toHaveBeenCalled()
+    }
+  })
+  it('recusa nome vazio e excesso de filhos', async () => {
+    expect((await cadastrarFilho(repo(), 'a', { nome: ' ' }, ...gerar)).ok).toBe(false)
+    const muitos = Array.from({ length: 8 }, (_, i): MembroGestao => ({ userId: U(10 + i), nome: 'F', papel: 'filho', podeGerir: false }))
+    expect((await cadastrarFilho(repo({ membros: muitos }), 'a', { nome: 'Léo' }, ...gerar)).ok).toBe(false)
+  })
+  it('login repetido ou falha ao criar: avisa sem concluir', async () => {
+    const r = repo({ login: { erro: 'login_em_uso' } })
+    expect((await cadastrarFilho(r, 'a', { nome: 'Léo' }, ...gerar)).ok).toBe(false)
+    expect(r.concluir).not.toHaveBeenCalled()
+  })
+  it('falha ao concluir apaga o login criado', async () => {
+    const r = repo({ concluirFalha: true })
+    expect((await cadastrarFilho(r, 'a', { nome: 'Léo' }, ...gerar)).ok).toBe(false)
+    expect(r.apagarLogin).toHaveBeenCalledWith('novo')
+  })
+})
+
+describe('redefinirAcessoDoFilho', () => {
+  it('troca a senha, zera o 2º fator e registra', async () => {
+    const r = repo()
+    const x = await redefinirAcessoDoFilho(r, 'a', leo.userId, () => 'NOVA-SENHA-XXXX')
+    expect(x).toEqual({ ok: true, nome: 'Léo', login: 'leo.k3x9@familia.lev.invalid', senha: 'NOVA-SENHA-XXXX' })
+    expect(r.redefinirAcesso).toHaveBeenCalledWith(leo.userId, 'NOVA-SENHA-XXXX')
+    expect(r.registrar).toHaveBeenCalledWith('c', 'a', leo.userId, 'Léo', 'redefiniu_acesso')
+  })
+  it('só filho da família, e só com permissão', async () => {
+    const r = repo()
+    expect((await redefinirAcessoDoFilho(r, 'a', ana.userId)).ok).toBe(false)
+    expect((await redefinirAcessoDoFilho(r, 'a', U(99))).ok).toBe(false)
+    expect((await redefinirAcessoDoFilho(r, 'a', 'x')).ok).toBe(false)
+    const fechado = repo({ aberto: false })
+    expect((await redefinirAcessoDoFilho(fechado, 'a', leo.userId)).ok).toBe(false)
+    expect(fechado.redefinirAcesso).not.toHaveBeenCalled()
+  })
+})
+
+describe('escolherPrimeiraSenha', () => {
+  function primeira(o: { precisa?: boolean; igual?: boolean } = {}): PrimeiraSenhaRepo {
+    return { precisaTrocar: async () => o.precisa ?? true, igualAAtual: async () => o.igual ?? false, definir: vi.fn(async () => {}) }
+  }
+  const ok = { nova: 'senha-bem-longa', confirmacao: 'senha-bem-longa' }
+  it('grava a senha escolhida', async () => {
+    const r = primeira()
+    expect((await escolherPrimeiraSenha(r, 'u', ok)).ok).toBe(true)
+    expect(r.definir).toHaveBeenCalledWith('u', 'senha-bem-longa')
+  })
+  it('recusa senha curta, diferente da confirmação, igual à provisória ou sem aviso na conta', async () => {
+    const r = primeira()
+    expect((await escolherPrimeiraSenha(r, 'u', { nova: 'curta', confirmacao: 'curta' })).ok).toBe(false)
+    expect((await escolherPrimeiraSenha(r, 'u', { nova: 'senha-bem-longa', confirmacao: 'outra-senha-longa' })).ok).toBe(false)
+    const igual = primeira({ igual: true })
+    expect((await escolherPrimeiraSenha(igual, 'u', ok)).ok).toBe(false)
+    const sem = primeira({ precisa: false })
+    expect((await escolherPrimeiraSenha(sem, 'u', ok)).ok).toBe(false)
+    for (const x of [r, igual, sem]) expect(x.definir).not.toHaveBeenCalled()
+  })
+})
