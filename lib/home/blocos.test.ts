@@ -6,9 +6,9 @@ describe('disposicaoPadrao', () => {
     expect(disposicaoPadrao('adulto')).toEqual(CATALOGO.map((b) => ({ id: b.id, ligado: true })))
   })
 
-  it('filho e tablet só têm o que pede atenção', () => {
-    expect(disposicaoPadrao('filho')).toEqual([{ id: 'atencao', ligado: true }])
-    expect(disposicaoPadrao('quadro')).toEqual([{ id: 'atencao', ligado: true }])
+  it('filho e tablet só têm os próximos dias', () => {
+    expect(disposicaoPadrao('filho')).toEqual([{ id: 'proximos-dias', ligado: true }])
+    expect(disposicaoPadrao('quadro')).toEqual([{ id: 'proximos-dias', ligado: true }])
   })
 
   it('o catálogo não repete ids', () => {
@@ -22,19 +22,19 @@ describe('resolverDisposicao', () => {
   })
 
   it('respeita a ordem e o liga/desliga salvos e põe os blocos novos no fim, ligados', () => {
-    const r = resolverDisposicao([{ id: 'saldo', ligado: false }, { id: 'atencao', ligado: true }], 'adulto')
-    expect(r.slice(0, 2)).toEqual([{ id: 'saldo', ligado: false }, { id: 'atencao', ligado: true }])
+    const r = resolverDisposicao([{ id: 'saldo', ligado: false }, { id: 'proximos-dias', ligado: true }], 'adulto')
+    expect(r.slice(0, 2)).toEqual([{ id: 'saldo', ligado: false }, { id: 'proximos-dias', ligado: true }])
     expect(r).toHaveLength(CATALOGO.length)
     expect(r.slice(2).every((e) => e.ligado)).toBe(true)
   })
 
   it('ignora bloco que não existe, repetido, de outro papel ou mal formado', () => {
-    const r = resolverDisposicao([{ id: 'inexistente', ligado: true }, { id: 'atencao', ligado: false }, { id: 'atencao', ligado: true }, null, 3, { ligado: true }, { id: 'saldo', ligado: true }], 'filho')
-    expect(r).toEqual([{ id: 'atencao', ligado: false }])
+    const r = resolverDisposicao([{ id: 'inexistente', ligado: true }, { id: 'proximos-dias', ligado: false }, { id: 'proximos-dias', ligado: true }, null, 3, { ligado: true }, { id: 'saldo', ligado: true }], 'filho')
+    expect(r).toEqual([{ id: 'proximos-dias', ligado: false }])
   })
 
   it('"ligado" que não é false conta como ligado', () => {
-    expect(resolverDisposicao([{ id: 'atencao' }], 'filho')).toEqual([{ id: 'atencao', ligado: true }])
+    expect(resolverDisposicao([{ id: 'proximos-dias' }], 'filho')).toEqual([{ id: 'proximos-dias', ligado: true }])
   })
 })
 
@@ -73,36 +73,36 @@ describe('alternarBloco e moverBloco', () => {
   })
 
   it('sobe e desce trocando com o vizinho', () => {
-    expect(moverBloco(base, 'saldo', -1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'atencao'])
-    expect(moverBloco(base, 'atencao', 1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'atencao'])
+    expect(moverBloco(base, 'saldo', -1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'proximos-dias'])
+    expect(moverBloco(base, 'proximos-dias', 1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'proximos-dias'])
   })
 
   it('no começo não sobe e no fim não desce', () => {
-    expect(moverBloco(base, 'atencao', -1)).toEqual(base)
+    expect(moverBloco(base, 'proximos-dias', -1)).toEqual(base)
     expect(moverBloco(base, base[base.length - 1].id, 1)).toEqual(base)
-    expect(moverBloco(base, 'atencao', 1)).not.toBe(base)
+    expect(moverBloco(base, 'proximos-dias', 1)).not.toBe(base)
   })
 })
 
 describe('pecasDaHome', () => {
-  it('no padrão: atenção, as fichas juntas e os projetos ativos', () => {
+  it('no padrão: próximos dias, as fichas juntas e os projetos ativos', () => {
     expect(pecasDaHome(disposicaoPadrao('adulto'))).toEqual([
-      { tipo: 'cartao', id: 'atencao' },
+      { tipo: 'cartao', id: 'proximos-dias' },
       { tipo: 'fichas', ids: ['saldo', 'fatura', 'falta-pagar', 'investimentos', 'falta-projetos'] },
       { tipo: 'cartao', id: 'projetos-ativos' },
     ])
   })
 
-  it('a pessoa que quer "falta pagar" no topo e a urgência abaixo', () => {
-    const escolhas = resolverDisposicao([{ id: 'falta-pagar', ligado: true }, { id: 'atencao', ligado: true }], 'adulto')
-    expect(pecasDaHome(escolhas).slice(0, 2)).toEqual([{ tipo: 'fichas', ids: ['falta-pagar'] }, { tipo: 'cartao', id: 'atencao' }])
+  it('a pessoa que quer "falta pagar" no topo e os próximos dias abaixo', () => {
+    const escolhas = resolverDisposicao([{ id: 'falta-pagar', ligado: true }, { id: 'proximos-dias', ligado: true }], 'adulto')
+    expect(pecasDaHome(escolhas).slice(0, 2)).toEqual([{ tipo: 'fichas', ids: ['falta-pagar'] }, { tipo: 'cartao', id: 'proximos-dias' }])
   })
 
   it('um bloco desligado separa ou some, e fichas separadas por um cartão formam grades diferentes', () => {
-    const escolhas = resolverDisposicao([{ id: 'saldo', ligado: true }, { id: 'atencao', ligado: true }, { id: 'fatura', ligado: true }, { id: 'falta-pagar', ligado: false }], 'adulto')
+    const escolhas = resolverDisposicao([{ id: 'saldo', ligado: true }, { id: 'proximos-dias', ligado: true }, { id: 'fatura', ligado: true }, { id: 'falta-pagar', ligado: false }], 'adulto')
     const pecas = pecasDaHome(escolhas)
     expect(pecas[0]).toEqual({ tipo: 'fichas', ids: ['saldo'] })
-    expect(pecas[1]).toEqual({ tipo: 'cartao', id: 'atencao' })
+    expect(pecas[1]).toEqual({ tipo: 'cartao', id: 'proximos-dias' })
     expect(pecas[2]).toEqual({ tipo: 'fichas', ids: ['fatura', 'investimentos', 'falta-projetos'] })
   })
 

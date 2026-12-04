@@ -25,7 +25,7 @@ const ordemNaTela = () => screen.getAllByRole('switch').map((s) => s.getAttribut
 describe('PainelPersonalizarInicio', () => {
   it('lista os blocos na ordem da pessoa, cada um com a sua chave', () => {
     montar()
-    expect(ordemNaTela()).toEqual(['O que pede atenção', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos'])
+    expect(ordemNaTela()).toEqual(['Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos'])
     expect(screen.getAllByRole('switch').every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true)
   })
 
@@ -41,9 +41,9 @@ describe('PainelPersonalizarInicio', () => {
 
   it('subir e descer mudam a ordem e salvam; no topo não há como subir', async () => {
     const { salvar } = montar()
-    expect((screen.getByRole('button', { name: 'Subir O que pede atenção' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Subir Próximos dias' }) as HTMLButtonElement).disabled).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Subir Falta pagar' }))
-    await waitFor(() => expect(ordemNaTela().slice(0, 4)).toEqual(['O que pede atenção', 'Saldo das contas', 'Falta pagar', 'Fatura em aberto']))
+    await waitFor(() => expect(ordemNaTela().slice(0, 4)).toEqual(['Próximos dias', 'Saldo das contas', 'Falta pagar', 'Fatura em aberto']))
     expect(salvar.mock.calls[0][0].map((e) => e.id).slice(2, 4)).toEqual(['falta-pagar', 'fatura'])
     await userEvent.click(screen.getByRole('button', { name: 'Descer Falta pagar' }))
     await waitFor(() => expect(ordemNaTela()[3]).toBe('Falta pagar'))

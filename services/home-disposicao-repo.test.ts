@@ -39,9 +39,9 @@ describe('criarDisposicaoRepo', () => {
 
   it('grava trocando só a nossa chave e mantendo o resto das preferências', async () => {
     const s = servico({ preferencias: { horario: '08:00', homeBlocos: [] } })
-    expect(await criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'atencao', ligado: true }])).toBe(true)
+    expect(await criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'proximos-dias', ligado: true }])).toBe(true)
     const gravado = (s.update.mock.calls[0] as unknown[])[0] as { preferencias: Record<string, unknown> }
-    expect(gravado.preferencias).toEqual({ horario: '08:00', homeBlocos: [{ id: 'atencao', ligado: true }] })
+    expect(gravado.preferencias).toEqual({ horario: '08:00', homeBlocos: [{ id: 'proximos-dias', ligado: true }] })
     expect(s.eqUpdate).toHaveBeenCalledWith('user_id', USUARIO)
   })
 
@@ -53,12 +53,12 @@ describe('criarDisposicaoRepo', () => {
 
   it('sem perfil (sem linha): não grava e devolve false', async () => {
     const s = servico(null)
-    expect(await criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'atencao', ligado: true }])).toBe(false)
+    expect(await criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'proximos-dias', ligado: true }])).toBe(false)
     expect(s.update).not.toHaveBeenCalled()
   })
 
   it('erro ao gravar quebra', async () => {
     const s = servico({ preferencias: {} }, { message: 'boom' })
-    await expect(criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'atencao', ligado: true }])).rejects.toThrow('Falha ao salvar')
+    await expect(criarDisposicaoRepo(leitura({}).db, s.db, USUARIO).gravar([{ id: 'proximos-dias', ligado: true }])).rejects.toThrow('Falha ao salvar')
   })
 })

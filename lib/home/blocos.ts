@@ -4,7 +4,7 @@
 
 import type { PapelQuadro } from '@/lib/quadro/compras'
 
-export type BlocoId = 'atencao' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos'
+export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos'
 
 // `ficha` = quadradinho do resumo (blocos vizinhos dividem a mesma grade de 2 colunas); `cartao` = bloco de largura inteira.
 export type FormaDoBloco = 'ficha' | 'cartao'
@@ -24,9 +24,9 @@ export type BlocoDef = {
 const TODOS: readonly PapelQuadro[] = ['adulto', 'filho', 'quadro']
 const ADULTO: readonly PapelQuadro[] = ['adulto']
 
-// A ordem aqui é a ordem PADRÃO (de quem nunca personalizou).
+// A ordem aqui é a ordem PADRÃO (de quem nunca personalizou). A faixa de urgência do topo NÃO é um bloco: fica sempre lá e não se move (lib/home/atencao.ts).
 export const CATALOGO: readonly BlocoDef[] = [
-  { id: 'atencao', titulo: 'O que pede atenção', descricao: 'Contas, consultas, convites, tarefas e vencimentos dos próximos dias, do mais urgente ao menos.', exemplo: 'Hoje: Fatura Nubank · Confirme o total', forma: 'cartao', papeis: TODOS },
+  { id: 'proximos-dias', titulo: 'Próximos dias', descricao: 'Consultas, contas, tarefas e vencimentos dos próximos 7 dias que ainda não são urgentes.', exemplo: 'Amanhã: Dentista · 09:00', forma: 'cartao', papeis: TODOS },
   { id: 'saldo', titulo: 'Saldo das contas', descricao: 'O total do que você tem nas contas.', exemplo: 'Contas · R$ 3.402,86', forma: 'ficha', papeis: ADULTO },
   { id: 'fatura', titulo: 'Fatura em aberto', descricao: 'Quanto está na fatura do cartão que ainda não fechou.', exemplo: 'Fatura em aberto · R$ 1.250,00', forma: 'ficha', papeis: ADULTO },
   { id: 'falta-pagar', titulo: 'Falta pagar', descricao: 'O que ainda falta pagar das contas cadastradas, com o aviso das atrasadas.', exemplo: 'Falta pagar · R$ 860,00', forma: 'ficha', papeis: ADULTO },

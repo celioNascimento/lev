@@ -86,3 +86,24 @@ A tela inicial é uma lista de **blocos**. Cada pessoa liga, desliga e move os b
 - Desligar "O que pede atenção" é permitido (decisão do Célio): vencimentos podem ficar invisíveis na home (o ponto das abas de Contas continua).
 - Ainda não há blocos de módulos (Veículos, Lista de compras...). Entram no PR seguinte, com a prévia de cada um definida com o Célio.
 - Pendente: qual é o "bloco fixo" que o Célio quer no topo (hoje o candidato é "Falta pagar").
+
+
+---
+
+# Faixa de urgência (substitui o bloco "O que pede atenção")
+
+## Decisão (Célio)
+Sem blocos fixos e sem esconder o que é urgente: a urgência sobe para o topo **como uma notificação**, fora da lista de blocos. O que sobra dos próximos dias vira um bloco comum.
+
+## Como funciona
+- **Faixa de urgência** (`components/FaixaDeUrgencia.tsx`): fica sempre no topo, **não se move nem se desliga**. Só aparece quando há algo urgente e some quando se resolve (sem "dispensar").
+  - Fechada: resumo ("3 coisas pedem atenção" + "1 atrasada · 1 para hoje · 1 para responder"). Ao tocar, abre a lista, a mais urgente primeiro (cards "Hoje" e "Para responder").
+- **Urgente** = atrasado, ou de hoje, ou **pede uma resposta agora** (campo `agora` do item): convite sem resposta, fatura do cartão a confirmar, pedido de filho, tarefa de filho para conferir.
+- **Bloco "Próximos dias"** (`id: proximos-dias`): o resto dos próximos 7 dias (consulta de amanhã, conta que vence em breve, tarefa, vencimento de veículo, lembrete). Cada pessoa liga, desliga e move; mostra 5 + "Ver tudo". Substitui o antigo bloco `atencao` (preferência salva com o id antigo é ignorada).
+- Filho e tablet também veem a faixa (com o que é do Quadro) e o bloco "Próximos dias".
+
+## Interpretação a revisar
+"O que depende de mim" **não** virou urgente por si só: conta que vence em 5 dias depende de você, mas não pede resposta agora, então fica em "Próximos dias" até o dia chegar (aí é "hoje"). Só o que exige uma resposta/ação imediata (`agora`) sobe antes da data. Se quiser que conta e vencimento de veículo também subam, é trocar um campo em `lib/home/fontes.ts`.
+
+## Camadas
+`lib/home/atencao.ts` (`separarUrgencia`, `ehUrgente`, `descreverFaixa`), `lib/home/fontes.ts` (campo `agora`), `components/AtencaoDaHome.tsx` (`FaixaDaHome` e `ProximosDiasDaHome`, uma leitura por pedido), `FaixaDeUrgencia.tsx`, `ListaDeProximosDias.tsx`.
