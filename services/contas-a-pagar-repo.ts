@@ -13,16 +13,16 @@ function falha(acao: string, erro: { message: string }): never {
 }
 
 // Enquanto a migration não foi aplicada as tabelas não existem: a tela abre vazia em vez de quebrar.
-const TABELA_AUSENTE = new Set(['42P01', 'PGRST205'])
+export const TABELA_AUSENTE = new Set(['42P01', 'PGRST205'])
 
-const COLUNAS = 'id, casa_id, nome, grupo, sub, recorrencia, dia, mes, data_avulsa, valor_estimado, inicio, fim'
+export const COLUNAS = 'id, casa_id, nome, grupo, sub, recorrencia, dia, mes, data_avulsa, valor_estimado, inicio, fim'
 
-type Linha = {
+export type Linha = {
   id: unknown; casa_id: unknown; nome: unknown; grupo: unknown; sub: unknown; recorrencia: unknown
   dia: unknown; mes: unknown; data_avulsa: unknown; valor_estimado: unknown; inicio: unknown; fim: unknown
 }
 
-function paraConta(l: Linha): ContaAPagar & { casaId: string } {
+export function paraConta(l: Linha): ContaAPagar & { casaId: string } {
   return {
     id: String(l.id),
     casaId: String(l.casa_id),
@@ -39,9 +39,9 @@ function paraConta(l: Linha): ContaAPagar & { casaId: string } {
   }
 }
 
-type LinhaPagamento = { conta_id: unknown; competencia: unknown; valor_real: unknown; pago_em: unknown; forma: unknown; transacao_id: unknown }
+export type LinhaPagamento = { conta_id: unknown; competencia: unknown; valor_real: unknown; pago_em: unknown; forma: unknown; transacao_id: unknown }
 
-const paraPagamento = (l: LinhaPagamento): PagamentoConta => ({
+export const paraPagamento = (l: LinhaPagamento): PagamentoConta => ({
   contaId: String(l.conta_id),
   competencia: String(l.competencia),
   valorReal: Number(l.valor_real),
