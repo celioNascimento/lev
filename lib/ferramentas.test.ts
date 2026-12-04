@@ -13,6 +13,11 @@ describe('FERRAMENTAS', () => {
     expect(f).toMatchObject({ disponivel: true, href: '/projetos' })
   })
 
+  it('Veículos está disponível e leva para /veiculos', () => {
+    const f = FERRAMENTAS.find((x) => x.id === 'veiculo')
+    expect(f).toMatchObject({ disponivel: true, href: '/veiculos' })
+  })
+
   it('todas têm título e descrição preenchidos', () => {
     for (const f of FERRAMENTAS) {
       expect(f.titulo.trim()).not.toBe('')

@@ -1,0 +1,61 @@
+import type { Resultado } from '@/lib/financas/validar'
+import { validarDataOpcional, validarValor } from '@/lib/financas/validar'
+import { ehCombustivel, ehTipoVeiculo, type Combustivel, type TipoVeiculo } from './tipos'
+
+// Validação do que a pessoa digita nos veículos. Devolve o valor limpo ou uma mensagem em português.
+
+const falha = (erro: string): { ok: false; erro: string } => ({ ok: false, erro })
+const limpar = (t: string) => t.replace(/\s+/g, ' ').trim()
+const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+
+export function validarApelidoVeiculo(texto: unknown): Resultado<string> {
+  if (typeof texto !== 'string' || limpar(texto) === '') return falha('Dê um apelido ao veículo (ex.: Carro da família).')
+  const limpo = limpar(texto)
+  if (limpo.length > 40) return falha('O apelido pode ter até 40 letras.')
+  return { ok: true, valor: limpo }
+}
+
+export function validarTipoVeiculo(tipo: unknown): Resultado<TipoVeiculo> {
+  return ehTipoVeiculo(tipo) ? { ok: true, valor: tipo } : falha('Escolha se é carro ou moto.')
+}
+
+function textoOpcional(entrada: unknown, nome: string, max: number): Resultado<string | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  if (typeof entrada !== 'string') return falha(`Escreva ${nome} em texto.`)
+  const limpo = limpar(entrada)
+  if (limpo.length > max) return falha(`${nome[0].toUpperCase()}${nome.slice(1)} pode ter até ${max} letras.`)
+  return { ok: true, valor: limpo }
+}
+
+export const validarMarca = (entrada: unknown) => textoOpcional(entrada, 'a marca', 40)
+export const validarModelo = (entrada: unknown) => textoOpcional(entrada, 'o modelo', 60)
+
+export function validarAno(entrada: unknown): Resultado<number | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  const n = typeof entrada === 'number' ? entrada : Number(String(entrada).trim())
+  if (!Number.isInteger(n) || n < 1950 || n > 2100) return falha('Informe o ano com 4 números, entre 1950 e 2100.')
+  return { ok: true, valor: n }
+}
+
+// Aceita ABC-1234, abc1d23 etc. Guarda sem traço e em maiúsculas. Vazia = sem placa.
+export function validarPlaca(entrada: unknown): Resultado<string | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  if (typeof entrada !== 'string') return falha('Escreva a placa em texto.')
+  const placa = entrada.replace(/[\s-]/g, '').toUpperCase()
+  // Modelo antigo (ABC1234) ou Mercosul (ABC1D23).
+  if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(placa)) return falha('A placa deve ter 3 letras e 4 números (ABC-1234) ou o formato Mercosul (ABC1D23).')
+  return { ok: true, valor: placa }
+}
+
+export function validarCombustivel(entrada: unknown): Resultado<Combustivel | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  return ehCombustivel(entrada) ? { ok: true, valor: entrada } : falha('Escolha o combustível da lista.')
+}
+
+// Valor pago pelo veículo. Vazio = não informado.
+export function validarValorCompra(entrada: unknown): Resultado<number | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  return validarValor(entrada)
+}
+
+export const validarDataCompra = (entrada: unknown) => validarDataOpcional(entrada, 'a data de compra')
