@@ -49,5 +49,5 @@ export async function ContasSaude() {
     parcelasFuturas: montarPainelCartao(transacoes, mes, null, regras).parcelasFuturas,
   })
 
-  return <PainelSaude saude={saude} renda={renda} investido={investido} mesAtual={mes} alertas={conferirLancamentos(transacoes, diaDeHoje())} />
+  return <PainelSaude saude={saude} renda={renda} investido={investido} mesAtual={mes} conferir={conferirLancamentos(transacoes, diaDeHoje()).length} />
 }

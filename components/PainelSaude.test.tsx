@@ -18,7 +18,7 @@ const entrada = {
 
 describe('PainelSaude', () => {
   it('com renda: mostra quanto ainda dá para gastar, ritmo, orçamento, reserva e cartão', () => {
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText('Ainda dá para gastar')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Saúde financeira' })).toBeTruthy()
     expect(screen.getByText('Tranquilo')).toBeTruthy()
@@ -32,18 +32,18 @@ describe('PainelSaude', () => {
     expect(screen.getByRole('button', { name: 'Mais ações' })).toBeTruthy()
   })
   it('sem renda: pede a renda primeiro e não mostra o que depende dela', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, renda: null })} renda={null} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, renda: null })} renda={null} investido={12000} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText('Comece pela renda')).toBeTruthy()
     expect(screen.queryByText('Ritmo do mês')).toBeNull()
     expect(screen.queryByText('Peso do cartão')).toBeNull()
   })
   it('quando passa da renda, avisa com palavras e não só com cor', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, gastoDoMes: 9000 })} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, gastoDoMes: 9000 })} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText('Passou da renda em')).toBeTruthy()
     expect(screen.getByText('Acima da renda')).toBeTruthy()
   })
   it('sem meses completos, explica em vez de inventar a reserva', () => {
-    render(<PainelSaude saude={avaliarSaude({ ...entrada, mediaMensal: null })} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude({ ...entrada, mediaMensal: null })} renda={8000} investido={12000} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText(/Ainda não há meses completos/)).toBeTruthy()
   })
 })
@@ -84,14 +84,14 @@ describe('tetos por subcategoria na tela da saúde', () => {
       orcamentosSub: { Mercado: { Hortifruti: 200 } },
       gastosPorSub: [{ grupo: 'Mercado', sub: 'Hortifruti', total: 210 }, { grupo: 'Mercado', sub: 'Açougue', total: 300 }],
     })
-    render(<PainelSaude saude={saude} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={saude} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText('Mercado › Hortifruti')).toBeTruthy()
     expect(screen.queryByText(/Açougue/)).toBeNull()
     expect(screen.getAllByText(/acima do teto/).length).toBeGreaterThan(0)
   })
   it('o ⋮ da Saúde abre os Orçamentos', async () => {
     const u = userEvent.setup()
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     await u.click(screen.getByRole('button', { name: 'Mais ações' }))
     expect(screen.getByRole('link', { name: /Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
   })
@@ -106,7 +106,7 @@ describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras
   }
 
   it('mostra só os 5 orçamentos com maior % usada e leva aos demais por "Ver todos"', () => {
-    render(<PainelSaude saude={avaliarSaude(muitos)} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(muitos)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     // G (700%) ... C (300%) aparecem; B e A ficam de fora
     for (const g of ['G', 'F', 'E', 'D', 'C']) expect(screen.getByText(g)).toBeTruthy()
     expect(screen.queryByText('B')).toBeNull()
@@ -117,13 +117,13 @@ describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras
   })
   it('com 5 ou menos, não mostra "Ver todos"; sem alerta, diz que está tudo certo', () => {
     const calmo = avaliarSaude({ ...entrada, gastosPorGrupo: [{ grupo: 'Mercado', total: 100 }], orcamentos: { Mercado: 1000 } })
-    render(<PainelSaude saude={calmo} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={calmo} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.queryByRole('link', { name: /Ver todos os orçamentos/ })).toBeNull()
     expect(screen.getByText('Tudo certo')).toBeTruthy()
     expect(screen.getByText(/dentro do teto/)).toBeTruthy()
   })
   it('o orçamento vem antes do ritmo do mês, e as leituras de reserva e cartão ficam num card só', () => {
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" conferir={0} />)
     const orcamento = screen.getByRole('heading', { name: 'Orçamento por categoria' })
     const ritmo = screen.getByRole('heading', { name: 'Ritmo do mês' })
     expect(orcamento.compareDocumentPosition(ritmo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -133,13 +133,33 @@ describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras
     expect(screen.queryByRole('heading', { name: 'Reserva de emergência' })).toBeNull()
   })
   it('o ritmo é uma linha compacta: percentual e projeção, sem o parágrafo repetido', () => {
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText(/Projeção do fim do mês/)).toBeTruthy()
     expect(screen.queryByText(/No ritmo atual, o mês fecha em/)).toBeNull()
   })
   it('a explicação longa da reserva fica atrás de "Saiba mais"', () => {
-    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText('Saiba mais')).toBeTruthy()
     expect(screen.getByText(/parte pode não ter resgate imediato/)).toBeTruthy()
+  })
+})
+
+describe('Conferência fora da Saúde (tela própria)', () => {
+  it('a aba não mostra mais o card de Conferência', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={4} />)
+    expect(screen.queryByRole('region', { name: 'Conferência dos lançamentos' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Conferência' })).toBeNull()
+  })
+  it('o ⋮ leva à Conferência e mostra quantos pontos há', async () => {
+    const u = userEvent.setup()
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={3} />)
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.getByRole('link', { name: 'Conferir lançamentos (3)' }).getAttribute('href')).toBe('/contas/conferencia')
+  })
+  it('sem pontos, o item do ⋮ continua lá, sem número', async () => {
+    const u = userEvent.setup()
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.getByRole('link', { name: 'Conferir lançamentos' }).getAttribute('href')).toBe('/contas/conferencia')
   })
 })
