@@ -2,11 +2,12 @@
 // Pura, para poder testar sem navegador.
 //
 // Estágios:
-//  - sem login            -> só /entrar (e /convite/<código>, que abre sem conta)
+//  - sem login            -> só /entrar (e /convite/<código> e /tablet, que abrem sem conta)
 //  - senha provisória (filho recém-cadastrado) -> só /seguranca/primeira-senha
+//  - tablet pareado (papel quadro) -> só o Quadro (/quadro...), sem segundo fator: é a ÚNICA exceção da regra abaixo
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
-//  - senha + código (aal2) -> tudo, menos /entrar e /verificar
+//  - senha + código (aal2) -> tudo, menos /entrar, /verificar e /tablet
 
 export type EstadoDeAcesso = {
   logado: boolean
@@ -15,6 +16,8 @@ export type EstadoDeAcesso = {
   temAparelho: boolean
   // Conta criada por um adulto (filho) com senha provisória: antes de tudo, escolher a própria senha.
   precisaTrocarSenha?: boolean
+  // Conta de tablet (marcada pelo servidor ao parear): só lê o Quadro e não usa segundo fator.
+  tablet?: boolean
 }
 
 export type DecisaoDeRota = { tipo: 'seguir' } | { tipo: 'redirecionar'; para: string }
@@ -24,6 +27,8 @@ const VERIFICAR = '/verificar'
 const CONFIGURAR = '/seguranca/configurar'
 const CONVITE = '/convite/'
 const PRIMEIRA_SENHA = '/seguranca/primeira-senha'
+const TABLET = '/tablet'
+const QUADRO = '/quadro'
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }
@@ -32,9 +37,15 @@ function ir(para: string): DecisaoDeRota {
   return { tipo: 'redirecionar', para }
 }
 
+// /quadro e o que vem depois dele (/quadro/compras...), mas não nomes parecidos (/quadrofalso).
+const dentroDoQuadro = (caminho: string): boolean => caminho === QUADRO || caminho.startsWith(`${QUADRO}/`)
+
 export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeRota {
-  // O convite de adulto abre sem login (quem recebe ainda não tem conta). O servidor confere o código e a chave de abertura.
-  if (!estado.logado) return caminho === ENTRAR || caminho.startsWith(CONVITE) ? seguir() : ir(ENTRAR)
+  // O convite de adulto e o pareamento do tablet abrem sem login (quem usa ainda não tem sessão). O servidor confere o código e a chave de abertura.
+  if (!estado.logado) return caminho === ENTRAR || caminho === TABLET || caminho.startsWith(CONVITE) ? seguir() : ir(ENTRAR)
+
+  // Tablet pareado: só o Quadro, em qualquer nível de login (não tem como cadastrar segundo fator). O resto manda de volta ao Quadro.
+  if (estado.tablet) return dentroDoQuadro(caminho) ? seguir() : ir(QUADRO)
 
   // Senha provisória: só a tela de escolher a própria senha abre, em qualquer estágio do login.
   if (estado.precisaTrocarSenha) return caminho === PRIMEIRA_SENHA ? seguir() : ir(PRIMEIRA_SENHA)
@@ -44,8 +55,8 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
     return caminho === destino ? seguir() : ir(destino)
   }
 
-  // Senha + código: não faz sentido voltar às telas de passagem.
-  if (caminho === ENTRAR || caminho === VERIFICAR || caminho === PRIMEIRA_SENHA) return ir('/')
+  // Senha + código: não faz sentido voltar às telas de passagem nem parear um tablet por cima de uma conta de adulto.
+  if (caminho === ENTRAR || caminho === VERIFICAR || caminho === PRIMEIRA_SENHA || caminho === TABLET) return ir('/')
   return seguir()
 }
 

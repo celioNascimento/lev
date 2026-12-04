@@ -20,7 +20,7 @@ export function GestaoDaFamilia({ membros, registro, eu, acoes = ACOES_GESTAO }:
   const grupos: { titulo: string; itens: MembroGestao[] }[] = [
     { titulo: 'Adultos', itens: membros.filter((m) => m.papel === 'adulto') },
     { titulo: 'Filhos', itens: membros.filter((m) => m.papel === 'filho') },
-    { titulo: 'Tablets', itens: membros.filter((m) => m.papel === 'quadro') },
+    // Os tablets ficam em TabletsDaFamilia (parear e desligar): desligar também apaga o login deles.
   ]
 
   function confirmarERodar(texto: string, f: () => Promise<boolean>) {

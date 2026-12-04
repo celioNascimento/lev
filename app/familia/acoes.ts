@@ -10,6 +10,8 @@ import * as f from '@/services/familia-filho'
 import { criarFilhoRepo } from '@/services/familia-filho-repo'
 import * as g from '@/services/familia-gestao'
 import { criarGestaoRepo } from '@/services/familia-gestao-repo'
+import * as t from '@/services/familia-tablet'
+import { criarTabletRepo } from '@/services/familia-tablet-repo'
 import type { RespostaAcao } from '@/services/personalizacao'
 
 // Ações da gestão da família. Cada uma confere o login; a chave de abertura, a família e a permissão de gerir
@@ -69,6 +71,24 @@ export async function redefinirAcessoAcao(alvoId: unknown): Promise<f.AcessoDoFi
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
   const r = await f.redefinirAcessoDoFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+// ---- tablets ----
+
+export async function criarCodigoDoTabletAcao(e: { nome: unknown }): Promise<t.RespostaCriarCodigo> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await t.criarCodigoDoTablet(criarTabletRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e, new Date())
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function desligarTabletAcao(alvoId: unknown): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const r = await t.desligarTablet(criarTabletRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
   if (r.ok) revalidatePath('/familia')
   return r
 }
