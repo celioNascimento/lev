@@ -151,9 +151,6 @@ Decisões do Célio (04/12): abre **ali mesmo, na lista**; sem dados mostra o **
 - A prévia é `inert` (só para olhar; tocar nela não sai da tela). Se o bloco não desenha nada hoje (ex.: sem veículo), aparece "Hoje este bloco não apareceria: ainda não há nada para mostrar nele." (CSS `peer-empty`).
 - Custo: a tela Personalizar lê os dados de todos os blocos do papel da pessoa ao abrir (cada um em streaming, sem travar a tela). Se pesar, trocar por carregar só ao tocar em "Ver prévia".
 
-## Próximo candidato
-Projetos. Definir a prévia com o Célio antes de implementar.
-
 # Fontes da faixa de urgência (cada pessoa escolhe)
 Decisões minhas (o Célio disse "escolha e continue"; a revisar):
 - Na tela Personalizar, seção **"O que entra na faixa de urgência"**: uma chave por fonte (Contas a pagar, Fatura do cartão, Agenda, Lembretes, Tarefas, Pedidos dos filhos, Veículos e CNH). Todas ligadas por padrão; cada papel só vê as fontes que pode ter (filho e tablet: Agenda, Lembretes, Tarefas).
