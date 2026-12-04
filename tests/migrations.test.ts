@@ -73,7 +73,7 @@ describe('migrations', () => {
       }
       // Tablet da família: desligar um tablet apaga só a linha dele em casa_membros (papel 'quadro', conferido na própria função), numa função
       // que só o servidor chama depois de confirmar que quem pede é adulto autorizado a gerir a casa.
-      if (f === '20261204290000_tablet_da_familia.sql') {
+      if (f === '20261204152936_tablet_da_familia.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.casa_membros\b/gi, '')
       }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)

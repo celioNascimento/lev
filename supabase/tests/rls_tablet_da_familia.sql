@@ -1,4 +1,4 @@
--- Teste do tablet da família. Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration 20261204290000 (e das anteriores do Quadro).
+-- Teste do tablet da família. Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration 20261204152936 (e das anteriores do Quadro).
 -- Insere dados falsos e termina com um erro DE PROPÓSITO, que desfaz tudo. Esperado:
 --   papel=quadro pode_gerir=f perfil=Sala registro_pareou=1 tablet_aal1_ve_quadro=1 tablet_aal1_casas=1
 --   adulto_aal1_ve_quadro(esperado 0)=0 filho_aal1_ve_quadro(esperado 0)=0 tablet_ve_codigos(esperado 0)=0
