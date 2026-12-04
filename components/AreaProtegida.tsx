@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { AtencaoDaHome } from '@/components/AtencaoDaHome'
+import { FaixaDaHome, ProximosDiasDaHome } from '@/components/AtencaoDaHome'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { FichasDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
@@ -16,8 +16,8 @@ import { criarDisposicaoRepo } from '@/services/home-disposicao-repo'
 import { papelDaPessoa } from '@/services/papel-repo'
 
 // Tudo o que só quem está logado pode ver. Lê a sessão no servidor a cada visita.
-// A tela é uma lista de blocos que cada pessoa liga, desliga e move (docs/passagem-home-atencao.md): por padrão, "O que pede atenção"
-// em cima e o resumo embaixo. As ferramentas ficam só no ☰ do topo, junto com o Sair, o tema e o aviso do segundo aparelho.
+// Em cima fica sempre a faixa de urgência (atrasado, hoje, pedindo resposta; some quando não há). Abaixo, uma lista de blocos que cada pessoa
+// liga, desliga e move (docs/passagem-home-atencao.md). As ferramentas ficam só no ☰ do topo, junto com o Sair, o tema e o aviso do segundo aparelho.
 export async function AreaProtegida() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
@@ -26,10 +26,13 @@ export async function AreaProtegida() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <FaixaDaHome />
+      </Suspense>
       {pecasDaHome(escolhas).map((peca) => (
         // Cada bloco lê o banco por conta própria: um não espera o outro.
         <Suspense key={peca.tipo === 'fichas' ? `fichas:${peca.ids.join(',')}` : peca.id} fallback={<EsqueletoResumoHome />}>
-          {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : peca.id === 'atencao' ? <AtencaoDaHome /> : <ProjetosAtivosDaHome />}
+          {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : peca.id === 'proximos-dias' ? <ProximosDiasDaHome /> : <ProjetosAtivosDaHome />}
         </Suspense>
       ))}
       <ListaDeCards secoes={[{ titulo: null, itens: [{ rotulo: 'Personalizar a tela inicial', descricao: 'Escolha o que aparece aqui e em que ordem.', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' }] }]} />

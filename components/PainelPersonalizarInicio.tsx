@@ -17,7 +17,7 @@ export function PainelPersonalizarInicio({ inicial, padrao, acoes = ACOES }: { i
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="px-1 text-base text-zinc-700">Escolha o que aparece na sua tela inicial e em que ordem. Só você vê esta organização.</p>
+      <p className="px-1 text-base text-zinc-700">Escolha o que aparece na sua tela inicial e em que ordem. Só você vê esta organização. A faixa de urgência no topo (atrasado, hoje e o que pede resposta) aparece sempre, só quando há algo.</p>
 
       {d.erro && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">

@@ -25,7 +25,7 @@ describe('itensDeContas', () => {
     const itens = itensDeContas({ contas, pagamentos, hoje: HOJE })
     const dosMes = itens.filter((i) => i.dia >= '2026-12-01').map((i) => i.titulo).sort()
     expect(dosMes).toEqual(['agua', 'luz', 'net'])
-    expect(itens.find((i) => i.titulo === 'agua')).toMatchObject({ detalhe: 'Vence hoje', dependeDela: true, href: '/contas/pagar' })
+    expect(itens.find((i) => i.titulo === 'agua')).toMatchObject({ detalhe: 'Vence hoje', dependeDela: true, agora: false, href: '/contas/pagar' })
   })
 
   it('inclui a conta que ficou atrasada em mês anterior', () => {
@@ -41,7 +41,7 @@ describe('itensDeContas', () => {
 describe('itensDeFaturas', () => {
   it('pede a confirmação hoje, com o nome do cartão', () => {
     const [i] = itensDeFaturas({ pendentes: [{ contaId: 'c1', mes: '2026-12', fechamento: '2026-12-01' }], nomes: { c1: 'Nubank' }, hoje: HOJE })
-    expect(i).toMatchObject({ titulo: 'Fatura Nubank', dia: HOJE, dependeDela: true, href: '/contas/cartao' })
+    expect(i).toMatchObject({ titulo: 'Fatura Nubank', dia: HOJE, dependeDela: true, agora: true, href: '/contas/cartao' })
   })
 })
 
@@ -56,8 +56,8 @@ describe('itensDeAgenda', () => {
       hoje: HOJE,
     })
     expect(itens.map((i) => i.titulo)).toEqual(['dentista', 'escola'])
-    expect(itens[0]).toMatchObject({ detalhe: 'Clínica', hora: '09:00', dependeDela: false })
-    expect(itens[1]).toMatchObject({ detalhe: 'Convite sem resposta', dependeDela: true })
+    expect(itens[0]).toMatchObject({ detalhe: 'Clínica', hora: '09:00', dependeDela: false, agora: false })
+    expect(itens[1]).toMatchObject({ detalhe: 'Convite sem resposta', dependeDela: true, agora: true })
   })
 
   it('o convite sem resposta de outra pessoa não depende de mim', () => {
@@ -97,7 +97,7 @@ describe('itensDeTarefas', () => {
   it('adulto vê a tarefa feita pelo filho esperando conferência; filho não', () => {
     const feita = tar({ id: 'licao', responsavelId: FILHO, feitaEm: '2026-12-03' })
     const [i] = itensDeTarefas({ tarefas: [feita], membros, papel: 'adulto', eu: EU, hoje: HOJE })
-    expect(i).toMatchObject({ detalhe: 'Conferir: feita por Bia', dia: HOJE })
+    expect(i).toMatchObject({ detalhe: 'Conferir: feita por Bia', dia: HOJE, agora: true })
     expect(itensDeTarefas({ tarefas: [feita], membros, papel: 'filho', eu: FILHO, hoje: HOJE })).toEqual([])
   })
 
@@ -121,6 +121,7 @@ describe('itensDePedidos', () => {
     })
     expect(itens.map((i) => i.titulo)).toEqual(['festa'])
     expect(itens[0].detalhe).toBe('Bia pediu: responda')
+    expect(itens[0].agora).toBe(true)
   })
 
   it('pedido que pede conversa volta para o adulto mesmo respondido', () => {
@@ -146,6 +147,6 @@ describe('itensDeVeiculos', () => {
       ],
     })
     expect(itens.map((i) => i.titulo)).toEqual(['IPVA · Onix', 'CNH'])
-    expect(itens[1]).toMatchObject({ dia: '2026-11-30', href: '/veiculos' })
+    expect(itens[1]).toMatchObject({ dia: '2026-11-30', href: '/veiculos', agora: false })
   })
 })
