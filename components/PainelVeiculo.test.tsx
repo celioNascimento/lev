@@ -9,6 +9,7 @@ vi.mock('@/app/veiculos/acoes', () => ({
   registrarAbastecimentoAcao: vi.fn(), atualizarAbastecimentoAcao: vi.fn(), apagarAbastecimentoAcao: vi.fn(), registrarKmAcao: vi.fn(), apagarLeituraKmAcao: vi.fn(),
   marcarCompraVeiculoAcao: vi.fn(), desmarcarCompraVeiculoAcao: vi.fn(), lancarGastoVeiculoAcao: vi.fn(), completarAbastecimentoAcao: vi.fn(),
   criarPlanosAcao: vi.fn(), atualizarPlanoAcao: vi.fn(), apagarPlanoAcao: vi.fn(), registrarServicoAcao: vi.fn(), apagarServicoAcao: vi.fn(),
+  adicionarVencimentoAcao: vi.fn(), adicionarCnhAcao: vi.fn(), renovarVencimentoAcao: vi.fn(), corrigirVencimentoAcao: vi.fn(), apagarVencimentoAcao: vi.fn(), criarContaDoVencimentoAcao: vi.fn(),
 }))
 
 const vazio = { leituras: [], abastecimentos: [], hoje: '2026-12-04' }

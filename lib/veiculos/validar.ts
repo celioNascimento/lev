@@ -128,3 +128,22 @@ export function validarDescricaoServico(entrada: unknown): Resultado<string> {
   if (typeof entrada !== 'string' || limpar(entrada).length < 2 || limpar(entrada).length > 80) return falha('Descreva o serviço avulso em 2 a 80 letras.')
   return { ok: true, valor: limpar(entrada) }
 }
+
+// ---- Vencimentos e CNH (PR 5) ----
+
+// Nome do vencimento "outro" (vistoria, extintor...): 2 a 60 letras.
+export function validarNomeVencimento(entrada: unknown): Resultado<string> {
+  if (typeof entrada !== 'string' || limpar(entrada) === '') return falha('Dê um nome ao vencimento (ex.: Vistoria).')
+  const t = limpar(entrada)
+  if (t.length < 2 || t.length > 60) return falha('O nome precisa ter de 2 a 60 letras.')
+  return { ok: true, valor: t }
+}
+
+// Data de vencimento: pode ser do passado (vencido) ou do futuro; de 1950 até 2100.
+export function validarDataVencimento(entrada: unknown): Resultado<string> {
+  const r = validarDataOpcional(entrada, 'o vencimento')
+  if (!r.ok) return r
+  if (r.valor === null) return falha('Informe a data do vencimento.')
+  if (r.valor < '1950-01-01' || r.valor > '2100-12-31') return falha('Informe uma data entre 1950 e 2100.')
+  return { ok: true, valor: r.valor }
+}

@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { CartaoCnh } from '@/components/CartaoCnh'
 import { NovoVeiculo } from '@/components/NovoVeiculo'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { ACOES_LISTA_VEICULOS } from '@/lib/menu-lev'
+import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
 import { descricaoDoVeiculo, formatarPlaca, ROTULO_TIPO_VEICULO, separarVeiculos, type Veiculo } from '@/lib/veiculos/tipos'
 
 export type VeiculoNaLista = { veiculo: Veiculo }
@@ -27,7 +29,7 @@ function LinhaVeiculo({ veiculo }: VeiculoNaLista) {
 }
 
 // Lista de veículos da casa (os arquivados ficam recolhidos) e o botão para cadastrar um novo. Só desenha; os dados vêm prontos.
-export function PainelVeiculos({ veiculos, abrirNovo = false }: { veiculos: VeiculoNaLista[]; abrirNovo?: boolean }) {
+export function PainelVeiculos({ veiculos, abrirNovo = false, cnh = null, mostrarCnh = false }: { veiculos: VeiculoNaLista[]; abrirNovo?: boolean; cnh?: VencimentoVisto | null; mostrarCnh?: boolean }) {
   const { ativos, arquivados } = separarVeiculos(veiculos)
   return (
     <>
@@ -45,6 +47,8 @@ export function PainelVeiculos({ veiculos, abrirNovo = false }: { veiculos: Veic
             <ul className="mt-2 divide-y divide-zinc-100">{ativos.map((v) => <LinhaVeiculo key={v.veiculo.id} {...v} />)}</ul>
           )}
         </section>
+
+        {mostrarCnh && <CartaoCnh cnh={cnh} />}
 
         {arquivados.length > 0 && (
           <SecaoRecolhivel titulo={`Arquivados (${arquivados.length})`} rotulo="Arquivados" inicialAberta={false}>
