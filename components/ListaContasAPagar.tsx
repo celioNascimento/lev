@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { AvisoCorrespondencia } from '@/components/AvisoCorrespondencia'
 import { FolhaGerirConta } from '@/components/FolhaGerirConta'
 import { FolhaPagarConta } from '@/components/FolhaPagarConta'
 import { Folha } from '@/components/Folha'
 import { FormContaAPagar } from '@/components/FormContaAPagar'
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
+import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 import { rotuloDaSituacao, type LinhaPagar, type OcorrenciaConta, type SituacaoConta } from '@/lib/financas/contas-a-pagar'
 import { formatarReais } from '@/lib/financas/formatar'
 
@@ -16,6 +18,8 @@ type Props = {
   grupos: string[]
   manuais: { id: string; nome: string }[]
   hoje: string
+  // O que o extrato trouxe de parecido com contas desta lista (sugestão de "paga" ou possível pagamento duplicado).
+  correspondencias?: Correspondencia[]
   acoes?: AcoesContasAPagar
 }
 
@@ -29,7 +33,7 @@ const COR: Record<SituacaoConta, string> = {
   a_vencer: 'text-zinc-600',
 }
 
-function Linha({ l, hoje, abrir }: { l: LinhaPagar; hoje: string; abrir: (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => void }) {
+function Linha({ l, hoje, abrir, aviso, acoes }: { l: LinhaPagar; hoje: string; abrir: (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => void; aviso?: Correspondencia; acoes?: AcoesContasAPagar }) {
   const valor = l.pagamento ? l.pagamento.valorReal : l.valorEstimado
   const corpo = (
     <>
@@ -48,28 +52,32 @@ function Linha({ l, hoje, abrir }: { l: LinhaPagar; hoje: string; abrir: (tipo: 
     )
   }
   return (
-    <li className="flex min-h-14 items-center gap-2 pr-3">
-      <button type="button" aria-label={`Opções de ${l.nome}`} onClick={() => abrir('gerir', l)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4">
-        {corpo}
-      </button>
-      {l.pagamento ? (
-        <span aria-label="Paga" className="flex size-11 shrink-0 items-center justify-center text-lg text-lev-verde">✓</span>
-      ) : (
-        <button type="button" aria-label={`Pagar ${l.nome}`} onClick={() => abrir('pagar', l)} className="min-h-11 shrink-0 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">
-          Pagar
+    <li>
+      <div className="flex min-h-14 items-center gap-2 pr-3">
+        <button type="button" aria-label={`Opções de ${l.nome}`} onClick={() => abrir('gerir', l)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4">
+          {corpo}
         </button>
-      )}
+        {l.pagamento ? (
+          <span aria-label="Paga" className="flex size-11 shrink-0 items-center justify-center text-lg text-lev-verde">✓</span>
+        ) : (
+          <button type="button" aria-label={`Pagar ${l.nome}`} onClick={() => abrir('pagar', l)} className="min-h-11 shrink-0 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">
+            Pagar
+          </button>
+        )}
+      </div>
+      {aviso && <AvisoCorrespondencia c={aviso} acoes={acoes} />}
     </li>
   )
 }
 
 // A lista do mês, com as atrasadas de meses anteriores no topo e o botão de nova conta. As faturas dos cartões abrem o cartão.
-export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, acoes }: Props) {
+export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, correspondencias = [], acoes }: Props) {
   const [aberta, setAberta] = useState<Aberta>(null)
   const fechar = () => setAberta(null)
   const abrir = (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => setAberta({ tipo, conta })
   const cartao = 'overflow-hidden rounded-2xl bg-lev-card shadow-sm ring-1 ring-zinc-200'
   const lista = 'divide-y divide-zinc-100'
+  const avisoDe = (l: LinhaPagar) => (l.tipo === 'conta' ? correspondencias.find((c) => c.contaId === l.contaId && c.competencia === l.competencia) : undefined)
 
   return (
     <>
@@ -77,7 +85,7 @@ export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, aco
         <section aria-labelledby="atrasadas">
           <h2 id="atrasadas" className="px-1 pb-2 text-base font-semibold text-lev-vermelho">Atrasadas de meses anteriores</h2>
           <div className={cartao}>
-            <ul className={lista}>{atrasadas.map((l) => <Linha key={`${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} />)}</ul>
+            <ul className={lista}>{atrasadas.map((l) => <Linha key={`${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} aviso={avisoDe(l)} acoes={acoes} />)}</ul>
           </div>
         </section>
       )}
@@ -87,7 +95,7 @@ export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, aco
           <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhuma conta para este mês. Toque em Nova conta para cadastrar a primeira.</p>
         ) : (
           <div className={cartao}>
-            <ul className={lista}>{doMes.map((l) => <Linha key={l.tipo === 'fatura' ? `f-${l.cartaoId}` : `${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} />)}</ul>
+            <ul className={lista}>{doMes.map((l) => <Linha key={l.tipo === 'fatura' ? `f-${l.cartaoId}` : `${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} aviso={avisoDe(l)} acoes={acoes} />)}</ul>
           </div>
         )}
       </section>

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { criarContaAPagarAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao } from '@/app/contas/acoes'
+import { confirmarPagamentoExtratoAcao, criarContaAPagarAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao, recusarSugestaoAcao, resolverDuplicidadeAcao } from '@/app/contas/acoes'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import type { Recorrencia } from '@/lib/financas/contas-a-pagar'
+import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 
 type Resposta = { ok: true } | { ok: false; erro: string }
 
@@ -14,6 +15,9 @@ export type AcoesContasAPagar = {
   excluir: typeof excluirContaAPagarAcao
   marcar: typeof marcarContaPagaAcao
   desmarcar: typeof desmarcarContaPagaAcao
+  confirmarExtrato: typeof confirmarPagamentoExtratoAcao
+  recusar: typeof recusarSugestaoAcao
+  duplicidade: typeof resolverDuplicidadeAcao
 }
 
 export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
@@ -23,6 +27,9 @@ export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
   excluir: excluirContaAPagarAcao,
   marcar: marcarContaPagaAcao,
   desmarcar: desmarcarContaPagaAcao,
+  confirmarExtrato: confirmarPagamentoExtratoAcao,
+  recusar: recusarSugestaoAcao,
+  duplicidade: resolverDuplicidadeAcao,
 }
 
 // Marcar uma conta como paga: pelo banco (só marca) ou em dinheiro (também lança o gasto).
@@ -70,4 +77,21 @@ export function useFormContaAPagar(inicial: CamposConta, acoes: AcoesContasAPaga
     if (await envio.enviar(campos)) aoConcluir()
   }
   return { campos, mudar, enviando: envio.enviando, erro: envio.erro, enviar }
+}
+
+// Responder ao aviso do extrato: confirmar que a conta foi paga (ou que é o mesmo pagamento) ou dizer que não é essa saída.
+export function useCorrespondencia(acoes: AcoesContasAPagar) {
+  const confirmar = useEnvioSaude<Correspondencia>((c) => acoes.confirmarExtrato({ contaId: c.contaId, competencia: c.competencia, transacaoId: c.transacaoId }) as Promise<Resposta>)
+  const recusar = useEnvioSaude<Correspondencia>((c) => acoes.recusar({ contaId: c.contaId, competencia: c.competencia, transacaoId: c.transacaoId }) as Promise<Resposta>)
+  const duplicidade = useEnvioSaude<{ c: Correspondencia; mesmo: boolean }>(({ c, mesmo }) =>
+    acoes.duplicidade({ contaId: c.contaId, competencia: c.competencia, transacaoId: c.transacaoId, mesmo }) as Promise<Resposta>,
+  )
+  return {
+    enviando: confirmar.enviando || recusar.enviando || duplicidade.enviando,
+    erro: confirmar.erro ?? recusar.erro ?? duplicidade.erro,
+    confirmar: (c: Correspondencia) => confirmar.enviar(c),
+    recusar: (c: Correspondencia) => recusar.enviar(c),
+    ehOMesmo: (c: Correspondencia) => duplicidade.enviar({ c, mesmo: true }),
+    saoDois: (c: Correspondencia) => duplicidade.enviar({ c, mesmo: false }),
+  }
 }
