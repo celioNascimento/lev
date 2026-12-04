@@ -7,10 +7,8 @@ import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { montarVencimentos } from '@/lib/veiculos/vencimentos-tela'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
-import { atencaoDoVeiculo } from '@/lib/veiculos/atencao'
-import { listarKmDoVeiculo } from '@/services/veiculo-km-repo'
-import { listarManutencaoDoVeiculo } from '@/services/veiculo-manutencao-repo'
-import { listarCnh, listarVencimentosDoVeiculo } from '@/services/veiculo-vencimentos-repo'
+import { listarCnh } from '@/services/veiculo-vencimentos-repo'
+import { atencaoPorVeiculo } from '@/services/veiculos-atencao'
 import { listarVeiculos } from '@/services/veiculos-repo'
 
 // Lê a sessão e os dados no servidor e entrega a lista de veículos pronta.
@@ -26,18 +24,6 @@ export async function VeiculosLista({ abrirNovo = false }: { abrirNovo?: boolean
   const [veiculos, cnh] = await Promise.all([listarVeiculos(db), espaco === 'familia' ? null : listarCnh(db)])
   const cnhVista = cnh ? (montarVencimentos({ ...cnh, hoje: diaDeHoje() }).itens[0] ?? null) : null
   // Quantas coisas pedem atenção em cada veículo ativo (vencimentos e manutenção). Se a leitura de um falhar, ele só fica sem o selo.
-  const hoje = diaDeHoje()
-  const atencoes = new Map<string, number>(
-    await Promise.all(
-      veiculos.filter((v) => !v.arquivado).map(async (v): Promise<[string, number]> => {
-        try {
-          const [km, manut, venc] = await Promise.all([listarKmDoVeiculo(db, v.id), listarManutencaoDoVeiculo(db, v.id), listarVencimentosDoVeiculo(db, v.id)])
-          return [v.id, atencaoDoVeiculo({ tipo: v.tipo, leituras: km.leituras, abastecimentos: km.abastecimentos, planos: manut.planos, itens: manut.itens, ...venc, hoje })]
-        } catch {
-          return [v.id, 0]
-        }
-      }),
-    ),
-  )
+  const atencoes = await atencaoPorVeiculo(db, veiculos, diaDeHoje())
   return <PainelVeiculos abrirNovo={abrirNovo} veiculos={veiculos.map((veiculo) => ({ veiculo, atencao: atencoes.get(veiculo.id) ?? 0 }))} cnh={cnhVista} mostrarCnh={espaco !== 'familia'} />
 }

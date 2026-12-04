@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation'
 import { FaixaDaHome, ProximosDiasDaHome } from '@/components/AtencaoDaHome'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
 import { ListaDeCards } from '@/components/ListaDeCards'
+import { ComprasDaHome, VeiculosDaHome } from '@/components/ModulosDaHome'
 import { FichasDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
 import type { FichaId } from '@/components/ResumoHome'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
-import { pecasDaHome } from '@/lib/home/blocos'
+import { pecasDaHome, type BlocoId } from '@/lib/home/blocos'
 import { ROTA_PERSONALIZAR_INICIO } from '@/lib/menu-lev'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
@@ -32,10 +33,26 @@ export async function AreaProtegida() {
       {pecasDaHome(escolhas).map((peca) => (
         // Cada bloco lê o banco por conta própria: um não espera o outro.
         <Suspense key={peca.tipo === 'fichas' ? `fichas:${peca.ids.join(',')}` : peca.id} fallback={<EsqueletoResumoHome />}>
-          {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : peca.id === 'proximos-dias' ? <ProximosDiasDaHome /> : <ProjetosAtivosDaHome />}
+          {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : <BlocoDeCartao id={peca.id} />}
         </Suspense>
       ))}
       <ListaDeCards secoes={[{ titulo: null, itens: [{ rotulo: 'Personalizar a tela inicial', descricao: 'Escolha o que aparece aqui e em que ordem.', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' }] }]} />
     </>
   )
+}
+
+// Os blocos de largura inteira, cada um lendo o que precisa.
+function BlocoDeCartao({ id }: { id: BlocoId }) {
+  switch (id) {
+    case 'proximos-dias':
+      return <ProximosDiasDaHome />
+    case 'projetos-ativos':
+      return <ProjetosAtivosDaHome />
+    case 'lista-de-compras':
+      return <ComprasDaHome />
+    case 'veiculos':
+      return <VeiculosDaHome />
+    default:
+      return null
+  }
 }

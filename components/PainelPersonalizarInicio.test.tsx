@@ -25,8 +25,9 @@ const ordemNaTela = () => screen.getAllByRole('switch').map((s) => s.getAttribut
 describe('PainelPersonalizarInicio', () => {
   it('lista os blocos na ordem da pessoa, cada um com a sua chave', () => {
     montar()
-    expect(ordemNaTela()).toEqual(['Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos'])
-    expect(screen.getAllByRole('switch').every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true)
+    expect(ordemNaTela()).toEqual(['Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos', 'Lista de compras', 'Veículos'])
+    // Os blocos de módulos (os dois últimos) vêm desligados; os demais, ligados.
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['true', 'true', 'true', 'true', 'true', 'true', 'true', 'false', 'false'])
   })
 
   it('desligar um bloco salva a lista inteira com ele desligado', async () => {
@@ -88,8 +89,8 @@ describe('PainelPersonalizarInicio', () => {
     expect(screen.getByText(/a tela inicial fica vazia/)).toBeTruthy()
   })
 
-  it('filho vê só o bloco de atenção para organizar', () => {
+  it('filho vê só os blocos que pode ter (próximos dias e lista de compras)', () => {
     render(<PainelPersonalizarInicio inicial={disposicaoPadrao('filho')} padrao={disposicaoPadrao('filho')} acoes={{ salvar: async () => ({ ok: true }), restaurar: async () => ({ ok: true }) }} />)
-    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
   })
 })
