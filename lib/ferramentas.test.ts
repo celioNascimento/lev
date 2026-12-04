@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 describe('FERRAMENTAS', () => {
   it('tem as ferramentas planejadas, sem ids repetidos', () => {
     const ids = FERRAMENTAS.map((f) => f.id)
-    expect(ids).toEqual(['banco', 'planejamento', 'cofre', 'veiculo'])
+    expect(ids).toEqual(['banco', 'planejamento', 'cofre', 'quadro', 'veiculo'])
     expect(new Set(ids).size).toBe(ids.length)
   })
 
