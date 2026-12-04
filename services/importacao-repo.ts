@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { diaLocal } from '@/lib/financas/classificar'
+import type { Existente } from '@/lib/financas/importar/duplicadas'
 import type { ImportacaoRepo, LoteFeito } from './importacao'
 import type { Espaco } from '@/lib/espaco/espaco'
+import { listarReservadas } from './ocultacoes-repo'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
 // Leituras usam o cliente do USUÁRIO (RLS). Gravações usam o de SERVIÇO e só chegam aqui depois de obterCasaId().
@@ -13,6 +15,24 @@ const PAGINA = 1000
 
 function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
+}
+
+const DESDE_SEMPRE = '1970-01-01T00:00:00Z'
+
+// As movimentações da conta que a pessoa enxerga (RLS), todas as páginas.
+async function lerVisiveis(usuarioDb: SupabaseClient, contaId: string): Promise<Existente[]> {
+  const saida: Existente[] = []
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await usuarioDb
+      .from('transacoes_bancarias')
+      .select('data, valor, id_externo')
+      .eq('conta_id', contaId)
+      .order('id')
+      .range(de, de + PAGINA - 1)
+    if (error) falha('ler as movimentações da conta', error)
+    for (const l of data ?? []) saida.push({ data: diaLocal(String(l.data)), valor: Number(l.valor), idExterno: l.id_externo ? String(l.id_externo) : null })
+    if (!data || data.length < PAGINA) return saida
+  }
 }
 
 // Importações já feitas (mais recentes primeiro), lidas com o login da pessoa (RLS).
@@ -48,18 +68,13 @@ export function criarImportacaoRepo(usuarioDb: SupabaseClient, servicoDb: Supaba
     },
 
     async existentes(contaId) {
-      const saida: { data: string; valor: number; idExterno: string | null }[] = []
-      for (let de = 0; ; de += PAGINA) {
-        const { data, error } = await usuarioDb
-          .from('transacoes_bancarias')
-          .select('data, valor, id_externo')
-          .eq('conta_id', contaId)
-          .order('id')
-          .range(de, de + PAGINA - 1)
-        if (error) falha('ler as movimentações da conta', error)
-        for (const l of data ?? []) saida.push({ data: diaLocal(String(l.data)), valor: Number(l.valor), idExterno: l.id_externo ? String(l.id_externo) : null })
-        if (!data || data.length < PAGINA) return saida
+      const saida = await lerVisiveis(usuarioDb, contaId)
+      // Lançamentos que outra pessoa escondeu de quem importa (presente oculto): a pessoa não os enxerga, mas o arquivo pode trazê-los.
+      // Entram como já existentes (só valor e dia: o banco não entrega mais nada), para não nascer uma cópia visível. Conferido aqui, no servidor.
+      for (const r of await listarReservadas(usuarioDb, DESDE_SEMPRE)) {
+        if (r.conta_id === contaId) saida.push({ data: diaLocal(r.data), valor: Number(r.valor), idExterno: null })
       }
+      return saida
     },
 
     async gravarLote(casaId, contaId, arquivo, linhas) {
