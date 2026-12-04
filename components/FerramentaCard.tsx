@@ -1,4 +1,4 @@
-import { Car, ChevronRight, Hammer, Landmark } from 'lucide-react'
+import { Car, ChevronRight, Hammer, Landmark, LockKeyhole } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { Ferramenta, FerramentaId } from '@/lib/ferramentas'
@@ -8,6 +8,7 @@ type Props = { ferramenta: Ferramenta }
 const ICONES: Record<FerramentaId, { icone: ReactNode; cor: string }> = {
   banco: { icone: <Landmark size={20} />, cor: 'bg-sky-100 text-sky-800' },
   planejamento: { icone: <Hammer size={20} />, cor: 'bg-amber-100 text-amber-800' },
+  cofre: { icone: <LockKeyhole size={20} />, cor: 'bg-emerald-100 text-emerald-800' },
   veiculo: { icone: <Car size={20} />, cor: 'bg-zinc-100 text-zinc-600' },
 }
 

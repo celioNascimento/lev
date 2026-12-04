@@ -583,3 +583,15 @@ Aba **Pagar** na barra (`/contas/pagar`): o que vence no mês escolhido, as atra
   - **Efeito** (`vincularAoExtrato` em `services/contas-a-pagar.ts`): conta aberta vira **paga pelo banco** com o valor e o dia da saída; conta já paga pelo banco passa a ter o **valor real e o dia da saída** (`trocarPorExtrato`). **Conta paga em dinheiro não vincula à mão** (o gasto manual já existe; o aviso "Parece o mesmo pagamento" cuida disso). Recusa saída já ligada a outro pagamento, conta de outra casa e mês em que a conta não vence. Ação `vincularAoExtratoAcao` (só em Meu ou Família, como as outras que editam).
   - **Peças:** `candidatasParaVincular`, `categoriaCombina`, `components/FolhaVincularConta.tsx`, `useVincularConta` em `hooks/useContasAPagar.ts`; o loader (`ContasAPagar.tsx`) monta as candidatas por conta e mês, só para contas abertas ou pagas pelo banco sem ligação.
   - **Limites assumidos:** não há marca "Conta: Luz" na linha do extrato (a pessoa não pediu); desvincular é desmarcar a conta como paga; a lista só olha as saídas lidas para o casamento (3 meses antes do mês aberto).
+
+## 22. Cofre de senhas: "Meu cofre" (feat/cofre-pessoal, PR 1)
+Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o servidor só guarda texto cifrado (inclusive o nome do site).
+- **Chaves:** senha-mestra própria (Argon2id, `hash-wasm`) + chave de recuperação (52 letras, mostrada uma vez). Uma chave do cofre (VK) aleatória fica embrulhada pelas duas; cada item é cifrado com a VK (AES-GCM, AAD com casa e id).
+- **Sessão:** a VK vive só na memória da página (não extraível). Trava sozinha após 5 min sem uso (`useAutoBloqueio`) ou ao voltar do segundo plano.
+- **Copiar:** sem preenchimento automático; a área de transferência é limpa em 30 s (`useCopiar`).
+- **Lixeira:** apagar manda para a lixeira; "excluir para sempre" só de itens já na lixeira. Histórico das últimas 5 senhas dentro do bloco cifrado.
+- **Banco:** `cofre_perfis` e `cofre_itens` (RLS; leitura só com 2º fator; escrita só pelo servidor após conferir a casa). Migration `cofre_pessoal` aplicada em homologação. Teste: `supabase/tests/rls_cofre.sql`.
+- **Camadas:** `lib/cofre/*` (cripto, recuperação, gerador, força, busca, tipos, cabeçalhos/CSP) → `services/cofre*.ts` → `app/cofre/acoes*.ts` → `hooks/useCofre*` → `components/*Cofre*`.
+- **CSP** só em `/cofre` (produção): sem script nem conexão de fora; `wasm-unsafe-eval` para o Argon2id.
+- **Onde mexer:** regras de senha/gerador em `lib/cofre/`; telas em `components/PainelCofre.tsx`.
+- **Próximo (PR 2):** espaço Família (chave pública por pessoa, chave da casa, código de conferência de 4 palavras ao liberar membro; saída só remove acesso e avisa).
