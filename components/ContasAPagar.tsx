@@ -3,11 +3,12 @@ import type { PedidoContas } from '@/components/ContasDoMes'
 import { PainelContasAPagar } from '@/components/PainelContasAPagar'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { faturaDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
-import { atrasadasAntes, linhaDeFatura, ocorrenciasDoMes, ordenarPorVencimento, resumirContas, type LinhaPagar } from '@/lib/financas/contas-a-pagar'
+import { acharCorrespondencias, saidasDoExtrato } from '@/lib/financas/contas-a-pagar-extrato'
+import { atrasadasAntes, linhaDeFatura, ocorrenciasDoMes, ordenarPorVencimento, resumirContas, type LinhaPagar, type OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
 import { comFechamentos, configEfetiva, proximoVencimento, vencimentoDaFatura } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
-import { listarContasAPagar, listarContasManuais, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
+import { listarContasAPagar, listarContasManuais, listarPagamentosConta, listarSugestoesRecusadas } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 
@@ -26,10 +27,11 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
   const mes = mesValido(pedido.mes) && pedido.mes <= limite ? pedido.mes : hojeMes
 
   const db = await criarClienteDoEspaco()
-  const [contas, pagamentos, manuais, categorias, cartoes, casa, porCartao, faturas, pagas] = await Promise.all([
+  const [contas, pagamentos, manuais, recusadas, categorias, cartoes, casa, porCartao, faturas, pagas] = await Promise.all([
     listarContasAPagar(db),
     listarPagamentosConta(db),
     listarContasManuais(db),
+    listarSugestoesRecusadas(db),
     carregarCategorias(db),
     listarCartoes(db),
     listarConfigCartao(db),
@@ -45,7 +47,8 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
     return [{ cartao: c, id: c.id, config, aberta: proximoVencimento(hoje, config).slice(0, 7) }]
   })
   const comFatura = comDatas.filter((c) => mes <= c.aberta)
-  const transacoes = comFatura.length > 0 ? await listarTransacoes(db, inicioBusca(deslocarMes(mes < hojeMes ? mes : hojeMes, -3))) : []
+  // As compras servem às faturas e ao casamento das contas com o extrato.
+  const transacoes = comFatura.length > 0 || contas.length > 0 ? await listarTransacoes(db, inicioBusca(deslocarMes(mes < hojeMes ? mes : hojeMes, -3))) : []
   const faturasDoMes = comFatura.flatMap(({ cartao, id, config }) => {
     const digitada = faturas.find((f) => f.contaId === id && f.mes === mes) ?? null
     const conferencia = faturaDoCartao({ transacoes, cartaoId: id, totalCartoes: cartoes.length, mes, hoje, config, digitada, pagaManual: pagas.some((p) => p.contaId === id && p.mes === mes) })
@@ -59,5 +62,14 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
   const atrasadas = atrasadasAntes(contas, pagamentos, mes, hoje)
   const resumo = resumirContas([...atrasadas, ...doMes])
 
-  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} />
+  // O que o extrato trouxe de parecido: "parece paga" (conta aberta) e "parece o mesmo pagamento" (paga em dinheiro).
+  const ocorrencias = [...atrasadas, ...doMes.filter((l): l is OcorrenciaConta => l.tipo === 'conta')]
+  const correspondencias = acharCorrespondencias({
+    ocorrencias,
+    saidas: saidasDoExtrato(transacoes, categorias.regras),
+    vinculadas: new Set(pagamentos.flatMap((p) => (p.transacaoId ? [p.transacaoId] : []))),
+    recusadas,
+  })
+
+  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} />
 }

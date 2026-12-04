@@ -105,6 +105,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `orcamentos_categoria` | Teto por categoria (PK casa + grupo) | Ações do servidor |
 | `orcamentos_subcategoria` | Teto por subcategoria (PK casa + grupo + sub). Aplicada em 01/12 | Ações do servidor |
 | `contas_a_pagar` | Contas fixas, anuais e avulsas (categoria obrigatória, estimado, início/fim) | Ações do servidor |
+| `sugestoes_recusadas` | Saídas do extrato que a pessoa disse que não são de uma conta/mês (PK conta + mês + saída) | Ações do servidor |
 | `pagamentos_conta` | O que foi pago em cada mês (PK conta + competência; valor real, forma banco/dinheiro, gasto manual ligado) | Ações do servidor |
 | `tags`, `tag_transacao` | Tags nos gastos (nome, período, "fora da média") e as compras de cada uma | Ações do servidor |
 | `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
@@ -125,7 +126,7 @@ Presente oculto: `ocultacoes_transacao` (só quem marcou lê), `transacoes_banca
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
-Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`, `orcamentos_excluidos`, `contas_a_pagar`):
+Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`, `orcamentos_excluidos`, `contas_a_pagar`, `sugestoes_recusadas`):
 `casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria`, `projeto_gastos` (aplicadas em 01/12).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.

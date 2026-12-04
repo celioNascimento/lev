@@ -6,11 +6,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }), us
 vi.mock('@/app/contas/acoes', () => ({
   criarContaAPagarAcao: vi.fn(), editarContaAPagarAcao: vi.fn(), encerrarContaAPagarAcao: vi.fn(),
   excluirContaAPagarAcao: vi.fn(), marcarContaPagaAcao: vi.fn(), desmarcarContaPagaAcao: vi.fn(),
+  confirmarPagamentoExtratoAcao: vi.fn(), recusarSugestaoAcao: vi.fn(), resolverDuplicidadeAcao: vi.fn(),
 }))
 vi.mock('@/components/MenuLev', () => ({ MenuLev: () => null }))
 vi.mock('@/components/MenuAcoes', () => ({ MenuAcoes: () => null }))
 
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
+import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 import { linhaDeFatura, resumirContas, type OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
 import { PainelContasAPagar } from './PainelContasAPagar'
 
@@ -26,7 +28,7 @@ const antiga: OcorrenciaConta = { ...base, contaId: 'd', nome: 'Gás', competenc
 const fatura = linhaDeFatura({ cartaoId: 'k1', nome: 'Fatura Nubank', competencia: '2026-12', vencimento: '2026-12-07', valor: 900, paga: false }, HOJE)
 
 const ok = async () => ({ ok: true as const })
-const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok) }) as unknown as AcoesContasAPagar
+const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok), confirmarExtrato: vi.fn(ok), recusar: vi.fn(ok), duplicidade: vi.fn(ok) }) as unknown as AcoesContasAPagar
 
 function montar(acoes = acoesFalsas(), extras: Partial<Parameters<typeof PainelContasAPagar>[0]> = {}) {
   const doMes = [internet, agua, luz, fatura]
@@ -139,5 +141,44 @@ describe('PainelContasAPagar', () => {
     montar(acoesFalsas(), { doMes: [], atrasadas: [], resumo: resumirContas([]) })
     expect(screen.getByText(/Nenhuma conta para este mês/)).toBeTruthy()
     expect(screen.getByText('Tudo pago')).toBeTruthy()
+  })
+
+  const sugestao: Correspondencia = { tipo: 'sugestao', contaId: 'a', competencia: '2026-12', transacaoId: 't1', descricao: 'ENEL', dia: '2026-12-09', valor: 118.4 }
+  const duplicidade: Correspondencia = { tipo: 'duplicidade', contaId: 'c', competencia: '2026-12', transacaoId: 't2', descricao: 'NET SERVICOS', dia: '2026-12-02', valor: 99.9 }
+
+  it('sugestão do extrato: mostra a saída achada e confirma com um toque', async () => {
+    const acoes = montar(acoesFalsas(), { correspondencias: [sugestao] })
+    expect(screen.getByText(/Parece paga:/)).toBeTruthy()
+    expect(screen.getByText(/ENEL · R\$\s*118,40 em 09\/12/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(acoes.confirmarExtrato).toHaveBeenCalledWith({ contaId: 'a', competencia: '2026-12', transacaoId: 't1' }))
+  })
+
+  it('"Não é essa" guarda a recusa', async () => {
+    const acoes = montar(acoesFalsas(), { correspondencias: [sugestao] })
+    await userEvent.click(screen.getByRole('button', { name: 'Não é essa' }))
+    await waitFor(() => expect(acoes.recusar).toHaveBeenCalledWith({ contaId: 'a', competencia: '2026-12', transacaoId: 't1' }))
+  })
+
+  it('duplicidade: explica e oferece "É o mesmo" e "São dois"', async () => {
+    const acoes = montar(acoesFalsas(), { correspondencias: [duplicidade] })
+    expect(screen.getByText(/Parece o mesmo pagamento:/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'É o mesmo' }))
+    await waitFor(() => expect(acoes.duplicidade).toHaveBeenCalledWith({ contaId: 'c', competencia: '2026-12', transacaoId: 't2', mesmo: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'São dois' }))
+    await waitFor(() => expect(acoes.duplicidade).toHaveBeenLastCalledWith({ contaId: 'c', competencia: '2026-12', transacaoId: 't2', mesmo: false }))
+  })
+
+  it('mostra o erro do servidor no aviso', async () => {
+    const acoes = acoesFalsas()
+    ;(acoes.confirmarExtrato as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, erro: 'Essa movimentação já está ligada a outro pagamento.' })
+    montar(acoes, { correspondencias: [sugestao] })
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('já está ligada')
+  })
+
+  it('sem correspondência, nenhum aviso', () => {
+    montar()
+    expect(screen.queryByText(/Parece/)).toBeNull()
   })
 })

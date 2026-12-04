@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { diaLocal } from '@/lib/financas/classificar'
+import type { Recusa } from '@/lib/financas/contas-a-pagar-extrato'
 import type { ContaAPagar, PagamentoConta, Recorrencia } from '@/lib/financas/contas-a-pagar'
 import type { Espaco } from '@/lib/espaco/espaco'
 import type { ContasAPagarRepo } from './contas-a-pagar'
@@ -70,6 +72,16 @@ export async function listarPagamentosConta(db: SupabaseClient): Promise<Pagamen
   return (data ?? []).map(paraPagamento)
 }
 
+// Sugestões que a pessoa recusou. Sem a tabela (migration não aplicada), é como se nenhuma tivesse sido recusada.
+export async function listarSugestoesRecusadas(db: SupabaseClient): Promise<Recusa[]> {
+  const { data, error } = await db.from('sugestoes_recusadas').select('conta_id, competencia, transacao_id').limit(5000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return []
+    falha('ler as sugestões recusadas', error)
+  }
+  return (data ?? []).map((l) => ({ contaId: String(l.conta_id), competencia: String(l.competencia), transacaoId: String(l.transacao_id) }))
+}
+
 // Contas manuais correntes (onde cai o gasto pago em dinheiro).
 export async function listarContasManuais(db: SupabaseClient): Promise<{ id: string; nome: string }[]> {
   const { data, error } = await db.from('contas_bancarias').select('id, nome').eq('manual', true).eq('tipo', 'BANK').order('nome')
@@ -119,6 +131,33 @@ export function criarContasAPagarRepo(usuarioDb: SupabaseClient, servicoDb: Supa
     async apagarPagamento(contaId, competencia) {
       const { error } = await servicoDb.from('pagamentos_conta').delete().eq('conta_id', contaId).eq('competencia', competencia)
       if (error) falha('apagar o pagamento', error)
+    },
+    async saidaDoExtrato(transacaoId) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('valor, tipo, data, manual, contas_bancarias(tipo)').eq('id', transacaoId).maybeSingle()
+      if (error) falha('ler a movimentação', error)
+      if (!data || data.manual || data.tipo !== 'DEBIT') return null
+      const conta = Array.isArray(data.contas_bancarias) ? data.contas_bancarias[0] : data.contas_bancarias
+      if (conta?.tipo !== 'BANK') return null
+      return { valor: Math.round(Math.abs(Number(data.valor)) * 100) / 100, dia: diaLocal(String(data.data)) }
+    },
+    async transacaoJaLigada(transacaoId) {
+      const { count, error } = await usuarioDb.from('pagamentos_conta').select('conta_id', { count: 'exact', head: true }).eq('transacao_id', transacaoId)
+      if (error) falha('conferir o vínculo da movimentação', error)
+      return (count ?? 0) > 0
+    },
+    async trocarPorExtrato(contaId, competencia, p) {
+      const { error } = await servicoDb
+        .from('pagamentos_conta')
+        .update({ forma: 'banco', valor_real: p.valorReal, pago_em: p.pagoEm, transacao_id: p.transacaoId })
+        .eq('conta_id', contaId)
+        .eq('competencia', competencia)
+      if (error) falha('trocar o pagamento pelo do extrato', error)
+    },
+    async recusar(casaId, contaId, competencia, transacaoId) {
+      const { error } = await servicoDb
+        .from('sugestoes_recusadas')
+        .upsert({ casa_id: casaId, conta_id: contaId, competencia, transacao_id: transacaoId, recusada_em: new Date().toISOString() }, { onConflict: 'conta_id,competencia,transacao_id' })
+      if (error) falha('guardar a recusa', error)
     },
     async contaDinheiro(casaId, preferidaId) {
       const { data, error } = await servicoDb.from('contas_bancarias').select('id').eq('casa_id', casaId).eq('manual', true).eq('tipo', 'BANK').order('nome')

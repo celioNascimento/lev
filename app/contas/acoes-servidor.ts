@@ -387,6 +387,18 @@ export async function marcarContaPagaAcao(e: Parameters<typeof cp.marcarContaPag
   return executarContasAPagar((r, manual) => cp.marcarContaPaga(r, manual, e, diaDeHoje()))
 }
 
+export async function confirmarPagamentoExtratoAcao(e: { contaId: unknown; competencia: unknown; transacaoId: unknown }) {
+  return executarContasAPagar((r) => cp.confirmarPagamentoExtrato(r, e))
+}
+
+export async function recusarSugestaoAcao(e: { contaId: unknown; competencia: unknown; transacaoId: unknown }) {
+  return executarContasAPagar((r) => cp.recusarSugestao(r, e))
+}
+
+export async function resolverDuplicidadeAcao(e: { contaId: unknown; competencia: unknown; transacaoId: unknown; mesmo: unknown }) {
+  return executarContasAPagar((r, manual) => cp.resolverDuplicidade(r, manual, e))
+}
+
 export async function desmarcarContaPagaAcao(e: { contaId: unknown; competencia: unknown }) {
   return executarContasAPagar((r, manual) => cp.desmarcarContaPaga(r, manual, e))
 }

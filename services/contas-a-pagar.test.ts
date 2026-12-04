@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { criarContaAPagar, desmarcarContaPaga, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
+import { confirmarPagamentoExtrato, criarContaAPagar, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 
@@ -21,6 +21,10 @@ function repoFalso(sobre: Partial<ContasAPagarRepo> = {}): ContasAPagarRepo {
     salvarPagamento: vi.fn().mockResolvedValue(undefined),
     apagarPagamento: vi.fn().mockResolvedValue(undefined),
     contaDinheiro: vi.fn().mockResolvedValue(MANUAL),
+    saidaDoExtrato: vi.fn().mockResolvedValue({ valor: 118.4, dia: '2026-12-09' }),
+    transacaoJaLigada: vi.fn().mockResolvedValue(false),
+    trocarPorExtrato: vi.fn().mockResolvedValue(undefined),
+    recusar: vi.fn().mockResolvedValue(undefined),
     ...sobre,
   }
 }
@@ -164,5 +168,74 @@ describe('editar, encerrar e excluir', () => {
     const outra = repoFalso({ conta: vi.fn().mockResolvedValue({ ...luz, casaId: 'outra' }) })
     expect(await excluirContaAPagar(outra, ID)).toMatchObject({ ok: false })
     expect(outra.excluir).not.toHaveBeenCalled()
+  })
+})
+
+const EXTRATO = '44444444-4444-4444-8444-444444444444'
+
+describe('confirmarPagamentoExtrato', () => {
+  it('liga a conta à saída do extrato, com o valor e o dia dela', async () => {
+    const repo = repoFalso()
+    expect(await confirmarPagamentoExtrato(repo, { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO })).toEqual({ ok: true })
+    expect(repo.salvarPagamento).toHaveBeenCalledWith('casa-1', { contaId: ID, competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-09', forma: 'banco', transacaoId: EXTRATO })
+  })
+  it('recusa saída inexistente, já ligada, conta já paga, de outra casa e mês errado', async () => {
+    const e = { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO }
+    const sem = repoFalso({ saidaDoExtrato: vi.fn().mockResolvedValue(null) })
+    expect(await confirmarPagamentoExtrato(sem, e)).toMatchObject({ ok: false })
+    const ligada = repoFalso({ transacaoJaLigada: vi.fn().mockResolvedValue(true) })
+    expect(await confirmarPagamentoExtrato(ligada, e)).toMatchObject({ ok: false })
+    const paga = repoFalso({ pagamento: vi.fn().mockResolvedValue({ contaId: ID, competencia: '2026-12', valorReal: 1, pagoEm: HOJE, forma: 'banco', transacaoId: null }) })
+    expect(await confirmarPagamentoExtrato(paga, e)).toMatchObject({ ok: false })
+    const outra = repoFalso({ conta: vi.fn().mockResolvedValue({ ...luz, casaId: 'outra' }) })
+    expect(await confirmarPagamentoExtrato(outra, e)).toMatchObject({ ok: false })
+    expect(await confirmarPagamentoExtrato(repoFalso(), { ...e, competencia: '2026-09' })).toMatchObject({ ok: false })
+    for (const r of [sem, ligada, paga, outra]) expect(r.salvarPagamento).not.toHaveBeenCalled()
+  })
+})
+
+describe('recusarSugestao', () => {
+  it('guarda a recusa na casa de quem está logado', async () => {
+    const repo = repoFalso()
+    expect(await recusarSugestao(repo, { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO })).toEqual({ ok: true })
+    expect(repo.recusar).toHaveBeenCalledWith('casa-1', ID, '2026-12', EXTRATO)
+  })
+})
+
+describe('resolverDuplicidade', () => {
+  const dinheiro: PagamentoConta = { contaId: ID, competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-09', forma: 'dinheiro', transacaoId: LANC }
+  it('"é o mesmo": troca pelo extrato e apaga o gasto manual', async () => {
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(dinheiro) })
+    const manual = manualFalso()
+    expect(await resolverDuplicidade(repo, manual, { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO, mesmo: true })).toEqual({ ok: true })
+    expect(repo.trocarPorExtrato).toHaveBeenCalledWith(ID, '2026-12', { valorReal: 118.4, pagoEm: '2026-12-09', transacaoId: EXTRATO })
+    expect(manual.apagarLancamento).toHaveBeenCalledWith(LANC)
+  })
+  it('se não conseguir apagar o gasto manual, o pagamento já fica no extrato e responde ok', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(dinheiro) })
+    const manual = manualFalso({ apagarLancamento: vi.fn().mockRejectedValue(new Error('boom')) })
+    expect(await resolverDuplicidade(repo, manual, { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO, mesmo: true })).toEqual({ ok: true })
+    expect(repo.trocarPorExtrato).toHaveBeenCalled()
+    erro.mockRestore()
+  })
+  it('"são dois": só guarda a recusa, sem mexer em nada', async () => {
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(dinheiro) })
+    const manual = manualFalso()
+    expect(await resolverDuplicidade(repo, manual, { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO, mesmo: false })).toEqual({ ok: true })
+    expect(repo.recusar).toHaveBeenCalledWith('casa-1', ID, '2026-12', EXTRATO)
+    expect(repo.trocarPorExtrato).not.toHaveBeenCalled()
+    expect(manual.apagarLancamento).not.toHaveBeenCalled()
+  })
+  it('só vale para pagamento em dinheiro e para saída ainda livre', async () => {
+    const manual = manualFalso()
+    const e = { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO, mesmo: true }
+    expect(await resolverDuplicidade(repoFalso(), manual, e)).toMatchObject({ ok: false })
+    const banco = repoFalso({ pagamento: vi.fn().mockResolvedValue({ ...dinheiro, forma: 'banco', transacaoId: null }) })
+    expect(await resolverDuplicidade(banco, manual, e)).toMatchObject({ ok: false })
+    const ligada = repoFalso({ pagamento: vi.fn().mockResolvedValue(dinheiro), transacaoJaLigada: vi.fn().mockResolvedValue(true) })
+    expect(await resolverDuplicidade(ligada, manual, e)).toMatchObject({ ok: false })
+    expect(await resolverDuplicidade(repoFalso(), manual, { ...e, mesmo: 'talvez' })).toMatchObject({ ok: false })
+    expect(manual.apagarLancamento).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
-import { criarContasAPagarRepo, listarContasAPagar, listarPagamentosConta } from './contas-a-pagar-repo'
+import { criarContasAPagarRepo, listarContasAPagar, listarPagamentosConta, listarSugestoesRecusadas } from './contas-a-pagar-repo'
 
 type Resp = { data: unknown; error: { code?: string; message: string } | null }
 
@@ -16,6 +16,7 @@ function cliente(respostas: Record<string, Resp>) {
         order: () => cadeia,
         limit: () => cadeia,
         insert: (linha: unknown) => { inseridos.push({ tabela, linha }); return cadeia },
+        maybeSingle: () => Promise.resolve(resp),
         single: () => Promise.resolve({ data: { id: 'nova-conta' }, error: null }),
         then: (ok: (v: unknown) => unknown) => Promise.resolve(resp).then(ok),
       }
@@ -28,7 +29,8 @@ function cliente(respostas: Record<string, Resp>) {
 describe('leituras tolerantes à migration ainda não aplicada', () => {
   const ausente: Resp = { data: null, error: { code: '42P01', message: 'x' } }
   it('sem as tabelas, a tela abre vazia', async () => {
-    const { db } = cliente({ contas_a_pagar: ausente, pagamentos_conta: ausente })
+    const { db } = cliente({ contas_a_pagar: ausente, pagamentos_conta: ausente, sugestoes_recusadas: ausente })
+    expect(await listarSugestoesRecusadas(db)).toEqual([])
     expect(await listarContasAPagar(db)).toEqual([])
     expect(await listarPagamentosConta(db)).toEqual([])
   })
@@ -58,5 +60,22 @@ describe('contaDinheiro', () => {
     const { db, inseridos } = cliente({ contas_bancarias: { data: [], error: null } })
     expect(await criarContasAPagarRepo(db, db).contaDinheiro('casa', null)).toBe('nova-conta')
     expect(inseridos[0]).toMatchObject({ tabela: 'contas_bancarias', linha: expect.objectContaining({ casa_id: 'casa', tipo: 'BANK', nome: 'Dinheiro', manual: true }) })
+  })
+})
+
+describe('saidaDoExtrato', () => {
+  const repoCom = (linha: unknown) => {
+    const { db } = cliente({ transacoes_bancarias: { data: linha, error: null } })
+    return criarContasAPagarRepo(db, db)
+  }
+  it('aceita débito de conta corrente que veio do banco, em valor positivo e no dia local', async () => {
+    const repo = repoCom({ valor: '-118.40', tipo: 'DEBIT', data: '2026-12-10T01:30:00Z', manual: false, contas_bancarias: { tipo: 'BANK' } })
+    expect(await repo.saidaDoExtrato('t')).toEqual({ valor: 118.4, dia: '2026-12-09' })
+  })
+  it('recusa manual, crédito, cartão e inexistente', async () => {
+    expect(await repoCom({ valor: -1, tipo: 'DEBIT', data: '2026-12-10T12:00:00Z', manual: true, contas_bancarias: { tipo: 'BANK' } }).saidaDoExtrato('t')).toBeNull()
+    expect(await repoCom({ valor: 1, tipo: 'CREDIT', data: '2026-12-10T12:00:00Z', manual: false, contas_bancarias: { tipo: 'BANK' } }).saidaDoExtrato('t')).toBeNull()
+    expect(await repoCom({ valor: -1, tipo: 'DEBIT', data: '2026-12-10T12:00:00Z', manual: false, contas_bancarias: { tipo: 'CREDIT' } }).saidaDoExtrato('t')).toBeNull()
+    expect(await repoCom(null).saidaDoExtrato('t')).toBeNull()
   })
 })

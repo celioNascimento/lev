@@ -30,6 +30,14 @@ export interface ContasAPagarRepo {
   apagarPagamento(contaId: string, competencia: string): Promise<void>
   // A conta manual (corrente) onde o gasto em dinheiro cai: a escolhida, se for da casa; senão a primeira; se não há, cria "Dinheiro".
   contaDinheiro(casaId: string, preferidaId: string | null): Promise<string>
+  // Saída de conta corrente que veio do banco (ou do extrato importado), visível para a pessoa (RLS); vazio se não for isso.
+  saidaDoExtrato(transacaoId: string): Promise<{ valor: number; dia: string } | null>
+  // Essa movimentação já pertence a algum pagamento?
+  transacaoJaLigada(transacaoId: string): Promise<boolean>
+  // Troca um pagamento em dinheiro pelo do extrato: passa a "banco", com o valor e o dia da saída e o vínculo com ela.
+  trocarPorExtrato(contaId: string, competencia: string, p: { valorReal: number; pagoEm: string; transacaoId: string }): Promise<void>
+  // Guarda que a pessoa disse "não é essa" para a sugestão (não pergunta de novo).
+  recusar(casaId: string, contaId: string, competencia: string, transacaoId: string): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -165,6 +173,69 @@ export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e
     if (pagamento.transacaoId && (await manual.lancamentoManual(pagamento.transacaoId))) {
       await manual.apagarRegraTransacao(pagamento.transacaoId)
       await manual.apagarLancamento(pagamento.transacaoId)
+    }
+    return { ok: true }
+  })
+}
+
+type EntradaExtrato = { contaId: unknown; competencia: unknown; transacaoId: unknown }
+
+// "Parece paga: confirmar?": liga a conta à saída do extrato. O valor real e o dia vêm da própria saída.
+export function confirmarPagamentoExtrato(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const { casaId, conta } = achada
+    if (!ocorreEm(conta, e.competencia)) return { ok: false, erro: 'Essa conta não vence nesse mês.' }
+    if (await repo.pagamento(conta.id, e.competencia)) return { ok: false, erro: 'Esta conta já está marcada como paga neste mês.' }
+    const saida = await repo.saidaDoExtrato(e.transacaoId)
+    if (!saida) return { ok: false, erro: 'Movimentação não encontrada.' }
+    if (await repo.transacaoJaLigada(e.transacaoId)) return { ok: false, erro: 'Essa movimentação já está ligada a outro pagamento.' }
+    await repo.salvarPagamento(casaId, { contaId: conta.id, competencia: e.competencia, valorReal: saida.valor, pagoEm: saida.dia, forma: 'banco', transacaoId: e.transacaoId })
+    return { ok: true }
+  })
+}
+
+// "Não é essa": o Lev não sugere essa saída de novo para essa conta neste mês.
+export function recusarSugestao(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    await repo.recusar(achada.casaId, achada.conta.id, e.competencia, e.transacaoId)
+    return { ok: true }
+  })
+}
+
+// Pagamento em dinheiro que o extrato também trouxe. "É o mesmo": o pagamento passa a ser o do extrato e o gasto manual
+// que o Lev criou é apagado (senão o gasto contaria duas vezes). "São dois": mantém os dois e não pergunta de novo.
+export function resolverDuplicidade(repo: ContasAPagarRepo, manual: ManualRepo, e: EntradaExtrato & { mesmo: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (e.mesmo !== true && e.mesmo !== false) return { ok: false, erro: 'Escolha uma opção.' }
+    if (e.mesmo === false) return recusarSugestao(repo, e)
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const pagamento = await repo.pagamento(achada.conta.id, e.competencia)
+    if (!pagamento || pagamento.forma !== 'dinheiro') return { ok: false, erro: 'Esse pagamento não foi marcado como em dinheiro.' }
+    const saida = await repo.saidaDoExtrato(e.transacaoId)
+    if (!saida) return { ok: false, erro: 'Movimentação não encontrada.' }
+    if (await repo.transacaoJaLigada(e.transacaoId)) return { ok: false, erro: 'Essa movimentação já está ligada a outro pagamento.' }
+    await repo.trocarPorExtrato(achada.conta.id, e.competencia, { valorReal: saida.valor, pagoEm: saida.dia, transacaoId: e.transacaoId })
+    // O pagamento já aponta para o extrato; se o gasto manual não puder ser apagado agora, a pessoa o apaga pela lista de lançamentos.
+    if (pagamento.transacaoId) {
+      try {
+        if (await manual.lancamentoManual(pagamento.transacaoId)) {
+          await manual.apagarRegraTransacao(pagamento.transacaoId)
+          await manual.apagarLancamento(pagamento.transacaoId)
+        }
+      } catch (erro) {
+        console.error('falha ao apagar o gasto em dinheiro duplicado:', erro instanceof Error ? erro.message : 'erro desconhecido')
+      }
     }
     return { ok: true }
   })
