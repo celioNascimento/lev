@@ -24,10 +24,10 @@ Fluxo: sem login → `/entrar`; senha ok sem aparelho → `/seguranca/configurar
 | Camada | Arquivos |
 |---|---|
 | Rota | `app/page.tsx` |
-| Componentes | `CabecalhoHome` (barra com ☰), `AreaProtegida` (sessão no servidor, aviso de segundo aparelho), `HomeResumo` (carrega os dados do resumo, atrás de `Suspense`), `ResumoHome` (desenho), `FerramentaCard` |
+| Componentes | `CabecalhoHome` (barra com ☰), `AreaProtegida` (sessão no servidor, aviso de segundo aparelho), `HomeResumo` (carrega os dados do resumo, atrás de `Suspense`), `ResumoHome` (desenho), `ListaDeCards` (as ferramentas, seção 20) |
 | Lib | `lib/ferramentas.ts` (lista das ferramentas; `disponivel` e `href`); `lib/projetos/resumo-home.ts` (`resumoProjetosHome`) |
 
-**Resumo no topo (feat/home-resumo, 01/12; redesenhada em feat/home-elegante, 01/12):** a tela abre com a barra dos módulos (`CabecalhoHome`: ☰ com Início, Contas, Projetos, Configurações, Cadastrar outro aparelho (`/seguranca/configurar`), tema e Sair; título "Início"). Abaixo, até quatro blocos compactos 2x2, o mesmo `Bloco` da tela de Contas: Contas (saldo total), Fatura em aberto (a mesma conta da aba Mês), Investimentos (total) e "Falta nos projetos" (o que ainda deve sair neste mês, por item, nunca negativo, mesma regra da previsão). Cada bloco leva à sua tela. Depois, o card "Projetos ativos" com uma linha por projeto (planejando ou andando): gasto de previsto, "Falta" ou "Passou". No fim, os atalhos das ferramentas em linhas compactas (ícone, nome, seta; "Em breve" sem link). O aviso do segundo aparelho é uma faixa pequena; o "Você entrou como" e o botão Sair saíram da tela (o Sair está no ☰). Quem não tem conta, cartão, investimento ou projeto não vê o bloco. Cada pedaço lê à parte: se um falhar (ex.: tabela ausente), some do resumo e a home abre normal. Lê dois anos de compras só quando há projeto ativo. A "próxima etapa ou prazo" entra com a entrega 4 (etapas). Testes: `resumo-home.test.ts`, `ResumoHome.test.tsx`, `FerramentaCard.test.tsx`, `CabecalhoHome.test.tsx`.
+**Resumo no topo (feat/home-resumo, 01/12; redesenhada em feat/home-elegante, 01/12):** a tela abre com a barra dos módulos (`CabecalhoHome`: ☰ com Início, Contas, Projetos, Configurações, Cadastrar outro aparelho (`/seguranca/configurar`), tema e Sair; título "Início"). Abaixo, até quatro blocos compactos 2x2, o mesmo `Bloco` da tela de Contas: Contas (saldo total), Fatura em aberto (a mesma conta da aba Mês), Investimentos (total) e "Falta nos projetos" (o que ainda deve sair neste mês, por item, nunca negativo, mesma regra da previsão). Cada bloco leva à sua tela. Depois, o card "Projetos ativos" com uma linha por projeto (planejando ou andando): gasto de previsto, "Falta" ou "Passou". No fim, as ferramentas no modelo de lista (um card "Ferramentas", uma linha por ferramenta com ícone, nome, descrição e seta; "Em breve" sem link; `listaDasFerramentas` em `lib/ferramentas.ts`). O aviso do segundo aparelho é uma faixa pequena; o "Você entrou como" e o botão Sair saíram da tela (o Sair está no ☰). Quem não tem conta, cartão, investimento ou projeto não vê o bloco. Cada pedaço lê à parte: se um falhar (ex.: tabela ausente), some do resumo e a home abre normal. Lê dois anos de compras só quando há projeto ativo. A "próxima etapa ou prazo" entra com a entrega 4 (etapas). Testes: `resumo-home.test.ts`, `ResumoHome.test.tsx`, `lib/ferramentas.test.ts`, `CabecalhoHome.test.tsx`.
 
 ## 3. Contas: aba "Mês" (`/contas`)
 
@@ -510,7 +510,8 @@ O modelo de Configurações virou o padrão de navegação: `ListaDeCards` desen
 
 - **Telas de Contas:** números no topo e lista embaixo: Mês (Analisar, Cuidar dos dados), Cartão (Cuidar do cartão), Saúde (Acompanhar, com o contador da Conferência) e Investimentos (Dados).
 - **☰ e ⋮:** a `FolhaMenu` usa a mesma lista (`variante="folha"`). No ☰, Tema é uma linha com o valor atual (`LinhaTema`) e Sair um card à parte. O ⋮ de Contas ficou só com "Lançar gasto ou entrada à mão" (e o painel da tela, quando há); a navegação saiu dele.
-- **Testes:** `ListaDeCards.test.tsx`, `listas-contas.test.ts`, `MenuLev.test.tsx`, `CabecalhoModulo.test.tsx`, `PainelMes|Cartoes|Saude|Investimentos.test.tsx`.
+- **Home (entrega 2):** as ferramentas viram um card "Ferramentas" no mesmo modelo (`listaDasFerramentas`); o `FerramentaCard` saiu.
+- **Testes:** `ListaDeCards.test.tsx`, `listas-contas.test.ts`, `lib/ferramentas.test.ts`, `MenuLev.test.tsx`, `CabecalhoModulo.test.tsx`, `PainelMes|Cartoes|Saude|Investimentos.test.tsx`.
 
 ## Onde mexer quando alguém pedir...
 

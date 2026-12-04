@@ -190,7 +190,7 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 4. Renomear o arquivo para a versão que o Supabase registrou (`list_migrations`).
 
 ### Nova ferramenta na home
-Incluir em `lib/ferramentas.ts` (`disponivel: true` e `href` só quando a tela existir).
+Incluir em `lib/ferramentas.ts` (`icone` com o nome de um ícone de `components/icones-lista.ts`; `disponivel: true` e `href` só quando a tela existir). A home a mostra sozinha, no card "Ferramentas".
 
 ### Fluxo de PR
 Branch a partir da anterior se houver dependência; commit com as linhas `Co-Authored-By` e `Claude-Session`; PR pela API REST (`gh pr create` falha aqui):
