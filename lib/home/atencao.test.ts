@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparAtencao, ordenarPorUrgencia, rotuloDoDiaAtencao, type ItemAtencao } from './atencao'
+import { agruparAtencao, descreverFaixa, ehUrgente, ordenarPorUrgencia, rotuloDoDiaAtencao, separarUrgencia, type ItemAtencao } from './atencao'
 
 const HOJE = '2026-12-04' // sexta
 
@@ -10,6 +10,7 @@ const item = (o: Partial<ItemAtencao> & { id: string }): ItemAtencao => ({
   dia: HOJE,
   hora: null,
   dependeDela: false,
+  agora: false,
   href: '/x',
   icone: 'contas',
   ...o,
@@ -81,5 +82,44 @@ describe('rotuloDoDiaAtencao', () => {
     ['2026-12-09', '08:00', 'Qua 09/12 08:00'],
   ])('%s %s → %s', (dia, hora, esperado) => {
     expect(rotuloDoDiaAtencao(dia, hora, HOJE)).toBe(esperado)
+  })
+})
+
+describe('urgência (a faixa do topo) e próximos dias (o bloco)', () => {
+  const itens = [
+    item({ id: 'atrasada', dia: '2026-12-01' }),
+    item({ id: 'hoje' }),
+    item({ id: 'convite', dia: '2026-12-08', agora: true, dependeDela: true }),
+    item({ id: 'consulta', dia: '2026-12-05' }),
+    item({ id: 'conta-em-breve', dia: '2026-12-07', dependeDela: true }),
+    item({ id: 'longe', dia: '2026-12-30', agora: true }),
+  ]
+
+  it('urgente é atrasado, de hoje ou o que pede resposta agora; o resto vai para os próximos dias', () => {
+    const { urgentes, proximos } = separarUrgencia(itens, HOJE)
+    expect(urgentes.map((i) => i.id)).toEqual(['atrasada', 'hoje', 'convite'])
+    expect(proximos.map((i) => i.id)).toEqual(['consulta', 'conta-em-breve'])
+  })
+
+  it('o que depende da pessoa mas não pede resposta agora (conta em breve) não vira notificação', () => {
+    expect(ehUrgente(item({ id: 'x', dia: '2026-12-07', dependeDela: true }), HOJE)).toBe(false)
+  })
+
+  it('nada fora do horizonte, nem urgente', () => {
+    const { urgentes, proximos } = separarUrgencia(itens, HOJE)
+    expect([...urgentes, ...proximos].some((i) => i.id === 'longe')).toBe(false)
+  })
+
+  it('a faixa conta por tipo e some sem urgência', () => {
+    expect(descreverFaixa(separarUrgencia(itens, HOJE).urgentes, HOJE)).toEqual({ titulo: '3 coisas pedem atenção', detalhe: '1 atrasada · 1 para hoje · 1 para responder' })
+    expect(descreverFaixa([item({ id: 'a', dia: '2026-12-02' }), item({ id: 'b', dia: '2026-12-01' })], HOJE)).toEqual({ titulo: '2 coisas pedem atenção', detalhe: '2 atrasadas' })
+    expect(descreverFaixa([item({ id: 'a' })], HOJE)).toEqual({ titulo: '1 coisa pede atenção', detalhe: '1 para hoje' })
+    expect(descreverFaixa([], HOJE)).toBeNull()
+  })
+
+  it('o item que pede resposta com data futura leva o ponto e fica no card "Para responder"', () => {
+    const r = agruparAtencao([item({ id: 'convite', dia: '2026-12-08', agora: true, dependeDela: true })], HOJE, Infinity, 'Para responder')
+    expect(r.secoes.map((s) => s.titulo)).toEqual(['Para responder'])
+    expect(r.secoes[0].itens[0].ponto).toBe(true)
   })
 })
