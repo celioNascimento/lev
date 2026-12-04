@@ -3,6 +3,7 @@ import { DividirLancamento } from '@/components/DividirLancamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
+import { SeloOculta } from '@/components/SeloOculta'
 import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import type { Extrato } from '@/lib/financas/extrato'
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
@@ -44,7 +45,13 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                     {d.saldoFinal !== null && <span className="text-right text-sm tabular-nums text-zinc-600">Saldo do dia {formatarReais(d.saldoFinal)}</span>}
                   </div>
                   <ul className="divide-y divide-zinc-100">
-                    {d.linhas.map((l) => (
+                    {d.linhas.map((l) => l.reservada ? (
+                      // Escondida de quem lê: só hora, texto neutro e valor. Sem categoria, sem aviso e sem clique.
+                      <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
+                        <span className="block min-w-0 truncate text-base text-zinc-900">{l.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{l.hora}</span>}{l.descricao}</span>
+                        <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>
+                      </li>
+                    ) : (
                       <li key={l.id} className="flex items-start justify-between gap-3 py-2.5">
                         <span className="min-w-0">
                           <span className="block truncate text-base text-zinc-900">{l.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{l.hora}</span>}{l.descricao}</span>
@@ -52,20 +59,21 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                           <span className="block text-sm text-zinc-600">
                             {l.estimada && <span className="mr-2">{l.estimada}, valor estimado</span>}
                             {l.divisao ? (
-                              <DividirLancamento transacao={{ id: l.id, descricao: l.descricao }} grupos={grupos} gruposRenda={gruposRenda} rotulo={`Dividido em ${l.divisao.length}: ${l.divisao.map((p) => p.grupo).join(', ')}`} />
+                              <DividirLancamento transacao={{ id: l.id, descricao: l.descricao, ocultaAte: l.ocultaAte }} grupos={grupos} gruposRenda={gruposRenda} rotulo={`Dividido em ${l.divisao.length}: ${l.divisao.map((p) => p.grupo).join(', ')}`} />
                             ) : l.editavel ? (
-                              <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota }} grupos={grupos} />
+                              <EditorCategoria transacao={{ id: l.id, descricao: l.descricao, grupo: l.grupo, nota: l.nota, ocultaAte: l.ocultaAte }} grupos={grupos} />
                             ) : l.editavelRenda ? (
                               <>
                                 {l.natureza === 'transferencia_propria' && l.aviso && <span className="mr-2">{l.aviso}</span>}
-                                <EditorCategoria tipo="renda" transacao={{ id: l.id, descricao: l.descricao, grupo: l.categoriaRenda ?? SEM_CATEGORIA_RENDA, nota: l.nota }} grupos={gruposRenda} rotulo={l.categoriaRenda ?? 'Dar categoria de renda'} />
+                                <EditorCategoria tipo="renda" transacao={{ id: l.id, descricao: l.descricao, grupo: l.categoriaRenda ?? SEM_CATEGORIA_RENDA, nota: l.nota, ocultaAte: l.ocultaAte }} grupos={gruposRenda} rotulo={l.categoriaRenda ?? 'Dar categoria de renda'} />
                               </>
                             ) : (
                               l.aviso
                             )}
                           </span>
+                          <SeloOculta ate={l.ocultaAte} />
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
-                          {l.projetavel && <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />}
+                          {l.projetavel && (l.ocultaAte ? <span className="block text-sm text-zinc-600">Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />)}
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>
                       </li>

@@ -36,6 +36,10 @@ export type LinhaExtrato = {
   divisao: ParteDividida[] | null
   // Dá para dividir em categorias: gasto, ou entrada em conta corrente (não interna). O que já está dividido também pode ser refeito.
   dividivel: boolean
+  // Lançamento que outra pessoa escondeu de quem lê: só valor, hora e texto neutro; sem categoria e sem clique.
+  reservada: boolean
+  // Dia em que reaparece, se foi a própria pessoa que escondeu (selo "Oculta até dd/mm").
+  ocultaAte: string | null
 }
 
 export type DiaExtrato = {
@@ -88,19 +92,21 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           grupo: c.grupo,
           fluxo: centavos(c.fluxo),
           natureza: c.natureza,
-          editavel: c.natureza === 'gasto' || c.natureza === 'estorno',
-          aviso: t.interna ? AVISOS_INTERNA[t.interna] : t.renda ? 'Renda' : (AVISOS[c.natureza] ?? null),
-          marcavel: t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto'),
+          editavel: !t.reservada && (c.natureza === 'gasto' || c.natureza === 'estorno'),
+          aviso: t.reservada ? null : t.interna ? AVISOS_INTERNA[t.interna] : t.renda ? 'Renda' : (AVISOS[c.natureza] ?? null),
+          marcavel: !t.reservada && t.contaTipo === 'BANK' && !t.manual && (Boolean(t.interna) || c.natureza === 'gasto'),
           interna: t.interna ?? null,
           saida: c.fluxo < 0,
           pessoa: nomeDaPessoa(t.descricao),
           categoriaRenda: c.categoriaRenda,
-          editavelRenda: t.contaTipo === 'BANK' && !t.interna && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'),
-          projetavel: podeMarcarProjeto(c.natureza),
+          editavelRenda: !t.reservada && t.contaTipo === 'BANK' && !t.interna && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'),
+          projetavel: !t.reservada && podeMarcarProjeto(c.natureza),
           projeto: t.projeto ?? null,
           parcelada: Boolean(t.parcela ?? detectarParcela(t.descricao)),
           divisao: t.divisao && t.divisao.length > 1 ? t.divisao : null,
-          dividivel: !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),
+          dividivel: !t.reservada && !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),
+          reservada: Boolean(t.reservada),
+          ocultaAte: t.ocultaAte ?? null,
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

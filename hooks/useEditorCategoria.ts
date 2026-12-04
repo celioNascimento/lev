@@ -12,7 +12,7 @@ export type AcoesEditor = {
 type Etapa = 'escolher' | 'confirmar'
 
 // Estado do "mudar categoria": escolher a categoria, depois decidir se vale para as compras iguais.
-export function useEditorCategoria(transacao: { id: string; descricao: string; grupo: string; nota?: string | null }, acoes: AcoesEditor, aoSalvar: () => void) {
+export function useEditorCategoria(transacao: { id: string; descricao: string; grupo: string; nota?: string | null; ocultaAte?: string | null }, acoes: AcoesEditor, aoSalvar: () => void) {
   const [aberto, setAberto] = useState(false)
   const [etapa, setEtapa] = useState<Etapa>('escolher')
   const [escolhida, setEscolhida] = useState<string | null>(null)
@@ -53,6 +53,8 @@ export function useEditorCategoria(transacao: { id: string; descricao: string; g
   }
   function continuar() {
     if (!grupoFinal) { setErro('Escolha ou escreva uma categoria.'); return }
+    // Compra oculta vale só para ela: não pergunta pelas iguais (a regra por nome não pega compra oculta).
+    if (transacao.ocultaAte) { void salvar(false); return }
     setErro(null); setEtapa('confirmar'); void contar(trecho)
   }
   function voltar() { setEtapa('escolher'); setErro(null) }

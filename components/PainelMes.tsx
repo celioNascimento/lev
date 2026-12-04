@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
 import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { SeloOculta } from '@/components/SeloOculta'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
 import type { CartaoEmAndamento as DadosAndamento } from '@/lib/financas/cartao-andamento'
@@ -190,7 +191,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                   <span className="min-w-0">
                     <span className="block truncate">{r.descricao}</span>
                     {r.nota && <span className="block text-sm">{r.nota}</span>}
-                    <EditorCategoria transacao={{ id: r.id, descricao: r.descricao, grupo: 'Outros', nota: r.nota }} grupos={grupos} rotulo="Dar uma categoria" />
+                    <SeloOculta ate={r.ocultaAte} />
+                    <EditorCategoria transacao={{ id: r.id, descricao: r.descricao, grupo: 'Outros', nota: r.nota, ocultaAte: r.ocultaAte }} grupos={grupos} rotulo="Dar uma categoria" />
                   </span>
                   <span className="font-semibold">{formatarReais(r.valor)}</span>
                 </li>

@@ -1,5 +1,6 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { SeloOculta } from '@/components/SeloOculta'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { GastosDaCategoria } from '@/lib/financas/gastos-categoria'
@@ -47,7 +48,18 @@ export function PainelCategoria({ dados, mesAtual, grupos, subsCriadas }: Props)
             <p className="text-base text-zinc-600">Nenhum gasto nesta categoria neste mês.</p>
           ) : (
             <ul className="divide-y divide-zinc-100">
-              {gastos.map((g) => (
+              {gastos.map((g) => g.reservada ? (
+                // Escondida de quem lê: só texto neutro, dia e valor. Sem categoria e sem clique.
+                <li key={g.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="min-w-0">
+                    <span className="block truncate text-base text-zinc-900">{g.descricao}</span>
+                    <span className="block text-sm text-zinc-600">{diaMes(g.dia)}</span>
+                  </span>
+                  <span className={`shrink-0 whitespace-nowrap text-base font-semibold tabular-nums ${g.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
+                    {g.valor < 0 ? `+ ${formatarReais(-g.valor)}` : formatarReais(g.valor)}
+                  </span>
+                </li>
+              ) : (
                 <li key={g.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <span className="min-w-0">
                     <span className="block truncate text-base text-zinc-900">{g.descricao}</span>
@@ -58,7 +70,8 @@ export function PainelCategoria({ dados, mesAtual, grupos, subsCriadas }: Props)
                       {g.parcela && ` · parcela ${g.parcela.atual}/${g.parcela.total}`}
                       {g.valor < 0 && ' · estorno'}
                     </span>
-                    <EditorCategoria transacao={{ id: g.id, descricao: g.descricao, grupo, nota: g.nota, sub: g.sub }} grupos={grupos} subsCriadas={subsCriadas} />
+                    <SeloOculta ate={g.ocultaAte} />
+                    <EditorCategoria transacao={{ id: g.id, descricao: g.descricao, grupo, nota: g.nota, sub: g.sub, ocultaAte: g.ocultaAte }} grupos={grupos} subsCriadas={subsCriadas} />
                   </span>
                   <span className={`shrink-0 whitespace-nowrap text-base font-semibold tabular-nums ${g.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
                     {g.valor < 0 ? `+ ${formatarReais(-g.valor)}` : formatarReais(g.valor)}

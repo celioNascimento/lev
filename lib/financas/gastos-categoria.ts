@@ -20,6 +20,8 @@ export type GastoDaCategoria = {
   dia: string // AAAA-MM-DD, dia da compra
   origem: 'cartao' | 'conta'
   parcela: { atual: number; total: number } | null
+  reservada?: boolean
+  ocultaAte?: string | null
 }
 
 export type GastosDaCategoria = {
@@ -63,6 +65,8 @@ export function gastosDaCategoria(
       dia: diaLocal(t.data),
       origem: t.contaTipo === 'CREDIT' ? 'cartao' : 'conta',
       parcela: t.parcela ?? detectarParcela(t.descricao),
+      reservada: Boolean(t.reservada),
+      ocultaAte: t.ocultaAte ?? null,
     })
   }
 

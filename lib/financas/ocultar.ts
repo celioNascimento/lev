@@ -67,6 +67,9 @@ function juntarNomes(nomes: string[]): string {
   return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
 }
 
+// Selo curto, só para quem marcou e sem nomes: "Oculta até 20/12".
+export const seloOculta = (ate: string): string => `Oculta até ${dataCurta(ate)}`
+
 // "Oculta de Giselle até 20/12 (dom.)" / "Oculta da casa toda até 20/12 (dom.)".
 export function resumoOcultacao(o: { ate: string; casaToda: boolean; usuarios: string[] }, membros: MembroDaCasa[]): string {
   const quando = `até ${dataCurta(o.ate)} (${diaDaSemana(o.ate).slice(0, 3)}.)`

@@ -20,7 +20,7 @@ export function sugestoesDoPeriodo(transacoes: TransacaoBruta[], tag: Tag, regra
   if (!tag.inicio || !tag.fim) return []
   const { inicio, fim } = tag
   return transacoes
-    .filter((t) => !t.tags?.includes(tag.id))
+    .filter((t) => !t.tags?.includes(tag.id) && !t.reservada && !t.ocultaAte)
     .map((t) => comoCompra(t, regras))
     .filter((c): c is CompraDaTag => c !== null && c.dia >= inicio && c.dia <= fim)
     .sort((a, b) => (a.dia === b.dia ? b.valor - a.valor : a.dia < b.dia ? -1 : 1))
