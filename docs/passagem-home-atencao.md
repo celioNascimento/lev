@@ -143,3 +143,14 @@ Prévia só com a contagem; só adultos; o número fica escondido sem o 2º fato
 
 ## Próximo candidato
 Projetos. Definir a prévia com o Célio antes de implementar.
+
+# Fontes da faixa de urgência (cada pessoa escolhe)
+Decisões minhas (o Célio disse "escolha e continue"; a revisar):
+- Na tela Personalizar, seção **"O que entra na faixa de urgência"**: uma chave por fonte (Contas a pagar, Fatura do cartão, Agenda, Lembretes, Tarefas, Pedidos dos filhos, Veículos e CNH). Todas ligadas por padrão; cada papel só vê as fontes que pode ter (filho e tablet: Agenda, Lembretes, Tarefas).
+- **Nada fica invisível:** fonte desligada sai da faixa e os itens dela, mesmo atrasados ou de hoje, aparecem no bloco **Próximos dias** (se ele estiver ligado). Convite sem resposta e fatura a confirmar também seguem a regra da fonte.
+- Vale só para a faixa; o bloco Próximos dias continua listando tudo.
+- **Guardado SEM migration:** `perfis_pessoa.preferencias.homeFaixaFora` = lista das fontes DESLIGADAS (fonte nova nasce ligada; lista vazia apaga a chave). Mesma regra dos blocos: leitura pelo login da pessoa (RLS + 2º fator), gravação pelo servidor só na linha dela, trocando só essa chave (os blocos ficam intactos). Sem nome escolhido: não salva e avisa.
+- Camadas: `lib/home/faixa.ts` (catálogo de fontes, validação, `separarComFaixa`, puro), `services/home-faixa.ts` + `home-faixa-repo.ts`, `app/personalizar/acoes.ts` (`salvarFaixaDaHomeAcao`), `hooks/useFaixaDaHome.ts`, `components/PainelFaixaDeUrgencia.tsx`; `AtencaoDaHome.tsx` lê as fontes desligadas uma vez por pedido e usa `separarComFaixa` na faixa e nos Próximos dias.
+- A tela inicial ganha 1 leitura a mais (as preferências da pessoa).
+- Ainda adiado: arrastar para reordenar os blocos.
+
