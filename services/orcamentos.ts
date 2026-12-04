@@ -12,6 +12,8 @@ export interface OrcamentosRepo {
   salvarTetosGrupo(casaId: string, itens: { grupo: string; teto: number }[]): Promise<void>
   salvarTetosSub(casaId: string, itens: { grupo: string; sub: string; teto: number }[]): Promise<void>
   removerTetoSub(casaId: string, grupo: string, sub: string): Promise<void>
+  // Guarda que a linha foi excluída da tela (sub nulo = a categoria inteira, com as subcategorias) e apaga os tetos dela.
+  excluirLinha(casaId: string, grupo: string, sub: string | null): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -73,6 +75,21 @@ export function removerOrcamentoSub(repo: OrcamentosRepo, e: { grupo: unknown; s
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
     await repo.removerTetoSub(casaId, grupo.valor, sub.valor)
+    return { ok: true }
+  })
+}
+
+// Exclui uma linha da tela de Orçamentos: a categoria (com as subcategorias dela) ou só uma subcategoria. Some da lista, mesmo com média,
+// e o teto salvo vai junto. Os gastos e a categoria em si não mudam. Repetir a chamada é seguro.
+export function excluirOrcamentoLinha(repo: OrcamentosRepo, e: { grupo: unknown; sub?: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const grupo = validarGrupo(e.grupo)
+    if (!grupo.ok) return grupo
+    const sub = validarSub(e.sub)
+    if (!sub.ok) return sub
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.excluirLinha(casaId, grupo.valor, sub.valor)
     return { ok: true }
   })
 }

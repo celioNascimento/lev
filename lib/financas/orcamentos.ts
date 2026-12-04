@@ -22,12 +22,16 @@ export type LinhaGrupoOrcamento = {
   subs: LinhaSubOrcamento[]
 }
 
+// Linhas que a pessoa excluiu da tela: categorias inteiras e subcategorias avulsas (grupo -> subs).
+export type ExcluidosOrcamento = { grupos: string[]; subs: Record<string, string[]> }
+
 type Entrada = {
   grupos: string[]
   medias: Record<string, MediaDoGrupo>
   mediasSub: MediasPorSub
   orcamentos: Record<string, number>
   orcamentosSub: Record<string, Record<string, number>>
+  excluidos?: ExcluidosOrcamento
 }
 
 const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR')
@@ -35,7 +39,8 @@ const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR')
 function montarSubs(grupo: string, e: Entrada): LinhaSubOrcamento[] {
   const medias = e.mediasSub[grupo] ?? {}
   const salvos = e.orcamentosSub[grupo] ?? {}
-  const nomes = [...new Set([...Object.keys(medias), ...Object.keys(salvos)])]
+  const fora = new Set(e.excluidos?.subs[grupo] ?? [])
+  const nomes = [...new Set([...Object.keys(medias), ...Object.keys(salvos)])].filter((sub) => !fora.has(sub))
   return nomes
     .map((sub) => {
       const media = medias[sub]?.media ?? null
@@ -45,8 +50,9 @@ function montarSubs(grupo: string, e: Entrada): LinhaSubOrcamento[] {
 }
 
 export function montarOrcamentos(e: Entrada): LinhaGrupoOrcamento[] {
-  // "Em processamento" nunca é uma categoria orçável.
-  const nomes = [...new Set([...e.grupos, ...Object.keys(e.medias), ...Object.keys(e.orcamentos), ...Object.keys(e.mediasSub), ...Object.keys(e.orcamentosSub)])].filter((g) => !ehEmProcessamento(g))
+  // "Em processamento" nunca é uma categoria orçável; as excluídas pela pessoa também não aparecem.
+  const categoriasFora = new Set(e.excluidos?.grupos ?? [])
+  const nomes = [...new Set([...e.grupos, ...Object.keys(e.medias), ...Object.keys(e.orcamentos), ...Object.keys(e.mediasSub), ...Object.keys(e.orcamentosSub)])].filter((g) => !ehEmProcessamento(g) && !categoriasFora.has(g))
   return nomes
     .map((grupo) => {
       const m = e.medias[grupo]

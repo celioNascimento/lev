@@ -61,3 +61,19 @@ describe('chaveOrcamento', () => {
     expect(chaveOrcamento('Casa', 'Água')).not.toBe(chaveOrcamento('Casa Água'))
   })
 })
+
+describe('montarOrcamentos: linhas excluídas', () => {
+  const base = { ...vazio, grupos: ['Mercado', 'Pet'], medias: { Mercado: { media: 900, mesesUsados: 3 } }, mediasSub: { Mercado: { Padaria: { media: 50, mesesUsados: 3 }, Feira: { media: 80, mesesUsados: 3 } } }, orcamentos: { Pet: 100 }, orcamentosSub: { Mercado: { Feira: 90 } } }
+  it('sem excluídas, nada muda', () => {
+    expect(montarOrcamentos(base).map((l) => l.grupo).sort()).toEqual(['Mercado', 'Pet'])
+  })
+  it('categoria excluída some, mesmo com média, teto salvo e subcategorias', () => {
+    const r = montarOrcamentos({ ...base, excluidos: { grupos: ['Mercado'], subs: {} } })
+    expect(r.map((l) => l.grupo)).toEqual(['Pet'])
+  })
+  it('subcategoria excluída some só ela; a categoria e as outras ficam', () => {
+    const [mercado] = montarOrcamentos({ ...base, excluidos: { grupos: [], subs: { Mercado: ['Feira'] } } })
+    expect(mercado.grupo).toBe('Mercado')
+    expect(mercado.subs.map((s) => s.sub)).toEqual(['Padaria'])
+  })
+})

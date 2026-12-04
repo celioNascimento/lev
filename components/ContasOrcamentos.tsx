@@ -6,7 +6,7 @@ import { deslocarMes, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { mediaPorGrupo, mediaPorSub } from '@/lib/financas/saude'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { listarTransacoes } from '@/services/financas-repo'
-import { listarOrcamentosSub } from '@/services/orcamentos-repo'
+import { listarOrcamentosExcluidos, listarOrcamentosSub } from '@/services/orcamentos-repo'
 import { carregarCategorias, listarOrcamentos } from '@/services/personalizacao-repo'
 
 // Loader da tela de Orçamentos: médias dos meses completos anteriores (sem as compras "fora da média"), tetos já salvos e a lista de categorias.
@@ -16,11 +16,12 @@ export async function ContasOrcamentos() {
 
   const mes = mesDeHoje()
   const db = await criarClienteDoEspaco()
-  const [transacoes, categorias, orcamentos, orcamentosSub] = await Promise.all([
+  const [transacoes, categorias, orcamentos, orcamentosSub, excluidos] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))),
     carregarCategorias(db),
     listarOrcamentos(db),
     listarOrcamentosSub(db),
+    listarOrcamentosExcluidos(db),
   ])
 
   const { regras } = categorias
@@ -30,6 +31,7 @@ export async function ContasOrcamentos() {
     mediasSub: mediaPorSub(transacoes, mes, regras),
     orcamentos,
     orcamentosSub,
+    excluidos,
   })
   return <PainelOrcamentos linhas={linhas} />
 }

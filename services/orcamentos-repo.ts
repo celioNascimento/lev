@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ExcluidosOrcamento } from '@/lib/financas/orcamentos'
 import type { OrcamentosRepo } from './orcamentos'
 import type { Espaco } from '@/lib/espaco/espaco'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
@@ -24,6 +25,23 @@ export async function listarOrcamentosSub(db: SupabaseClient): Promise<Record<st
   return tetos
 }
 
+// Linhas que a pessoa excluiu da tela de Orçamentos. Sem a tabela (migration não aplicada), é como se nenhuma tivesse sido excluída.
+export async function listarOrcamentosExcluidos(db: SupabaseClient): Promise<ExcluidosOrcamento> {
+  const { data, error } = await db.from('orcamentos_excluidos').select('grupo, sub')
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return { grupos: [], subs: {} }
+    falha('ler as linhas excluídas dos orçamentos', error)
+  }
+  const saida: ExcluidosOrcamento = { grupos: [], subs: {} }
+  for (const l of data ?? []) {
+    const grupo = String(l.grupo)
+    const sub = String(l.sub ?? '')
+    if (sub === '') saida.grupos.push(grupo)
+    else (saida.subs[grupo] ??= []).push(sub)
+  }
+  return saida
+}
+
 export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): OrcamentosRepo {
   const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   const agora = () => new Date().toISOString()
@@ -42,6 +60,22 @@ export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: Supaba
     async removerTetoSub(casaId, grupo, sub) {
       const { error } = await servicoDb.from('orcamentos_subcategoria').delete().eq('casa_id', casaId).eq('grupo', grupo).eq('sub', sub)
       if (error) falha('remover o teto da subcategoria', error)
+    },
+    async excluirLinha(casaId, grupo, sub) {
+      // Primeiro guarda que a linha saiu da lista; depois apaga os tetos. Se algo falhar no meio, repetir termina o serviço.
+      const { error } = await servicoDb
+        .from('orcamentos_excluidos')
+        .upsert({ casa_id: casaId, grupo, sub: sub ?? '', excluido_em: agora() }, { onConflict: 'casa_id,grupo,sub' })
+      if (error) falha('excluir a linha do orçamento', error)
+      if (sub === null) {
+        const cat = await servicoDb.from('orcamentos_categoria').delete().eq('casa_id', casaId).eq('grupo', grupo)
+        if (cat.error) falha('apagar o teto da categoria excluída', cat.error)
+        const subs = await servicoDb.from('orcamentos_subcategoria').delete().eq('casa_id', casaId).eq('grupo', grupo)
+        if (subs.error) falha('apagar os tetos das subcategorias excluídas', subs.error)
+        return
+      }
+      const um = await servicoDb.from('orcamentos_subcategoria').delete().eq('casa_id', casaId).eq('grupo', grupo).eq('sub', sub)
+      if (um.error) falha('apagar o teto da subcategoria excluída', um.error)
     },
   }
 }

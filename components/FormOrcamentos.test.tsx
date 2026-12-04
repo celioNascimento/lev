@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarOrcamentosAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), removerOrcamentoSubAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarOrcamentosAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), removerOrcamentoSubAcao: vi.fn(), excluirOrcamentoLinhaAcao: vi.fn() }))
 
 import type { LinhaGrupoOrcamento } from '@/lib/financas/orcamentos'
 import { FormOrcamentos } from './FormOrcamentos'
@@ -113,6 +113,75 @@ describe('FormOrcamentos', () => {
     expect(campo('Teto mensal de Mercado').value).toBe('')
     await u.click(screen.getByRole('button', { name: /Remover teto de Energia em Casa e contas/ }))
     expect(removerSub).toHaveBeenCalledWith({ grupo: 'Casa e contas', sub: 'Energia' })
+  })
+})
+
+describe('FormOrcamentos: excluir linha', () => {
+  it('pede confirmação, chama a ação certa e a linha some na hora', async () => {
+    const excluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={excluirLinha} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Mercado/ }))
+    expect(excluirLinha).not.toHaveBeenCalled() // só depois do "Sim"
+    await u.click(screen.getByRole('button', { name: 'Sim, excluir' }))
+    expect(excluirLinha).toHaveBeenCalledWith({ grupo: 'Mercado' })
+    expect(screen.queryByLabelText('Teto mensal de Mercado')).toBeNull()
+    expect(screen.getByLabelText('Teto mensal de Pet')).toBeTruthy()
+  })
+  it('"Não" desiste sem chamar nada', async () => {
+    const excluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={excluirLinha} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Pet/ }))
+    await u.click(screen.getByRole('button', { name: 'Não' }))
+    expect(excluirLinha).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Teto mensal de Pet')).toBeTruthy()
+  })
+  it('categoria com subcategorias avisa que elas vão junto', async () => {
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={vi.fn(ok)} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Casa e contas$/ }))
+    expect(screen.getByText('Excluir Casa e contas e as subcategorias da lista?')).toBeTruthy()
+  })
+  it('subcategoria: exclui só ela', async () => {
+    const excluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={excluirLinha} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Energia em Casa e contas/ }))
+    await u.click(screen.getByRole('button', { name: 'Sim, excluir' }))
+    expect(excluirLinha).toHaveBeenCalledWith({ grupo: 'Casa e contas', sub: 'Energia' })
+    expect(screen.queryByLabelText(/^Energia/)).toBeNull()
+    expect(screen.getByLabelText(/^Condomínio/)).toBeTruthy()
+  })
+  it('se o servidor recusar, a linha continua e o erro aparece', async () => {
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={async () => ({ ok: false as const, erro: 'Falhou ao excluir.' })} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Mercado/ }))
+    await u.click(screen.getByRole('button', { name: 'Sim, excluir' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Falhou ao excluir.')
+    expect(screen.getByLabelText('Teto mensal de Mercado')).toBeTruthy()
+  })
+})
+
+describe('FormOrcamentos: recolher e abrir todas', () => {
+  const abertas = (c: HTMLElement) => [...c.querySelectorAll('details')].map((d) => d.open)
+  it('"Recolher todas" fecha tudo e vira "Abrir todas", que abre tudo', async () => {
+    const u = userEvent.setup()
+    const { container } = render(<FormOrcamentos linhas={linhas} acao={ok} />)
+    expect(abertas(container)).toEqual([true, true, false])
+    await u.click(screen.getByRole('button', { name: 'Recolher todas' }))
+    expect(abertas(container)).toEqual([false, false, false])
+    await u.click(screen.getByRole('button', { name: 'Abrir todas' }))
+    expect(abertas(container)).toEqual([true, true, true])
+  })
+  it('o que foi digitado não se perde ao recolher', async () => {
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} />)
+    await u.clear(campo('Teto mensal de Mercado'))
+    await u.type(campo('Teto mensal de Mercado'), '950')
+    await u.click(screen.getByRole('button', { name: 'Recolher todas' }))
+    await u.click(screen.getByRole('button', { name: 'Abrir todas' }))
+    expect(campo('Teto mensal de Mercado').value).toBe('950')
   })
 })
 

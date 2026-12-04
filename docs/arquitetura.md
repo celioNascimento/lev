@@ -123,7 +123,7 @@ Presente oculto: `ocultacoes_transacao` (só quem marcou lê), `transacoes_banca
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
-Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`):
+Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`, `orcamentos_excluidos`):
 `casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria`, `projeto_gastos` (aplicadas em 01/12).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
