@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FERRAMENTAS, ferramentasDoPapel } from './ferramentas'
+import { ICONES_LISTA } from '../components/icones-lista'
+import { FERRAMENTAS, ferramentasDoPapel, listaDasFerramentas, type Ferramenta } from './ferramentas'
 
 describe('FERRAMENTAS', () => {
   it('tem as ferramentas planejadas, sem ids repetidos', () => {
@@ -32,5 +33,28 @@ describe('ferramentasDoPapel', () => {
     expect(ferramentasDoPapel('quadro').map((f) => f.id)).not.toContain('veiculo')
     expect(ferramentasDoPapel('adulto')).toEqual(FERRAMENTAS)
     expect(ferramentasDoPapel(null)).toEqual(FERRAMENTAS)
+  })
+})
+
+describe('listaDasFerramentas (home)', () => {
+  it('um card "Ferramentas", uma linha por ferramenta, com descrição, caminho e ícone conhecido', () => {
+    const [secao, ...resto] = listaDasFerramentas(FERRAMENTAS)
+    expect(resto).toEqual([])
+    expect(secao.titulo).toBe('Ferramentas')
+    expect(secao.itens.map((i) => i.href)).toEqual(['/contas', '/projetos', '/cofre', '/quadro', '/veiculos'])
+    for (const i of secao.itens) {
+      expect(i.descricao).toBeTruthy()
+      expect(ICONES_LISTA[i.icone]).toBeTruthy()
+    }
+  })
+
+  it('segue o papel: filho não vê a linha de Veículos', () => {
+    const rotulos = listaDasFerramentas(ferramentasDoPapel('filho'))[0].itens.map((i) => i.rotulo)
+    expect(rotulos).not.toContain('Veículos')
+  })
+
+  it('ferramenta sem tela fica apagada, sem caminho, com "Em breve"', () => {
+    const f: Ferramenta = { id: 'banco', titulo: 'Futura', descricao: 'Ainda não existe.', icone: 'contas', disponivel: false }
+    expect(listaDasFerramentas([f])[0].itens[0]).toMatchObject({ rotulo: 'Futura', href: null, nota: 'Em breve' })
   })
 })

@@ -10,6 +10,9 @@ Atualizado em 2026-12-04. Decisão do Célio: o modelo de lista de Configuraçõ
 - **☰:** Tema vira linha com o valor atual à direita (toque abre Automático/Claro/Escuro); Sair é um card à parte, em vermelho.
 - **Ordem de entrega (PRs separados):** 1) componente base + Contas + menus (esta entrega); 2) home e telas-hub (Projetos, Veículos, Quadro, Cofre, Tags, Orçamentos); 3) telas de detalhe (cartão, categoria, projeto, veículo).
 
+## Entrega 2 (feat/lista-padrao-home-hubs) — home feita
+As ferramentas da home viram um card "Ferramentas" no modelo de lista (ícone, título, descrição, seta; "Em breve" apagado). `Ferramenta` ganhou o campo `icone`; `listaDasFerramentas` monta a lista; `FerramentaCard` foi removido. Projetos, Veículos, Cofre, Quadro e Tags **não** foram convertidos: são listas de dados ou abas, não menus de navegação (ver a pergunta em aberto no PR).
+
 ## Entrega 1 (feat/lista-padrao) — feito
 | Camada | Arquivos |
 |---|---|

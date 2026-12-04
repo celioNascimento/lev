@@ -1,9 +1,9 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
-import { FerramentaCard } from '@/components/FerramentaCard'
 import { HomeResumo } from '@/components/HomeResumo'
-import { ferramentasDoPapel } from '@/lib/ferramentas'
+import { ListaDeCards } from '@/components/ListaDeCards'
+import { ferramentasDoPapel, listaDasFerramentas } from '@/lib/ferramentas'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { papelDaPessoa } from '@/services/papel-repo'
@@ -21,11 +21,7 @@ export async function AreaProtegida() {
       <Suspense fallback={<EsqueletoResumoHome />}>
         <HomeResumo />
       </Suspense>
-      <ul aria-label="Ferramentas" className="flex flex-col gap-3">
-        {ferramentasDoPapel(papel).map((f) => (
-          <FerramentaCard key={f.id} ferramenta={f} />
-        ))}
-      </ul>
+      <ListaDeCards secoes={listaDasFerramentas(ferramentasDoPapel(papel))} />
     </>
   )
 }
