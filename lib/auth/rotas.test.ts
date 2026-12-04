@@ -5,6 +5,7 @@ const semLogin: EstadoDeAcesso = { logado: false, nivel: null, temAparelho: fals
 const soSenhaSemAparelho: EstadoDeAcesso = { logado: true, nivel: 'aal1', temAparelho: false }
 const soSenhaComAparelho: EstadoDeAcesso = { logado: true, nivel: 'aal1', temAparelho: true }
 const completo: EstadoDeAcesso = { logado: true, nivel: 'aal2', temAparelho: true }
+const tablet: EstadoDeAcesso = { logado: true, nivel: 'aal1', temAparelho: false, tablet: true }
 
 describe('decidirRota', () => {
   it('sem login, tudo manda para /entrar, menos /entrar', () => {
@@ -45,6 +46,34 @@ describe('decidirRota', () => {
     expect(decidirRota('/', soSenhaComAparelho)).toEqual({ tipo: 'redirecionar', para: '/verificar' })
     expect(decidirRota('/seguranca/configurar', soSenhaComAparelho)).toEqual({ tipo: 'redirecionar', para: '/verificar' })
     expect(decidirRota('/verificar', soSenhaComAparelho)).toEqual({ tipo: 'seguir' })
+  })
+
+  it('o pareamento do tablet abre sem login, mas só o caminho /tablet', () => {
+    expect(decidirRota('/tablet', semLogin)).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/tablet/outra', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+    expect(decidirRota('/tabletes', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+  })
+
+  it('tablet pareado: só o Quadro, sem segundo fator, em qualquer nível', () => {
+    expect(decidirRota('/quadro', tablet)).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/quadro/compras', tablet)).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/quadro', { ...tablet, nivel: 'aal2' })).toEqual({ tipo: 'seguir' })
+  })
+
+  it('tablet pareado: o resto volta para o Quadro (dinheiro, família, segurança, entrada, pareamento)', () => {
+    for (const caminho of ['/', '/contas', '/projetos', '/cofre', '/familia', '/seguranca/configurar', '/verificar', '/entrar', '/tablet', '/quadrofalso', '/convite/ABCDEFGHJKLMNPQRSTUV']) {
+      expect(decidirRota(caminho, tablet)).toEqual({ tipo: 'redirecionar', para: '/quadro' })
+    }
+  })
+
+  it('a exceção é só de quem tem a marca de tablet: adulto só com senha continua preso ao segundo fator', () => {
+    expect(decidirRota('/quadro', soSenhaComAparelho)).toEqual({ tipo: 'redirecionar', para: '/verificar' })
+    expect(decidirRota('/quadro', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
+    expect(decidirRota('/quadro', { ...soSenhaSemAparelho, tablet: false })).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
+  })
+
+  it('adulto completo não abre o pareamento do tablet por cima da própria conta', () => {
+    expect(decidirRota('/tablet', completo)).toEqual({ tipo: 'redirecionar', para: '/' })
   })
 
   it('senha e código: abre tudo, menos as telas de passagem', () => {

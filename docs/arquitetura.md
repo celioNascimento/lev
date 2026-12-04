@@ -83,7 +83,11 @@ Presente oculto: `existentes()` também traz, via `lancamentos_reservados`, os l
 
 - Login por e-mail e senha, cadastro fechado. Segundo fator (TOTP) a cada entrada; 2 aparelhos por pessoa.
 - `proxy.ts` (no lugar de middleware, Next 16) aplica as rotas por estado de login; regras em `lib/auth/rotas.ts`.
-- RLS em todas as tabelas, via `public.sou_membro_da_casa(casa_id)`, que exige `aal2` (senha + código).
+- RLS em todas as tabelas, via `public.sou_membro_da_casa(casa_id)`, que exige `aal2` (senha + código) **e papel adulto**.
+- **Única exceção ao segundo fator: o tablet da família** (papel `quadro` em `casa_membros`; passagem em `passagem-cadastro-da-familia.md`, PR 10). Ele não tem como cadastrar um aparelho, então entra só com sessão `aal1`, e isso vale em três lugares, todos presos ao papel/marcador do tablet:
+  - banco: `sou_da_casa`, `meu_papel_na_casa` e `casas_do_quadro` aceitam `aal2` **ou** papel `quadro`. `sou_membro_da_casa` não mudou, então o tablet nunca lê dinheiro, projetos, contas a pagar nem cofre; filho e adulto continuam exigindo `aal2`. O tablet só lê (os serviços de gravação recusam o papel `quadro`);
+  - `lib/auth/rotas.ts` + `lib/supabase/proxy.ts`: conta com `app_metadata.tablet = true` (só o servidor, com a chave de serviço, grava isso) abre só `/quadro...`, em qualquer nível de login; o resto volta ao Quadro;
+  - pareamento: código de 8 caracteres de uso único, 10 min, só o hash no banco (`casa_tablet_codigos`), gerado por adulto autorizado a gerir e digitado no tablet em `/tablet` (rota aberta no `decidirRota` só nesse caminho). O servidor cria um login interno (`tablet.<código>@familia.lev.invalid`) com senha aleatória de 64 caracteres que só existe durante o pedido (entra com ela e a descarta); a sessão fica nos cookies do tablet e dura até um adulto desligar (`gerir_desligar_tablet` + apagar o login). Máximo de 3 tablets por família. Registro: `pareou_tablet` / `desligou_tablet`.
 - Segredos (Pluggy, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`) só em variáveis de servidor. Nunca em código nem no chat.
 - Nada é indexado por buscadores (`robots` no layout).
 

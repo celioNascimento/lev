@@ -3,6 +3,7 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ConvitesDaFamilia } from '@/components/ConvitesDaFamilia'
 import { FilhosDaFamilia } from '@/components/FilhosDaFamilia'
 import { GestaoDaFamilia } from '@/components/GestaoDaFamilia'
+import { TabletsDaFamilia } from '@/components/TabletsDaFamilia'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { cadastroAberto } from '@/lib/familia/chave'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
@@ -30,6 +31,7 @@ export async function GestaoDaFamiliaServidor() {
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-4">
         <ConvitesDaFamilia convites={convites ?? []} agora={agora.toISOString()} />
         <FilhosDaFamilia filhos={dados.membros.filter((m) => m.papel === 'filho')} />
+        <TabletsDaFamilia tablets={dados.membros.filter((m) => m.papel === 'quadro')} />
         <GestaoDaFamilia membros={dados.membros} registro={dados.registro} eu={usuario.id} />
       </main>
     </>

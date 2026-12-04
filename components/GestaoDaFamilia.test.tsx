@@ -30,8 +30,9 @@ describe('GestaoDaFamilia', () => {
   it('mostra os grupos e não oferece ações sobre si mesma', () => {
     render(<GestaoDaFamilia membros={MEMBROS} registro={[]} eu="ana" acoes={acoes()} />)
     expect(screen.getByText('Ana (você)')).toBeTruthy()
-    expect(screen.getByText('Tablets')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Tirar da família' }).length).toBe(3)
+    // Tablet não aparece aqui: tem a própria seção (parear e desligar).
+    expect(screen.queryByText('Sala')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Tirar da família' }).length).toBe(2)
   })
   it('dá a permissão a um adulto', async () => {
     const a = acoes()
@@ -59,8 +60,8 @@ describe('GestaoDaFamilia', () => {
     const a = acoes()
     a.definirPermissao = vi.fn(async () => ({ ok: false as const, erro: 'A família precisa de pelo menos um adulto autorizado.' }))
     render(<GestaoDaFamilia membros={MEMBROS} registro={[]} eu="caio" acoes={a} />)
-    // Ana é a única autorizada: Caio não vê "Tirar da família" nela nem nele mesmo (só em Léo e no tablet).
-    expect(screen.getAllByRole('button', { name: 'Tirar da família' }).length).toBe(2)
+    // Ana é a única autorizada: Caio não vê "Tirar da família" nela nem nele mesmo (só em Léo; o tablet tem a própria seção).
+    expect(screen.getAllByRole('button', { name: 'Tirar da família' }).length).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'Tirar permissão de gerir' }))
     expect((await screen.findByRole('alert')).textContent).toContain('pelo menos um adulto autorizado')
   })

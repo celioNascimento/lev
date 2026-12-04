@@ -3,10 +3,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { lerConfigSupabase } from '@/lib/env'
 import type { EstadoDeAcesso } from '@/lib/auth/rotas'
 import { precisaTrocarSenha } from '@/lib/familia/filho'
+import { ehContaDeTablet } from '@/lib/familia/tablet'
 
 // Renova a sessão (cookies) a cada pedido e diz em que estágio do login a pessoa está.
 // getUser() confere o login com o servidor do Supabase; não confia só no cookie.
 // O nível (aal1/aal2) vem das claims do token, verificadas por getClaims().
+// O marcador de tablet vem do app_metadata da conta, que só o servidor (chave de serviço) consegue gravar.
 export async function atualizarSessao(request: NextRequest) {
   const { url, chavePublica } = lerConfigSupabase()
   let resposta = NextResponse.next({ request })
@@ -35,6 +37,12 @@ export async function atualizarSessao(request: NextRequest) {
   const temAparelho = Boolean(
     usuario?.factors?.some((f) => f.factor_type === 'totp' && f.status === 'verified'),
   )
-  const estado: EstadoDeAcesso = { logado: Boolean(usuario), nivel, temAparelho, precisaTrocarSenha: precisaTrocarSenha(usuario?.app_metadata) }
+  const estado: EstadoDeAcesso = {
+    logado: Boolean(usuario),
+    nivel,
+    temAparelho,
+    precisaTrocarSenha: precisaTrocarSenha(usuario?.app_metadata),
+    tablet: ehContaDeTablet(usuario?.app_metadata),
+  }
   return { resposta, estado }
 }
