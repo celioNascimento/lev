@@ -1,4 +1,5 @@
-import { ResumoHome } from '@/components/ResumoHome'
+import { cache } from 'react'
+import { FichasDoResumo, ProjetosAtivos, type FichaId } from '@/components/ResumoHome'
 import { avisosDeContas } from '@/lib/financas/contas-a-pagar'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
@@ -73,9 +74,23 @@ async function resumoDosProjetos(db: Db) {
   return resumoProjetosHome({ projetos, itens, previstos, transacoes, mes: hoje, regras: categorias.regras, caixa: casa ?? undefined })
 }
 
-// O topo da tela inicial: o consolidado das contas e o resumo dos projetos ativos. Lê no servidor a cada visita.
-export async function HomeResumo() {
+// O mesmo pedido lê cada pedaço uma vez só, mesmo que dois blocos precisem dele (ex.: "Falta nos projetos" e "Projetos ativos").
+const lerContas = cache((db: Db) => tentar(() => resumoDasContas(db)))
+const lerContasAPagar = cache((db: Db) => tentar(() => resumoDasContasAPagar(db)))
+const lerProjetos = cache((db: Db) => tentar(() => resumoDosProjetos(db)))
+
+// Os quadradinhos do resumo, na ordem que a pessoa escolheu. Só lê do banco o que as fichas pedidas usam. Lê no servidor a cada visita.
+export async function FichasDaHome({ ordem }: { ordem: FichaId[] }) {
   const db = await criarClienteDoEspaco()
-  const [contas, projetos, contasAPagar] = await Promise.all([tentar(() => resumoDasContas(db)), tentar(() => resumoDosProjetos(db)), tentar(() => resumoDasContasAPagar(db))])
-  return <ResumoHome saldoContas={contas?.saldoContas ?? null} fatura={contas?.fatura ?? null} investimentos={contas?.investimentos ?? null} projetos={projetos} contasAPagar={contasAPagar} />
+  const quer = (...ids: FichaId[]) => ids.some((id) => ordem.includes(id))
+  const [contas, projetos, contasAPagar] = await Promise.all([
+    quer('saldo', 'fatura', 'investimentos') ? lerContas(db) : null,
+    quer('falta-projetos') ? lerProjetos(db) : null,
+    quer('falta-pagar') ? lerContasAPagar(db) : null,
+  ])
+  return <FichasDoResumo ordem={ordem} saldoContas={contas?.saldoContas ?? null} fatura={contas?.fatura ?? null} investimentos={contas?.investimentos ?? null} projetos={projetos} contasAPagar={contasAPagar} />
+}
+
+export async function ProjetosAtivosDaHome() {
+  return <ProjetosAtivos projetos={await lerProjetos(await criarClienteDoEspaco())} />
 }

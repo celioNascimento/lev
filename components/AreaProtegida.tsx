@@ -2,25 +2,37 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { AtencaoDaHome } from '@/components/AtencaoDaHome'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
-import { HomeResumo } from '@/components/HomeResumo'
+import { ListaDeCards } from '@/components/ListaDeCards'
+import { FichasDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
+import type { FichaId } from '@/components/ResumoHome'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { pecasDaHome } from '@/lib/home/blocos'
+import { ROTA_PERSONALIZAR_INICIO } from '@/lib/menu-lev'
+import { criarClienteAdmin } from '@/lib/supabase/admin'
+import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { criarClienteServidor } from '@/lib/supabase/server'
+import { lerDisposicao } from '@/services/home-disposicao'
+import { criarDisposicaoRepo } from '@/services/home-disposicao-repo'
+import { papelDaPessoa } from '@/services/papel-repo'
 
 // Tudo o que só quem está logado pode ver. Lê a sessão no servidor a cada visita.
-// Em cima, "O que pede atenção" (muda a cada dia); embaixo, o resumo. As ferramentas ficam só no ☰ do topo,
-// junto com o Sair, o tema e o aviso para cadastrar o segundo aparelho.
+// A tela é uma lista de blocos que cada pessoa liga, desliga e move (docs/passagem-home-atencao.md): por padrão, "O que pede atenção"
+// em cima e o resumo embaixo. As ferramentas ficam só no ☰ do topo, junto com o Sair, o tema e o aviso do segundo aparelho.
 export async function AreaProtegida() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
+  const papel = (await papelDaPessoa(await criarClienteDoEspaco(), usuario.id)) ?? 'adulto'
+  const escolhas = await lerDisposicao(criarDisposicaoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), papel)
 
   return (
     <>
-      {/* Cada bloco lê o banco por conta própria: um não espera o outro. */}
-      <Suspense fallback={<EsqueletoResumoHome />}>
-        <AtencaoDaHome />
-      </Suspense>
-      <Suspense fallback={<EsqueletoResumoHome />}>
-        <HomeResumo />
-      </Suspense>
+      {pecasDaHome(escolhas).map((peca) => (
+        // Cada bloco lê o banco por conta própria: um não espera o outro.
+        <Suspense key={peca.tipo === 'fichas' ? `fichas:${peca.ids.join(',')}` : peca.id} fallback={<EsqueletoResumoHome />}>
+          {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : peca.id === 'atencao' ? <AtencaoDaHome /> : <ProjetosAtivosDaHome />}
+        </Suspense>
+      ))}
+      <ListaDeCards secoes={[{ titulo: null, itens: [{ rotulo: 'Personalizar a tela inicial', descricao: 'Escolha o que aparece aqui e em que ordem.', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' }] }]} />
     </>
   )
 }

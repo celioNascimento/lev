@@ -42,3 +42,47 @@ A tela inicial deixou de ser uma lista fixa de ferramentas (elas ficam só no me
 - `components/AreaProtegida.tsx` — Atenção em cima, HomeResumo embaixo; sem card de ferramentas.
 
 Testes: `lib/home/*.test.ts`, `components/ListaDeAtencao.test.tsx`. Sem migration, sem dados alterados.
+
+
+---
+
+# Tela inicial em blocos (cada pessoa monta a sua)
+
+## O que é
+A tela inicial é uma lista de **blocos**. Cada pessoa liga, desliga e move os blocos na tela **Personalizar a tela inicial** (☰ > Personalizar tela inicial, ou o botão no fim da home). Ex.: o Célio põe "Falta pagar" no topo e a urgência abaixo; a Giselle faz o contrário. A organização é **por pessoa**, igual nos três espaços (Meu, Família, Tudo).
+
+## Blocos (catálogo em `lib/home/blocos.ts`; a ordem do catálogo é o padrão)
+| Bloco | Forma | Quem |
+|---|---|---|
+| O que pede atenção | cartão | todos |
+| Saldo das contas | ficha | adulto |
+| Fatura em aberto | ficha | adulto |
+| Falta pagar | ficha | adulto |
+| Investimentos | ficha | adulto |
+| Falta nos projetos | ficha | adulto |
+| Projetos ativos | cartão | adulto |
+
+- **Ficha** = quadradinho do resumo; fichas vizinhas dividem a mesma grade de 2 colunas. Cartão = largura inteira.
+- Filho e tablet só têm "O que pede atenção" (cada papel só enxerga no catálogo o que pode ver; o banco/RLS segue barrando de verdade).
+- Bloco novo no catálogo aparece sozinho, ligado, no fim da lista de quem já personalizou.
+
+## Onde fica guardado (SEM migration)
+`perfis_pessoa.preferencias.homeBlocos` = lista de `{ id, ligado }`. A tabela já existia, com leitura só da própria pessoa (RLS + 2º fator); a gravação é do servidor, só na linha de quem está logado, e troca só essa chave (o resto das preferências fica como está). Quem ainda não escolheu o nome não tem linha: a tela mostra o padrão e pede o nome antes de salvar.
+
+## Camadas
+- `lib/home/blocos.ts` — catálogo, padrão, `resolverDisposicao` (tolerante com lixo/bloco velho), `validarDisposicao`, `alternarBloco`, `moverBloco`, `pecasDaHome` (puro).
+- `services/home-disposicao.ts` e `home-disposicao-repo.ts` — ler/salvar/restaurar; leitura nunca derruba a home (cai no padrão).
+- `app/personalizar/acoes.ts` — ações do servidor (confere o login, grava só a linha da pessoa).
+- `hooks/useDisposicaoDaHome.ts` — estado da tela: cada toque salva; se o servidor recusar, desfaz e mostra o motivo.
+- `components/PainelPersonalizarInicio.tsx` (desenho), `PersonalizarInicio.tsx` (leitura no servidor), `app/personalizar/page.tsx`.
+- `components/AreaProtegida.tsx` monta a home pelas peças; `ResumoDaHome.tsx` lê só o que os blocos ligados precisam (uma leitura por pedido, mesmo se dois blocos usam o mesmo dado); `ResumoHome.tsx` desenha `FichasDoResumo` e `ProjetosAtivos`.
+
+## Pensando no app (React Native/Expo depois)
+`lib/` e `services/` não dependem de React nem de Next: o app reaproveita catálogo, validação e gravação. Só o desenho (`components/`) e as ações do servidor mudam de lugar (viram chamadas de API).
+
+## Suposições a revisar
+- Mover é por setas (subir/descer), não arrastando. Arrastar (alça, como no app de referência) fica para depois.
+- "Ver prévia" mostra um exemplo escrito de cada bloco, não o bloco com dados reais.
+- Desligar "O que pede atenção" é permitido (decisão do Célio): vencimentos podem ficar invisíveis na home (o ponto das abas de Contas continua).
+- Ainda não há blocos de módulos (Veículos, Lista de compras...). Entram no PR seguinte, com a prévia de cada um definida com o Célio.
+- Pendente: qual é o "bloco fixo" que o Célio quer no topo (hoje o candidato é "Falta pagar").

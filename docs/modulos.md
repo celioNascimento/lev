@@ -616,4 +616,4 @@ Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o 
 
 
 ## 21. Tela inicial dinâmica
-A home mostra "O que pede atenção" (contas, fatura, agenda, lembretes, tarefas, pedidos, veículos/CNH), ordenada por urgência, com o resumo embaixo. As ferramentas ficam só no ☰. Detalhes e suposições em `docs/passagem-home-atencao.md`.
+A home mostra "O que pede atenção" (contas, fatura, agenda, lembretes, tarefas, pedidos, veículos/CNH), ordenada por urgência, com o resumo embaixo. As ferramentas ficam só no ☰. A tela é feita de blocos que cada pessoa liga, desliga e move (☰ > Personalizar tela inicial); a organização fica em `perfis_pessoa.preferencias`. Detalhes e suposições em `docs/passagem-home-atencao.md`.
