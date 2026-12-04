@@ -37,7 +37,7 @@ describe('PainelProjetos', () => {
 
   it('usa o singular para um item só', () => {
     render(<PainelProjetos projetos={[{ projeto, previsto: 0, itens: 1 }]} />)
-    expect(screen.getByText('1 item')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Reforma do banheiro/ }).textContent).toMatch(/· 1 item(?!s)/)
   })
 
   it('com projetos, o formulário começa fechado e abre pelo botão "+ Novo projeto"', () => {

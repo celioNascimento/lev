@@ -13,6 +13,14 @@ Atualizado em 2026-12-04. Decisão do Célio: o modelo de lista de Configuraçõ
 ## Entrega 2 (feat/lista-padrao-home-hubs) — home feita
 As ferramentas da home viram um card "Ferramentas" no modelo de lista (ícone, título, descrição, seta; "Em breve" apagado). `Ferramenta` ganhou o campo `icone`; `listaDasFerramentas` monta a lista; `FerramentaCard` foi removido. Projetos, Veículos, Cofre, Quadro e Tags **não** foram convertidos: são listas de dados ou abas, não menus de navegação (ver a pergunta em aberto no PR).
 
+## Entrega 3 (feat/lista-padrao-hubs-dados) — decisões por boas práticas (04/12, "aparamos aresta depois")
+O Célio delegou a decisão. Critério: o modelo de lista é para **navegar** e para **linhas de dados tocáveis**; abas de visões irmãs continuam abas.
+- **Projetos, Veículos e Tags:** as linhas passam ao mesmo desenho (título, descrição, valor à direita, seta), em cards com rótulo ("Seus projetos", "Seus veículos", "Suas tags"). Os recolhidos (Concluídos e cancelados, Arquivados) ficam recolhidos, com a lista dentro. Veículo com algo vencido ou perto ganha a etiqueta âmbar "N pedem atenção" (campo `aviso` do `ItemLista`). Dados em `lib/projetos/lista.ts`, `lib/veiculos/lista.ts`, `lib/financas/tags-lista.ts`.
+- **Cofre e Quadro da Família:** **ficam com abas.** São visões irmãs dos mesmos dados (senhas, notas...; agenda, compras, tarefas...), e trocar por lista acrescentaria um nível de navegação a cada uso.
+- **Orçamentos:** sem mudança (tela de formulário de tetos, não de navegação).
+- **Telas de detalhe:** já seguem o padrão (⋮ só com ações rápidas e atalhos no corpo: tela do projeto, do veículo e do cartão). A tela do cartão ganhou "Cuidar do cartão" (fechamento e vencimento, importar extratos); a conferência da fatura continua no atalho do topo, que leva o mês certo.
+- Se algo incomodar no uso, é para ajustar depois: as linhas e o que fica em abas são só dados e posição.
+
 ## Entrega 1 (feat/lista-padrao) — feito
 | Camada | Arquivos |
 |---|---|

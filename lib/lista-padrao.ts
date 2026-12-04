@@ -24,6 +24,8 @@ export type ItemLista = {
   valor?: string
   tom?: TomLista
   ponto?: boolean
+  // Uma etiqueta âmbar logo abaixo da descrição, para o que pede atenção em palavras (ex.: "2 pedem atenção").
+  aviso?: string
 }
 
 export type SecaoLista = { titulo: string | null; itens: ItemLista[] }

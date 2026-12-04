@@ -510,6 +510,7 @@ O modelo de Configurações virou o padrão de navegação: `ListaDeCards` desen
 
 - **Telas de Contas:** números no topo e lista embaixo: Mês (Analisar, Cuidar dos dados), Cartão (Cuidar do cartão), Saúde (Acompanhar, com o contador da Conferência) e Investimentos (Dados).
 - **☰ e ⋮:** a `FolhaMenu` usa a mesma lista (`variante="folha"`). No ☰, Tema é uma linha com o valor atual (`LinhaTema`) e Sair um card à parte. O ⋮ de Contas ficou só com "Lançar gasto ou entrada à mão" (e o painel da tela, quando há); a navegação saiu dele.
+- **Projetos, Veículos e Tags (entrega 3):** as linhas usam o mesmo desenho (`itemDeProjeto`, `itemDeVeiculo`, `itemDeTag`); a tela do cartão ganha a lista "Cuidar do cartão". Cofre e Quadro seguem com abas (decisão em `passagem-lista-padrao.md`).
 - **Home (entrega 2):** as ferramentas viram um card "Ferramentas" no mesmo modelo (`listaDasFerramentas`); o `FerramentaCard` saiu.
 - **Testes:** `ListaDeCards.test.tsx`, `listas-contas.test.ts`, `lib/ferramentas.test.ts`, `MenuLev.test.tsx`, `CabecalhoModulo.test.tsx`, `PainelMes|Cartoes|Saude|Investimentos.test.tsx`.
 
