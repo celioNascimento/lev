@@ -1,12 +1,18 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import type { RespostaAcao } from '@/services/personalizacao'
+import * as a from '@/services/quadro-agenda'
 import * as c from '@/services/quadro-compras'
-import { criarComprasRepo } from '@/services/quadro-repo'
+import * as p from '@/services/quadro-pedidos'
+import type { Avisar } from '@/services/quadro-avisos'
+import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
+import { criarAgendaRepo, criarComprasRepo, criarPedidosRepo } from '@/services/quadro-repo'
 
 // Ações da lista de compras do Quadro. Cada uma confere o login; a família, o papel e o segundo fator
 // são conferidos de novo dentro do serviço (contexto). O Quadro não depende do seletor Tudo/Meu/Família.
@@ -35,4 +41,51 @@ export async function apagarCompraAcao(id: unknown) {
 
 export async function limparCompradosAcao() {
   return executar((r) => c.limparCompras(r))
+}
+
+// ---- agenda ----
+
+async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarAgendaRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  if (resposta.ok) revalidatePath('/quadro', 'layout')
+  return resposta
+}
+
+export async function criarCompromissoAcao(e: Parameters<typeof a.criarCompromisso>[2]) {
+  return executarAgenda((r, u) => a.criarCompromisso(r, u, e))
+}
+
+export async function responderConviteAcao(e: { compromissoId: unknown; resposta: unknown; recado?: unknown }) {
+  return executarAgenda((r, u) => a.responderConvite(r, u, e))
+}
+
+export async function apagarCompromissoAcao(id: unknown) {
+  return executarAgenda((r) => a.apagarCompromisso(r, id))
+}
+
+// ---- pedidos de permissão ----
+
+// O aviso no celular roda depois da resposta (after) e nunca atrapalha: sem as chaves VAPID, simplesmente não chega.
+async function executarPedido(f: (r: p.PedidosRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const admin = criarClienteAdmin()
+  const avisador = criarAvisadorDoServidor(admin)
+  const resposta = await f(criarPedidosRepo(await criarClienteServidor(), admin), usuario.id, async (ids, aviso) => { after(() => avisador(ids, aviso)) })
+  if (resposta.ok) revalidatePath('/quadro', 'layout')
+  return resposta
+}
+
+export async function criarPedidoAcao(e: { titulo: unknown; dia: unknown; horaInicio?: unknown; local?: unknown; recado?: unknown }) {
+  return executarPedido((r, u, av) => p.criarPedido(r, u, e, diaDeHoje(), av))
+}
+
+export async function verPedidoAcao(id: unknown) {
+  return executarPedido((r, u, av) => p.verPedido(r, u, id, av))
+}
+
+export async function responderPedidoAcao(e: { pedidoId: unknown; decisao: unknown; recado?: unknown }) {
+  return executarPedido((r, u, av) => p.responderPedido(r, u, e, av))
 }

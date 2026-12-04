@@ -1,0 +1,92 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AcoesAgenda } from '@/hooks/useAgenda'
+import type { Compromisso, Convite, DiaDaAgenda, Membro } from '@/lib/quadro/agenda'
+import { QuadroAgenda } from './QuadroAgenda'
+
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('@/app/quadro/acoes', () => ({ criarCompromissoAcao: vi.fn(), responderConviteAcao: vi.fn(), apagarCompromissoAcao: vi.fn() }))
+
+const HOJE = '2026-12-04'
+const MEMBROS: Membro[] = [
+  { userId: 'ana', nome: 'Ana', papel: 'adulto' },
+  { userId: 'beto', nome: 'Beto', papel: 'adulto' },
+  { userId: 'leo', nome: 'Léo', papel: 'filho' },
+]
+const comp = (o: Partial<Compromisso> = {}): Compromisso => ({ id: 'c1', titulo: 'Jantar na vovó', dia: '2026-12-05', horaInicio: '19:30', horaFim: null, local: 'Casa da vovó', repete: 'nao', repeteAte: null, soAdultos: false, paraTodos: true, criadoPor: 'ana', ...o })
+const dias = (c: Compromisso): DiaDaAgenda[] => [{ dia: c.dia, itens: [{ dia: c.dia, compromisso: c }] }]
+const CONVITES: Convite[] = [{ compromissoId: 'c1', userId: 'beto', resposta: 'vou', recado: null }, { compromissoId: 'c1', userId: 'leo', resposta: null, recado: null }]
+
+function acoes(): AcoesAgenda {
+  return { criar: vi.fn(async () => ({ ok: true as const })), responder: vi.fn(async () => ({ ok: true as const })), apagar: vi.fn(async () => ({ ok: true as const })) }
+}
+
+beforeEach(() => refresh.mockClear())
+afterEach(cleanup)
+
+describe('QuadroAgenda', () => {
+  it('mostra o compromisso do dia, com hora, local e o resumo das respostas', () => {
+    render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.getByText('Jantar na vovó')).toBeTruthy()
+    expect(screen.getByText(/19:30 · Casa da vovó/)).toBeTruthy()
+    expect(screen.getByText(/1 vão · 0 talvez · 0 não vão · 1 sem resposta/)).toBeTruthy()
+  })
+
+  it('quem foi convidado responde com um toque', async () => {
+    const a = acoes()
+    render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="leo" papel="filho" hoje={HOJE} acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Talvez' }))
+    await waitFor(() => expect(a.responder).toHaveBeenCalledWith({ compromissoId: 'c1', resposta: 'talvez', recado: undefined }))
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it('filho não vê "Novo compromisso" nem "Apagar"', () => {
+    render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="leo" papel="filho" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.queryByRole('button', { name: 'Novo compromisso' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Apagar' })).toBeNull()
+  })
+
+  it('o tablet só vê: sem criar, sem responder, sem apagar', () => {
+    render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="tab" papel="quadro" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.getByText('Jantar na vovó')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Novo compromisso' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Vou' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Apagar' })).toBeNull()
+  })
+
+  it('adulto cria um compromisso e o formulário fecha', async () => {
+    const a = acoes()
+    render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+    expect(screen.getByText(/Nada marcado/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Dentista' } })
+    fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '15:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(a.criar).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Dentista', dia: HOJE, horaInicio: '15:00', paraTodos: true, soAdultos: false })))
+    await waitFor(() => expect(screen.queryByLabelText('Nome do compromisso')).toBeNull())
+  })
+
+  it('só algumas pessoas: lista os convidáveis sem quem está criando; "só adultos" esconde os filhos', () => {
+    render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    fireEvent.click(screen.getByLabelText('Só algumas pessoas'))
+    expect(screen.getByLabelText('Beto')).toBeTruthy()
+    expect(screen.getByLabelText('Léo')).toBeTruthy()
+    expect(screen.queryByLabelText('Ana')).toBeNull()
+    fireEvent.click(screen.getByLabelText(/Só adultos/))
+    expect(screen.queryByLabelText('Léo')).toBeNull()
+    expect(screen.getByLabelText('Beto')).toBeTruthy()
+  })
+
+  it('mostra o erro do servidor e mantém o formulário aberto', async () => {
+    const a = acoes()
+    a.criar = vi.fn(async () => ({ ok: false as const, erro: 'Escolha quem vai ser convidado.' }))
+    render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Festa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Escolha quem vai ser convidado.')
+    expect(screen.getByLabelText('Nome do compromisso')).toBeTruthy()
+  })
+})
