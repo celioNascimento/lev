@@ -10,9 +10,10 @@ import type { RespostaAcao } from '@/services/personalizacao'
 import * as a from '@/services/quadro-agenda'
 import * as c from '@/services/quadro-compras'
 import * as p from '@/services/quadro-pedidos'
+import * as t from '@/services/quadro-tarefas'
 import type { Avisar } from '@/services/quadro-avisos'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
-import { criarAgendaRepo, criarComprasRepo, criarPedidosRepo } from '@/services/quadro-repo'
+import { criarAgendaRepo, criarComprasRepo, criarPedidosRepo, criarTarefasRepo } from '@/services/quadro-repo'
 
 // Ações da lista de compras do Quadro. Cada uma confere o login; a família, o papel e o segundo fator
 // são conferidos de novo dentro do serviço (contexto). O Quadro não depende do seletor Tudo/Meu/Família.
@@ -88,4 +89,30 @@ export async function verPedidoAcao(id: unknown) {
 
 export async function responderPedidoAcao(e: { pedidoId: unknown; decisao: unknown; recado?: unknown }) {
   return executarPedido((r, u, av) => p.responderPedido(r, u, e, av))
+}
+
+// ---- tarefas ----
+
+async function executarTarefa(f: (r: t.TarefasRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarTarefasRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  if (resposta.ok) revalidatePath('/quadro', 'layout')
+  return resposta
+}
+
+export async function criarTarefaAcao(e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; responsavelId: unknown }) {
+  return executarTarefa((r, u) => t.criarTarefa(r, u, e, diaDeHoje()))
+}
+
+export async function marcarTarefaAcao(e: { id: unknown; feita: unknown }) {
+  return executarTarefa((r, u) => t.marcarTarefa(r, u, e, diaDeHoje()))
+}
+
+export async function conferirTarefaAcao(id: unknown) {
+  return executarTarefa((r, u) => t.conferirTarefa(r, u, id, diaDeHoje()))
+}
+
+export async function apagarTarefaAcao(id: unknown) {
+  return executarTarefa((r, u) => t.apagarTarefa(r, u, id))
 }

@@ -37,7 +37,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   {
     id: 'quadro',
     titulo: 'Quadro da família',
-    descricao: 'Agenda com convites, pedidos de permissão dos filhos e a lista de compras da casa.',
+    descricao: 'Agenda com convites, pedidos de permissão dos filhos, tarefas e a lista de compras da casa.',
     disponivel: true,
     href: '/quadro',
   },

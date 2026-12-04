@@ -1,16 +1,17 @@
 'use client'
 
-import { CalendarDays, HandHelping, ShoppingCart } from 'lucide-react'
+import { CalendarDays, HandHelping, ListChecks, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const ABAS = [
   { href: '/quadro', rotulo: 'Agenda', icone: <CalendarDays aria-hidden size={24} strokeWidth={1.8} /> },
   { href: '/quadro/pedidos', rotulo: 'Pedidos', icone: <HandHelping aria-hidden size={24} strokeWidth={1.8} /> },
+  { href: '/quadro/tarefas', rotulo: 'Tarefas', icone: <ListChecks aria-hidden size={24} strokeWidth={1.8} /> },
   { href: '/quadro/compras', rotulo: 'Compras', icone: <ShoppingCart aria-hidden size={24} strokeWidth={1.8} /> },
 ] as const
 
-// Barra fixa embaixo do Quadro, como a das Contas. Tarefas e Lembretes entram aqui nas próximas entregas.
+// Barra fixa embaixo do Quadro, como a das Contas. Lembretes entram aqui na próxima entrega.
 export function BarraAbasQuadro() {
   const caminho = usePathname()
   return (
