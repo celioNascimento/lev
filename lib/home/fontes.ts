@@ -32,6 +32,7 @@ export function itensDeContas(e: { contas: readonly ContaAPagar[]; pagamentos: r
       dia: o.vencimento,
       hora: null,
       dependeDela: true,
+      agora: false,
       href: '/contas/pagar',
       icone: 'contas' as const,
     }))
@@ -47,6 +48,7 @@ export function itensDeFaturas(e: { pendentes: readonly FaturaPendente[]; nomes:
     dia: e.hoje,
     hora: null,
     dependeDela: true,
+    agora: true,
     href: '/contas/cartao',
     icone: 'cartao' as const,
   }))
@@ -64,6 +66,7 @@ export function itensDeAgenda(e: { compromissos: readonly Compromisso[]; convite
       dia,
       hora: c.horaInicio,
       dependeDela: semResposta,
+      agora: semResposta,
       href: '/quadro',
       icone: 'quadro' as const,
     }
@@ -82,6 +85,7 @@ export function itensDeLembretes(e: { lembretes: readonly Lembrete[]; papel: Pap
       dia: l.dia,
       hora: l.hora,
       dependeDela: e.papel !== 'quadro' && l.responsavelId === e.eu,
+      agora: false,
       href: '/quadro/lembretes',
       icone: 'quadro' as const,
     }))
@@ -95,10 +99,10 @@ export function itensDeTarefas(e: { tarefas: readonly Tarefa[]; membros: readonl
     if (!podeVerTarefa(t, e.papel, e.eu)) continue
     const estado = estadoDaTarefa(t, e.hoje)
     if ((estado === 'a_fazer' || estado === 'atrasada') && t.responsavelId === e.eu && dentroDoHorizonte(t.prazo, e.hoje)) {
-      itens.push({ id: `tarefa:${t.id}`, fonte: 'tarefa', titulo: t.titulo, detalhe: t.materia ?? 'Tarefa', dia: t.prazo, hora: null, dependeDela: true, href: '/quadro/tarefas', icone: 'quadro' })
+      itens.push({ id: `tarefa:${t.id}`, fonte: 'tarefa', titulo: t.titulo, detalhe: t.materia ?? 'Tarefa', dia: t.prazo, hora: null, dependeDela: true, agora: false, href: '/quadro/tarefas', icone: 'quadro' })
     } else if (estado === 'feita' && e.papel === 'adulto' && precisaConferir(papelDe.get(t.responsavelId) ?? 'adulto')) {
       const quem = nomeDoMembro(e.membros.find((m) => m.userId === t.responsavelId))
-      itens.push({ id: `tarefa:${t.id}`, fonte: 'tarefa', titulo: t.titulo, detalhe: `Conferir: feita por ${quem}`, dia: e.hoje, hora: null, dependeDela: true, href: '/quadro/tarefas', icone: 'quadro' })
+      itens.push({ id: `tarefa:${t.id}`, fonte: 'tarefa', titulo: t.titulo, detalhe: `Conferir: feita por ${quem}`, dia: e.hoje, hora: null, dependeDela: true, agora: true, href: '/quadro/tarefas', icone: 'quadro' })
     }
   }
   return itens
@@ -122,6 +126,7 @@ export function itensDePedidos(e: { pedidos: readonly Pedido[]; vistos: readonly
       dia: e.hoje,
       hora: null,
       dependeDela: true,
+      agora: true,
       href: '/quadro/pedidos',
       icone: 'quadro' as const,
     }))
@@ -139,6 +144,7 @@ export function itensDeVeiculos(e: { vencimentos: readonly { veiculo: string | n
       dia: v.venceEm,
       hora: null,
       dependeDela: true,
+      agora: false,
       href: '/veiculos',
       icone: 'veiculo' as const,
     }))

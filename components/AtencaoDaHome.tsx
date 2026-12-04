@@ -1,12 +1,14 @@
 import { unstable_rethrow } from 'next/navigation'
-import { ListaDeAtencao } from '@/components/ListaDeAtencao'
+import { cache } from 'react'
+import { FaixaDeUrgencia } from '@/components/FaixaDeUrgencia'
+import { ListaDeProximosDias } from '@/components/ListaDeProximosDias'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import type { ItemAtencao } from '@/lib/home/atencao'
 import { itensDeAgenda, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
-import { DIAS_DA_SEMANA } from '@/lib/home/atencao'
+import { DIAS_DA_SEMANA, separarUrgencia } from '@/lib/home/atencao'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
@@ -101,9 +103,11 @@ async function tentarVazio<T>(ler: () => Promise<T>, vazio: T): Promise<T> {
   }
 }
 
-// A lista "O que pede atenção" da tela inicial: junta as fontes e deixa a ordem por urgência para `lib/home`.
+type ItensDaHome = { itens: ItemAtencao[]; hoje: string }
+
+// Junta as fontes UMA vez por pedido (a faixa de urgência e o bloco "Próximos dias" usam os mesmos itens).
 // Finanças e veículos são só de adultos; filho e tablet veem apenas o que é do Quadro. O banco (RLS) segue sendo quem barra de verdade.
-export async function AtencaoDaHome() {
+const lerItens = cache(async (): Promise<ItensDaHome | null> => {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return null
   const hoje = diaDeHoje()
@@ -117,5 +121,19 @@ export async function AtencaoDaHome() {
     adulto ? tentar('veículos', () => dosVeiculos(db, hoje)) : [],
     tentar('quadro', () => doQuadro(usuario.id, hoje)),
   ])
-  return <ListaDeAtencao itens={[...contas, ...faturas, ...veiculos, ...quadro]} hoje={hoje} />
+  return { itens: [...contas, ...faturas, ...veiculos, ...quadro], hoje }
+})
+
+// A faixa de notificação do topo: atrasado, de hoje ou pedindo resposta. Fica sempre na tela (não é um bloco) e some quando não há nada.
+export async function FaixaDaHome() {
+  const lido = await lerItens()
+  if (!lido) return null
+  return <FaixaDeUrgencia urgentes={separarUrgencia(lido.itens, lido.hoje).urgentes} hoje={lido.hoje} />
+}
+
+// O bloco "Próximos dias": o resto dos próximos 7 dias, que a pessoa liga, desliga e move.
+export async function ProximosDiasDaHome() {
+  const lido = await lerItens()
+  if (!lido) return null
+  return <ListaDeProximosDias itens={separarUrgencia(lido.itens, lido.hoje).proximos} hoje={lido.hoje} />
 }
