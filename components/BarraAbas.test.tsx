@@ -47,6 +47,12 @@ describe('BarraAbas', () => {
     expect(pontos).toHaveLength(1)
     expect(screen.getByRole('link', { name: /Pagar/ }).contains(pontos[0])).toBe(true)
   })
+  it('o ponto também pode ficar na aba Saúde', () => {
+    render(<BarraAbas marcas={['/contas/saude']} />)
+    const pontos = screen.getAllByRole('img', { name: 'Há algo para confirmar' })
+    expect(pontos).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Saúde/ }).contains(pontos[0])).toBe(true)
+  })
   it('leva o mês escolhido para Mês, mas não para Cartão (que abre a lista de cartões) nem Investimentos', () => {
     estado.consulta = 'mes=2026-10'
     render(<BarraAbas />)
