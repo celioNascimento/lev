@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemCompra } from '@/lib/quadro/compras'
 import type { Veiculo } from '@/lib/veiculos/tipos'
-import { secoesDeCompras, secoesDeVeiculos } from './modulos'
+import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos } from './modulos'
 
 const compra = (n: number, o: Partial<ItemCompra> = {}): ItemCompra => ({ id: `c${n}`, nome: `Item ${n}`, loja: null, quantidade: null, comprado: false, compradoPor: null, criadaEm: `2026-12-0${n}T10:00:00Z`, ...o })
 const veic = (id: string, o: Partial<Veiculo> = {}): Veiculo => ({ id, tipo: 'carro', apelido: id, marca: null, modelo: null, ano: null, placa: null, combustivel: null, valorCompra: null, dataCompra: null, arquivado: false, ...o })
@@ -54,5 +54,21 @@ describe('secoesDeVeiculos', () => {
     const [s] = secoesDeVeiculos(muitos)
     expect(s.itens).toHaveLength(6)
     expect(s.itens[5]).toMatchObject({ rotulo: 'Ver todos os veículos (mais 1)', href: '/veiculos' })
+  })
+})
+
+describe('secoesDeCofre', () => {
+  it('mostra só a contagem, no singular e no plural', () => {
+    expect(secoesDeCofre(12)[0].itens[0]).toMatchObject({ rotulo: 'Cofre de senhas', descricao: '12 itens guardados', href: '/cofre', icone: 'cofre' })
+    expect(secoesDeCofre(1)[0].itens[0].descricao).toBe('1 item guardado')
+  })
+
+  it('cofre vazio diz isso; sem número (leitura indisponível) fica só o atalho', () => {
+    expect(secoesDeCofre(0)[0].itens[0].descricao).toBe('Nenhum item guardado ainda.')
+    expect(secoesDeCofre(null)[0].itens[0].descricao).toBe('Toque para abrir o cofre.')
+  })
+
+  it('nunca carrega senha, usuário ou nome de site: só rótulo, contagem e rota', () => {
+    expect(Object.keys(secoesDeCofre(3)[0].itens[0]).sort()).toEqual(['descricao', 'href', 'icone', 'rotulo'])
   })
 })

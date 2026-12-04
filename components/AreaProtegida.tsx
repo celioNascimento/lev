@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { FaixaDaHome, ProximosDiasDaHome } from '@/components/AtencaoDaHome'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
 import { ListaDeCards } from '@/components/ListaDeCards'
-import { ComprasDaHome, VeiculosDaHome } from '@/components/ModulosDaHome'
+import { CofreDaHome, ComprasDaHome, VeiculosDaHome } from '@/components/ModulosDaHome'
 import { FichasDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
 import type { FichaId } from '@/components/ResumoHome'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
@@ -52,6 +52,8 @@ function BlocoDeCartao({ id }: { id: BlocoId }) {
       return <ComprasDaHome />
     case 'veiculos':
       return <VeiculosDaHome />
+    case 'cofre':
+      return <CofreDaHome />
     default:
       return null
   }

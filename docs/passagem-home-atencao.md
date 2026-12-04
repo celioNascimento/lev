@@ -111,24 +111,28 @@ Sem blocos fixos e sem esconder o que é urgente: a urgência sobe para o topo *
 
 ---
 
-# Blocos de módulos (Lista de compras e Veículos)
+# Blocos de módulos (Lista de compras, Veículos e Cofre de senhas)
 
 ## O que é
-Dois blocos novos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
+Três blocos de módulos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
 
 | Bloco | Mostra | Quem |
 |---|---|---|
 | Lista de compras | o que falta comprar (mais antigos primeiro, com quantidade e loja), até 5 + "Ver a lista toda"; vazia: "Nada para comprar" | todos os papéis (é da casa de família, vale em qualquer espaço) |
 | Veículos | os veículos ativos, com a mesma linha da lista de Veículos (placa à direita e "N pedem atenção"); quem pede atenção vem primeiro; até 5 + "Ver todos" | adulto |
+| Cofre de senhas | **só a contagem** ("12 itens guardados", "Nenhum item guardado ainda."), com atalho para `/cofre`. Nunca senha, usuário nem nome de site. Fora a lixeira; respeita o espaço (Meu/Família/Tudo) | adulto |
 
 - Sem veículo ativo (ou sem família no Quadro), o bloco não aparece. Cada bloco falha sozinho.
 - A faixa de urgência continua fixa e não é um bloco.
 
 ## Camadas
-`lib/home/modulos.ts` (prévias, puro), `services/veiculos-atencao.ts` (atenção por veículo, agora compartilhada com a tela de Veículos), `components/ModulosDaHome.tsx` (leitura no servidor), `AreaProtegida.tsx` (`BlocoDeCartao`).
+`lib/home/modulos.ts` (prévias, puro), `services/veiculos-atencao.ts` (atenção por veículo, agora compartilhada com a tela de Veículos), `services/cofre-contagem.ts` (só `count`, sem ler conteúdo), `components/ModulosDaHome.tsx` (leitura no servidor), `AreaProtegida.tsx` (`BlocoDeCartao`).
 
 ## Como acrescentar um bloco de módulo
 1. Entrada no `CATALOGO` (`lib/home/blocos.ts`) com `padraoLigado: false`; 2. função de prévia pura em `lib/home/modulos.ts` + teste; 3. loader em `ModulosDaHome.tsx`; 4. um `case` em `BlocoDeCartao`.
 
-## Próximos candidatos
-Cofre de senhas, Quadro (próximo compromisso), Projetos. Definir a prévia de cada um com o Célio.
+## Cofre: decisões do Célio (04/12)
+Prévia só com a contagem; só adultos; o número fica escondido sem o 2º fator. Na prática a tela inicial já exige o 2º fator (`lib/auth/rotas.ts`) e a RLS do cofre também; se a leitura falhar ou a tabela não existir, o bloco mostra só o atalho.
+
+## Próximos candidatos (nesta ordem, combinada com o Célio)
+Quadro (próximo compromisso), depois Projetos. Definir a prévia de cada um com o Célio antes de implementar.

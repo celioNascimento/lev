@@ -1,9 +1,10 @@
 import { unstable_rethrow } from 'next/navigation'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { diaDeHoje } from '@/lib/financas/periodo'
-import { secoesDeCompras, secoesDeVeiculos } from '@/lib/home/modulos'
+import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos } from '@/lib/home/modulos'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import { contarItensDoCofre } from '@/services/cofre-contagem'
 import { contextoDoQuadro, listarCompras } from '@/services/quadro-repo'
 import { atencaoPorVeiculo } from '@/services/veiculos-atencao'
 import { listarVeiculos } from '@/services/veiculos-repo'
@@ -40,5 +41,11 @@ export async function VeiculosDaHome() {
     const atencoes = await atencaoPorVeiculo(db, veiculos, diaDeHoje())
     return secoesDeVeiculos(veiculos.map((veiculo) => ({ veiculo, atencao: atencoes.get(veiculo.id) ?? 0 })))
   })
+  return secoes ? <ListaDeCards secoes={secoes} /> : null
+}
+
+// O bloco Cofre de senhas: só quantos itens há guardados (nunca o conteúdo). Só adultos.
+export async function CofreDaHome() {
+  const secoes = await ou('o cofre', async () => secoesDeCofre(await contarItensDoCofre(await criarClienteDoEspaco())))
   return secoes ? <ListaDeCards secoes={secoes} /> : null
 }

@@ -4,7 +4,7 @@
 
 import type { PapelQuadro } from '@/lib/quadro/compras'
 
-export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos' | 'lista-de-compras' | 'veiculos'
+export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos' | 'lista-de-compras' | 'veiculos' | 'cofre'
 
 // `ficha` = quadradinho do resumo (blocos vizinhos dividem a mesma grade de 2 colunas); `cartao` = bloco de largura inteira.
 export type FormaDoBloco = 'ficha' | 'cartao'
@@ -37,6 +37,7 @@ export const CATALOGO: readonly BlocoDef[] = [
   { id: 'projetos-ativos', titulo: 'Projetos ativos', descricao: 'Cada projeto ativo, com o gasto e o que falta.', exemplo: 'Reforma da cozinha · Falta R$ 4.000,00', forma: 'cartao', padraoLigado: true, papeis: ADULTO },
   { id: 'lista-de-compras', titulo: 'Lista de compras', descricao: 'O que falta comprar na lista da família.', exemplo: 'Lista de compras · 3 itens: Leite, Arroz, Café', forma: 'cartao', padraoLigado: false, papeis: TODOS },
   { id: 'veiculos', titulo: 'Veículos', descricao: 'Seus veículos, com o aviso do que pede atenção (IPVA, seguro, revisão).', exemplo: 'Onix · 2 pedem atenção', forma: 'cartao', padraoLigado: false, papeis: ADULTO },
+  { id: 'cofre', titulo: 'Cofre de senhas', descricao: 'Quantos itens estão guardados no cofre, com um atalho para abri-lo. Nunca mostra senha nem nome de site.', exemplo: 'Cofre de senhas · 12 itens guardados', forma: 'cartao', padraoLigado: false, papeis: ADULTO },
 ]
 
 export const defDoBloco = (id: string): BlocoDef | undefined => CATALOGO.find((b) => b.id === id)

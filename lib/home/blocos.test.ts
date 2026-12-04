@@ -4,8 +4,8 @@ import { alternarBloco, CATALOGO, defDoBloco, disposicaoPadrao, moverBloco, peca
 describe('disposicaoPadrao', () => {
   it('adulto vê todos os blocos na ordem do catálogo; os de módulos vêm desligados', () => {
     expect(disposicaoPadrao('adulto')).toEqual(CATALOGO.map((b) => ({ id: b.id, ligado: b.padraoLigado })))
-    const modulos = disposicaoPadrao('adulto').filter((e) => ['lista-de-compras', 'veiculos'].includes(e.id))
-    expect(modulos).toEqual([{ id: 'lista-de-compras', ligado: false }, { id: 'veiculos', ligado: false }])
+    const modulos = disposicaoPadrao('adulto').filter((e) => ['lista-de-compras', 'veiculos', 'cofre'].includes(e.id))
+    expect(modulos).toEqual([{ id: 'lista-de-compras', ligado: false }, { id: 'veiculos', ligado: false }, { id: 'cofre', ligado: false }])
   })
 
   it('filho e tablet têm os próximos dias e a lista de compras (esta desligada), sem veículos nem finanças', () => {
@@ -127,5 +127,7 @@ describe('blocos de módulos', () => {
   it('filho pode ter a lista de compras, mas não veículos', () => {
     expect(validarDisposicao([{ id: 'lista-de-compras', ligado: true }], 'filho').ok).toBe(true)
     expect(validarDisposicao([{ id: 'veiculos', ligado: true }], 'filho').ok).toBe(false)
+    expect(validarDisposicao([{ id: 'cofre', ligado: true }], 'filho').ok).toBe(false)
+    expect(validarDisposicao([{ id: 'cofre', ligado: true }], 'quadro').ok).toBe(false)
   })
 })
