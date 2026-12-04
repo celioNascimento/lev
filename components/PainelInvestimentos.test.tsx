@@ -74,3 +74,16 @@ describe('PainelInvestimentos (visão geral)', () => {
     expect(container.innerHTML).toContain('var(--tema-serie-1)')
   })
 })
+
+describe('PainelInvestimentos: lista de baixo', () => {
+  it('leva a adicionar outro banco ou corretora e aos nomes dos bancos', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
+    const dados = within(screen.getByRole('region', { name: 'Dados' }))
+    expect(dados.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
+    expect(dados.getByRole('link', { name: /^Nomes dos bancos/ }).getAttribute('href')).toBe('/contas/configuracoes/nomes-dos-bancos')
+  })
+  it('a lista aparece mesmo sem investimentos lidos', () => {
+    render(<PainelInvestimentos painel={montarPainelInvestimentos([])} />)
+    expect(screen.getByRole('region', { name: 'Dados' })).toBeTruthy()
+  })
+})

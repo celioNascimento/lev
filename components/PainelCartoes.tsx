@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { TrioDeValores } from '@/components/TrioDeValores'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { ListaDeCards } from '@/components/ListaDeCards'
+import { LISTA_CARTAO } from '@/lib/listas-contas'
 import { ResumoCartao, type LimiteCartao } from '@/components/ResumoCartao'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -74,6 +76,8 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
             ))}
           </ul>
         )}
+
+        <ListaDeCards secoes={LISTA_CARTAO} />
       </main>
     </>
   )

@@ -1,0 +1,103 @@
+'use client'
+
+import { ChevronRight } from 'lucide-react'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { ICONES_LISTA } from '@/components/icones-lista'
+import type { ItemLista, SecaoLista, TomLista, VarianteLista } from '@/lib/lista-padrao'
+
+// O modelo de lista do Lev (o das Configurações): um card por seção, com o rótulo no alto e linhas com
+// ícone, título, descrição, valor ou aviso à direita e a seta. Telas, menus ☰ e ⋮ usam este mesmo desenho.
+
+const TONS: Record<TomLista, string> = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho', atencao: 'text-amber-800' }
+
+const CLASSE_LINHA = 'flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-zinc-50'
+
+// O miolo de uma linha. `perigo` pinta o ícone e o título de vermelho (ex.: Sair).
+function MioloDaLinha({ item, seta = true, perigo = false }: { item: ItemLista; seta?: boolean; perigo?: boolean }) {
+  const Icone = ICONES_LISTA[item.icone]
+  return (
+    <>
+      <Icone aria-hidden size={22} className={`shrink-0 ${perigo ? 'text-lev-vermelho' : 'text-lev-destaque'}`} />
+      <span className="min-w-0 flex-1">
+        <span className={`block text-base font-medium ${perigo ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{item.rotulo}</span>
+        {item.descricao && <span className="block text-sm text-zinc-600">{item.descricao}</span>}
+      </span>
+      {item.valor && <span className={`shrink-0 whitespace-nowrap text-base font-medium tabular-nums ${item.tom ? TONS[item.tom] : 'text-zinc-700'}`}>{item.valor}</span>}
+      {item.ponto && (
+        <>
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-lev-ouro" />
+          <span className="sr-only">Pede atenção</span>
+        </>
+      )}
+      {seta && <ChevronRight aria-hidden size={20} className="shrink-0 text-zinc-400" />}
+    </>
+  )
+}
+
+// Um card de seção: rótulo e as linhas. `folha` é a versão para dentro de uma folha que sobe de baixo (sem moldura própria).
+export function CartaoDaLista({ titulo, variante = 'cartao', children }: { titulo: string | null; variante?: VarianteLista; children: ReactNode }) {
+  const moldura = variante === 'cartao' ? 'rounded-2xl bg-lev-card p-2 shadow-sm ring-1 ring-zinc-200' : ''
+  const Titulo = variante === 'cartao' ? 'h2' : 'h3'
+  return (
+    <section aria-label={titulo ?? undefined} className={moldura}>
+      {titulo && <Titulo className="px-3 pb-1 pt-3 text-sm font-medium text-zinc-500">{titulo}</Titulo>}
+      <ul className="divide-y divide-zinc-100">{children}</ul>
+    </section>
+  )
+}
+
+// Uma linha que faz algo em vez de abrir uma tela (ex.: Tema, Sair). Tem a mesma cara das outras.
+export function LinhaBotao({ item, aoTocar, perigo = false, expandido }: { item: ItemLista; aoTocar: () => void; perigo?: boolean; expandido?: boolean }) {
+  return (
+    <li>
+      <button type="button" onClick={aoTocar} aria-expanded={expandido} className={CLASSE_LINHA}>
+        <MioloDaLinha item={item} seta={!perigo} perigo={perigo} />
+      </button>
+    </li>
+  )
+}
+
+function Linha({ item, aoEscolher }: { item: ItemLista; aoEscolher?: () => void }) {
+  if (item.href === null) {
+    return (
+      <li>
+        <span aria-disabled="true" className={`${CLASSE_LINHA} text-zinc-400`}>
+          <MioloDaLinha item={item} seta={false} />
+          {item.nota && <span className="shrink-0 text-sm">{item.nota}</span>}
+        </span>
+      </li>
+    )
+  }
+  return (
+    <li>
+      <Link href={item.href} onClick={aoEscolher} className={CLASSE_LINHA}>
+        <MioloDaLinha item={item} />
+      </Link>
+    </li>
+  )
+}
+
+type Props = {
+  secoes: SecaoLista[]
+  variante?: VarianteLista
+  // Roda ao tocar numa linha (os menus fecham a folha aqui). Opcional: as telas não passam.
+  aoEscolher?: () => void
+}
+
+// Os cards de uma lista, um por seção. Seção sem linhas não aparece.
+export function ListaDeCards({ secoes, variante = 'cartao', aoEscolher }: Props) {
+  return (
+    <>
+      {secoes
+        .filter((s) => s.itens.length > 0)
+        .map((secao) => (
+          <CartaoDaLista key={secao.titulo ?? 'atalhos'} titulo={secao.titulo} variante={variante}>
+            {secao.itens.map((item) => (
+              <Linha key={item.rotulo} item={item} aoEscolher={aoEscolher} />
+            ))}
+          </CartaoDaLista>
+        ))}
+    </>
+  )
+}

@@ -1,25 +1,14 @@
 import Link from 'next/link'
 import { FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { ListaDeCards } from '@/components/ListaDeCards'
 import { ConfiguracaoSaude } from '@/components/ConfiguracaoSaude'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
-import { ACOES_POR_MODULO, type SecaoMenu } from '@/lib/menu-lev'
+import { listaSaude } from '@/lib/listas-contas'
 import type { Saude } from '@/lib/financas/saude'
 
 // `conferir`: quantos pontos a Conferência encontrou (a lista em si mora em /contas/conferencia).
 type Props = { saude: Saude; renda: number | null; investido: number; mesAtual: string; conferir: number }
-
-// O ⋮ da Saúde: Orçamentos e Conferência primeiro (esta com o contador), depois as ações de sempre de Contas.
-const acoesDaSaude = (conferir: number): SecaoMenu[] => [
-  {
-    titulo: null,
-    itens: [
-      { rotulo: 'Orçamentos por categoria', href: '/contas/orcamentos', icone: 'orcamento' },
-      { rotulo: conferir > 0 ? `Conferir lançamentos (${conferir})` : 'Conferir lançamentos', href: '/contas/conferencia', icone: 'conferir' },
-    ],
-  },
-  ...ACOES_POR_MODULO.contas,
-]
 
 // Quantos orçamentos aparecem na Saúde; o resto fica na tela Orçamentos (link "Ver todos").
 const LIMITE_ORCAMENTOS = 5
@@ -56,7 +45,6 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
       <CabecalhoModulo
         rotulo="Saúde financeira"
         titulo="Saúde financeira"
-        acoes={acoesDaSaude(conferir)}
         painel={{
           rotulo: 'Configurar saúde financeira',
           titulo: 'Configurar saúde financeira',
@@ -176,6 +164,8 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
             )}
           </div>
         </section>
+
+        <ListaDeCards secoes={listaSaude({ conferir })} />
 
         <p className="px-1 text-sm text-zinc-600">Estas leituras usam referências comuns de educação financeira e os seus dados. Não substituem a orientação de um profissional.</p>
       </main>

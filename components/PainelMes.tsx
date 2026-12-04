@@ -2,6 +2,7 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
 import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
+import { ListaDeCards } from '@/components/ListaDeCards'
 import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SeloOculta } from '@/components/SeloOculta'
@@ -18,6 +19,7 @@ import { LinhaCategoria } from '@/components/LinhaCategoria'
 import type { SaldosDoMes } from '@/lib/financas/saldos'
 import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 import { limiteFuturo } from '@/lib/financas/previsao'
+import { LISTA_MES } from '@/lib/listas-contas'
 import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
 type Props = {
@@ -205,6 +207,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
             </ul>
           </section>
         )}
+
+        <ListaDeCards secoes={LISTA_MES} />
       </main>
     </>
   )
