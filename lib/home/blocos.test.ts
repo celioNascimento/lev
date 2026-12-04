@@ -4,12 +4,12 @@ import { alternarBloco, CATALOGO, defDoBloco, disposicaoPadrao, moverBloco, peca
 describe('disposicaoPadrao', () => {
   it('adulto vê todos os blocos na ordem do catálogo; os de módulos vêm desligados', () => {
     expect(disposicaoPadrao('adulto')).toEqual(CATALOGO.map((b) => ({ id: b.id, ligado: b.padraoLigado })))
-    const modulos = disposicaoPadrao('adulto').filter((e) => ['lista-de-compras', 'veiculos', 'cofre'].includes(e.id))
-    expect(modulos).toEqual([{ id: 'lista-de-compras', ligado: false }, { id: 'veiculos', ligado: false }, { id: 'cofre', ligado: false }])
+    const modulos = disposicaoPadrao('adulto').filter((e) => ['lista-de-compras', 'veiculos', 'cofre', 'proximo-compromisso'].includes(e.id))
+    expect(modulos).toEqual([{ id: 'lista-de-compras', ligado: false }, { id: 'veiculos', ligado: false }, { id: 'cofre', ligado: false }, { id: 'proximo-compromisso', ligado: false }])
   })
 
   it('filho e tablet têm os próximos dias e a lista de compras (esta desligada), sem veículos nem finanças', () => {
-    for (const papel of ['filho', 'quadro'] as const) expect(disposicaoPadrao(papel)).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }])
+    for (const papel of ['filho', 'quadro'] as const) expect(disposicaoPadrao(papel)).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }, { id: 'proximo-compromisso', ligado: false }])
   })
 
   it('o catálogo não repete ids', () => {
@@ -31,11 +31,11 @@ describe('resolverDisposicao', () => {
 
   it('ignora bloco que não existe, repetido, de outro papel ou mal formado', () => {
     const r = resolverDisposicao([{ id: 'inexistente', ligado: true }, { id: 'proximos-dias', ligado: false }, { id: 'proximos-dias', ligado: true }, null, 3, { ligado: true }, { id: 'saldo', ligado: true }], 'filho')
-    expect(r).toEqual([{ id: 'proximos-dias', ligado: false }, { id: 'lista-de-compras', ligado: false }])
+    expect(r).toEqual([{ id: 'proximos-dias', ligado: false }, { id: 'lista-de-compras', ligado: false }, { id: 'proximo-compromisso', ligado: false }])
   })
 
   it('"ligado" que não é false conta como ligado', () => {
-    expect(resolverDisposicao([{ id: 'proximos-dias' }], 'filho')).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }])
+    expect(resolverDisposicao([{ id: 'proximos-dias' }], 'filho')).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }, { id: 'proximo-compromisso', ligado: false }])
   })
 })
 
