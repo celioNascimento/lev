@@ -1,11 +1,13 @@
 import { unstable_rethrow } from 'next/navigation'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { diaDeHoje } from '@/lib/financas/periodo'
-import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos } from '@/lib/home/modulos'
+import { DIAS_DA_SEMANA } from '@/lib/home/atencao'
+import { ocorrenciasEntre, somarDias } from '@/lib/quadro/agenda'
+import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos, secoesDoProximoCompromisso } from '@/lib/home/modulos'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { contarItensDoCofre } from '@/services/cofre-contagem'
-import { contextoDoQuadro, listarCompras } from '@/services/quadro-repo'
+import { contextoDoQuadro, listarAgenda, listarCompras } from '@/services/quadro-repo'
 import { atencaoPorVeiculo } from '@/services/veiculos-atencao'
 import { listarVeiculos } from '@/services/veiculos-repo'
 
@@ -47,5 +49,21 @@ export async function VeiculosDaHome() {
 // O bloco Cofre de senhas: só quantos itens há guardados (nunca o conteúdo). Só adultos.
 export async function CofreDaHome() {
   const secoes = await ou('o cofre', async () => secoesDeCofre(await contarItensDoCofre(await criarClienteDoEspaco())))
+  return secoes ? <ListaDeCards secoes={secoes} /> : null
+}
+
+// Hora de agora ("HH:MM") no fuso de São Paulo, para o compromisso de hoje que já passou não aparecer como "próximo".
+const horaDeAgora = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
+
+// O bloco Próximo compromisso: o próximo da agenda da família (vale em qualquer espaço e papel; o banco só entrega o que a pessoa pode ver).
+export async function ProximoCompromissoDaHome() {
+  const secoes = await ou('o próximo compromisso', async () => {
+    const db = await criarClienteServidor()
+    const contexto = await contextoDoQuadro(db)
+    if (!contexto) return null
+    const hoje = diaDeHoje()
+    const { compromissos } = await listarAgenda(db, contexto.casaId, hoje, somarDias(hoje, DIAS_DA_SEMANA))
+    return secoesDoProximoCompromisso(ocorrenciasEntre(compromissos, hoje, somarDias(hoje, DIAS_DA_SEMANA)), hoje, horaDeAgora())
+  })
   return secoes ? <ListaDeCards secoes={secoes} /> : null
 }

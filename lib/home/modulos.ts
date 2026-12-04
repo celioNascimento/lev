@@ -1,7 +1,9 @@
 // O que os blocos de módulos mostram na tela inicial (Lista de compras, Veículos): linhas de prévia no modelo de lista do Lev.
 // Só regras puras: quem lê o banco entrega os dados prontos.
 
+import { rotuloDoDiaAtencao } from '@/lib/home/atencao'
 import type { SecaoLista } from '@/lib/lista-padrao'
+import type { Ocorrencia } from '@/lib/quadro/agenda'
 import type { ItemCompra } from '@/lib/quadro/compras'
 import { itemDeVeiculo } from '@/lib/veiculos/lista'
 import type { Veiculo } from '@/lib/veiculos/tipos'
@@ -12,6 +14,7 @@ export const LIMITE_DO_MODULO = 5
 export const ROTA_COMPRAS = '/quadro/compras'
 export const ROTA_VEICULOS = '/veiculos'
 export const ROTA_COFRE = '/cofre'
+export const ROTA_AGENDA = '/quadro'
 
 // Lista de compras: o que falta comprar, o mais antigo primeiro (como na própria lista). Sempre devolve o card: lista vazia diz isso e leva à tela.
 export function secoesDeCompras(itens: readonly ItemCompra[], limite = LIMITE_DO_MODULO): SecaoLista[] {
@@ -45,4 +48,20 @@ export function secoesDeVeiculos(veiculos: readonly { veiculo: Veiculo; atencao:
 export function secoesDeCofre(total: number | null): SecaoLista[] {
   const descricao = total === null ? 'Toque para abrir o cofre.' : total === 0 ? 'Nenhum item guardado ainda.' : `${total} ${total === 1 ? 'item guardado' : 'itens guardados'}`
   return [{ titulo: null, itens: [{ rotulo: 'Cofre de senhas', descricao, href: ROTA_COFRE, icone: 'cofre' }] }]
+}
+
+// Próximo compromisso da agenda da família: o primeiro que ainda não terminou (hoje só entra se não passou da hora), com "Ver a agenda (mais N)" se houver outros.
+// `agora` é a hora de hoje ("HH:MM", fuso de São Paulo). Sem hora de início, o compromisso vale o dia todo. Sempre devolve o card: vazio diz isso e leva à agenda.
+export function secoesDoProximoCompromisso(ocorrencias: readonly Ocorrencia[], hoje: string, agora: string): SecaoLista[] {
+  const proximos = ocorrencias
+    .filter(({ dia, compromisso: c }) => dia > hoje || (dia === hoje && (c.horaInicio === null || (c.horaFim ?? c.horaInicio) >= agora)))
+    .sort((a, b) => a.dia.localeCompare(b.dia) || (a.compromisso.horaInicio ?? '').localeCompare(b.compromisso.horaInicio ?? '') || a.compromisso.titulo.localeCompare(b.compromisso.titulo))
+  const primeiro = proximos[0]
+  if (!primeiro) return [{ titulo: 'Próximo compromisso', itens: [{ rotulo: 'Nenhum compromisso', descricao: 'Nos próximos 7 dias. Toque para abrir a agenda.', href: ROTA_AGENDA, icone: 'quadro' }] }]
+  const { dia, compromisso: c } = primeiro
+  const quando = rotuloDoDiaAtencao(dia, c.horaInicio, hoje)
+  const itens = [{ rotulo: c.titulo, descricao: [quando, c.local].filter(Boolean).join(' · '), href: ROTA_AGENDA, icone: 'quadro' as const }]
+  const resto = proximos.length - 1
+  if (resto > 0) itens.push({ rotulo: `Ver a agenda (mais ${resto})`, descricao: '', href: ROTA_AGENDA, icone: 'quadro' as const })
+  return [{ titulo: 'Próximo compromisso', itens }]
 }

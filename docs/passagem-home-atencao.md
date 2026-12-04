@@ -111,16 +111,17 @@ Sem blocos fixos e sem esconder o que é urgente: a urgência sobe para o topo *
 
 ---
 
-# Blocos de módulos (Lista de compras, Veículos e Cofre de senhas)
+# Blocos de módulos (Lista de compras, Veículos, Cofre de senhas e Próximo compromisso)
 
 ## O que é
-Três blocos de módulos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
+Quatro blocos de módulos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
 
 | Bloco | Mostra | Quem |
 |---|---|---|
 | Lista de compras | o que falta comprar (mais antigos primeiro, com quantidade e loja), até 5 + "Ver a lista toda"; vazia: "Nada para comprar" | todos os papéis (é da casa de família, vale em qualquer espaço) |
 | Veículos | os veículos ativos, com a mesma linha da lista de Veículos (placa à direita e "N pedem atenção"); quem pede atenção vem primeiro; até 5 + "Ver todos" | adulto |
 | Cofre de senhas | **só a contagem** ("12 itens guardados", "Nenhum item guardado ainda."), com atalho para `/cofre`. Nunca senha, usuário nem nome de site. Fora a lixeira; respeita o espaço (Meu/Família/Tudo) | adulto |
+| Próximo compromisso | o próximo da agenda da família nos próximos 7 dias: título, dia/hora e local; "Ver a agenda (mais N)" se houver outros; vazio: "Nenhum compromisso". Compromisso de hoje que já terminou não conta; sem hora vale o dia todo. Sem lista de participantes (decisão minha, ver abaixo) | todos os papéis (Quadro vale em qualquer espaço; o banco só entrega o que a pessoa pode ver) |
 
 - Sem veículo ativo (ou sem família no Quadro), o bloco não aparece. Cada bloco falha sozinho.
 - A faixa de urgência continua fixa e não é um bloco.
@@ -134,5 +135,11 @@ Três blocos de módulos no catálogo, de largura inteira, que mostram uma **pr�
 ## Cofre: decisões do Célio (04/12)
 Prévia só com a contagem; só adultos; o número fica escondido sem o 2º fator. Na prática a tela inicial já exige o 2º fator (`lib/auth/rotas.ts`) e a RLS do cofre também; se a leitura falhar ou a tabela não existir, o bloco mostra só o atalho.
 
-## Próximos candidatos (nesta ordem, combinada com o Célio)
-Quadro (próximo compromisso), depois Projetos. Definir a prévia de cada um com o Célio antes de implementar.
+## Próximo compromisso: decisões minhas (o Célio disse "pode seguir", sem responder as perguntas) — a revisar
+- Mostra **só 1** compromisso, com "Ver a agenda (mais N)" para o resto (o bloco "Próximos dias" já lista vários).
+- Mostra dia, hora e local; **sem participantes** (mantém a prévia curta e evita expor convidados na tela inicial).
+- Convite sem resposta continua sendo tratado pela faixa de urgência, não por este bloco.
+- Hora de "agora" no fuso de São Paulo (`horaDeAgora` em `ModulosDaHome.tsx`); trocar a regra de "já terminou" é em `secoesDoProximoCompromisso`.
+
+## Próximo candidato
+Projetos. Definir a prévia com o Célio antes de implementar.
