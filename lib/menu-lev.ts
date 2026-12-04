@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
@@ -12,6 +12,8 @@ export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
 // Onde se cadastra o segundo aparelho (o menu ☰ destaca esta linha enquanto falta o segundo).
 export const ROTA_OUTRO_APARELHO = '/seguranca/configurar'
+// Onde cada pessoa liga, desliga e move os blocos da tela inicial.
+export const ROTA_PERSONALIZAR_INICIO = '/personalizar'
 
 export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
 
@@ -33,6 +35,7 @@ export const MENU_LEV: SecaoMenu[] = [
   {
     titulo: 'Ajustes',
     itens: [
+      { rotulo: 'Personalizar tela inicial', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' },
       { rotulo: 'Configurações', href: ROTAS_CONFIG.inicio, icone: 'configuracoes' },
       { rotulo: 'Cadastrar outro aparelho', href: ROTA_OUTRO_APARELHO, icone: 'seguranca' },
       { rotulo: 'Trocar senha', href: '/seguranca/senha', icone: 'senha' },

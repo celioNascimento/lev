@@ -9,6 +9,7 @@ import {
   Home,
   KeyRound,
   Landmark,
+  SlidersHorizontal,
   List,
   ListChecks,
   LockKeyhole,
@@ -58,6 +59,7 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   cofre: LockKeyhole,
   quadro: Users,
   veiculo: Car,
+  personalizar: SlidersHorizontal,
   // Só da lista
   tema: SunMoon,
   sair: LogOut,
