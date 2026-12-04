@@ -38,6 +38,25 @@ export async function listarReservadas(db: SupabaseClient, desdeISO: string): Pr
   }))
 }
 
+// Ocultações da PRÓPRIA pessoa ainda valendo: { id da ocultação: dia em que reaparece }. A tabela só devolve as dela (RLS), então quem
+// foi escondido de uma compra nunca recebe nada aqui. Sem a tabela (migration não aplicada), é como se não houvesse.
+export async function listarOcultacoesAtivas(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await db.from('ocultacoes_transacao').select('id, ate').gt('ate', diaDeHoje()).limit(5000)
+  if (error) {
+    if (tabelaAusente(error)) return {}
+    falha('ler as ocultações', error)
+  }
+  return Object.fromEntries((data ?? []).map((o) => [String(o.id), String(o.ate)]))
+}
+
+// Entre estes lançamentos, os que a própria pessoa escondeu e ainda estão escondidos (para os bloqueios de tag, projeto e regra por nome).
+export async function ocultasDaPessoaEntre(db: SupabaseClient, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return []
+  const [t, ativas] = await Promise.all([db.from('transacoes_bancarias').select('id, oculta_id').in('id', ids), listarOcultacoesAtivas(db)])
+  if (t.error) falha('conferir as compras ocultas', t.error)
+  return (t.data ?? []).filter((l) => l.oculta_id && ativas[String(l.oculta_id)]).map((l) => String(l.id))
+}
+
 function mensagemDeRegra(erro: { message?: string }): string | null {
   // Só as mensagens que escrevemos ("LEV: ...") vão para a tela; o resto é detalhe interno.
   const msg = erro.message ?? ''

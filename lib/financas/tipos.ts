@@ -52,6 +52,8 @@ export type TransacaoBruta = {
   // Lançamento que outra pessoa da casa escondeu de quem está lendo (presente oculto): só valor, data e conta são verdadeiros.
   // A descrição é um texto neutro e a categoria some; não se edita, não entra em tag, projeto nem regra.
   reservada?: boolean
+  // Dia (AAAA-MM-DD) em que reaparece um lançamento que ESTA pessoa escondeu de outras (presente oculto). Só quem marcou recebe isto.
+  ocultaAte?: string
 }
 
 export type ParteDividida = { grupo: string; sub: string | null; natureza: 'gasto' | 'renda'; valor: number }

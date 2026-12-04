@@ -51,6 +51,8 @@ export type EntradaDaCategoria = {
   nota: string | null
   valor: number
   dia: string // AAAA-MM-DD
+  reservada?: boolean
+  ocultaAte?: string | null
 }
 
 export type EntradasDaCategoria = {
@@ -72,7 +74,7 @@ export function entradasDaCategoria(transacoes: TransacaoBruta[], mes: string, c
     const c = classificar(t, regras)
     if (c.mes !== mes || c.natureza !== 'entrada' || c.categoriaRenda !== categoria) continue
     total += c.fluxo
-    entradas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, valor: centavos(c.fluxo), dia: diaLocal(t.data) })
+    entradas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, valor: centavos(c.fluxo), dia: diaLocal(t.data), reservada: Boolean(t.reservada), ocultaAte: t.ocultaAte ?? null })
   }
   entradas.sort((a, b) => b.valor - a.valor || b.dia.localeCompare(a.dia) || a.descricao.localeCompare(b.descricao))
   const { total: entrou } = resumoDeRenda(transacoes, mes, regras)

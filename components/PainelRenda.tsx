@@ -1,5 +1,6 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { SeloOculta } from '@/components/SeloOculta'
 import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -36,13 +37,23 @@ export function PainelRenda({ dados, mesAtual, gruposRenda }: Props) {
             <p className="text-base text-zinc-600">Nenhuma entrada nesta categoria neste mês.</p>
           ) : (
             <ul className="divide-y divide-zinc-100">
-              {entradas.map((e) => (
+              {entradas.map((e) => e.reservada ? (
+                // Escondida de quem lê: só texto neutro, dia e valor. Sem categoria e sem clique.
+                <li key={e.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="min-w-0">
+                    <span className="block truncate text-base text-zinc-900">{e.descricao}</span>
+                    <span className="block text-sm text-zinc-600">{diaMes(e.dia)}</span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-lev-verde">+ {formatarReais(e.valor)}</span>
+                </li>
+              ) : (
                 <li key={e.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <span className="min-w-0">
                     <span className="block truncate text-base text-zinc-900">{e.descricao}</span>
                     {e.nota && <span className="block text-sm text-zinc-700">{e.nota}</span>}
                     <span className="block text-sm text-zinc-600">{diaMes(e.dia)}</span>
-                    <EditorCategoria tipo="renda" transacao={{ id: e.id, descricao: e.descricao, grupo: categoria, nota: e.nota }} grupos={gruposRenda} />
+                    <SeloOculta ate={e.ocultaAte} />
+                    <EditorCategoria tipo="renda" transacao={{ id: e.id, descricao: e.descricao, grupo: categoria, nota: e.nota, ocultaAte: e.ocultaAte }} grupos={gruposRenda} />
                   </span>
                   <span className="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-lev-verde">+ {formatarReais(e.valor)}</span>
                 </li>

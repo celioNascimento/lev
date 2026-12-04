@@ -9,6 +9,7 @@ import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
+import { SeloOculta } from '@/components/SeloOculta'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
@@ -170,17 +171,26 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                     <span className="shrink-0 text-base font-medium tabular-nums text-zinc-900">{formatarReais(d.subtotal)}</span>
                   </summary>
                   <ul className="divide-y divide-zinc-100 px-3">
-                    {d.compras.map((c) => (
+                    {d.compras.map((c) => c.reservada ? (
+                      // Escondida de quem lê: só hora, texto neutro e valor. Sem ícone, sem categoria e sem clique.
+                      <li key={c.id} className="flex items-center gap-3 py-2.5">
+                        <span className="min-w-0 flex-1 truncate text-base text-zinc-900">{c.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{c.hora}</span>}{c.descricao}</span>
+                        <span className={`shrink-0 text-base font-semibold ${c.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>
+                          {c.estimada ? '≈ ' : ''}{c.valor < 0 ? `+ ${formatarReais(-c.valor)}` : formatarReais(c.valor)}
+                        </span>
+                      </li>
+                    ) : (
                       <li key={c.id} className="flex items-center gap-3 py-2.5">
                         <IconeCategoria grupo={c.grupo} tamanho={36} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-base text-zinc-900">{c.hora && <span className="mr-2 text-sm tabular-nums text-zinc-600">{c.hora}</span>}{c.descricao}</span>
                           {c.nota && <span className="block text-sm text-zinc-700">{c.nota}</span>}
                           <span className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-600">
-                            <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota }} grupos={grupos} />
+                            <EditorCategoria transacao={{ id: c.id, descricao: c.descricao, grupo: c.grupo, nota: c.nota, ocultaAte: c.ocultaAte }} grupos={grupos} />
                             {c.parcela && <span>parcela {c.parcela.atual} de {c.parcela.total}</span>}
-                            <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />
+                            {c.ocultaAte ? <span>Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />}
                             {c.estimada && <span>{c.estimada}, valor estimado</span>}
+                            <SeloOculta ate={c.ocultaAte} />
                           </span>
                         </span>
                         <span className={`shrink-0 text-base font-semibold ${c.valor < 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>

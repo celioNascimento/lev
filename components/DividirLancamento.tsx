@@ -13,7 +13,7 @@ import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 const ACOES_REAIS: AcoesDivisao = { ler: lerDivisaoAcao, dividir: dividirLancamentoAcao, desfazer: desfazerDivisaoAcao }
 
 type Props = {
-  transacao: { id: string; descricao: string }
+  transacao: { id: string; descricao: string; ocultaAte?: string | null }
   // Categorias de gasto e de renda que a pessoa pode escolher (a folha usa as do tipo do lançamento).
   grupos: string[]
   gruposRenda?: string[]
@@ -110,7 +110,10 @@ export function DividirLancamento({ transacao, grupos, gruposRenda = [], subsCri
               {d.linhas.length < 10 && (
                 <button type="button" onClick={d.adicionar} className="mt-3 min-h-11 rounded-full px-4 text-base font-semibold text-lev-destaque ring-1 ring-lev-azul">Adicionar parte</button>
               )}
-              {d.dados.parcelada && (
+              {d.dados.parcelada && transacao.ocultaAte && (
+                <p className="mt-4 text-base text-zinc-600">Compra oculta: a divisão vale só para esta parcela, e as partes ficam ocultas.</p>
+              )}
+              {d.dados.parcelada && !transacao.ocultaAte && (
                 <label className="mt-4 flex items-start gap-2 text-base text-zinc-800">
                   <input type="checkbox" checked={d.todasParcelas} onChange={(ev) => d.setTodasParcelas(ev.target.checked)} className="mt-1 size-5" />
                   <span>Valer para todas as parcelas (cada parcela divide na mesma proporção)</span>
@@ -133,7 +136,7 @@ export function DividirLancamento({ transacao, grupos, gruposRenda = [], subsCri
           )}
         </Folha>
       )}
-      <OcultarLancamento transacao={transacao} aberta={ocultando} aoFechar={() => setOcultando(false)} />
+      <OcultarLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} aberta={ocultando} aoFechar={() => setOcultando(false)} />
     </>
   )
 }

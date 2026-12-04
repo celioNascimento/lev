@@ -14,7 +14,7 @@ import { comEstimativas } from './cotacoes'
 import { expandirPartes, resolverDivisao } from '@/lib/financas/divisao'
 import { listarDivisoes } from './divisoes-repo'
 import { listarMarcasProjeto } from './projeto-gastos-repo'
-import { listarReservadas } from './ocultacoes-repo'
+import { listarOcultacoesAtivas, listarReservadas } from './ocultacoes-repo'
 import { transacaoReservada } from '@/lib/financas/reservada'
 
 // Leitura dos dados bancários para as telas. Usa o cliente do USUÁRIO (com RLS): quem não
@@ -39,6 +39,7 @@ function falha(acao: string, erro: { message: string }): never {
 
 type LinhaTransacao = {
   casa_id?: string
+  oculta_id?: string | null
   conta_id: string
   id: string
   descricao: string
@@ -106,13 +107,13 @@ async function lerReservadas(db: SupabaseClient, desdeISO: string, contaId?: str
 export async function listarTransacoes(db: SupabaseClient, desdeISO: string, contaId?: string, opcoes: { inteiras?: boolean } = {}): Promise<TransacaoBruta[]> {
   let consulta = db
     .from('transacoes_bancarias')
-    .select('id, casa_id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, moeda, contas_bancarias(tipo)')
+    .select('id, casa_id, conta_id, descricao, valor, tipo, data, categoria, parcela_atual, parcela_total, fatura_mes_previsto, manual, moeda, oculta_id, contas_bancarias(tipo)')
     .gte('data', desdeISO)
     .order('data', { ascending: false })
     .limit(5000)
   if (contaId) consulta = consulta.eq('conta_id', contaId)
   // As consultas auxiliares não dependem da principal: saem juntas, em vez de uma esperar a outra (cada ida ao banco custa tempo).
-  const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas, tags, tagsDasTransacoes, marcasProjeto, divisoes] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db), listarTags(db), listarTagsDasTransacoes(db), listarMarcasProjeto(db), listarDivisoes(db)])
+  const [{ data, error }, notas, internas, ajustes, comprasFatura, configsBase, faturasDigitadas, tags, tagsDasTransacoes, marcasProjeto, divisoes, ocultacoes] = await Promise.all([consulta, listarNotas(db), listarTransferenciasInternas(db), listarAjustesCaixa(db), listarComprasFatura(db), listarConfigCartoes(db), listarFaturasMes(db), listarTags(db), listarTagsDasTransacoes(db), listarMarcasProjeto(db), listarDivisoes(db), listarOcultacoesAtivas(db)])
   if (error) falha('ler as movimentações', error)
   const reservadas = await lerReservadas(db, desdeISO, contaId)
   // O fechamento digitado de cada fatura vale mais que o dia configurado do cartão.
@@ -141,7 +142,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     // A divisão própria do lançamento vence a da compra parcelada. Compra em moeda estrangeira não se divide (o valor ainda é estimado).
     const salva = divisoes.porTransacao[l.id] ?? (chave ? divisoes.porChave[chave] : undefined)
     const divisao = salva && (!l.moeda || l.moeda === 'BRL') ? (resolverDivisao(Number(l.valor), salva) ?? undefined) : undefined
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto), projeto, divisao }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto), projeto, divisao, ocultaAte: l.oculta_id ? ocultacoes[String(l.oculta_id)] : undefined }]
   })
   // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
   const todas = await comEstimativas([...lidas, ...reservadas])

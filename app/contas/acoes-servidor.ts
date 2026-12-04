@@ -22,7 +22,8 @@ import { criarDivisoesRepo } from '@/services/divisoes-repo'
 import * as pf from '@/services/perfil'
 import { criarPerfilRepo } from '@/services/perfil-repo'
 import * as oc from '@/services/ocultacoes'
-import { criarOcultacoesRepo } from '@/services/ocultacoes-repo'
+import { criarOcultacoesRepo, ocultasDaPessoaEntre } from '@/services/ocultacoes-repo'
+import { recusarSeOculta } from '@/services/ocultas'
 import * as fe from '@/services/fatura-exata'
 import { criarFaturaExataRepo } from '@/services/fatura-exata-repo'
 import * as me from '@/services/mover-espaco'
@@ -59,11 +60,28 @@ async function executar(f: (r: NonNullable<Awaited<ReturnType<typeof repo>>>) =>
   return resposta
 }
 
+// Compra que a própria pessoa escondeu não entra em tag, projeto nem regra por nome (a tela já esconde; aqui o servidor recusa também).
+async function recusarOculta(ids: unknown): Promise<p.RespostaAcao | null> {
+  if (!(await obterUsuarioAtual())) return NEGADO
+  const db = await criarClienteDoEspaco()
+  return recusarSeOculta({ ocultasEntre: (l) => ocultasDaPessoaEntre(db, l) }, ids)
+}
+
+const temTrecho = (t: unknown) => typeof t === 'string' ? t.trim() !== '' : Boolean(t)
+
 export async function corrigirCategoriaAcao(e: p.EntradaCorrecao) {
+  if (temTrecho(e.trecho)) {
+    const recusa = await recusarOculta(e.transacaoId)
+    if (recusa) return recusa
+  }
   return executar((r) => p.corrigirCategoria(r, e))
 }
 
 export async function corrigirCategoriaRendaAcao(e: p.EntradaCorrecaoRenda) {
+  if (temTrecho(e.trecho)) {
+    const recusa = await recusarOculta(e.transacaoId)
+    if (recusa) return recusa
+  }
   return executar((r) => p.corrigirCategoriaRenda(r, e))
 }
 
@@ -77,6 +95,11 @@ async function executarDivisao(f: (r: dv.DivisoesRepo) => Promise<p.RespostaAcao
 }
 
 export async function dividirLancamentoAcao(e: dv.EntradaDivisao) {
+  // Dividir por todas as parcelas não vale numa compra oculta: a divisão vale só para ela.
+  if (e.todasParcelas) {
+    const recusa = await recusarOculta(e.transacaoId)
+    if (recusa) return recusa
+  }
   return executarDivisao((r) => dv.dividirLancamento(r, e))
 }
 
@@ -344,6 +367,8 @@ export async function apagarTagAcao(e: { tagId: unknown }) {
 }
 
 export async function marcarComTagAcao(e: { tagId: unknown; transacaoIds: unknown }) {
+  const recusa = await recusarOculta(e.transacaoIds)
+  if (recusa) return recusa
   return executarTags((r) => tg.marcarComTag(r, e))
 }
 

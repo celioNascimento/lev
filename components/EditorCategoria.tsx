@@ -6,13 +6,14 @@ import { useId, useState } from 'react'
 import { contarSemelhantesAcao, corrigirCategoriaAcao, corrigirCategoriaRendaAcao, salvarNotaAcao } from '@/app/contas/acoes'
 import { DividirLancamento } from '@/components/DividirLancamento'
 import { OcultarLancamento } from '@/components/OcultarLancamento'
+import { SeloOculta } from '@/components/SeloOculta'
 import { useEditorCategoria, type AcoesEditor } from '@/hooks/useEditorCategoria'
 import { useEspacoAtual } from '@/hooks/useEspacoAtual'
 import { ehParte, origemDoId } from '@/lib/financas/divisao'
 import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 
 type Props = {
-  transacao: { id: string; descricao: string; grupo: string; nota?: string | null; sub?: string | null }
+  transacao: { id: string; descricao: string; grupo: string; nota?: string | null; sub?: string | null; ocultaAte?: string | null }
   grupos: string[]
   // Subcategorias que a pessoa já criou, por grupo (as sugeridas pelo Lev vêm de `lib/financas/subcategorias`).
   subsCriadas?: { grupo: string; sub: string }[]
@@ -76,6 +77,11 @@ function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = '
               {e.etapa === 'escolher' ? 'Categoria e observação' : t.confirmar}
             </h2>
             <p className="mt-1 truncate text-base text-zinc-600">{transacao.descricao}</p>
+            {transacao.ocultaAte && (
+              <p className="mt-1 text-base text-zinc-600">
+                <SeloOculta ate={transacao.ocultaAte} /> · vale só para esta compra
+              </p>
+            )}
 
             {e.etapa === 'escolher' ? (
               <>
@@ -145,7 +151,7 @@ function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = '
                   </button>
                 ) : (
                   <button type="button" onClick={e.continuar} disabled={!e.grupoFinal} className="rounded-full bg-lev-azul px-5 py-3 text-base font-semibold text-white disabled:opacity-40">
-                    Continuar
+                    {transacao.ocultaAte ? (e.salvando ? 'Salvando…' : 'Salvar') : 'Continuar'}
                   </button>
                 )
               ) : (
@@ -166,7 +172,7 @@ function EditorDeUmaCategoria({ transacao, grupos, subsCriadas, rotulo, tipo = '
           </div>
         </div>
       )}
-      <DividirLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} grupos={renda ? [] : grupos} gruposRenda={renda ? grupos : []} subsCriadas={subsCriadas} aberta={dividindo} aoFechar={() => setDividindo(false)} />
+      <DividirLancamento transacao={{ id: transacao.id, descricao: transacao.descricao, ocultaAte: transacao.ocultaAte }} grupos={renda ? [] : grupos} gruposRenda={renda ? grupos : []} subsCriadas={subsCriadas} aberta={dividindo} aoFechar={() => setDividindo(false)} />
       <OcultarLancamento transacao={{ id: transacao.id, descricao: transacao.descricao }} aberta={ocultando} aoFechar={() => setOcultando(false)} />
     </>
   )

@@ -12,6 +12,8 @@ import * as mp from '@/services/mover-projeto'
 import { criarMoverProjetoRepo } from '@/services/mover-projeto-repo'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { desmarcarGastoProjeto, marcarGastoProjeto, type ProjetoGastosRepo } from '@/services/projeto-gastos'
+import { ocultasDaPessoaEntre } from '@/services/ocultacoes-repo'
+import { recusarSeOculta } from '@/services/ocultas'
 import { criarProjetoGastosRepo } from '@/services/projeto-gastos-repo'
 
 // Ações chamadas pelas telas de Projetos. Cada uma confere o login antes de qualquer coisa; a
@@ -89,6 +91,11 @@ async function executarGasto(f: (r: ProjetoGastosRepo) => Promise<RespostaAcao>)
 }
 
 export async function marcarGastoProjetoAcao(e: { transacaoId: unknown; projetoId: unknown; itemId?: unknown; todasParcelas?: unknown }) {
+  // Compra que a própria pessoa escondeu (presente oculto) não entra em projeto.
+  if (!(await obterUsuarioAtual())) return NEGADO
+  const db = await criarClienteDoEspaco()
+  const recusa = await recusarSeOculta({ ocultasEntre: (l) => ocultasDaPessoaEntre(db, l) }, e.transacaoId)
+  if (recusa) return recusa
   return executarGasto((r) => marcarGastoProjeto(r, e))
 }
 
