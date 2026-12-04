@@ -1,5 +1,5 @@
 -- Teste de acesso (RLS) e regras das tabelas veiculo_leituras e veiculo_abastecimentos.
--- Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration veiculo_km_abastecimento.
+-- Rode em HOMOLOGAÇÃO (SQL Editor), depois da migration 20261204181119_veiculo_km_abastecimento.
 -- (Supõe que ainda não haja leituras nem abastecimentos reais; senão, os números esperados somam o que já existe.)
 -- Insere dados falsos e termina com um erro DE PROPÓSITO, que desfaz tudo. Esperado:
 --   leit_adulto_aal2=1 leit_adulto_aal1=0 leit_estranho=0 leit_filho=0 leit_tablet=0
