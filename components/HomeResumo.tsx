@@ -1,10 +1,12 @@
 import { ResumoHome } from '@/components/ResumoHome'
+import { avisosDeContas } from '@/lib/financas/contas-a-pagar'
 import { faturaEmAbertoDaCasa } from '@/lib/financas/cartao-fatura'
 import { comFechamentos, configEfetiva, proximoVencimento } from '@/lib/financas/fatura'
 import { montarPainelInvestimentos } from '@/lib/financas/investimentos'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { resumoProjetosHome } from '@/lib/projetos/resumo-home'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarContas, listarFaturasMes, listarFaturasPagas, listarInvestimentos, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarItensProjeto, listarPrevistos, listarProjetos } from '@/services/projetos-repo'
@@ -55,6 +57,13 @@ async function resumoDasContas(db: Db) {
   return { saldoContas, fatura, investimentos: totalInvestimentos }
 }
 
+// Quanto falta pagar das contas cadastradas. Sem nenhuma conta cadastrada, o bloco não aparece.
+async function resumoDasContasAPagar(db: Db) {
+  const [contas, pagamentos] = await Promise.all([listarContasAPagar(db), listarPagamentosConta(db)])
+  const a = avisosDeContas(contas, pagamentos, diaDeHoje())
+  return a.temContas ? { falta: a.falta, atrasadas: a.atrasadas } : null
+}
+
 async function resumoDosProjetos(db: Db) {
   const [projetos, itens, previstos] = await Promise.all([listarProjetos(db), listarItensProjeto(db), listarPrevistos(db)])
   if (!projetos.some((p) => p.status === 'planejando' || p.status === 'andando')) return null
@@ -67,6 +76,6 @@ async function resumoDosProjetos(db: Db) {
 // O topo da tela inicial: o consolidado das contas e o resumo dos projetos ativos. Lê no servidor a cada visita.
 export async function HomeResumo() {
   const db = await criarClienteDoEspaco()
-  const [contas, projetos] = await Promise.all([tentar(() => resumoDasContas(db)), tentar(() => resumoDosProjetos(db))])
-  return <ResumoHome saldoContas={contas?.saldoContas ?? null} fatura={contas?.fatura ?? null} investimentos={contas?.investimentos ?? null} projetos={projetos} />
+  const [contas, projetos, contasAPagar] = await Promise.all([tentar(() => resumoDasContas(db)), tentar(() => resumoDosProjetos(db)), tentar(() => resumoDasContasAPagar(db))])
+  return <ResumoHome saldoContas={contas?.saldoContas ?? null} fatura={contas?.fatura ?? null} investimentos={contas?.investimentos ?? null} projetos={projetos} contasAPagar={contasAPagar} />
 }
