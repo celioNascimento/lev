@@ -69,6 +69,8 @@ Quem já tem o Item ID cola em Configurações (`FormItemId` → `guardarItemIdA
 ## Importação de extratos
 Mesma regra de camadas, com um cuidado extra: a prévia **não grava nem guarda nada**. O aparelho lê o arquivo (texto) e manda para a ação do servidor; `previaImportacao` só compara com o que a conta já tem. `confirmarImportacao` lê os mesmos arquivos de novo e grava um lote por arquivo (`importacoes` + linhas com `lote_id`); desfazer apaga o lote (cascata). Leitura usa o cliente do usuário (RLS), gravação o de serviço, depois de `obterCasaId()`. A parte pura (ler, repetidas, sugerir, prévia) fica em `lib/financas/importar/`.
 
+Presente oculto: `existentes()` também traz, via `lancamentos_reservados`, os lançamentos que outra pessoa escondeu de quem importa (só os da conta do arquivo, por valor e dia), para a linha do arquivo contar como "já existia" e não nascer uma cópia visível. A conferência é no servidor; a tela só mostra a contagem.
+
 ## Três clientes Supabase: qual usar
 
 | Cliente | Arquivo | Quando | RLS |
@@ -117,9 +119,11 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `projeto_previsto` | Quanto se planeja gastar em um item em um mês (AAAA-MM). Única por (item, mês) | Ações do servidor |
 | `projeto_item_links` | Links de referência de um item: título, endereço (só http/https) e preço opcional (só referência) | Ações do servidor |
 
+Presente oculto: `ocultacoes_transacao` (só quem marcou lê), `transacoes_bancarias.oculta_id`, `perfis_pessoa` (cada pessoa lê a sua linha). A policy de leitura de `transacoes_bancarias` (e de notas, categoria por compra, divisões, tags, projetos, ajustes de caixa, compras de fatura e transferências internas) exclui a linha para quem está oculto agora. `lancamentos_reservados(p_desde)` devolve a esse alguém só valor, data, tipo, conta, moeda e parcela; `ocultar_lancamento`/`mostrar_lancamento` só o servidor chama; `membros_da_casa(p_casa)` devolve id e nome de quem divide a casa.
+
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
-Migrations em `supabase/migrations/` (todas aplicadas em homologação):
+Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`):
 `casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria`, `projeto_gastos` (aplicadas em 01/12).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.
@@ -132,6 +136,7 @@ Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 - Categoria: categoria do Pluggy (inglês) → grupo em português (`lib/financas/categorias.ts`) → regra da pessoa. A regra por compra vence a regra por nome.
 - Cartão: **sempre pelo caixa** (decisão do Célio em 28/11): nunca no mês da compra; conta no mês em que a fatura vence. O topo da aba Mês é Entrou − Saiu da conta − Fatura = Sobrou (`modulos.md`, seção 3e). Detalhe da visão "pelo caixa" por compra: fecha (fecha no último dia, vence dia 7 por padrão). Ver `modulos.md`, seção 3a. Ao fechar, a fatura pede confirmação do total e das compras perto do fechamento (`modulos.md`, 4e). Todas as compras do cartão chegam do Pluggy como pendentes e sem fatura (conexão Meu Pluggy), por isso as datas vêm da configuração.
 - Previsão (mês futuro): parcelas lançadas + média por categoria do que não é parcela (3 meses fechados). Ver `modulos.md`, seção 3b.
+- Presente oculto: lançamento escondido de quem lê vale nos totais e no saldo, mas aparece como linha neutra e na fatia "Em processamento" (sempre por último, sem link, fora de orçamento e da média da previsão). Leituras usam o login da pessoa; o cliente de serviço só grava, depois de conferir a visibilidade. Nenhuma leitura nova pode devolver lançamento ao usuário por cliente de serviço. Ver `modulos.md`, seção 18.
 - Saldo das contas: vem da última sincronização (1x por dia); a tela diz "atualizado hoje às ...".
 - Renda: hoje chega como "transferência da mesma pessoa" de outro banco, que ainda não está conectado. O Lev não a conta sozinho (podia ser movimento entre contas suas); o Célio marca com "É renda" no extrato (`ajustes_caixa`).
 
