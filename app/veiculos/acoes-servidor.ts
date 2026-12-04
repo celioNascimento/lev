@@ -9,6 +9,8 @@ import { recusarSeOculta } from '@/services/ocultas'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
 import { criarManualRepo } from '@/services/manual-repo'
+import * as vm from '@/services/veiculo-manutencao'
+import { criarManutencaoRepo } from '@/services/veiculo-manutencao-repo'
 import * as vg from '@/services/veiculo-gastos'
 import { criarVeiculoGastosRepo } from '@/services/veiculo-gastos-repo'
 import * as km from '@/services/veiculo-km'
@@ -120,4 +122,44 @@ export async function lancarGastoVeiculoAcao(e: vg.EntradaGastoEmDinheiro) {
 
 export async function completarAbastecimentoAcao(e: km.EntradaAbastecimento & { gastoId: unknown }) {
   return executarDinheiro((kmRepo, gastos) => vg.completarAbastecimento(kmRepo, gastos, e))
+}
+
+// ---- Manutenção (PR 4): itens, serviços feitos e o valor do serviço ----
+
+async function executarManutencao(f: (repo: vm.ManutencaoRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarManutencaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  if (resposta.ok) revalidatePath('/veiculos', 'layout')
+  return resposta
+}
+
+export async function criarPlanosAcao(e: { veiculoId: unknown; itens: unknown }) {
+  return executarManutencao((r) => vm.criarPlanos(r, e))
+}
+
+export async function atualizarPlanoAcao(e: { veiculoId: unknown; id: unknown; nome: unknown; aCadaKm: unknown; aCadaMeses: unknown }) {
+  return executarManutencao((r) => vm.atualizarPlano(r, e))
+}
+
+export async function apagarPlanoAcao(e: { veiculoId: unknown; id: unknown }) {
+  return executarManutencao((r) => vm.apagarPlano(r, e))
+}
+
+export async function registrarServicoAcao(e: vm.EntradaServico) {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const usuarioDb = await criarClienteDoEspaco()
+  const servicoDb = criarClienteAdmin()
+  const espaco = await lerEspacoDoPedido()
+  const resposta = await vm.registrarServico({ km: criarVeiculoKmRepo(usuarioDb, servicoDb, espaco), manutencao: criarManutencaoRepo(usuarioDb, servicoDb, espaco), gastos: criarVeiculoGastosRepo(usuarioDb, servicoDb, espaco), manual: criarManualRepo(usuarioDb, servicoDb, espaco) }, e)
+  if (resposta.ok) {
+    revalidatePath('/veiculos', 'layout')
+    revalidatePath('/contas', 'layout')
+  }
+  return resposta
+}
+
+export async function apagarServicoAcao(e: { veiculoId: unknown; servicoId: unknown }) {
+  return executarManutencao((r) => vm.apagarServico(r, e))
 }

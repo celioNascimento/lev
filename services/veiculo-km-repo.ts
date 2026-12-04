@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Espaco } from '@/lib/espaco/espaco'
-import { registrosDeKm, type Abastecimento, type Leitura, type RegistroKm } from '@/lib/veiculos/km'
+import { registrosDeKm, type Abastecimento, type KmDeServico, type Leitura, type RegistroKm } from '@/lib/veiculos/km'
 import { ehCombustivel } from '@/lib/veiculos/tipos'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
 import type { DadosAbastecimento, DadosLeitura, VeiculoKmRepo } from './veiculo-km'
@@ -35,6 +35,18 @@ export async function listarKmDoVeiculo(db: SupabaseClient, veiculoId: string): 
   }
 }
 
+// O km de cada serviço de manutenção (um por serviço, mesmo com vários itens). Sem a tabela (migration não aplicada), vem vazio.
+export async function listarKmDosServicos(db: SupabaseClient, veiculoId: string): Promise<KmDeServico[]> {
+  const { data, error } = await db.from('veiculo_manutencoes').select('servico_id, data, km').eq('veiculo_id', veiculoId).limit(2000)
+  if (error) {
+    if (tabelaAusente(error)) return []
+    falha('ler os serviços', error)
+  }
+  const mapa = new Map<string, KmDeServico>()
+  for (const r of data ?? []) mapa.set(String(r.servico_id), { servicoId: String(r.servico_id), data: String(r.data), km: Number(r.km) })
+  return [...mapa.values()]
+}
+
 export function criarVeiculoKmRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): VeiculoKmRepo {
   const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
@@ -46,8 +58,8 @@ export function criarVeiculoKmRepo(usuarioDb: SupabaseClient, servicoDb: Supabas
       return data ? { casaId: String(data.casa_id), combustivel: ehCombustivel(data.combustivel) ? data.combustivel : null } : null
     },
     async registrosKm(veiculoId): Promise<RegistroKm[]> {
-      const { leituras, abastecimentos } = await listarKmDoVeiculo(usuarioDb, veiculoId)
-      return registrosDeKm(leituras, abastecimentos)
+      const [{ leituras, abastecimentos }, servicos] = await Promise.all([listarKmDoVeiculo(usuarioDb, veiculoId), listarKmDosServicos(usuarioDb, veiculoId)])
+      return registrosDeKm(leituras, abastecimentos, servicos)
     },
     async criarLeitura(casaId, veiculoId, d: DadosLeitura) {
       const { error } = await servicoDb.from('veiculo_leituras').insert({ casa_id: casaId, veiculo_id: veiculoId, data: d.data, km: d.km })

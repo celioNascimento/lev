@@ -21,3 +21,10 @@ export const marcarCompraVeiculoAcao = editando(servidor.marcarCompraVeiculoAcao
 export const desmarcarCompraVeiculoAcao = editando(servidor.desmarcarCompraVeiculoAcao)
 export const lancarGastoVeiculoAcao = editando(servidor.lancarGastoVeiculoAcao)
 export const completarAbastecimentoAcao = editando(servidor.completarAbastecimentoAcao)
+
+// Manutenção: itens e serviços pertencem a um veículo que já existe (de um espaço só).
+export const criarPlanosAcao = editando(servidor.criarPlanosAcao)
+export const atualizarPlanoAcao = editando(servidor.atualizarPlanoAcao)
+export const apagarPlanoAcao = editando(servidor.apagarPlanoAcao)
+export const registrarServicoAcao = editando(servidor.registrarServicoAcao)
+export const apagarServicoAcao = editando(servidor.apagarServicoAcao)

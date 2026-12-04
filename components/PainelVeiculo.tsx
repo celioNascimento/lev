@@ -2,6 +2,7 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CartaoAbastecimentos } from '@/components/CartaoAbastecimentos'
 import { CartaoCustos, type CompraDoCartao, type ResumoCustos } from '@/components/CartaoCustos'
 import { CartaoKm } from '@/components/CartaoKm'
+import { CartaoManutencao } from '@/components/CartaoManutencao'
 import { CartaoParaCompletar, type CompraParaCompletar } from '@/components/CartaoParaCompletar'
 import type { OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { ConfiguracaoVeiculo } from '@/components/ConfiguracaoVeiculo'
@@ -9,7 +10,8 @@ import { formatarReais } from '@/lib/financas/formatar'
 import { calcularConsumo } from '@/lib/veiculos/consumo'
 import { dataBR, formatarConsumo } from '@/lib/veiculos/formatar'
 import type { CompraLivre } from '@/lib/veiculos/gastos'
-import { kmAtual, registrosDeKm, type Abastecimento, type Leitura } from '@/lib/veiculos/km'
+import { kmAtual, registrosDeKm, type Abastecimento, type KmDeServico, type Leitura } from '@/lib/veiculos/km'
+import type { ManutencaoDaTela } from '@/lib/veiculos/manutencao-tela'
 import { acoesTelaVeiculo } from '@/lib/menu-lev'
 import { descricaoDoVeiculo, formatarPlaca, ROTULO_COMBUSTIVEL, ROTULO_TIPO_VEICULO, type Veiculo } from '@/lib/veiculos/tipos'
 
@@ -24,17 +26,17 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
   )
 }
 
-export type Abrir = 'abastecer' | 'km' | 'gasto'
+export type Abrir = 'abastecer' | 'km' | 'gasto' | 'servico'
 
 // Tudo o que vem do dinheiro (Contas) já calculado no servidor. Sem isto a tela mostra só km e consumo.
 export type DadosDinheiro = { resumo: ResumoCustos; compras: CompraDoCartao[]; paraCompletar: CompraParaCompletar[]; comprasLivres: CompraLivre[]; opcoes: OpcaoVeiculo[] }
 
-// A tela de um veículo: no topo gasto no mês, custo por km (no centro) e consumo médio; depois para completar, custos, quilometragem, abastecimentos e os dados cadastrados.
+// A tela de um veículo: no topo gasto no mês, custo por km (no centro) e consumo médio; depois para completar, manutenção, custos, quilometragem, abastecimentos e os dados cadastrados.
 // Editar, arquivar e apagar ficam na folha "Configurações do veículo" (⋮). Manutenção, vencimentos e custos chegam nas próximas entregas.
 // `abrir` (vem do ⋮) abre já o formulário de abastecimento ou o de km.
-export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, dinheiro }: { veiculo: Veiculo; leituras: Leitura[]; abastecimentos: Abastecimento[]; hoje: string; abrir?: Abrir; dinheiro?: DadosDinheiro }) {
+export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, dinheiro, manutencao, servicosKm = [] }: { veiculo: Veiculo; leituras: Leitura[]; abastecimentos: Abastecimento[]; hoje: string; abrir?: Abrir; dinheiro?: DadosDinheiro; manutencao?: ManutencaoDaTela; servicosKm?: KmDeServico[] }) {
   const eletrico = veiculo.combustivel === 'eletrico'
-  const atual = kmAtual(registrosDeKm(leituras, abastecimentos))
+  const atual = kmAtual(registrosDeKm(leituras, abastecimentos, servicosKm))
   const consumo = calcularConsumo(abastecimentos)
   const descricao = descricaoDoVeiculo(veiculo)
   const linhas = [
@@ -60,6 +62,7 @@ export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, 
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         {dinheiro && <CartaoParaCompletar veiculoId={veiculo.id} compras={dinheiro.paraCompletar} eletrico={eletrico} hoje={hoje} />}
+        {manutencao && <CartaoManutencao key={`serv-${abrir === 'servico'}`} veiculoId={veiculo.id} hoje={hoje} manutencao={manutencao} compras={dinheiro?.comprasLivres} inicialAberto={abrir === 'servico'} />}
         {dinheiro && <CartaoCustos key={`gasto-${abrir === 'gasto'}`} veiculoId={veiculo.id} hoje={hoje} resumo={dinheiro.resumo} compras={dinheiro.compras} opcoes={dinheiro.opcoes} inicialAberto={abrir === 'gasto'} />}
         <CartaoKm key={`km-${abrir === 'km'}`} veiculoId={veiculo.id} atual={atual} leituras={leituras} hoje={hoje} inicialAberto={abrir === 'km'} />
         <CartaoAbastecimentos key={`ab-${abrir === 'abastecer'}`} veiculoId={veiculo.id} abastecimentos={abastecimentos} eletrico={eletrico} hoje={hoje} compras={dinheiro?.comprasLivres} inicialAberto={abrir === 'abastecer'} />
@@ -77,7 +80,7 @@ export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, 
         </section>
         <section aria-label="Próximas etapas" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Em breve</h2>
-          <p className="mt-1 text-base text-zinc-600">Revisões e vencimentos (IPVA, seguro) chegam nas próximas etapas.</p>
+          <p className="mt-1 text-base text-zinc-600">Vencimentos (IPVA, seguro, CNH) chegam na próxima etapa.</p>
         </section>
       </main>
     </>

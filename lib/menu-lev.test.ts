@@ -49,7 +49,7 @@ describe('ações da tela (⋮)', () => {
     expect(ACOES_LISTA_VEICULOS[0].itens[0].href).toBe('/veiculos?novo=1')
   })
 
-  it('Veículos: o ⋮ da tela de um veículo abre os formulários de abastecimento, gasto e km', () => {
-    expect(acoesTelaVeiculo('v1')[0].itens.map((i) => i.href)).toEqual(['/veiculos/v1?abastecer=1', '/veiculos/v1?gasto=1', '/veiculos/v1?km=1'])
+  it('Veículos: o ⋮ da tela de um veículo abre os formulários de abastecimento, serviço, gasto e km', () => {
+    expect(acoesTelaVeiculo('v1')[0].itens.map((i) => i.href)).toEqual(['/veiculos/v1?abastecer=1', '/veiculos/v1?servico=1', '/veiculos/v1?gasto=1', '/veiculos/v1?km=1'])
   })
 })

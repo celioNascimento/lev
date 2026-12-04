@@ -95,3 +95,36 @@ export function validarDataRegistro(entrada: unknown, hoje: string): Resultado<s
 export function validarTanqueCheio(entrada: unknown): Resultado<boolean> {
   return typeof entrada === 'boolean' ? { ok: true, valor: entrada } : falha('Diga se o tanque foi enchido ou não.')
 }
+
+// ---- Manutenção (PR 4) ----
+
+export function validarNomeItem(entrada: unknown): Resultado<string> {
+  if (typeof entrada !== 'string' || limpar(entrada) === '') return falha('Dê um nome ao item (ex.: Óleo e filtro).')
+  const t = limpar(entrada)
+  if (t.length < 2 || t.length > 60) return falha('O nome do item precisa ter de 2 a 60 letras.')
+  return { ok: true, valor: t }
+}
+
+function inteiroOpcional(entrada: unknown, nome: string, max: number): Resultado<number | null> {
+  if (vazio(entrada)) return { ok: true, valor: null }
+  const n = typeof entrada === 'number' ? entrada : typeof entrada === 'string' ? Number(entrada.trim().replace(/\./g, '').replace(/\s*(km|meses?)$/i, '')) : NaN
+  if (!Number.isInteger(n) || n < 1) return falha(`Informe ${nome} com números inteiros maiores que zero.`)
+  if (n > max) return falha(`${nome.charAt(0).toUpperCase()}${nome.slice(1)} parece alto demais. Confira e tente de novo.`)
+  return { ok: true, valor: n }
+}
+
+// Intervalo do item: a cada X km e/ou a cada X meses. Ao menos um dos dois.
+export function validarIntervalo(km: unknown, meses: unknown): Resultado<{ aCadaKm: number | null; aCadaMeses: number | null }> {
+  const k = inteiroOpcional(km, 'o intervalo em km', 500_000)
+  if (!k.ok) return k
+  const m = inteiroOpcional(meses, 'o intervalo em meses', 120)
+  if (!m.ok) return m
+  if (k.valor === null && m.valor === null) return falha('Informe a cada quantos km, a cada quantos meses, ou os dois.')
+  return { ok: true, valor: { aCadaKm: k.valor, aCadaMeses: m.valor } }
+}
+
+// Descrição de um serviço avulso (sem item na lista): 2 a 80 letras.
+export function validarDescricaoServico(entrada: unknown): Resultado<string> {
+  if (typeof entrada !== 'string' || limpar(entrada).length < 2 || limpar(entrada).length > 80) return falha('Descreva o serviço avulso em 2 a 80 letras.')
+  return { ok: true, valor: limpar(entrada) }
+}
