@@ -114,7 +114,7 @@ Sem blocos fixos e sem esconder o que é urgente: a urgência sobe para o topo *
 # Blocos de módulos (Lista de compras, Veículos e Cofre de senhas)
 
 ## O que é
-Dois blocos novos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
+Três blocos de módulos no catálogo, de largura inteira, que mostram uma **prévia do módulo** e levam à tela dele. Entram **desligados** para quem nunca personalizou (campo `padraoLigado` do catálogo): cada pessoa liga o que quer ver, na posição que quiser. Quem já tinha organizado a tela os recebe no fim da lista, também desligados.
 
 | Bloco | Mostra | Quem |
 |---|---|---|
