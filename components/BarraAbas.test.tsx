@@ -24,9 +24,10 @@ describe('BarraAbas', () => {
     expect(screen.getByRole('link', { name: /Cartão/ }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('aria-current')).toBeNull()
   })
-  it('tem quatro abas, incluindo Saúde', () => {
+  it('tem cinco abas, incluindo Pagar e Saúde', () => {
     render(<BarraAbas />)
-    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getAllByRole('link')).toHaveLength(5)
+    expect(screen.getByRole('link', { name: /Pagar/ }).getAttribute('href')).toBe('/contas/pagar')
     expect(screen.getByRole('link', { name: /Saúde/ }).getAttribute('href')).toBe('/contas/saude')
   })
   it('sem marcas, nenhuma aba ganha ponto', () => {

@@ -12,6 +12,7 @@ const icone = (d: string): ReactNode => (
 
 const ABAS = [
   { href: '/contas', rotulo: 'Mês', mantemMes: true, icone: icone('M4 20V10M10 20V4M16 20v-7M22 20H2') },
+  { href: '/contas/pagar', rotulo: 'Pagar', mantemMes: true, icone: icone('M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9') },
   { href: '/contas/cartao', rotulo: 'Cartão', mantemMes: false, icone: icone('M3 7h18v10H3zM3 11h18M7 15h3') },
   { href: '/contas/investimentos', rotulo: 'Investimentos', mantemMes: false, icone: icone('M3 17l6-6 4 4 8-8M15 7h6v6') },
   { href: '/contas/saude', rotulo: 'Saúde', mantemMes: false, icone: icone('M20.8 8.6a5 5 0 00-8.8-3.2 5 5 0 00-8.8 3.2c0 5.6 8.8 11 8.8 11s8.8-5.4 8.8-11z') },
@@ -34,7 +35,7 @@ export function BarraAbas({ marcas = [] }: { marcas?: readonly string[] }) {
               <Link
                 href={href}
                 aria-current={ativa ? 'page' : undefined}
-                className={`flex flex-col items-center gap-0.5 px-2 py-2.5 text-sm ${ativa ? 'font-semibold text-lev-destaque' : 'text-zinc-600'}`}
+                className={`flex flex-col items-center gap-0.5 px-1 py-2.5 text-xs sm:px-2 sm:text-sm ${ativa ? 'font-semibold text-lev-destaque' : 'text-zinc-600'}`}
               >
                 <span className="relative">
                   {a.icone}

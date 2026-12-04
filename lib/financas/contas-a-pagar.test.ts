@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import {
+  atrasadasAntes, linhaDeFatura, ordenarPorVencimento, rotuloDaSituacao, ocorrenciasDoMes, ocorreEm, resumirContas, situacaoDa, validarMesDeEncerramento, validarNovaConta, vencimentoNoMes,
+  type ContaAPagar, type PagamentoConta,
+} from './contas-a-pagar'
+
+const base: Omit<ContaAPagar, 'id' | 'nome' | 'recorrencia' | 'dia' | 'mes' | 'dataAvulsa'> = { grupo: 'Moradia', sub: null, valorEstimado: 100, inicio: '2026-10', fim: null }
+const luz: ContaAPagar = { ...base, id: 'a', nome: 'Luz', recorrencia: 'mensal', dia: 10, mes: null, dataAvulsa: null }
+const ipva: ContaAPagar = { ...base, id: 'b', nome: 'IPVA', recorrencia: 'anual', dia: 20, mes: 12, dataAvulsa: null, valorEstimado: 1500 }
+const conserto: ContaAPagar = { ...base, id: 'c', nome: 'Conserto', recorrencia: 'avulsa', dia: null, mes: null, dataAvulsa: '2026-12-05', valorEstimado: 300, inicio: '2026-12' }
+const pag = (contaId: string, competencia: string, valorReal = 90): PagamentoConta => ({ contaId, competencia, valorReal, pagoEm: `${competencia}-10`, forma: 'banco', transacaoId: null })
+
+describe('ocorreEm e vencimentoNoMes', () => {
+  it('mensal vale do início ao fim', () => {
+    expect(ocorreEm(luz, '2026-09')).toBe(false)
+    expect(ocorreEm(luz, '2026-10')).toBe(true)
+    expect(ocorreEm({ ...luz, fim: '2026-11' }, '2026-12')).toBe(false)
+    expect(ocorreEm({ ...luz, fim: '2026-11' }, '2026-11')).toBe(true)
+  })
+  it('anual só no mês certo e avulsa só no mês da data', () => {
+    expect(ocorreEm(ipva, '2026-12')).toBe(true)
+    expect(ocorreEm(ipva, '2026-11')).toBe(false)
+    expect(ocorreEm(conserto, '2026-12')).toBe(true)
+    expect(ocorreEm(conserto, '2027-12')).toBe(false)
+  })
+  it('dia 31 em mês curto vira o último dia', () => {
+    const c = { ...luz, dia: 31 }
+    expect(vencimentoNoMes(c, '2026-11')).toBe('2026-11-30')
+    expect(vencimentoNoMes(c, '2028-02')).toBe('2028-02-29')
+    expect(vencimentoNoMes(conserto, '2026-12')).toBe('2026-12-05')
+  })
+})
+
+describe('situacaoDa', () => {
+  it('classifica pelo dia de hoje', () => {
+    expect(situacaoDa('2026-12-10', true, '2026-12-20')).toBe('paga')
+    expect(situacaoDa('2026-12-03', false, '2026-12-04')).toBe('atrasada')
+    expect(situacaoDa('2026-12-04', false, '2026-12-04')).toBe('hoje')
+    expect(situacaoDa('2026-12-07', false, '2026-12-04')).toBe('em_breve')
+    expect(situacaoDa('2026-12-08', false, '2026-12-04')).toBe('a_vencer')
+  })
+})
+
+describe('ocorrenciasDoMes, atrasadasAntes e resumirContas', () => {
+  const contas = [luz, ipva, conserto]
+  it('lista o mês por vencimento com o pagamento ligado', () => {
+    const lista = ocorrenciasDoMes(contas, [pag('a', '2026-12')], '2026-12', '2026-12-04')
+    expect(lista.map((o) => [o.nome, o.vencimento, o.situacao])).toEqual([
+      ['Conserto', '2026-12-05', 'em_breve'],
+      ['Luz', '2026-12-10', 'paga'],
+      ['IPVA', '2026-12-20', 'a_vencer'],
+    ])
+  })
+  it('acha as atrasadas de meses anteriores, só as sem pagamento', () => {
+    const atrasadas = atrasadasAntes(contas, [pag('a', '2026-10')], '2026-12', '2026-12-04')
+    expect(atrasadas.map((o) => [o.nome, o.competencia])).toEqual([['Luz', '2026-11']])
+  })
+  it('resume: falta pelo estimado e pago pelo real', () => {
+    const lista = ocorrenciasDoMes(contas, [pag('a', '2026-12', 87.5)], '2026-12', '2026-12-04')
+    expect(resumirContas(lista)).toEqual({ falta: 1800, pago: 87.5, faltam: 2, pagas: 1, atrasadas: 0 })
+  })
+})
+
+describe('validarNovaConta', () => {
+  const ok = { nome: 'Internet', grupo: 'Moradia', recorrencia: 'mensal', dia: '15', valorEstimado: '99,90' }
+  it('aceita mensal e começa no mês de hoje', () => {
+    const r = validarNovaConta(ok, '2026-12-04')
+    expect(r).toEqual({ ok: true, valor: { nome: 'Internet', grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia: 15, mes: null, dataAvulsa: null, valorEstimado: 99.9, inicio: '2026-12' } })
+  })
+  it('anual exige mês; avulsa exige data e pode ser de mês passado', () => {
+    expect(validarNovaConta({ ...ok, recorrencia: 'anual' }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, recorrencia: 'anual', mes: 3 }, '2026-12-04')).toMatchObject({ ok: true, valor: { mes: 3, inicio: '2026-12' } })
+    expect(validarNovaConta({ ...ok, recorrencia: 'avulsa' }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, recorrencia: 'avulsa', data: '2026-11-20' }, '2026-12-04')).toMatchObject({ ok: true, valor: { dataAvulsa: '2026-11-20', inicio: '2026-11' } })
+  })
+  it('recusa dado ruim', () => {
+    expect(validarNovaConta({ ...ok, dia: 32 }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, valorEstimado: 0 }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, grupo: '' }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, recorrencia: 'semanal' }, '2026-12-04')).toMatchObject({ ok: false })
+    expect(validarNovaConta({ ...ok, recorrencia: 'avulsa', data: '2026-02-31' }, '2026-12-04')).toMatchObject({ ok: false })
+  })
+})
+
+describe('validarMesDeEncerramento', () => {
+  it('o último mês é o anterior ao escolhido, e não pode ser o primeiro', () => {
+    expect(validarMesDeEncerramento('2026-12', luz)).toEqual({ ok: true, valor: '2026-11' })
+    expect(validarMesDeEncerramento('2026-10', luz)).toMatchObject({ ok: false })
+    expect(validarMesDeEncerramento('x', luz)).toMatchObject({ ok: false })
+  })
+})
+
+describe('fatura do cartão na lista', () => {
+  it('fatura paga conta como paga e entra no "já pago"; a aberta entra no "falta"', () => {
+    const paga = linhaDeFatura({ cartaoId: 'k', nome: 'Nubank', competencia: '2026-12', vencimento: '2026-12-07', valor: 1000, paga: true }, '2026-12-04')
+    const aberta = linhaDeFatura({ cartaoId: 'j', nome: 'Inter', competencia: '2026-12', vencimento: '2026-12-02', valor: 500.5, paga: false }, '2026-12-04')
+    expect(paga.situacao).toBe('paga')
+    expect(aberta.situacao).toBe('atrasada')
+    expect(resumirContas([paga, aberta])).toEqual({ falta: 500.5, pago: 1000, faltam: 1, pagas: 1, atrasadas: 1 })
+  })
+  it('ordena por vencimento e depois por nome', () => {
+    const l = ordenarPorVencimento([{ vencimento: '2026-12-10', nome: 'B' }, { vencimento: '2026-12-02', nome: 'Z' }, { vencimento: '2026-12-10', nome: 'A' }])
+    expect(l.map((x) => x.nome)).toEqual(['Z', 'A', 'B'])
+  })
+})
+
+describe('rotuloDaSituacao', () => {
+  const l = (situacao: 'paga' | 'atrasada' | 'hoje' | 'em_breve' | 'a_vencer', vencimento: string, pagamento: { pagoEm?: string } | null = null) => rotuloDaSituacao({ situacao, vencimento, pagamento }, '2026-12-04')
+  it('escreve cada situação', () => {
+    expect(l('paga', '2026-12-10', { pagoEm: '2026-12-09' })).toBe('Paga em 09/12')
+    expect(l('paga', '2026-12-10', {})).toBe('Paga')
+    expect(l('atrasada', '2026-12-02')).toBe('Venceu 02/12')
+    expect(l('hoje', '2026-12-04')).toBe('Vence hoje')
+    expect(l('em_breve', '2026-12-05')).toBe('Vence em 1 dia')
+    expect(l('em_breve', '2026-12-07')).toBe('Vence em 3 dias')
+    expect(l('a_vencer', '2026-12-20')).toBe('Vence 20/12')
+  })
+})

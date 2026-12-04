@@ -14,7 +14,7 @@ export function criarManualRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
   const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
   return {
     obterCasaId: () => pers.obterCasaId(),
-    salvarRegraTransacao: (casaId, id, grupo) => pers.salvarRegraTransacao(casaId, id, grupo),
+    salvarRegraTransacao: (casaId, id, grupo, sub = null) => pers.salvarRegraTransacao(casaId, id, grupo, sub),
     apagarRegraTransacao: (id) => pers.apagarRegraTransacao(id),
     salvarNota: (casaId, id, nota) => pers.salvarNota(casaId, id, nota),
     removerNota: (id) => pers.removerNota(id),
