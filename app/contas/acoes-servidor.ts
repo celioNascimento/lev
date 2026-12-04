@@ -391,6 +391,10 @@ export async function confirmarPagamentoExtratoAcao(e: { contaId: unknown; compe
   return executarContasAPagar((r) => cp.confirmarPagamentoExtrato(r, e))
 }
 
+export async function vincularAoExtratoAcao(e: { contaId: unknown; competencia: unknown; transacaoId: unknown }) {
+  return executarContasAPagar((r) => cp.vincularAoExtrato(r, e))
+}
+
 export async function recusarSugestaoAcao(e: { contaId: unknown; competencia: unknown; transacaoId: unknown }) {
   return executarContasAPagar((r) => cp.recusarSugestao(r, e))
 }

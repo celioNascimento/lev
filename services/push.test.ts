@@ -1,0 +1,153 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { ContaComCasa } from '@/lib/financas/contas-a-pagar-push'
+import { desligarAviso, enviarAvisosDeContas, ligarAviso, validarAssinatura, type Assinatura, type AssinaturasRepo, type AvisosRepo, type Enviar } from './push'
+
+const conta = (id: string, nome: string, casaId: string, dia: number): ContaComCasa => ({
+  id, nome, casaId, grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia, mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-12', fim: null,
+})
+const cel = (id: string, userId: string): Assinatura => ({ id, userId, endpoint: `https://push.exemplo/${id}`, p256dh: 'p', auth: 'a' })
+
+function repoFalso(o: Partial<AvisosRepo> = {}): AvisosRepo & { removidas: string[][] } {
+  const removidas: string[][] = []
+  return {
+    contas: async () => [conta('luz', 'Luz', 'familia', 10), conta('academia', 'Academia', 'pessoal-celio', 10)],
+    pagamentos: async () => [],
+    membros: async () => [
+      { userId: 'celio', casaId: 'familia' }, { userId: 'celio', casaId: 'pessoal-celio' },
+      { userId: 'gih', casaId: 'familia' }, { userId: 'gih', casaId: 'pessoal-gih' },
+    ],
+    assinaturas: async () => [cel('c1', 'celio'), cel('g1', 'gih')],
+    removerAssinaturas: async (ids) => { removidas.push(ids) },
+    removidas,
+    ...o,
+  }
+}
+
+describe('enviarAvisosDeContas', () => {
+  it('cada pessoa recebe só o que é dela: a família chega nos dois e o "Meu" só no dono', async () => {
+    const enviadas: [string, string][] = []
+    const enviar: Enviar = async (a, aviso) => { enviadas.push([a.userId, aviso.corpo]); return 'ok' }
+    const r = await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-10')
+    expect(enviadas).toEqual([['celio', 'Vencem hoje: Academia, Luz'], ['gih', 'Vence hoje: Luz']])
+    expect(r).toMatchObject({ itens: 2, pessoas: 2, enviados: 2, expiradas: 0, falhas: 0 })
+  })
+
+  it('sem nada para avisar, nem consulta membros e assinaturas nem envia', async () => {
+    const membros = vi.fn(async () => [])
+    const assinaturas = vi.fn(async () => [])
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const r = await enviarAvisosDeContas(repoFalso({ membros, assinaturas }), enviar, '2026-12-03')
+    expect(r.itens).toBe(0)
+    expect(enviar).not.toHaveBeenCalled()
+    expect(membros).not.toHaveBeenCalled()
+    expect(assinaturas).not.toHaveBeenCalled()
+  })
+
+  it('conta paga não gera aviso', async () => {
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const repo = repoFalso({ pagamentos: async () => [
+      { contaId: 'luz', competencia: '2026-12', valorReal: 100, pagoEm: '2026-12-08', forma: 'banco', transacaoId: null },
+      { contaId: 'academia', competencia: '2026-12', valorReal: 100, pagoEm: '2026-12-08', forma: 'banco', transacaoId: null },
+    ] })
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10')
+    expect(r.itens).toBe(0)
+    expect(enviar).not.toHaveBeenCalled()
+  })
+
+  it('pessoa sem o aviso ligado (sem assinatura) não recebe, e quem não é de nenhuma casa também não', async () => {
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const repo = repoFalso({ assinaturas: async () => [cel('x1', 'estranho'), cel('g1', 'gih')] })
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10')
+    expect(enviar).toHaveBeenCalledTimes(1)
+    expect(r.pessoas).toBe(1)
+  })
+
+  it('manda para todos os celulares da pessoa', async () => {
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const repo = repoFalso({ assinaturas: async () => [cel('g1', 'gih'), cel('g2', 'gih')] })
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10')
+    expect(enviar).toHaveBeenCalledTimes(2)
+    expect(r).toMatchObject({ pessoas: 1, enviados: 2 })
+  })
+
+  it('assinatura expirada é removida; falha comum não remove e não derruba as outras', async () => {
+    const repo = repoFalso({ assinaturas: async () => [cel('c1', 'celio'), cel('c2', 'celio'), cel('g1', 'gih')] })
+    const enviar: Enviar = async (a) => (a.id === 'c1' ? 'expirada' : a.id === 'c2' ? 'falhou' : 'ok')
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10')
+    expect(r).toMatchObject({ enviados: 1, expiradas: 1, falhas: 1 })
+    expect(repo.removidas).toEqual([['c1']])
+  })
+
+  it('um envio que lança erro conta como falha e segue com os outros', async () => {
+    const enviar: Enviar = async (a) => { if (a.userId === 'celio') throw new Error('rede'); return 'ok' }
+    const r = await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-10')
+    expect(r).toMatchObject({ enviados: 1, falhas: 1 })
+  })
+
+  it('o texto enviado nunca leva valor', async () => {
+    const corpos: string[] = []
+    await enviarAvisosDeContas(repoFalso(), async (_a, aviso) => { corpos.push(aviso.corpo); return 'ok' }, '2026-12-10')
+    for (const c of corpos) expect(c).not.toMatch(/R\$|\d/)
+  })
+})
+
+describe('validarAssinatura', () => {
+  const boa = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: 'chave', auth: 'segredo' }
+
+  it('aceita endereço https com as duas chaves', () => {
+    expect(validarAssinatura(boa)).toEqual({ ok: true, valor: boa })
+  })
+
+  it.each([
+    ['http', { ...boa, endpoint: 'http://exemplo.com/x' }],
+    ['lixo', { ...boa, endpoint: 'isto não é endereço' }],
+    ['javascript', { ...boa, endpoint: 'javascript:alert(1)' }],
+    ['vazio', { ...boa, endpoint: '' }],
+    ['gigante', { ...boa, endpoint: `https://x.com/${'a'.repeat(1001)}` }],
+    ['sem p256dh', { ...boa, p256dh: '' }],
+    ['sem auth', { ...boa, auth: undefined }],
+    ['auth número', { ...boa, auth: 5 }],
+  ])('recusa %s', (_nome, entrada) => {
+    expect(validarAssinatura(entrada).ok).toBe(false)
+  })
+})
+
+describe('ligarAviso e desligarAviso', () => {
+  const fake = (): AssinaturasRepo & { guardadas: unknown[]; removidas: unknown[] } => {
+    const guardadas: unknown[] = []
+    const removidas: unknown[] = []
+    return { guardar: async (u, a) => { guardadas.push([u, a]) }, remover: async (u, e) => { removidas.push([u, e]) }, guardadas, removidas }
+  }
+  const boa = { endpoint: 'https://push.exemplo/1', p256dh: 'p', auth: 'a' }
+
+  it('liga guardando para a pessoa logada', async () => {
+    const repo = fake()
+    expect(await ligarAviso(repo, 'celio', boa)).toEqual({ ok: true })
+    expect(repo.guardadas).toEqual([['celio', boa]])
+  })
+
+  it('não grava nada se a assinatura é inválida', async () => {
+    const repo = fake()
+    expect((await ligarAviso(repo, 'celio', { ...boa, endpoint: 'http://x.com' })).ok).toBe(false)
+    expect(repo.guardadas).toEqual([])
+  })
+
+  it('erro do banco vira mensagem amigável, sem vazar detalhe', async () => {
+    const repo: AssinaturasRepo = { guardar: async () => { throw new Error('duplicate key value violates ...') }, remover: async () => {} }
+    const r = await ligarAviso(repo, 'celio', boa)
+    expect(r).toEqual({ ok: false, erro: 'Não consegui ligar o aviso agora. Tente de novo.' })
+  })
+
+  it('desliga só o endereço da própria pessoa', async () => {
+    const repo = fake()
+    expect(await desligarAviso(repo, 'gih', 'https://push.exemplo/1')).toEqual({ ok: true })
+    expect(repo.removidas).toEqual([['gih', 'https://push.exemplo/1']])
+  })
+
+  it('desligar com endereço vazio ou estranho é recusado', async () => {
+    const repo = fake()
+    expect((await desligarAviso(repo, 'gih', '')).ok).toBe(false)
+    expect((await desligarAviso(repo, 'gih', 42)).ok).toBe(false)
+    expect(repo.removidas).toEqual([])
+  })
+})

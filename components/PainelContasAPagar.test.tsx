@@ -6,13 +6,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }), us
 vi.mock('@/app/contas/acoes', () => ({
   criarContaAPagarAcao: vi.fn(), editarContaAPagarAcao: vi.fn(), encerrarContaAPagarAcao: vi.fn(),
   excluirContaAPagarAcao: vi.fn(), marcarContaPagaAcao: vi.fn(), desmarcarContaPagaAcao: vi.fn(),
-  confirmarPagamentoExtratoAcao: vi.fn(), recusarSugestaoAcao: vi.fn(), resolverDuplicidadeAcao: vi.fn(),
+  confirmarPagamentoExtratoAcao: vi.fn(), recusarSugestaoAcao: vi.fn(), resolverDuplicidadeAcao: vi.fn(), vincularAoExtratoAcao: vi.fn(),
 }))
 vi.mock('@/components/MenuLev', () => ({ MenuLev: () => null }))
 vi.mock('@/components/MenuAcoes', () => ({ MenuAcoes: () => null }))
 
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
-import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
+import type { Candidata, Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 import { linhaDeFatura, resumirContas, type OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
 import { PainelContasAPagar } from './PainelContasAPagar'
 
@@ -28,7 +28,7 @@ const antiga: OcorrenciaConta = { ...base, contaId: 'd', nome: 'Gás', competenc
 const fatura = linhaDeFatura({ cartaoId: 'k1', nome: 'Fatura Nubank', competencia: '2026-12', vencimento: '2026-12-07', valor: 900, paga: false }, HOJE)
 
 const ok = async () => ({ ok: true as const })
-const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok), confirmarExtrato: vi.fn(ok), recusar: vi.fn(ok), duplicidade: vi.fn(ok) }) as unknown as AcoesContasAPagar
+const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok), confirmarExtrato: vi.fn(ok), recusar: vi.fn(ok), duplicidade: vi.fn(ok), vincular: vi.fn(ok) }) as unknown as AcoesContasAPagar
 
 function montar(acoes = acoesFalsas(), extras: Partial<Parameters<typeof PainelContasAPagar>[0]> = {}) {
   const doMes = [internet, agua, luz, fatura]
@@ -180,5 +180,62 @@ describe('PainelContasAPagar', () => {
   it('sem correspondência, nenhum aviso', () => {
     montar()
     expect(screen.queryByText(/Parece/)).toBeNull()
+  })
+})
+
+describe('PainelContasAPagar: vincular a um lançamento', () => {
+  const enel: Candidata = { id: 't-enel', dia: '2026-12-09', valor: 118.4, descricao: 'ENEL DISTRIBUICAO', grupo: 'Moradia', sub: null, categoria: 'grupo' }
+  const mercado: Candidata = { id: 't-mercado', dia: '2026-12-08', valor: 45, descricao: 'MERCADO CENTRAL', grupo: 'Mercado', sub: null, categoria: null }
+
+  it('conta aberta: escolhe a saída, confere o texto e vincula só depois do toque em Vincular', async () => {
+    const acoes = montar(acoesFalsas(), { candidatas: { 'a|2026-12': [enel, mercado] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Luz' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular a um lançamento' }))
+    expect(screen.getByText(/marcada como paga pelo banco, com o valor e o dia do lançamento/)).toBeTruthy()
+    expect(screen.getByText(/Mesmo grupo/)).toBeTruthy()
+    const vincular = screen.getByRole('button', { name: 'Vincular' }) as HTMLButtonElement
+    expect(vincular.disabled).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: /ENEL DISTRIBUICAO/ }))
+    expect(acoes.vincular).not.toHaveBeenCalled()
+    await userEvent.click(vincular)
+    await waitFor(() => expect(acoes.vincular).toHaveBeenCalledWith({ contaId: 'a', competencia: '2026-12', transacaoId: 't-enel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('conta paga pelo banco sem ligação: oferece "Vincular ao extrato" e avisa que o valor e o dia mudam', async () => {
+    const acoes = montar(acoesFalsas(), { candidatas: { 'c|2026-12': [enel] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Internet' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular ao extrato' }))
+    expect(screen.getByText(/passam a ser os do lançamento/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: /ENEL DISTRIBUICAO/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular' }))
+    await waitFor(() => expect(acoes.vincular).toHaveBeenCalledWith({ contaId: 'c', competencia: '2026-12', transacaoId: 't-enel' }))
+  })
+
+  it('sem candidatas na conta (já ligada, em dinheiro ou fatura), o botão nem aparece', async () => {
+    montar(acoesFalsas(), { candidatas: { 'a|2026-12': [enel] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Internet' }))
+    expect(screen.queryByRole('button', { name: 'Vincular ao extrato' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Vincular a um lançamento' })).toBeNull()
+  })
+
+  it('sem nenhuma saída parecida, explica e não deixa vincular', async () => {
+    montar(acoesFalsas(), { candidatas: { 'a|2026-12': [] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Luz' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular a um lançamento' }))
+    expect(screen.getByText(/Não encontrei saídas recentes/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Vincular' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('erro do servidor aparece e a folha continua aberta', async () => {
+    const acoes = acoesFalsas()
+    acoes.vincular = vi.fn(async () => ({ ok: false as const, erro: 'Essa movimentação já está ligada a outro pagamento.' })) as unknown as AcoesContasAPagar['vincular']
+    montar(acoes, { candidatas: { 'a|2026-12': [enel] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Luz' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular a um lançamento' }))
+    await userEvent.click(screen.getByRole('button', { name: /ENEL DISTRIBUICAO/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('já está ligada a outro pagamento')
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })

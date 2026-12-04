@@ -3,7 +3,7 @@ import type { PedidoContas } from '@/components/ContasDoMes'
 import { PainelContasAPagar } from '@/components/PainelContasAPagar'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { faturaDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
-import { acharCorrespondencias, saidasDoExtrato } from '@/lib/financas/contas-a-pagar-extrato'
+import { acharCorrespondencias, candidatasParaVincular, saidasDoExtrato, type Candidata } from '@/lib/financas/contas-a-pagar-extrato'
 import { atrasadasAntes, linhaDeFatura, ocorrenciasDoMes, ordenarPorVencimento, resumirContas, type LinhaPagar, type OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
 import { comFechamentos, configEfetiva, proximoVencimento, vencimentoDaFatura } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
@@ -64,12 +64,16 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
 
   // O que o extrato trouxe de parecido: "parece paga" (conta aberta) e "parece o mesmo pagamento" (paga em dinheiro).
   const ocorrencias = [...atrasadas, ...doMes.filter((l): l is OcorrenciaConta => l.tipo === 'conta')]
-  const correspondencias = acharCorrespondencias({
-    ocorrencias,
-    saidas: saidasDoExtrato(transacoes, categorias.regras),
-    vinculadas: new Set(pagamentos.flatMap((p) => (p.transacaoId ? [p.transacaoId] : []))),
-    recusadas,
-  })
+  const saidas = saidasDoExtrato(transacoes, categorias.regras)
+  const vinculadas = new Set(pagamentos.flatMap((p) => (p.transacaoId ? [p.transacaoId] : [])))
+  const correspondencias = acharCorrespondencias({ ocorrencias, saidas, vinculadas, recusadas })
 
-  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} />
+  // Para "Vincular a um lançamento": só contas ainda abertas ou já pagas pelo banco sem ligação com o extrato.
+  const candidatas: Record<string, Candidata[]> = {}
+  for (const o of ocorrencias) {
+    if (o.pagamento && (o.pagamento.forma !== 'banco' || o.pagamento.transacaoId)) continue
+    candidatas[`${o.contaId}|${o.competencia}`] = candidatasParaVincular(o, saidas, vinculadas)
+  }
+
+  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} />
 }

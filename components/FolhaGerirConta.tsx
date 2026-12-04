@@ -8,12 +8,13 @@ import { ACOES_CONTAS_A_PAGAR, useGerirConta, type AcoesContasAPagar } from '@/h
 import type { OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
 import { deslocarMes } from '@/lib/financas/periodo'
 
-type Props = { conta: OcorrenciaConta; grupos: string[]; fechar: () => void; acoes?: AcoesContasAPagar }
+// aoVincular só vem quando há como vincular esta conta ao extrato (aberta, ou paga pelo banco sem ligação).
+type Props = { conta: OcorrenciaConta; grupos: string[]; fechar: () => void; aoVincular?: () => void; acoes?: AcoesContasAPagar }
 
 const botaoSecundario = 'min-h-12 w-full rounded-full border border-zinc-300 px-5 text-base font-semibold text-zinc-800 disabled:opacity-60'
 
 // As opções de uma conta: desmarcar como paga, editar, encerrar a partir de um mês e excluir.
-export function FolhaGerirConta({ conta, grupos, fechar, acoes = ACOES_CONTAS_A_PAGAR }: Props) {
+export function FolhaGerirConta({ conta, grupos, fechar, aoVincular, acoes = ACOES_CONTAS_A_PAGAR }: Props) {
   const { enviando, erro, desmarcar, encerrar, excluir } = useGerirConta(acoes, fechar)
   const [mesFim, setMesFim] = useState(deslocarMes(conta.competencia, 1))
   const [confirmaExcluir, setConfirmaExcluir] = useState(false)
@@ -21,6 +22,14 @@ export function FolhaGerirConta({ conta, grupos, fechar, acoes = ACOES_CONTAS_A_
 
   return (
     <Folha titulo={conta.nome} fechar={fechar}>
+      {aoVincular && (
+        <div className="mt-3">
+          <button type="button" disabled={enviando} onClick={aoVincular} className={botaoSecundario}>
+            {paga ? 'Vincular ao extrato' : 'Vincular a um lançamento'}
+          </button>
+          <p className="mt-1 px-1 text-sm text-zinc-600">{paga ? 'Liga esta conta paga a uma saída do extrato.' : 'Escolha a saída do extrato que é desta conta.'}</p>
+        </div>
+      )}
       {paga && conta.pagamento && (
         <div className="mt-3">
           <button type="button" disabled={enviando} onClick={() => void desmarcar(conta.contaId, conta.competencia)} className={botaoSecundario}>

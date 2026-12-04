@@ -1,7 +1,8 @@
+import { AvisoNoCelular } from '@/components/AvisoNoCelular'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { ListaContasAPagar } from '@/components/ListaContasAPagar'
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
-import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
+import type { Candidata, Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 import type { LinhaPagar, OcorrenciaConta, ResumoContas } from '@/lib/financas/contas-a-pagar'
 import { formatarReais } from '@/lib/financas/formatar'
 
@@ -14,11 +15,12 @@ type Props = {
   manuais: { id: string; nome: string }[]
   hoje: string
   correspondencias?: Correspondencia[]
+  candidatas?: Record<string, Candidata[]>
   acoes?: AcoesContasAPagar
 }
 
 // A aba Contas a pagar: quanto falta pagar, quanto já foi, e a lista do mês para ir marcando.
-export function PainelContasAPagar({ mes, doMes, atrasadas, resumo, grupos, manuais, hoje, correspondencias, acoes }: Props) {
+export function PainelContasAPagar({ mes, doMes, atrasadas, resumo, grupos, manuais, hoje, correspondencias, candidatas, acoes }: Props) {
   const detalhe = resumo.faltam === 0 ? 'Tudo pago' : `${resumo.faltam} ${resumo.faltam === 1 ? 'conta' : 'contas'}${resumo.atrasadas > 0 ? `, ${resumo.atrasadas} atrasada${resumo.atrasadas === 1 ? '' : 's'}` : ''}`
   return (
     <>
@@ -34,7 +36,8 @@ export function PainelContasAPagar({ mes, doMes, atrasadas, resumo, grupos, manu
         mes={{ atual: mes.atual, hoje: mes.hoje, rota: '/contas/pagar', limite: mes.limite }}
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
-        <ListaContasAPagar doMes={doMes} atrasadas={atrasadas} grupos={grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} acoes={acoes} />
+        <ListaContasAPagar doMes={doMes} atrasadas={atrasadas} grupos={grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} acoes={acoes} />
+        <AvisoNoCelular />
         <p className="px-1 text-sm text-zinc-600">O valor com ~ é o estimado; ao pagar, você informa o real. A fatura do cartão marca sozinha quando o Lev vê o pagamento.</p>
       </main>
     </>

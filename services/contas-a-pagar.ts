@@ -180,6 +180,30 @@ export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e
 
 type EntradaExtrato = { contaId: unknown; competencia: unknown; transacaoId: unknown }
 
+// "Vincular a um lançamento": a pessoa escolhe à mão uma saída do extrato para a conta.
+//  - Conta ainda aberta: marca como paga pelo banco, com o valor e o dia da saída.
+//  - Conta já paga pelo banco, mas sem ligação: liga ao extrato e o valor real e o dia passam a ser os da saída.
+//  - Conta paga em dinheiro: não se vincula à mão (o gasto manual já existe); o Lev avisa quando o extrato trouxer a saída igual.
+export function vincularAoExtrato(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const { casaId, conta } = achada
+    if (!ocorreEm(conta, e.competencia)) return { ok: false, erro: 'Essa conta não vence nesse mês.' }
+    const pagamento = await repo.pagamento(conta.id, e.competencia)
+    if (pagamento?.forma === 'dinheiro') return { ok: false, erro: 'Esta conta foi paga em dinheiro. Quando o extrato trouxer a saída igual, o Lev pergunta se é o mesmo pagamento.' }
+    if (pagamento?.transacaoId) return { ok: false, erro: 'Esta conta já está ligada a uma movimentação do extrato.' }
+    const saida = await repo.saidaDoExtrato(e.transacaoId)
+    if (!saida) return { ok: false, erro: 'Movimentação não encontrada.' }
+    if (await repo.transacaoJaLigada(e.transacaoId)) return { ok: false, erro: 'Essa movimentação já está ligada a outro pagamento.' }
+    if (pagamento) await repo.trocarPorExtrato(conta.id, e.competencia, { valorReal: saida.valor, pagoEm: saida.dia, transacaoId: e.transacaoId })
+    else await repo.salvarPagamento(casaId, { contaId: conta.id, competencia: e.competencia, valorReal: saida.valor, pagoEm: saida.dia, forma: 'banco', transacaoId: e.transacaoId })
+    return { ok: true }
+  })
+}
+
 // "Parece paga: confirmar?": liga a conta à saída do extrato. O valor real e o dia vêm da própria saída.
 export function confirmarPagamentoExtrato(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
   return tentar(async () => {
