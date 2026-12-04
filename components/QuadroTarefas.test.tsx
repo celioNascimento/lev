@@ -7,7 +7,7 @@ import { QuadroTarefas } from './QuadroTarefas'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/quadro/acoes', () => ({ criarTarefaAcao: vi.fn(), marcarTarefaAcao: vi.fn(), conferirTarefaAcao: vi.fn(), apagarTarefaAcao: vi.fn() }))
+vi.mock('@/app/quadro/acoes', () => ({ criarTarefaAcao: vi.fn(), marcarTarefaAcao: vi.fn(), conferirTarefaAcao: vi.fn(), apagarTarefaAcao: vi.fn(), editarTarefaAcao: vi.fn(), privacidadeTarefaAcao: vi.fn() }))
 
 const HOJE = '2026-12-04'
 const MEMBROS: Membro[] = [
@@ -16,11 +16,11 @@ const MEMBROS: Membro[] = [
   { userId: 'bia', nome: 'Bia', papel: 'filho' },
   { userId: 'tab', nome: 'Sala', papel: 'quadro' },
 ]
-const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: 't1', responsavelId: 'leo', criadoPor: 'ana', titulo: 'Dever de casa', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, feitaEm: null, conferidaEm: null, ...o })
+const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: 't1', responsavelId: 'leo', criadoPor: 'ana', titulo: 'Dever de casa', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, privada: false, feitaEm: null, conferidaEm: null, ...o })
 
 function acoes(): AcoesTarefas {
   const ok = async () => ({ ok: true as const })
-  return { criar: vi.fn(ok), marcar: vi.fn(ok), conferir: vi.fn(ok), apagar: vi.fn(ok) }
+  return { criar: vi.fn(ok), editar: vi.fn(ok), marcar: vi.fn(ok), conferir: vi.fn(ok), privacidade: vi.fn(ok), apagar: vi.fn(ok) }
 }
 const base = { membros: MEMBROS, hoje: HOJE }
 
@@ -56,7 +56,7 @@ describe('QuadroTarefas: filho', () => {
     fireEvent.change(screen.getByLabelText('O que precisa ser feito?'), { target: { value: 'Estudar inglês' } })
     fireEvent.click(screen.getByLabelText('Repete toda semana'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }))
-    await waitFor(() => expect(a.criar).toHaveBeenCalledWith({ titulo: 'Estudar inglês', materia: '', prazo: HOJE, repeteSemanal: true, responsavelId: 'leo' }))
+    await waitFor(() => expect(a.criar).toHaveBeenCalledWith({ titulo: 'Estudar inglês', materia: '', prazo: HOJE, repeteSemanal: true, privada: false, responsavelId: 'leo' }))
     await waitFor(() => expect(screen.queryByLabelText('O que precisa ser feito?')).toBeNull())
   })
 })
@@ -107,6 +107,55 @@ describe('QuadroTarefas: adulto', () => {
     fireEvent.change(screen.getByLabelText('O que precisa ser feito?'), { target: { value: 'Lição' } })
     fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Esse prazo já passou.')
+  })
+})
+
+describe('QuadroTarefas: editar e privacidade', () => {
+  it('adulto edita a tarefa no lugar do cartão e salva', async () => {
+    const a = acoes()
+    render(<QuadroTarefas {...base} tarefas={[tar()]} eu="ana" papel="adulto" acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect((screen.getByLabelText('O que precisa ser feito?') as HTMLInputElement).value).toBe('Dever de casa')
+    fireEvent.change(screen.getByLabelText('O que precisa ser feito?'), { target: { value: 'Dever de inglês' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(a.editar).toHaveBeenCalledWith({ id: 't1', titulo: 'Dever de inglês', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, privada: false, responsavelId: 'leo' }))
+    await waitFor(() => expect(screen.queryByLabelText('O que precisa ser feito?')).toBeNull())
+  })
+  it('cancelar a edição não chama o servidor', () => {
+    const a = acoes()
+    render(<QuadroTarefas {...base} tarefas={[tar()]} eu="ana" papel="adulto" acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(a.editar).not.toHaveBeenCalled()
+    expect(screen.getByText('Dever de casa')).toBeTruthy()
+  })
+  it('filho só edita a tarefa que criou para si', () => {
+    render(<QuadroTarefas {...base} tarefas={[tar({ criadoPor: 'ana' }), tar({ id: 't2', criadoPor: 'leo', titulo: 'Mochila' })]} eu="leo" papel="filho" acoes={acoes()} />)
+    expect(screen.getAllByRole('button', { name: 'Editar' }).length).toBe(1)
+  })
+  it('o dono esconde a tarefa do irmão e depois mostra de novo', async () => {
+    const a = acoes()
+    const { rerender } = render(<QuadroTarefas {...base} tarefas={[tar()]} eu="leo" papel="filho" acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder do irmão' }))
+    await waitFor(() => expect(a.privacidade).toHaveBeenCalledWith({ id: 't1', privada: true }))
+    rerender(<QuadroTarefas {...base} tarefas={[tar({ privada: true })]} eu="leo" papel="filho" acoes={a} />)
+    expect(screen.getByText(/· privada/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar para a família' }))
+    await waitFor(() => expect(a.privacidade).toHaveBeenCalledWith({ id: 't1', privada: false }))
+  })
+  it('o irmão não tem botão de privacidade na tarefa do outro', () => {
+    render(<QuadroTarefas {...base} tarefas={[tar()]} eu="bia" papel="filho" acoes={acoes()} />)
+    expect(screen.queryByRole('button', { name: 'Esconder do irmão' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
+  })
+  it('cria já privada', async () => {
+    const a = acoes()
+    render(<QuadroTarefas {...base} tarefas={[]} eu="leo" papel="filho" acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Nova tarefa' }))
+    fireEvent.change(screen.getByLabelText('O que precisa ser feito?'), { target: { value: 'Segredo' } })
+    fireEvent.click(screen.getByLabelText('Só quem recebeu e os adultos veem'))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }))
+    await waitFor(() => expect(a.criar).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Segredo', privada: true })))
   })
 })
 

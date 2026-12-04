@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Membro } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import type { Tarefa } from '@/lib/quadro/tarefas'
-import { apagarTarefa, conferirTarefa, criarTarefa, marcarTarefa, type TarefasRepo } from './quadro-tarefas'
+import { apagarTarefa, conferirTarefa, criarTarefa, editarTarefa, marcarTarefa, mudarPrivacidade, type TarefasRepo } from './quadro-tarefas'
 
 const HOJE = '2026-12-04'
 const AGORA = '2026-12-04T12:00:00.000Z'
@@ -19,7 +19,7 @@ const MEMBROS: Membro[] = [
   { userId: BIA, nome: 'Bia', papel: 'filho' },
   { userId: TAB, nome: 'Sala', papel: 'quadro' },
 ]
-const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: T1, responsavelId: LEO, criadoPor: ANA, titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, feitaEm: null, conferidaEm: null, ...o })
+const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: T1, responsavelId: LEO, criadoPor: ANA, titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, privada: false, feitaEm: null, conferidaEm: null, ...o })
 
 function repo(papel: PapelQuadro | null, t: Tarefa | null = tar(), extras: Partial<TarefasRepo> = {}) {
   const r = {
@@ -30,6 +30,8 @@ function repo(papel: PapelQuadro | null, t: Tarefa | null = tar(), extras: Parti
     criar: vi.fn(async () => {}),
     definirFeita: vi.fn(async () => true),
     conferir: vi.fn(async () => true),
+    atualizar: vi.fn(async () => true),
+    definirPrivada: vi.fn(async () => true),
     apagar: vi.fn(async () => {}),
     ...extras,
   }
@@ -42,7 +44,7 @@ describe('criarTarefa', () => {
   it('adulto cria para um filho', async () => {
     const r = repo('adulto')
     expect(await criarTarefa(r, ANA, nova(), HOJE)).toEqual({ ok: true })
-    expect(r.criar).toHaveBeenCalledWith('casa', ANA, LEO, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, origemId: null })
+    expect(r.criar).toHaveBeenCalledWith('casa', ANA, LEO, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-07', repeteSemanal: false, privada: false, origemId: null })
   })
   it('filho cria só para si', async () => {
     const r = repo('filho')
@@ -98,7 +100,7 @@ describe('marcarTarefa', () => {
     const r = repo('adulto', tar({ responsavelId: ANA, repeteSemanal: true }))
     expect((await marcarTarefa(r, ANA, { id: T1, feita: true }, HOJE, AGORA)).ok).toBe(true)
     expect(r.conferir).toHaveBeenCalledWith('casa', T1, ANA, AGORA, AGORA)
-    expect(r.criar).toHaveBeenCalledWith('casa', ANA, ANA, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-14', repeteSemanal: true, origemId: T1 })
+    expect(r.criar).toHaveBeenCalledWith('casa', ANA, ANA, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-14', repeteSemanal: true, privada: false, origemId: T1 })
   })
   it('já feita: não faz nada de novo', async () => {
     const r = repo('filho', tar({ feitaEm: 'antes' }))
@@ -139,7 +141,7 @@ describe('conferirTarefa', () => {
   it('se repete, cria a da semana seguinte com o prazo +7 e a mesma origem', async () => {
     const r = repo('adulto', tar({ feitaEm: 'antes', repeteSemanal: true }))
     await conferirTarefa(r, ANA, T1, HOJE, AGORA)
-    expect(r.criar).toHaveBeenCalledWith('casa', ANA, LEO, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-14', repeteSemanal: true, origemId: T1 })
+    expect(r.criar).toHaveBeenCalledWith('casa', ANA, LEO, { titulo: 'Dever', materia: 'Matemática', prazo: '2026-12-14', repeteSemanal: true, privada: false, origemId: T1 })
   })
   it('conferência tardia pula para a próxima semana que ainda não passou', async () => {
     const r = repo('adulto', tar({ feitaEm: 'antes', repeteSemanal: true, prazo: '2026-11-02' }))
@@ -181,5 +183,84 @@ describe('apagarTarefa', () => {
   })
   it('tablet não apaga', async () => {
     expect((await apagarTarefa(repo('quadro'), TAB, T1)).ok).toBe(false)
+  })
+})
+
+const ed = (o: Record<string, unknown> = {}) => ({ id: T1, titulo: 'Dever novo', materia: 'Português', prazo: '2026-12-09', repeteSemanal: true, privada: true, responsavelId: LEO, ...o })
+
+describe('tarefa privada', () => {
+  it('cria já privada e a seguinte herda a privacidade', async () => {
+    const r = repo('filho')
+    await criarTarefa(r, LEO, nova({ privada: true }), HOJE)
+    expect(r.criar).toHaveBeenCalledWith('casa', LEO, LEO, expect.objectContaining({ privada: true }))
+    const r2 = repo('adulto', tar({ feitaEm: 'antes', repeteSemanal: true, privada: true }))
+    await conferirTarefa(r2, ANA, T1, HOJE, AGORA)
+    expect(r2.criar).toHaveBeenCalledWith('casa', ANA, LEO, expect.objectContaining({ privada: true }))
+  })
+  it('o irmão não enxerga nem mexe na tarefa privada (como se não existisse)', async () => {
+    const privada = tar({ privada: true })
+    const r = repo('filho', privada)
+    expect((await marcarTarefa(r, BIA, { id: T1, feita: false }, HOJE, AGORA)).ok).toBe(false)
+    expect((await apagarTarefa(r, BIA, T1)).ok).toBe(false)
+    expect((await mudarPrivacidade(r, BIA, { id: T1, privada: false })).ok).toBe(false)
+    expect((await editarTarefa(r, BIA, ed(), HOJE)).ok).toBe(false)
+    expect(r.definirFeita).not.toHaveBeenCalled()
+    expect(r.apagar).not.toHaveBeenCalled()
+    expect(r.definirPrivada).not.toHaveBeenCalled()
+    expect(r.atualizar).not.toHaveBeenCalled()
+  })
+  it('quem recebeu e o adulto mudam a privacidade; o tablet não', async () => {
+    const a = repo('filho', tar())
+    expect((await mudarPrivacidade(a, LEO, { id: T1, privada: true })).ok).toBe(true)
+    expect(a.definirPrivada).toHaveBeenCalledWith('casa', T1, true)
+    const b = repo('adulto', tar({ privada: true }))
+    expect((await mudarPrivacidade(b, ANA, { id: T1, privada: false })).ok).toBe(true)
+    expect((await mudarPrivacidade(repo('quadro'), TAB, { id: T1, privada: true })).ok).toBe(false)
+    expect((await mudarPrivacidade(repo('adulto'), ANA, { id: T1, privada: 'sim' })).ok).toBe(false)
+  })
+  it('o irmão (outro filho) não muda a privacidade de tarefa pública que não é dele', async () => {
+    const r = repo('filho', tar())
+    expect((await mudarPrivacidade(r, BIA, { id: T1, privada: true })).ok).toBe(false)
+    expect(r.definirPrivada).not.toHaveBeenCalled()
+  })
+})
+
+describe('editarTarefa', () => {
+  it('adulto edita tudo, inclusive passar para outro filho', async () => {
+    const r = repo('adulto')
+    expect(await editarTarefa(r, ANA, ed({ responsavelId: BIA }), HOJE)).toEqual({ ok: true })
+    expect(r.atualizar).toHaveBeenCalledWith('casa', T1, { titulo: 'Dever novo', materia: 'Português', prazo: '2026-12-09', repeteSemanal: true, privada: true, responsavelId: BIA })
+  })
+  it('filho edita a tarefa que criou para si, mas não passa para o irmão', async () => {
+    const dele = tar({ criadoPor: LEO })
+    const r = repo('filho', dele)
+    expect((await editarTarefa(r, LEO, ed(), HOJE)).ok).toBe(true)
+    const r2 = repo('filho', dele)
+    expect((await editarTarefa(r2, LEO, ed({ responsavelId: BIA }), HOJE)).ok).toBe(false)
+    expect(r2.atualizar).not.toHaveBeenCalled()
+  })
+  it('filho não edita tarefa criada pelo adulto', async () => {
+    const r = repo('filho', tar({ criadoPor: ANA }))
+    expect((await editarTarefa(r, LEO, ed(), HOJE)).ok).toBe(false)
+    expect(r.atualizar).not.toHaveBeenCalled()
+  })
+  it('prazo mudado precisa estar no futuro; prazo igual (mesmo atrasado) passa', async () => {
+    const r = repo('adulto')
+    expect((await editarTarefa(r, ANA, ed({ prazo: '2026-12-01' }), HOJE)).ok).toBe(false)
+    const atrasada = repo('adulto', tar({ prazo: '2026-12-01' }))
+    expect((await editarTarefa(atrasada, ANA, ed({ prazo: '2026-12-01', titulo: 'Corrigido' }), HOJE)).ok).toBe(true)
+  })
+  it('recusa tarefa conferida, tablet, responsável inválido e passar tarefa feita para outra pessoa', async () => {
+    expect((await editarTarefa(repo('adulto', tar({ feitaEm: 'a', conferidaEm: 'b' })), ANA, ed(), HOJE)).ok).toBe(false)
+    expect((await editarTarefa(repo('quadro'), TAB, ed(), HOJE)).ok).toBe(false)
+    expect((await editarTarefa(repo('adulto'), ANA, ed({ responsavelId: TAB }), HOJE)).ok).toBe(false)
+    expect((await editarTarefa(repo('adulto'), ANA, ed({ responsavelId: 'xyz' }), HOJE)).ok).toBe(false)
+    const feita = repo('adulto', tar({ feitaEm: 'antes' }))
+    expect((await editarTarefa(feita, ANA, ed({ responsavelId: BIA }), HOJE)).ok).toBe(false)
+    expect((await editarTarefa(feita, ANA, ed(), HOJE)).ok).toBe(true)
+  })
+  it('se a conferência chegou no meio, não grava', async () => {
+    const r = repo('adulto', tar(), { atualizar: vi.fn(async () => false) })
+    expect((await editarTarefa(r, ANA, ed(), HOJE)).ok).toBe(false)
   })
 })

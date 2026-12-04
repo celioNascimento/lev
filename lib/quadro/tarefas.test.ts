@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Membro } from './agenda'
-import { estadoDaTarefa, podeCriarTarefa, precisaConferir, proximoPrazo, responsaveis, rotuloDoPrazo, separarTarefas, validarNovaTarefa, type Tarefa } from './tarefas'
+import { estadoDaTarefa, podeCriarTarefa, podeEditarTarefa, podeMudarPrivacidade, podeVerTarefa, precisaConferir, proximoPrazo, responsaveis, rotuloDoPrazo, separarTarefas, validarNovaTarefa, type Tarefa } from './tarefas'
 
 const HOJE = '2026-12-04'
-const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: 't', responsavelId: 'leo', criadoPor: 'ana', titulo: 'Dever', materia: null, prazo: '2026-12-10', repeteSemanal: false, feitaEm: null, conferidaEm: null, ...o })
+const tar = (o: Partial<Tarefa> = {}): Tarefa => ({ id: 't', responsavelId: 'leo', criadoPor: 'ana', titulo: 'Dever', materia: null, prazo: '2026-12-10', repeteSemanal: false, privada: false, feitaEm: null, conferidaEm: null, ...o })
 
 describe('validarNovaTarefa', () => {
   it('aceita e limpa os textos', () => {
     const v = validarNovaTarefa({ titulo: '  Dever   de casa ', materia: ' Matemática ', prazo: '2026-12-10', repeteSemanal: true }, HOJE)
-    expect(v).toEqual({ ok: true, valor: { titulo: 'Dever de casa', materia: 'Matemática', prazo: '2026-12-10', repeteSemanal: true } })
+    expect(v).toEqual({ ok: true, valor: { titulo: 'Dever de casa', materia: 'Matemática', prazo: '2026-12-10', repeteSemanal: true, privada: false } })
   })
   it('matéria vazia vira nula e repetir só vale com true', () => {
     const v = validarNovaTarefa({ titulo: 'Lixo', materia: '  ', prazo: HOJE, repeteSemanal: 'sim' }, HOJE)
-    expect(v).toEqual({ ok: true, valor: { titulo: 'Lixo', materia: null, prazo: HOJE, repeteSemanal: false } })
+    expect(v).toEqual({ ok: true, valor: { titulo: 'Lixo', materia: null, prazo: HOJE, repeteSemanal: false, privada: false } })
   })
   it('recusa título vazio ou longo, matéria longa, prazo inválido ou passado', () => {
     expect(validarNovaTarefa({ titulo: ' ', prazo: HOJE }, HOJE).ok).toBe(false)
@@ -93,4 +93,30 @@ describe('responsaveis', () => {
   ]
   it('adulto escolhe entre adultos e filhos, sem o tablet', () => expect(responsaveis(membros, 'adulto', 'ana').map((m) => m.userId)).toEqual(['ana', 'leo']))
   it('filho só se vê', () => expect(responsaveis(membros, 'filho', 'leo').map((m) => m.userId)).toEqual(['leo']))
+})
+
+describe('privacidade e edição', () => {
+  it('tarefa pública todos veem; privada só quem recebeu e os adultos', () => {
+    expect(podeVerTarefa(tar(), 'filho', 'bia')).toBe(true)
+    expect(podeVerTarefa(tar({ privada: true }), 'filho', 'bia')).toBe(false)
+    expect(podeVerTarefa(tar({ privada: true }), 'filho', 'leo')).toBe(true)
+    expect(podeVerTarefa(tar({ privada: true }), 'adulto', 'ana')).toBe(true)
+    expect(podeVerTarefa(tar({ privada: true }), 'quadro', 'tab')).toBe(false)
+    expect(podeVerTarefa(tar(), 'quadro', 'tab')).toBe(true)
+  })
+  it('edita tudo: adulto, ou o filho que criou para si; nunca depois de conferida', () => {
+    expect(podeEditarTarefa(tar(), 'adulto', 'ana')).toBe(true)
+    expect(podeEditarTarefa(tar({ criadoPor: 'leo' }), 'filho', 'leo')).toBe(true)
+    expect(podeEditarTarefa(tar({ criadoPor: 'ana' }), 'filho', 'leo')).toBe(false)
+    expect(podeEditarTarefa(tar({ criadoPor: 'leo' }), 'filho', 'bia')).toBe(false)
+    expect(podeEditarTarefa(tar({ conferidaEm: 'x' }), 'adulto', 'ana')).toBe(false)
+    expect(podeEditarTarefa(tar(), 'quadro', 'tab')).toBe(false)
+  })
+  it('muda a privacidade: quem recebeu ou o adulto', () => {
+    expect(podeMudarPrivacidade(tar(), 'filho', 'leo')).toBe(true)
+    expect(podeMudarPrivacidade(tar(), 'filho', 'bia')).toBe(false)
+    expect(podeMudarPrivacidade(tar(), 'adulto', 'ana')).toBe(true)
+    expect(podeMudarPrivacidade(tar(), 'quadro', 'tab')).toBe(false)
+    expect(podeMudarPrivacidade(tar({ conferidaEm: 'x' }), 'adulto', 'ana')).toBe(false)
+  })
 })

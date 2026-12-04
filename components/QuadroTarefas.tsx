@@ -3,7 +3,7 @@
 import { ACOES_TAREFAS, useTarefas, type AcoesTarefas } from '@/hooks/useTarefas'
 import { nomeDoMembro, type Membro } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
-import { estadoDaTarefa, responsaveis, rotuloDoPrazo, separarTarefas, type Tarefa } from '@/lib/quadro/tarefas'
+import { estadoDaTarefa, podeEditarTarefa, podeMudarPrivacidade, responsaveis, rotuloDoPrazo, separarTarefas, type Tarefa } from '@/lib/quadro/tarefas'
 
 type Props = {
   tarefas: Tarefa[]
@@ -31,14 +31,14 @@ export function QuadroTarefas({ tarefas, membros, eu, papel, hoje, acoes = ACOES
     <div className="flex flex-col gap-4">
       {podeMexer &&
         (a.aberto ? (
-          <FormTarefa a={a} membros={membros} papel={papel} eu={eu} fechar={() => { a.setErro(null); a.setAberto(false) }} />
+          <FormTarefa a={a} membros={membros} papel={papel} eu={eu} />
         ) : (
-          <button type="button" onClick={() => a.setAberto(true)} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white">
+          <button type="button" onClick={a.novaTarefa} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white">
             Nova tarefa
           </button>
         ))}
 
-      {a.erro && !a.aberto && (
+      {a.erro && !a.aberto && !a.editando && (
         <p role="alert" className="text-sm text-lev-vermelho">
           {a.erro}
         </p>
@@ -54,7 +54,7 @@ export function QuadroTarefas({ tarefas, membros, eu, papel, hoje, acoes = ACOES
         <section aria-label="Para fazer" className="flex flex-col gap-2">
           <h2 className="px-1 text-sm font-medium text-zinc-600">Para fazer</h2>
           {aFazer.map((t) => (
-            <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
+            a.editando === t.id ? <FormTarefa key={t.id} a={a} membros={membros} papel={papel} eu={eu} /> : <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
           ))}
         </section>
       )}
@@ -63,7 +63,7 @@ export function QuadroTarefas({ tarefas, membros, eu, papel, hoje, acoes = ACOES
         <section aria-label="Esperando conferência" className="flex flex-col gap-2">
           <h2 className="px-1 text-sm font-medium text-zinc-600">Esperando conferência</h2>
           {aguardando.map((t) => (
-            <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
+            a.editando === t.id ? <FormTarefa key={t.id} a={a} membros={membros} papel={papel} eu={eu} /> : <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
           ))}
         </section>
       )}
@@ -72,7 +72,7 @@ export function QuadroTarefas({ tarefas, membros, eu, papel, hoje, acoes = ACOES
         <section aria-label="Conferidas" className="flex flex-col gap-2">
           <h2 className="px-1 text-sm font-medium text-zinc-600">Conferidas</h2>
           {conferidas.map((t) => (
-            <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
+            a.editando === t.id ? <FormTarefa key={t.id} a={a} membros={membros} papel={papel} eu={eu} /> : <CartaoTarefa key={t.id} t={t} a={a} eu={eu} papel={papel} hoje={hoje} quem={nome(t.responsavelId)} />
           ))}
         </section>
       )}
@@ -95,6 +95,7 @@ function CartaoTarefa({ t, a, eu, papel, hoje, quem }: { t: Tarefa; a: Hook; eu:
             {t.materia ? `${t.materia} · ` : ''}
             {minha ? 'Você' : quem}
             {t.repeteSemanal ? ' · toda semana' : ''}
+            {t.privada ? ' · privada' : ''}
           </p>
           {estado !== 'conferida' && estado !== 'feita' && <p className={`text-sm font-medium ${corPrazo}`}>{rotuloDoPrazo(t.prazo, hoje)}</p>}
           {estado === 'feita' && <p className="text-sm font-medium text-lev-destaque">Feita, esperando conferência</p>}
@@ -127,6 +128,21 @@ function CartaoTarefa({ t, a, eu, papel, hoje, quem }: { t: Tarefa; a: Hook; eu:
           )}
         </div>
       )}
+
+      {(podeEditarTarefa(t, papel, eu) || podeMudarPrivacidade(t, papel, eu)) && (
+        <div className="mt-1 flex flex-wrap gap-x-2">
+          {podeEditarTarefa(t, papel, eu) && (
+            <button type="button" disabled={a.ocupado} onClick={() => a.editar(t)} className="min-h-11 px-2 text-sm font-medium text-lev-destaque disabled:opacity-50">
+              Editar
+            </button>
+          )}
+          {podeMudarPrivacidade(t, papel, eu) && (
+            <button type="button" disabled={a.ocupado} onClick={() => void a.privacidade(t.id, !t.privada)} className="min-h-11 px-2 text-sm font-medium text-lev-destaque disabled:opacity-50">
+              {t.privada ? 'Mostrar para a família' : 'Esconder do irmão'}
+            </button>
+          )}
+        </div>
+      )}
     </article>
   )
 }
@@ -146,13 +162,13 @@ function BotaoApagar({ titulo, repete, ocupado, apagar }: { titulo: string; repe
   )
 }
 
-function FormTarefa({ a, membros, papel, eu, fechar }: { a: Hook; membros: Membro[]; papel: PapelQuadro; eu: string; fechar: () => void }) {
+function FormTarefa({ a, membros, papel, eu }: { a: Hook; membros: Membro[]; papel: PapelQuadro; eu: string }) {
   const opcoes = responsaveis(membros, papel, eu)
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        void a.criar()
+        void a.salvar()
       }}
       className="flex flex-col gap-3 rounded-2xl bg-lev-card p-3.5 ring-1 ring-zinc-200"
     >
@@ -184,17 +200,21 @@ function FormTarefa({ a, membros, papel, eu, fechar }: { a: Hook; membros: Membr
         <input type="checkbox" checked={a.repeteSemanal} onChange={(e) => a.setRepeteSemanal(e.target.checked)} className="h-5 w-5 accent-lev-destaque" />
         Repete toda semana
       </label>
+      <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+        <input type="checkbox" checked={a.privada} onChange={(e) => a.setPrivada(e.target.checked)} className="h-5 w-5 accent-lev-destaque" />
+        Só quem recebeu e os adultos veem
+      </label>
       {a.erro && (
         <p role="alert" className="text-sm text-lev-vermelho">
           {a.erro}
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={fechar} className="min-h-11 rounded-xl border border-zinc-300 px-4 text-base font-medium text-zinc-800">
+        <button type="button" onClick={a.fechar} className="min-h-11 rounded-xl border border-zinc-300 px-4 text-base font-medium text-zinc-800">
           Cancelar
         </button>
         <button type="submit" disabled={a.ocupado || !a.titulo.trim()} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white disabled:opacity-50">
-          {a.ocupado ? 'Salvando…' : 'Criar tarefa'}
+          {a.ocupado ? 'Salvando…' : a.editando ? 'Salvar' : 'Criar tarefa'}
         </button>
       </div>
     </form>

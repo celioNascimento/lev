@@ -101,7 +101,7 @@ async function executarTarefa(f: (r: t.TarefasRepo, usuarioId: string) => Promis
   return resposta
 }
 
-export async function criarTarefaAcao(e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; responsavelId: unknown }) {
+export async function criarTarefaAcao(e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown }) {
   return executarTarefa((r, u) => t.criarTarefa(r, u, e, diaDeHoje()))
 }
 
@@ -115,4 +115,12 @@ export async function conferirTarefaAcao(id: unknown) {
 
 export async function apagarTarefaAcao(id: unknown) {
   return executarTarefa((r, u) => t.apagarTarefa(r, u, id))
+}
+
+export async function editarTarefaAcao(e: { id: unknown; titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown }) {
+  return executarTarefa((r, u) => t.editarTarefa(r, u, e, diaDeHoje()))
+}
+
+export async function privacidadeTarefaAcao(e: { id: unknown; privada: unknown }) {
+  return executarTarefa((r, u) => t.mudarPrivacidade(r, u, e))
 }

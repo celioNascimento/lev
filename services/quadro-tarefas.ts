@@ -1,5 +1,5 @@
 import type { Membro } from '@/lib/quadro/agenda'
-import { MAX_TAREFAS_ABERTAS, podeCriarTarefa, podeReceberTarefa, precisaConferir, proximoPrazo, validarNovaTarefa, type NovaTarefa, type Tarefa } from '@/lib/quadro/tarefas'
+import { MAX_TAREFAS_ABERTAS, podeCriarTarefa, podeEditarTarefa, podeMudarPrivacidade, podeReceberTarefa, podeVerTarefa, precisaConferir, proximoPrazo, validarNovaTarefa, type NovaTarefa, type Tarefa } from '@/lib/quadro/tarefas'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
 
@@ -21,6 +21,9 @@ export interface TarefasRepo {
   // Grava a conferência. Só vale se a tarefa está feita e ainda não foi conferida: devolve se foi esta chamada que conferiu.
   // `feitaEm` só entra quando o próprio adulto fecha a própria tarefa (feita e conferida de uma vez).
   conferir(casaId: string, id: string, quem: string, quando: string, feitaEm?: string): Promise<boolean>
+  // Troca os dados da tarefa. Só vale enquanto ela não foi conferida. Devolve se gravou.
+  atualizar(casaId: string, id: string, dados: NovaTarefa & { responsavelId: string }): Promise<boolean>
+  definirPrivada(casaId: string, id: string, privada: boolean): Promise<boolean>
   apagar(casaId: string, id: string): Promise<void>
 }
 
@@ -31,7 +34,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export async function criarTarefa(
   r: TarefasRepo,
   usuarioId: string,
-  e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; responsavelId: unknown },
+  e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown },
   hoje: string,
 ): Promise<RespostaAcao> {
   const v = validarNovaTarefa(e, hoje)
@@ -54,16 +57,17 @@ async function criarSeguinte(r: TarefasRepo, casaId: string, t: Tarefa, quemAgiu
   if (!t.repeteSemanal) return
   const dono = membros.find((m) => m.userId === t.responsavelId)
   if (!dono || !podeReceberTarefa(dono.papel)) return
-  await r.criar(casaId, t.criadoPor ?? quemAgiu, t.responsavelId, { titulo: t.titulo, materia: t.materia, prazo: proximoPrazo(t.prazo, hoje), repeteSemanal: true, origemId: t.id })
+  await r.criar(casaId, t.criadoPor ?? quemAgiu, t.responsavelId, { titulo: t.titulo, materia: t.materia, prazo: proximoPrazo(t.prazo, hoje), repeteSemanal: true, privada: t.privada, origemId: t.id })
 }
 
-async function tarefaDaCasa(r: TarefasRepo, id: unknown): Promise<{ ctx: ContextoQuadro; t: Tarefa } | RespostaAcao> {
+async function tarefaDaCasa(r: TarefasRepo, usuarioId: string, id: unknown): Promise<{ ctx: ContextoQuadro; t: Tarefa } | RespostaAcao> {
   if (typeof id !== 'string' || !ID.test(id)) return { ok: false, erro: 'Pedido inválido.' }
   const ctx = await r.contexto()
   if (!ctx) return NAO_AUTORIZADO
   if (ctx.papel === 'quadro') return SO_LEITURA
   const t = await r.tarefa(ctx.casaId, id)
-  if (!t) return { ok: false, erro: 'Tarefa não encontrada.' }
+  // O cliente de serviço ignora o RLS: a tarefa privada de outra pessoa é tratada como se não existisse.
+  if (!t || !podeVerTarefa(t, ctx.papel, usuarioId)) return { ok: false, erro: 'Tarefa não encontrada.' }
   return { ctx, t }
 }
 
@@ -72,7 +76,7 @@ const recusado = (x: { ctx: ContextoQuadro; t: Tarefa } | RespostaAcao): x is Re
 // Quem recebeu a tarefa marca como feita (ou desmarca). O adulto também pode desmarcar ("devolver"), para pedir que refaçam.
 export async function marcarTarefa(r: TarefasRepo, usuarioId: string, e: { id: unknown; feita: unknown }, hoje: string, agora: string = new Date().toISOString()): Promise<RespostaAcao> {
   if (typeof e.feita !== 'boolean') return { ok: false, erro: 'Pedido inválido.' }
-  const x = await tarefaDaCasa(r, e.id)
+  const x = await tarefaDaCasa(r, usuarioId, e.id)
   if (recusado(x)) return x
   const { ctx, t } = x
   if (t.conferidaEm) return { ok: false, erro: 'Esta tarefa já foi conferida.' }
@@ -99,7 +103,7 @@ export async function marcarTarefa(r: TarefasRepo, usuarioId: string, e: { id: u
 
 // O adulto confere o que o filho marcou como feito. Isso fecha a tarefa e, se ela repete, cria a da semana seguinte.
 export async function conferirTarefa(r: TarefasRepo, usuarioId: string, id: unknown, hoje: string, agora: string = new Date().toISOString()): Promise<RespostaAcao> {
-  const x = await tarefaDaCasa(r, id)
+  const x = await tarefaDaCasa(r, usuarioId, id)
   if (recusado(x)) return x
   const { ctx, t } = x
   if (ctx.papel !== 'adulto') return { ok: false, erro: 'Só os adultos conferem as tarefas.' }
@@ -111,10 +115,45 @@ export async function conferirTarefa(r: TarefasRepo, usuarioId: string, id: unkn
 
 // Adulto apaga qualquer tarefa; o filho só as que ele mesmo criou.
 export async function apagarTarefa(r: TarefasRepo, usuarioId: string, id: unknown): Promise<RespostaAcao> {
-  const x = await tarefaDaCasa(r, id)
+  const x = await tarefaDaCasa(r, usuarioId, id)
   if (recusado(x)) return x
   const { ctx, t } = x
   if (ctx.papel !== 'adulto' && t.criadoPor !== usuarioId) return { ok: false, erro: 'Só quem criou a tarefa, ou um adulto, pode apagar.' }
   await r.apagar(ctx.casaId, t.id)
+  return { ok: true }
+}
+
+// Edita a tarefa inteira (título, matéria, prazo, quem faz, repetição, privada). Adulto, ou o filho que criou a tarefa para si.
+// O prazo só precisa estar no futuro se foi mudado: uma tarefa atrasada pode ter só o título corrigido.
+export async function editarTarefa(
+  r: TarefasRepo,
+  usuarioId: string,
+  e: { id: unknown; titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown },
+  hoje: string,
+): Promise<RespostaAcao> {
+  const x = await tarefaDaCasa(r, usuarioId, e.id)
+  if (recusado(x)) return x
+  const { ctx, t } = x
+  if (t.conferidaEm) return { ok: false, erro: 'Esta tarefa já foi conferida e não pode mais ser editada.' }
+  if (!podeEditarTarefa(t, ctx.papel, usuarioId)) return { ok: false, erro: 'Só quem criou a tarefa, ou um adulto, pode editar.' }
+  const v = validarNovaTarefa(e, e.prazo === t.prazo ? '0000-01-01' : hoje)
+  if (!v.ok) return v
+  if (typeof e.responsavelId !== 'string' || !ID.test(e.responsavelId)) return { ok: false, erro: 'Escolha quem vai fazer a tarefa.' }
+  if (!podeCriarTarefa(ctx.papel, usuarioId, e.responsavelId)) return { ok: false, erro: 'Você só pode deixar a tarefa para você mesmo.' }
+  const responsavel = (await r.membros(ctx.casaId)).find((m) => m.userId === e.responsavelId)
+  if (!responsavel || !podeReceberTarefa(responsavel.papel)) return { ok: false, erro: 'Essa pessoa não faz parte da família.' }
+  if (responsavel.userId !== t.responsavelId && t.feitaEm) return { ok: false, erro: 'Devolva a tarefa antes de passar para outra pessoa.' }
+  if (!(await r.atualizar(ctx.casaId, t.id, { ...v.valor, responsavelId: responsavel.userId }))) return { ok: false, erro: 'Esta tarefa já foi conferida e não pode mais ser editada.' }
+  return { ok: true }
+}
+
+// Esconde a tarefa do irmão (e do tablet) ou volta a mostrar. Quem recebeu a tarefa decide; o adulto também pode mudar.
+export async function mudarPrivacidade(r: TarefasRepo, usuarioId: string, e: { id: unknown; privada: unknown }): Promise<RespostaAcao> {
+  if (typeof e.privada !== 'boolean') return { ok: false, erro: 'Pedido inválido.' }
+  const x = await tarefaDaCasa(r, usuarioId, e.id)
+  if (recusado(x)) return x
+  const { ctx, t } = x
+  if (!podeMudarPrivacidade(t, ctx.papel, usuarioId)) return { ok: false, erro: 'Só quem recebeu a tarefa, ou um adulto, pode mudar quem a vê.' }
+  await r.definirPrivada(ctx.casaId, t.id, e.privada)
   return { ok: true }
 }

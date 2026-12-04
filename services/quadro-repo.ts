@@ -294,7 +294,7 @@ export function criarPedidosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
 
 // ---- tarefas ----
 
-const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, feita_em, conferida_em'
+const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, privada, feita_em, conferida_em'
 
 const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
   id: String(l.id),
@@ -304,6 +304,7 @@ const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
   materia: l.materia === null ? null : String(l.materia),
   prazo: String(l.prazo),
   repeteSemanal: Boolean(l.repete_semanal),
+  privada: Boolean(l.privada),
   feitaEm: l.feita_em === null ? null : String(l.feita_em),
   conferidaEm: l.conferida_em === null ? null : String(l.conferida_em),
 })
@@ -341,7 +342,7 @@ export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
     async criar(casaId, criadoPor, responsavelId, d) {
       const { error } = await servicoDb
         .from('quadro_tarefas')
-        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, origem_id: d.origemId })
+        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, privada: d.privada, origem_id: d.origemId })
       // A tarefa da semana seguinte já existir (índice único em origem_id) não é erro: outra conferência chegou primeiro.
       if (error && !(d.origemId && error.code === '23505')) falha('criar a tarefa', error)
     },
@@ -356,6 +357,22 @@ export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
       if (!feitaEm) q = q.not('feita_em', 'is', null)
       const { data, error } = await q.select('id')
       if (error) falha('conferir a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
+    async atualizar(casaId, id, d) {
+      const { data, error } = await servicoDb
+        .from('quadro_tarefas')
+        .update({ titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, privada: d.privada, responsavel_id: d.responsavelId })
+        .eq('casa_id', casaId)
+        .eq('id', id)
+        .is('conferida_em', null)
+        .select('id')
+      if (error) falha('editar a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
+    async definirPrivada(casaId, id, privada) {
+      const { data, error } = await servicoDb.from('quadro_tarefas').update({ privada }).eq('casa_id', casaId).eq('id', id).is('conferida_em', null).select('id')
+      if (error) falha('mudar quem vê a tarefa', error)
       return (data?.length ?? 0) > 0
     },
     async apagar(casaId, id) {
