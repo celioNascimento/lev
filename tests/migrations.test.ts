@@ -62,6 +62,10 @@ describe('migrations', () => {
       if (f === '20261201233000_mover_projeto_de_espaco.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.projeto_gastos\b/gi, '')
       }
+      // Cofre da Família: quando alguém sai da casa, o gatilho apaga só o envelope da chave dessa pessoa (tabela nova desta migration).
+      if (f === '20261204170000_cofre_familia.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.cofre_chave_casa\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })

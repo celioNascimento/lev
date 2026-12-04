@@ -201,3 +201,85 @@ export async function abrirItem<T>(sessao: SessaoCofre, envelope: EnvelopeItem, 
     throw new ErroCofre('bloco_invalido')
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Cofre da FAMÍLIA (PR 2). Existe UMA chave da família (CK, 256 bits) por casa; ela cifra os itens "Família" do mesmo jeito que a VK cifra
+// os itens "Meu". Cada pessoa liberada guarda uma cópia da CK envelopada PARA ELA:
+//
+//   quem libera: ECDH(sua chave privada, chave pública de quem recebe) --HKDF--> chave do envelope --AES-GCM--> CK
+//   quem recebe: ECDH(sua chave privada, chave pública de quem liberou) --HKDF--> a mesma chave do envelope --abre--> CK
+//
+// O servidor só vê o envelope e as chaves PÚBLICAS. A CK em bytes só existe aberta por instantes (para envelopar para outra pessoa); o uso
+// do dia a dia é como CryptoKey NÃO extraível, só em memória. Quem criou a chave envelopa para si mesmo (ECDH com a própria chave pública).
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+const INFO_ENVELOPE_CASA = 'lev-cofre:v1:envelope-casa'
+const aadChaveDaCasa = (casaId: string, paraUserId: string) => `lev-cofre:v1:chave-casa:${casaId}:${paraUserId}`
+const CURVA = { name: 'ECDH', namedCurve: 'P-256' } as const
+
+export type EnvelopeDaCasa = { envelope: string; dePublica: string }
+
+export function gerarChaveDaCasa(): Uint8Array {
+  return aleatorio(BYTES_CHAVE)
+}
+
+async function chavePrivadaDaPessoa(sessao: SessaoCofre, perfil: Pick<PerfilCofre, 'chavePrivadaEnv'>): Promise<CryptoKey> {
+  const pkcs8 = await abrir(sessao.vk, perfil.chavePrivadaEnv, AAD_CHAVE_PRIVADA)
+  try {
+    return await subtle().importKey('pkcs8', pkcs8 as BufferSource, CURVA, false, ['deriveBits'])
+  } finally {
+    pkcs8.fill(0)
+  }
+}
+
+async function chaveDoEnvelope(privada: CryptoKey, publicaDoOutro: string, ctx: { casaId: string; dePublica: string; paraPublica: string }): Promise<CryptoKey> {
+  let outra: CryptoKey
+  try {
+    outra = await subtle().importKey('raw', deBase64(publicaDoOutro) as BufferSource, CURVA, false, [])
+  } catch {
+    throw new ErroCofre('bloco_invalido')
+  }
+  const segredo = await subtle().deriveBits({ name: 'ECDH', public: outra }, privada, 256)
+  const base = await subtle().importKey('raw', segredo, 'HKDF', false, ['deriveKey'])
+  // Os dois lados entram na derivação: o envelope só abre entre este par de chaves, nesta casa.
+  const info = textoParaBytes(`${INFO_ENVELOPE_CASA}|${ctx.casaId}|${ctx.dePublica}|${ctx.paraPublica}`)
+  return subtle().deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: info as BufferSource }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+
+// Envelopa a CK (em bytes) para uma pessoa. `eu` é quem está liberando (a sessão dele está aberta); `para` é quem recebe.
+export async function selarChaveDaCasa(
+  sessao: SessaoCofre,
+  eu: Pick<PerfilCofre, 'chavePrivadaEnv' | 'chavePublica'>,
+  para: { userId: string; chavePublica: string },
+  casaId: string,
+  chaveBytes: Uint8Array,
+): Promise<string> {
+  if (chaveBytes.length !== BYTES_CHAVE) throw new ErroCofre('bloco_invalido')
+  const privada = await chavePrivadaDaPessoa(sessao, eu)
+  const chave = await chaveDoEnvelope(privada, para.chavePublica, { casaId, dePublica: eu.chavePublica, paraPublica: para.chavePublica })
+  return selar(chave, chaveBytes, aadChaveDaCasa(casaId, para.userId))
+}
+
+// Abre o envelope que a pessoa recebeu e devolve a CK em bytes (quem chama deve zerar os bytes depois de usar).
+export async function abrirChaveDaCasa(
+  sessao: SessaoCofre,
+  eu: Pick<PerfilCofre, 'chavePrivadaEnv' | 'chavePublica'>,
+  recebido: EnvelopeDaCasa,
+  casaId: string,
+  meuUserId: string,
+): Promise<Uint8Array> {
+  const privada = await chavePrivadaDaPessoa(sessao, eu)
+  const chave = await chaveDoEnvelope(privada, recebido.dePublica, { casaId, dePublica: recebido.dePublica, paraPublica: eu.chavePublica })
+  const bytes = await abrir(chave, recebido.envelope, aadChaveDaCasa(casaId, meuUserId))
+  if (bytes.length !== BYTES_CHAVE) throw new ErroCofre('bloco_invalido')
+  return bytes
+}
+
+// A CK como "sessão" de itens (mesma forma da sessão pessoal: cifrarItem e abrirItem aceitam as duas). Zera os bytes recebidos.
+export async function sessaoDaCasa(chaveBytes: Uint8Array): Promise<SessaoCofre> {
+  try {
+    return { vk: await chaveAes(chaveBytes) }
+  } finally {
+    chaveBytes.fill(0)
+  }
+}

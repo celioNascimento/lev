@@ -584,7 +584,7 @@ Aba **Pagar** na barra (`/contas/pagar`): o que vence no mês escolhido, as atra
   - **Peças:** `candidatasParaVincular`, `categoriaCombina`, `components/FolhaVincularConta.tsx`, `useVincularConta` em `hooks/useContasAPagar.ts`; o loader (`ContasAPagar.tsx`) monta as candidatas por conta e mês, só para contas abertas ou pagas pelo banco sem ligação.
   - **Limites assumidos:** não há marca "Conta: Luz" na linha do extrato (a pessoa não pediu); desvincular é desmarcar a conta como paga; a lista só olha as saídas lidas para o casamento (3 meses antes do mês aberto).
 
-## 22. Cofre de senhas: "Meu cofre" (feat/cofre-pessoal, PR 1)
+## 22. Cofre de senhas: Meu e Família (PR 1 feat/cofre-pessoal, PR 2 feat/cofre-familia)
 Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o servidor só guarda texto cifrado (inclusive o nome do site).
 - **Chaves:** senha-mestra própria (Argon2id, `hash-wasm`) + chave de recuperação (52 letras, mostrada uma vez). Uma chave do cofre (VK) aleatória fica embrulhada pelas duas; cada item é cifrado com a VK (AES-GCM, AAD com casa e id).
 - **Sessão:** a VK vive só na memória da página (não extraível). Trava sozinha após 5 min sem uso (`useAutoBloqueio`) ou ao voltar do segundo plano.
@@ -594,4 +594,11 @@ Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o 
 - **Camadas:** `lib/cofre/*` (cripto, recuperação, gerador, força, busca, tipos, cabeçalhos/CSP) → `services/cofre*.ts` → `app/cofre/acoes*.ts` → `hooks/useCofre*` → `components/*Cofre*`.
 - **CSP** só em `/cofre` (produção): sem script nem conexão de fora; `wasm-unsafe-eval` para o Argon2id.
 - **Onde mexer:** regras de senha/gerador em `lib/cofre/`; telas em `components/PainelCofre.tsx`.
-- **Próximo (PR 2):** espaço Família (chave pública por pessoa, chave da casa, código de conferência de 4 palavras ao liberar membro; saída só remove acesso e avisa).
+- **Família (PR 2, opcional):** cada senha é Meu ou Família, por escolha da pessoa; o cofre da Família só existe se alguém ativar. Uma chave da família (CK, AES-256) cifra os itens da casa de família; cada adulto liberado guarda um envelope da CK (`cofre_chave_casa`), cifrado por ECDH P-256 entre o par de chaves de quem libera e o de quem recebe (HKDF + AES-GCM, AAD com casa e destinatário). Sem envelope, a pessoa não abre nada da Família, mesmo sendo membro da casa (filhos ficam de fora).
+  - **Ativar:** quem ativa gera a CK no aparelho e envelopa para si (uma por casa, índice único). **Liberar:** quem já tem a chave abre o envelope, reenvelopa para a pessoa e só envia depois de confirmar que o **código de 4 palavras** (resumo da chave pública, 48 bits, `lib/cofre/codigo.ts`) é igual ao da tela dela. O servidor confere que a chave pública vista pelo aparelho é a gravada.
+  - **Saída:** o gatilho `cofre_ao_sair_da_casa` apaga o envelope de quem saiu e cria `cofre_avisos_saida` (só se a pessoa tinha a chave); os outros veem a faixa "troque as senhas importantes" até dispensar (`cofre_dispensar_aviso`). Não gira a chave (decisão): quem saiu continua com o que já copiou antes.
+  - **Espaço:** seletor Tudo/Meu/Família filtra a lista (`CofreDaPessoa`); item novo usa o espaço do seletor e, em Tudo, a folha "Em qual espaço?" (`criandoEm`, em `lib/espaco/com-espaco.ts`) pergunta ANTES de cifrar; alterar/apagar em Tudo é recusado (`editando`). O servidor confere em toda gravação que a casa é da pessoa e, na família, que ela tem a chave.
+  - **Banco:** migration `cofre_familia` (`cofre_chave_casa`, `cofre_avisos_saida`, funções `cofre_membros` e `cofre_dispensar_aviso`, gatilhos de conferência e de saída). Teste: `supabase/tests/rls_cofre_familia.sql`. Exceção nomeada do `delete from` em `tests/migrations.test.ts`.
+  - **Telas:** `FamiliaCofre` (em Segurança: ativar, quem tem acesso, liberar), `FaixasCofre` (avisos e pessoas aguardando), `CodigoConferencia`.
+  - **Limite conhecido:** o código confere a chave de QUEM RECEBE. Quem recebe não confere a de quem liberou (um servidor malicioso poderia forjar um envelope na hora do primeiro contato). Evolução possível: mostrar também o código de quem liberou.
+- **Depois:** mover item entre Meu e Família, girar a chave da família, checar senha vazada (HIBP).

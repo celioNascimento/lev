@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { abrirComMestra, abrirComRecuperacao, abrirItem, cifrarItem, criarCofre, deBase64, ErroCofre, novaChaveRecuperacao, paraBase64, redefinirMestraComRecuperacao, trocarMestra, type ParamsKdf, type PerfilCofre } from './cripto'
+import { abrirChaveDaCasa, abrirComMestra, abrirComRecuperacao, abrirItem, cifrarItem, criarCofre, deBase64, ErroCofre, gerarChaveDaCasa, novaChaveRecuperacao, paraBase64, redefinirMestraComRecuperacao, selarChaveDaCasa, sessaoDaCasa, trocarMestra, type ParamsKdf, type PerfilCofre } from './cripto'
 
 // Parâmetros leves só nos testes (o padrão de verdade usa 64 MiB). Senhas aqui são FALSAS.
 const KDF: ParamsKdf = { alg: 'argon2id', m: 1024, t: 1, p: 1 }
@@ -115,5 +115,64 @@ describe('cripto do cofre', () => {
     const { sessao } = await novo()
     expect(sessao.vk.extractable).toBe(false)
     await expect(globalThis.crypto.subtle.exportKey('raw', sessao.vk)).rejects.toBeDefined()
+  })
+})
+
+describe('chave da família (envelope por ECDH)', () => {
+  const CASA = '11111111-1111-4111-8111-111111111111'
+  const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+
+  async function duas() {
+    const a = await criarCofre(MESTRA, KDF)
+    const b = await criarCofre('outra frase falsa para a segunda pessoa', KDF)
+    return { a, b }
+  }
+
+  it('quem ativa envelopa para si; quem foi liberado abre a mesma chave; a chave da família cifra itens que os dois leem', async () => {
+    const { a, b } = await duas()
+    const ck = gerarChaveDaCasa()
+    const copia = new Uint8Array(ck)
+    // A ativa (envelopa para si mesma) e libera B.
+    const paraA = await selarChaveDaCasa(a.sessao, a.perfil, { userId: A, chavePublica: a.perfil.chavePublica }, CASA, ck)
+    const paraB = await selarChaveDaCasa(a.sessao, a.perfil, { userId: B, chavePublica: b.perfil.chavePublica }, CASA, ck)
+    const abertaA = await abrirChaveDaCasa(a.sessao, a.perfil, { envelope: paraA, dePublica: a.perfil.chavePublica }, CASA, A)
+    const abertaB = await abrirChaveDaCasa(b.sessao, b.perfil, { envelope: paraB, dePublica: a.perfil.chavePublica }, CASA, B)
+    expect([...abertaA]).toEqual([...copia])
+    expect([...abertaB]).toEqual([...copia])
+
+    const sessaoA = await sessaoDaCasa(abertaA)
+    const sessaoB = await sessaoDaCasa(abertaB)
+    // Os bytes recebidos são zerados depois de virarem CryptoKey.
+    expect([...abertaA].every((x) => x === 0)).toBe(true)
+    const env = await cifrarItem(sessaoA, { titulo: 'Wi-Fi da casa', senha: 'falsa-123' }, { casaId: CASA, id: CTX.id })
+    expect(await abrirItem(sessaoB, env, { casaId: CASA, id: CTX.id })).toEqual({ titulo: 'Wi-Fi da casa', senha: 'falsa-123' })
+    // A chave da família NÃO abre um item "Meu" (outra chave) e vice-versa.
+    const meu = await cifrarItem(a.sessao, { titulo: 'x' }, { casaId: CASA, id: CTX.id })
+    await expect(abrirItem(sessaoB, meu, { casaId: CASA, id: CTX.id })).rejects.toMatchObject({ codigo: 'bloco_invalido' })
+  })
+
+  it('um envelope não vale para outra pessoa, outra casa, nem com a chave pública de quem liberou trocada', async () => {
+    const { a, b } = await duas()
+    const c = await criarCofre('terceira frase falsa para a terceira pessoa', KDF)
+    const ck = gerarChaveDaCasa()
+    const paraB = await selarChaveDaCasa(a.sessao, a.perfil, { userId: B, chavePublica: b.perfil.chavePublica }, CASA, ck)
+    const recebido = { envelope: paraB, dePublica: a.perfil.chavePublica }
+    // Outra pessoa (C) com o mesmo envelope: não abre.
+    await expect(abrirChaveDaCasa(c.sessao, c.perfil, recebido, CASA, C)).rejects.toBeInstanceOf(ErroCofre)
+    // B com o envelope numa casa diferente, ou fingindo ser outro usuário: não abre.
+    await expect(abrirChaveDaCasa(b.sessao, b.perfil, recebido, '99999999-9999-4999-8999-999999999999', B)).rejects.toBeInstanceOf(ErroCofre)
+    await expect(abrirChaveDaCasa(b.sessao, b.perfil, recebido, CASA, C)).rejects.toBeInstanceOf(ErroCofre)
+    // O servidor trocando a chave pública de quem liberou por outra: não abre.
+    await expect(abrirChaveDaCasa(b.sessao, b.perfil, { envelope: paraB, dePublica: c.perfil.chavePublica }, CASA, B)).rejects.toBeInstanceOf(ErroCofre)
+    // Chave pública malformada.
+    await expect(abrirChaveDaCasa(b.sessao, b.perfil, { envelope: paraB, dePublica: 'AAAA' }, CASA, B)).rejects.toBeInstanceOf(ErroCofre)
+  })
+
+  it('recusa chave de tamanho errado e gera chaves diferentes a cada vez', async () => {
+    const { a } = await duas()
+    await expect(selarChaveDaCasa(a.sessao, a.perfil, { userId: A, chavePublica: a.perfil.chavePublica }, CASA, new Uint8Array(16))).rejects.toBeInstanceOf(ErroCofre)
+    expect([...gerarChaveDaCasa()]).not.toEqual([...gerarChaveDaCasa()])
   })
 })
