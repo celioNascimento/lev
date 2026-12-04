@@ -11,6 +11,7 @@ export const LIMITE_DO_MODULO = 5
 
 export const ROTA_COMPRAS = '/quadro/compras'
 export const ROTA_VEICULOS = '/veiculos'
+export const ROTA_COFRE = '/cofre'
 
 // Lista de compras: o que falta comprar, o mais antigo primeiro (como na própria lista). Sempre devolve o card: lista vazia diz isso e leva à tela.
 export function secoesDeCompras(itens: readonly ItemCompra[], limite = LIMITE_DO_MODULO): SecaoLista[] {
@@ -37,4 +38,11 @@ export function secoesDeVeiculos(veiculos: readonly { veiculo: Veiculo; atencao:
   const resto = ordenados.length - linhas.length
   if (resto > 0) linhas.push({ rotulo: `Ver todos os veículos (mais ${resto})`, href: ROTA_VEICULOS, icone: 'veiculo' })
   return [{ titulo: 'Veículos', itens: linhas }]
+}
+
+// Cofre de senhas: só a CONTAGEM de itens guardados (o servidor só vê texto cifrado e, de propósito, a tela inicial também não mostra nada além do número).
+// Sem número (leitura indisponível): só o atalho.
+export function secoesDeCofre(total: number | null): SecaoLista[] {
+  const descricao = total === null ? 'Toque para abrir o cofre.' : total === 0 ? 'Nenhum item guardado ainda.' : `${total} ${total === 1 ? 'item guardado' : 'itens guardados'}`
+  return [{ titulo: null, itens: [{ rotulo: 'Cofre de senhas', descricao, href: ROTA_COFRE, icone: 'cofre' }] }]
 }
