@@ -4,15 +4,15 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
 export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
-export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro'
+export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
 
-const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
+const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro' | 'veiculo') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
 
 // ☰: Início, os módulos do Lev e as configurações. O tema e o Sair ficam no fim da folha (componente).
 export const MENU_LEV: SecaoMenu[] = [
@@ -22,6 +22,7 @@ export const MENU_LEV: SecaoMenu[] = [
       { rotulo: 'Início', href: '/', icone: 'inicio' },
       { rotulo: 'Contas', href: rotaDe('banco'), icone: 'contas' },
       { rotulo: 'Projetos', href: rotaDe('planejamento'), icone: 'projetos' },
+      { rotulo: 'Veículos', href: rotaDe('veiculo'), icone: 'veiculo' },
       { rotulo: 'Cofre de senhas', href: rotaDe('cofre'), icone: 'cofre' },
       { rotulo: 'Quadro da família', href: rotaDe('quadro'), icone: 'quadro' },
     ],
@@ -67,6 +68,7 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   projetos: [],
   cofre: [],
   quadro: [],
+  veiculos: [],
 }
 
 // ⋮ da lista de projetos: criar um projeto abre a lista já com o formulário aberto.
@@ -82,3 +84,6 @@ export const ACOES_TELA_PROJETO: SecaoMenu[] = [
     ],
   },
 ]
+
+// ⋮ da lista de veículos: criar um veículo abre a lista já com o formulário aberto.
+export const ACOES_LISTA_VEICULOS: SecaoMenu[] = [{ titulo: null, itens: [{ rotulo: 'Novo veículo', href: '/veiculos?novo=1', icone: 'novo' }] }]

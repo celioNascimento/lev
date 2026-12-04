@@ -43,8 +43,9 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   },
   {
     id: 'veiculo',
-    titulo: 'Cuidar do veículo',
-    descricao: 'Registre abastecimento, troca de óleo, pneus e outros gastos.',
-    disponivel: false,
+    titulo: 'Veículos',
+    descricao: 'Cadastre os carros e motos da casa. Vencimentos, revisões e consumo chegam em seguida.',
+    disponivel: true,
+    href: '/veiculos',
   },
 ]

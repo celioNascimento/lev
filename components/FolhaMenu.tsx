@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarRange, KeyRound, LockKeyhole, Users, ClipboardCheck, FolderKanban, FolderPlus, Home, Landmark, List, ListChecks, PencilLine, Plus, Settings, ShieldCheck, Tag, Tags, TrendingUp, Upload, WalletCards } from 'lucide-react'
+import { CalendarRange, Car, KeyRound, LockKeyhole, Users, ClipboardCheck, FolderKanban, FolderPlus, Home, Landmark, List, ListChecks, PencilLine, Plus, Settings, ShieldCheck, Tag, Tags, TrendingUp, Upload, WalletCards } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Folha } from '@/components/Folha'
@@ -29,6 +29,7 @@ const ICONES: Record<IconeMenu, LucideIcon> = {
   lista: List,
   cofre: LockKeyhole,
   quadro: Users,
+  veiculo: Car,
 }
 
 export const linhaDoMenu = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-base'

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { ACOES_LISTA_PROJETOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, MENU_LEV } from './menu-lev'
+import { ACOES_LISTA_PROJETOS, ACOES_LISTA_VEICULOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, MENU_LEV } from './menu-lev'
 
 const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
 
 describe('menu do Lev (☰)', () => {
-  it('leva ao Início, a Contas, a Projetos, ao Cofre, ao Quadro, às Configurações, ao cadastro de outro aparelho e à troca de senha', () => {
+  it('leva ao Início, a Contas, a Projetos, a Veículos, ao Cofre, ao Quadro, às Configurações, ao cadastro de outro aparelho e à troca de senha', () => {
     const itens = MENU_LEV.flatMap((s) => s.itens)
     expect(itens.map((i) => [i.rotulo, i.href])).toEqual([
       ['Início', '/'],
       ['Contas', '/contas'],
       ['Projetos', '/projetos'],
+      ['Veículos', '/veiculos'],
       ['Cofre de senhas', '/cofre'],
       ['Quadro da família', '/quadro'],
       ['Configurações', '/contas/configuracoes'],
@@ -41,5 +42,10 @@ describe('ações da tela (⋮)', () => {
     expect(ACOES_POR_MODULO.projetos).toEqual([])
     expect(ACOES_LISTA_PROJETOS[0].itens[0].href).toBe('/projetos?novo=1')
     expect(ACOES_TELA_PROJETO[0].itens.map((i) => i.href)).toEqual(['#orcamento', '#plano'])
+  })
+
+  it('Veículos: o ⋮ da lista leva ao formulário de novo veículo', () => {
+    expect(ACOES_POR_MODULO.veiculos).toEqual([])
+    expect(ACOES_LISTA_VEICULOS[0].itens[0].href).toBe('/veiculos?novo=1')
   })
 })

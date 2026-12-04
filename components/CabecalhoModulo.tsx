@@ -13,7 +13,7 @@ type Detalhe = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
 
 type Coluna = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
 
-const NOME_DO_MODULO: Record<ModuloId, string> = { contas: 'Contas', projetos: 'Projetos', cofre: 'Cofre', quadro: 'Quadro' }
+const NOME_DO_MODULO: Record<ModuloId, string> = { contas: 'Contas', projetos: 'Projetos', cofre: 'Cofre', quadro: 'Quadro', veiculos: 'Veículos' }
 
 type Props = {
   // O título da tela (e o rótulo do número, quando há `valor`).
