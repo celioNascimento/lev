@@ -236,3 +236,26 @@ export function rotuloDaSituacao(l: { situacao: SituacaoConta; vencimento: strin
       return `Vence ${diaMes(l.vencimento)}`
   }
 }
+
+export type AvisosContas = {
+  pendentes: number // atrasadas, que vencem hoje ou em até 3 dias (o que pede atenção)
+  atrasadas: number
+  falta: number // o que ainda falta pagar neste mês e o que ficou atrasado de antes, pelo estimado
+  temContas: boolean
+}
+
+// O que a aba Pagar e a tela inicial mostram como aviso. Só as contas cadastradas (a fatura do cartão já tem o ponto na aba Cartão).
+// Olha o mês de hoje, o seguinte (para "vence em breve" na virada do mês) e as atrasadas dos meses anteriores.
+export function avisosDeContas(contas: ContaAPagar[], pagamentos: PagamentoConta[], hoje: string): AvisosContas {
+  const mes = hoje.slice(0, 7)
+  const doMes = ocorrenciasDoMes(contas, pagamentos, mes, hoje)
+  const antes = atrasadasAntes(contas, pagamentos, mes, hoje)
+  const proximas = ocorrenciasDoMes(contas, pagamentos, deslocarMes(mes, 1), hoje).filter((o) => o.situacao === 'em_breve')
+  const atencao = [...antes, ...doMes, ...proximas].filter((o) => o.situacao === 'atrasada' || o.situacao === 'hoje' || o.situacao === 'em_breve')
+  return {
+    pendentes: atencao.length,
+    atrasadas: atencao.filter((o) => o.situacao === 'atrasada').length,
+    falta: resumirContas([...antes, ...doMes]).falta,
+    temContas: contas.length > 0,
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  atrasadasAntes, linhaDeFatura, ordenarPorVencimento, rotuloDaSituacao, ocorrenciasDoMes, ocorreEm, resumirContas, situacaoDa, validarMesDeEncerramento, validarNovaConta, vencimentoNoMes,
+  atrasadasAntes, avisosDeContas, linhaDeFatura, ordenarPorVencimento, rotuloDaSituacao, ocorrenciasDoMes, ocorreEm, resumirContas, situacaoDa, validarMesDeEncerramento, validarNovaConta, vencimentoNoMes,
   type ContaAPagar, type PagamentoConta,
 } from './contas-a-pagar'
 
@@ -114,5 +114,32 @@ describe('rotuloDaSituacao', () => {
     expect(l('em_breve', '2026-12-05')).toBe('Vence em 1 dia')
     expect(l('em_breve', '2026-12-07')).toBe('Vence em 3 dias')
     expect(l('a_vencer', '2026-12-20')).toBe('Vence 20/12')
+  })
+})
+
+describe('avisosDeContas', () => {
+  it('conta atrasada, a que vence hoje e a que vence em breve pedem atenção; a distante e a paga, não', () => {
+    const contas: ContaAPagar[] = [
+      { ...luz, id: 'x', nome: 'Atrasada', dia: 2 },
+      { ...luz, id: 'y', nome: 'Hoje', dia: 4 },
+      { ...luz, id: 'z', nome: 'Breve', dia: 6 },
+      { ...luz, id: 'w', nome: 'Longe', dia: 28 },
+      { ...luz, id: 'v', nome: 'Paga', dia: 3 },
+    ]
+    const r = avisosDeContas(contas, [pag('v', '2026-12'), ...['x', 'y', 'z', 'w', 'v'].flatMap((id) => [pag(id, '2026-11'), pag(id, '2026-10')])], '2026-12-04')
+    expect(r).toEqual({ pendentes: 3, atrasadas: 1, falta: 400, temContas: true })
+  })
+  it('na virada do mês, a conta do dia 2 do mês seguinte já aparece como vencendo em breve', () => {
+    const r = avisosDeContas([{ ...luz, dia: 2 }], [pag('a', '2026-10'), pag('a', '2026-11'), pag('a', '2026-12')], '2026-12-31')
+    expect(r.pendentes).toBe(1)
+    expect(r.atrasadas).toBe(0)
+  })
+  it('sem contas, nada a avisar', () => {
+    expect(avisosDeContas([], [], '2026-12-04')).toEqual({ pendentes: 0, atrasadas: 0, falta: 0, temContas: false })
+  })
+  it('conta atrasada de mês anterior conta mesmo com tudo do mês em dia', () => {
+    const r = avisosDeContas([luz], [pag('a', '2026-12')], '2026-12-04')
+    expect(r.atrasadas).toBe(2) // outubro e novembro sem pagamento
+    expect(r.pendentes).toBe(2)
   })
 })

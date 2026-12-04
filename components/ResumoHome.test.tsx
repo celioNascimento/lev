@@ -57,4 +57,19 @@ describe('ResumoHome', () => {
     const { container } = render(<ResumoHome saldoContas={null} fatura={null} investimentos={null} projetos={{ faltaNoMes: 0, projetos: [] }} />)
     expect(container.firstChild).toBeNull()
   })
+
+  it('contas a pagar: bloco com o que falta e o aviso de atrasadas', () => {
+    render(<ResumoHome saldoContas={100} fatura={null} investimentos={null} projetos={null} contasAPagar={{ falta: 850, atrasadas: 2 }} />)
+    const r = within(screen.getByRole('region', { name: 'Resumo das contas' }))
+    expect(r.getByText('Falta pagar · 2 atrasadas').previousElementSibling?.textContent).toMatch(/850,00/)
+    expect(r.getByRole('link', { name: /Falta pagar/ }).getAttribute('href')).toBe('/contas/pagar')
+  })
+
+  it('contas a pagar em dia: só "Falta pagar"; sem contas cadastradas, não aparece', () => {
+    const { unmount } = render(<ResumoHome saldoContas={100} fatura={null} investimentos={null} projetos={null} contasAPagar={{ falta: 0, atrasadas: 0 }} />)
+    expect(screen.getByText('Falta pagar')).toBeTruthy()
+    unmount()
+    render(<ResumoHome saldoContas={100} fatura={null} investimentos={null} projetos={null} />)
+    expect(screen.queryByText(/Falta pagar/)).toBeNull()
+  })
 })

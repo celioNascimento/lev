@@ -1,4 +1,4 @@
-import { CreditCard, Hammer, Landmark, TrendingUp } from 'lucide-react'
+import { CalendarCheck, CreditCard, Hammer, Landmark, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { Bloco } from '@/components/VisaoGeral'
 import { formatarReais } from '@/lib/financas/formatar'
@@ -11,11 +11,13 @@ type Props = {
   fatura: number | null // fatura em aberto; null = sem cartão
   investimentos: number | null
   projetos: ResumoProjetosHome | null
+  // Contas a pagar cadastradas: quanto falta pagar (neste mês e o que ficou atrasado) e quantas estão atrasadas. Sem conta cadastrada: null.
+  contasAPagar?: { falta: number; atrasadas: number } | null
 }
 
-export function ResumoHome({ saldoContas, fatura, investimentos, projetos }: Props) {
+export function ResumoHome({ saldoContas, fatura, investimentos, projetos, contasAPagar = null }: Props) {
   const temProjetos = projetos !== null && projetos.projetos.length > 0
-  const temBlocos = saldoContas !== null || fatura !== null || investimentos !== null || temProjetos
+  const temBlocos = saldoContas !== null || fatura !== null || investimentos !== null || temProjetos || contasAPagar !== null
   if (!temBlocos) return null
 
   return (
@@ -24,6 +26,16 @@ export function ResumoHome({ saldoContas, fatura, investimentos, projetos }: Pro
         <section aria-label="Resumo das contas" className="grid grid-cols-2 gap-3">
           {saldoContas !== null && <Bloco href="/contas" icone={<Landmark size={20} />} cor="bg-sky-100 text-sky-800" valor={formatarReais(saldoContas)} rotulo="Contas" tom={saldoContas < 0 ? 'text-lev-vermelho' : undefined} />}
           {fatura !== null && <Bloco href="/contas/cartao" icone={<CreditCard size={20} />} cor="bg-violet-100 text-violet-800" valor={formatarReais(fatura)} rotulo="Fatura em aberto" />}
+          {contasAPagar !== null && (
+            <Bloco
+              href="/contas/pagar"
+              icone={<CalendarCheck size={20} />}
+              cor="bg-rose-100 text-rose-800"
+              valor={formatarReais(contasAPagar.falta)}
+              rotulo={contasAPagar.atrasadas > 0 ? `Falta pagar · ${contasAPagar.atrasadas} ${contasAPagar.atrasadas === 1 ? 'atrasada' : 'atrasadas'}` : 'Falta pagar'}
+              tom={contasAPagar.atrasadas > 0 ? 'text-lev-vermelho' : undefined}
+            />
+          )}
           {investimentos !== null && <Bloco href="/contas/investimentos" icone={<TrendingUp size={20} />} cor="bg-emerald-100 text-emerald-800" valor={formatarReais(investimentos)} rotulo="Investimentos" />}
           {temProjetos && <Bloco href="/projetos" icone={<Hammer size={20} />} cor="bg-amber-100 text-amber-800" valor={formatarReais(projetos.faltaNoMes)} rotulo="Falta nos projetos" />}
         </section>
