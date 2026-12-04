@@ -75,3 +75,11 @@ describe('LinhaBotao', () => {
     expect(aoTocar).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ListaDeCards: aviso em palavras', () => {
+  it('mostra a etiqueta logo abaixo da descrição, só quando há', () => {
+    render(<ListaDeCards secoes={[{ titulo: 'Veículos', itens: [{ rotulo: 'Argo', descricao: 'Carro', href: '/v', icone: 'veiculo', aviso: '2 pedem atenção' }, { rotulo: 'Moto', href: '/m', icone: 'veiculo' }] }]} />)
+    expect(within(screen.getByRole('link', { name: /^Argo/ })).getByText('2 pedem atenção')).toBeTruthy()
+    expect(within(screen.getByRole('link', { name: /^Moto/ })).queryByText(/atenção/)).toBeNull()
+  })
+})

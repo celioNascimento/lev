@@ -215,3 +215,13 @@ describe('PainelCartao: dias recolhíveis', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('PainelCartao: lista de baixo', () => {
+  it('leva às datas do cartão e à importação (a conferência já tem atalho no topo)', () => {
+    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    const lista = within(screen.getByRole('region', { name: 'Cuidar do cartão' }))
+    expect(lista.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
+    expect(lista.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+    expect(lista.queryByRole('link', { name: /^Conferir fatura/ })).toBeNull()
+  })
+})

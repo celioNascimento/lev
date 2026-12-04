@@ -48,6 +48,14 @@ export const LISTA_CARTAO: SecaoLista[] = [
   },
 ]
 
+// Tela de um cartão: a conferência da fatura já tem atalho no topo, então aqui ficam só as datas e a importação.
+export const LISTA_CARTAO_DETALHE: SecaoLista[] = [
+  {
+    titulo: 'Cuidar do cartão',
+    itens: [LISTA_CARTAO[0].itens[0], importar],
+  },
+]
+
 // Aba Investimentos.
 export const LISTA_INVESTIMENTOS: SecaoLista[] = [
   {

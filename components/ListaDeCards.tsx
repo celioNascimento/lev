@@ -22,6 +22,7 @@ function MioloDaLinha({ item, seta = true, perigo = false }: { item: ItemLista; 
       <span className="min-w-0 flex-1">
         <span className={`block text-base font-medium ${perigo ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{item.rotulo}</span>
         {item.descricao && <span className="block text-sm text-zinc-600">{item.descricao}</span>}
+        {item.aviso && <span className="mt-1 inline-block rounded-full bg-amber-50 px-3 py-0.5 text-sm text-amber-900">{item.aviso}</span>}
       </span>
       {item.valor && <span className={`shrink-0 whitespace-nowrap text-base font-medium tabular-nums ${item.tom ? TONS[item.tom] : 'text-zinc-700'}`}>{item.valor}</span>}
       {item.ponto && (
