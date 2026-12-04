@@ -5,9 +5,17 @@ import { CampoSenha } from './CampoSenha'
 import { ChaveRecuperacao } from './ChaveRecuperacao'
 import { MedidorForca } from './MedidorForca'
 import { ajudaTexto, botaoPrimario, botaoSecundario, campo, cartao, erroTexto, rotulo } from './cofre-estilos'
+import { FamiliaCofre } from './FamiliaCofre'
+import type { DadosFamilia } from '@/lib/cofre/familia'
+import type { PerfilCofre } from '@/lib/cofre/formato'
 import type { Cofre } from '@/hooks/useCofre'
 
-type Props = { cofre: Pick<Cofre, 'trocarMestra' | 'novaChaveRecuperacao' | 'ocupado'>; travar: () => void }
+type Props = {
+  cofre: Pick<Cofre, 'trocarMestra' | 'novaChaveRecuperacao' | 'ativarFamilia' | 'liberarMembro' | 'ocupado'>
+  travar: () => void
+  familia: DadosFamilia | null
+  perfil: PerfilCofre | null
+}
 
 function TrocarMestra({ cofre }: { cofre: Props['cofre'] }) {
   const [atual, setAtual] = useState('')
@@ -104,10 +112,11 @@ function NovaChave({ cofre }: { cofre: Props['cofre'] }) {
   )
 }
 
-// Segurança do cofre: travar agora, trocar a senha-mestra e gerar uma chave de recuperação nova.
-export function SegurancaCofre({ cofre, travar }: Props) {
+// Segurança do cofre: o cofre da Família (ativar e liberar), travar agora, trocar a senha-mestra e gerar uma chave de recuperação nova.
+export function SegurancaCofre({ cofre, travar, familia, perfil }: Props) {
   return (
     <div className="flex flex-col gap-3">
+      {familia && perfil ? <FamiliaCofre cofre={cofre} familia={familia} perfil={perfil} /> : null}
       <button type="button" onClick={travar} className={botaoSecundario}>
         Travar o cofre agora
       </button>

@@ -94,7 +94,7 @@ describe('força e mestra', () => {
 })
 
 const conteudo = (c: Partial<ConteudoItem>): ConteudoItem => ({ tipo: 'senha', titulo: 'X', site: '', usuario: '', senha: 's1', nota: '', categoria: '', favorito: false, historico: [], criadoEm: 'a', atualizadoEm: 'a', ...c })
-const aberto = (id: string, c: Partial<ConteudoItem>): ItemAberto => ({ id, versao: 1, apagadoEm: null, conteudo: conteudo(c) })
+const aberto = (id: string, c: Partial<ConteudoItem>): ItemAberto => ({ id, casaId: '11111111-1111-4111-8111-111111111111', versao: 1, apagadoEm: null, conteudo: conteudo(c) })
 
 describe('itens', () => {
   it('valida os campos e as mensagens', () => {

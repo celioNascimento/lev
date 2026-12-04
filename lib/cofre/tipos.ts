@@ -27,7 +27,7 @@ export type ConteudoItem = {
 export type EntradaItem = Pick<ConteudoItem, 'tipo' | 'titulo' | 'site' | 'usuario' | 'senha' | 'nota' | 'categoria' | 'favorito'>
 
 // Um item já aberto na tela: o conteúdo decifrado mais o que o banco informa em claro.
-export type ItemAberto = { id: string; versao: number; apagadoEm: string | null; conteudo: ConteudoItem }
+export type ItemAberto = { id: string; casaId: string; versao: number; apagadoEm: string | null; conteudo: ConteudoItem }
 
 type Validacao = { ok: true; item: EntradaItem } | { ok: false; erro: string }
 

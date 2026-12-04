@@ -14,6 +14,8 @@ type Props = {
   erroCopia: string | null
   editar: () => void
   fechar: () => void
+  // Onde o item vive ("Meu" ou "Família"), quando a tela sabe.
+  espaco?: string
 }
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' })
@@ -28,7 +30,7 @@ function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode
 }
 
 // Um item aberto: a senha vem escondida (olho para mostrar) e dá para copiar. Copiar limpa a área de transferência em 30 s.
-export function DetalheItemCofre({ item, cofre, copiar, copiado, erroCopia, editar, fechar }: Props) {
+export function DetalheItemCofre({ item, cofre, copiar, copiado, erroCopia, editar, fechar, espaco }: Props) {
   const c = item.conteudo
   const [mostrar, setMostrar] = useState(false)
   const [historico, setHistorico] = useState(false)
@@ -39,6 +41,7 @@ export function DetalheItemCofre({ item, cofre, copiar, copiado, erroCopia, edit
 
   return (
     <div className="mt-3">
+      {espaco ? <p className={ajudaTexto}>Espaço: {espaco}</p> : null}
       {c.categoria ? <p className={ajudaTexto}>{c.categoria}</p> : null}
       {c.tipo === 'senha' ? (
         <>

@@ -11,11 +11,14 @@ import { LixeiraCofre } from '@/components/LixeiraCofre'
 import { SegurancaCofre } from '@/components/SegurancaCofre'
 import { TelaCriarCofre } from '@/components/TelaCriarCofre'
 import { TelaDesbloquearCofre } from '@/components/TelaDesbloquearCofre'
-import { ajudaTexto, botaoPrimario, cartao } from '@/components/cofre-estilos'
+import { ajudaTexto, botaoPrimario, botaoSecundario, cartao } from '@/components/cofre-estilos'
 import { useAutoBloqueio } from '@/hooks/useAutoBloqueio'
 import { useCofre } from '@/hooks/useCofre'
 import { useCopiar } from '@/hooks/useCopiar'
+import { FaixasCofre } from '@/components/FaixasCofre'
+import type { CasaDoCofre, DadosFamilia } from '@/lib/cofre/familia'
 import type { PerfilCofre } from '@/lib/cofre/formato'
+import { lerEspacoDoNavegador } from '@/lib/espaco/navegador'
 import type { ItemAberto } from '@/lib/cofre/tipos'
 import type { LinhaItemCofre } from '@/services/cofre'
 
@@ -23,12 +26,22 @@ export type SituacaoCofre = 'ok' | 'sem_tabela' | 'sem_casa'
 type Aba = 'itens' | 'lixeira' | 'seguranca'
 type Folhas = { tipo: 'novo' } | { tipo: 'ver'; id: string } | { tipo: 'editar'; id: string } | null
 
-type Props = { situacao: SituacaoCofre; casaId: string | null; perfil: PerfilCofre | null; linhas: LinhaItemCofre[] }
+type Props = {
+  situacao: SituacaoCofre
+  // As casas da pessoa (pessoal e, se houver, família): o espaço de cada item é a casa onde ele vive.
+  casas: CasaDoCofre[]
+  perfil: PerfilCofre | null
+  linhas: LinhaItemCofre[]
+  // O cofre da Família (opcional). Nulo se a pessoa não tem casa de família ou a atualização do banco ainda não foi aplicada.
+  familia: DadosFamilia | null
+  // Quando informado, aparece logo abaixo do título (o seletor Tudo/Meu/Família, que é um componente de servidor).
+  seletor?: React.ReactNode
+}
 
-// A tela do cofre (Meu cofre). Tudo o que é decifrado vive só nesta tela, na memória; sair da tela ou travar apaga.
+// A tela do cofre (Meu e Família). Tudo o que é decifrado vive só nesta tela, na memória; sair da tela ou travar apaga.
 // Os dados chegam já cifrados (props serializáveis) e são abertos aqui, no aparelho, com a chave que a senha-mestra libera.
-export function PainelCofre({ situacao, casaId, perfil, linhas }: Props) {
-  const cofre = useCofre({ casaId, perfil, linhas })
+export function PainelCofre({ situacao, casas, perfil, linhas, familia, seletor }: Props) {
+  const cofre = useCofre({ casas, perfil, linhas, familia })
   const { copiar, copiado, erro: erroCopia, limparAgora } = useCopiar()
   const [aba, setAba] = useState<Aba>('itens')
   const [folha, setFolha] = useState<Folhas>(null)
@@ -50,6 +63,7 @@ export function PainelCofre({ situacao, casaId, perfil, linhas }: Props) {
   return (
     <>
       <CabecalhoModulo rotulo="Cofre de senhas" modulo="cofre" />
+      {seletor}
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-24">
         {situacao === 'sem_tabela' && <p className={cartao}>O cofre ainda não está disponível neste ambiente (falta aplicar a atualização do banco).</p>}
         {situacao === 'sem_casa' && <p className={cartao}>Não encontrei o seu espaço pessoal. Entre de novo com o código do aplicativo e tente outra vez.</p>}
@@ -82,14 +96,20 @@ export function PainelCofre({ situacao, casaId, perfil, linhas }: Props) {
 
             {cofre.itens !== null && aba === 'itens' && (
               <>
+                {familia && <FaixasCofre familia={familia} cofre={cofre} verSeguranca={() => setAba('seguranca')} />}
+                {familia && !familia.chave && lerEspacoDoNavegador() === 'familia' && (
+                  <button type="button" onClick={() => setAba('seguranca')} className={`${botaoSecundario} text-left`}>
+                    O cofre da Família ainda não está liberado para você. Toque para ver.
+                  </button>
+                )}
                 <button type="button" onClick={() => setFolha({ tipo: 'novo' })} className={`${botaoPrimario} flex items-center justify-center gap-2`}>
                   <Plus aria-hidden size={20} /> Novo item
                 </button>
-                <ListaCofre itens={ativos} abrir={(id) => setFolha({ tipo: 'ver', id })} copiarSenha={(i) => void copiar(i.conteudo.senha, `senha-${i.id}`)} copiado={copiado} />
+                <ListaCofre itens={ativos} abrir={(id) => setFolha({ tipo: 'ver', id })} copiarSenha={(i) => void copiar(i.conteudo.senha, `senha-${i.id}`)} copiado={copiado} familiaId={familia?.casaId ?? null} />
               </>
             )}
             {cofre.itens !== null && aba === 'lixeira' && <LixeiraCofre itens={naLixeira} cofre={cofre} />}
-            {aba === 'seguranca' && <SegurancaCofre cofre={cofre} travar={travar} />}
+            {aba === 'seguranca' && <SegurancaCofre cofre={cofre} travar={travar} familia={familia} perfil={perfil} />}
 
             {folha?.tipo === 'novo' && (
               <Folha titulo="Novo item" fechar={() => setFolha(null)}>
@@ -98,7 +118,7 @@ export function PainelCofre({ situacao, casaId, perfil, linhas }: Props) {
             )}
             {folha?.tipo === 'ver' && emFolha && (
               <Folha titulo={emFolha.conteudo.titulo} fechar={() => setFolha(null)}>
-                <DetalheItemCofre item={emFolha} cofre={cofre} copiar={copiar} copiado={copiado} erroCopia={erroCopia} editar={() => setFolha({ tipo: 'editar', id: emFolha.id })} fechar={() => setFolha(null)} />
+                <DetalheItemCofre item={emFolha} espaco={emFolha.casaId === familia?.casaId ? 'Família' : 'Meu'} cofre={cofre} copiar={copiar} copiado={copiado} erroCopia={erroCopia} editar={() => setFolha({ tipo: 'editar', id: emFolha.id })} fechar={() => setFolha(null)} />
               </Folha>
             )}
             {folha?.tipo === 'editar' && emFolha && (

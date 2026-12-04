@@ -18,10 +18,14 @@ const acoes = vi.hoisted(() => ({
   restaurarItemCofreAcao: vi.fn(),
   excluirItemCofreAcao: vi.fn(),
   esvaziarLixeiraCofreAcao: vi.fn(),
+  ativarFamiliaCofreAcao: vi.fn(),
+  liberarMembroCofreAcao: vi.fn(),
+  dispensarAvisoCofreAcao: vi.fn(),
 }))
 vi.mock('@/app/cofre/acoes', () => acoes)
 
 const CASA = '11111111-1111-4111-8111-111111111111'
+const CASAS = [{ id: CASA, tipo: 'pessoal' as const }]
 const MESTRA = 'cavalo bateria grampo lua azul'
 
 beforeEach(() => {
@@ -33,7 +37,7 @@ const digitar = (rotulo: RegExp | string, valor: string) => fireEvent.change(scr
 
 describe('PainelCofre: criar o cofre', () => {
   it('mostra a chave, só grava depois de a pessoa digitar o fim dela, e nada em claro vai ao servidor', async () => {
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={null} linhas={[]} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={null} linhas={[]} />)
     expect(screen.getByText('Crie seu cofre de senhas')).toBeTruthy()
 
     digitar(/^Senha-mestra$/, MESTRA)
@@ -64,7 +68,7 @@ describe('PainelCofre: criar o cofre', () => {
   })
 
   it('recusa mestra fraca, curta ou diferente da repetição, sem chamar o servidor', async () => {
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={null} linhas={[]} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={null} linhas={[]} />)
     digitar(/^Senha-mestra$/, 'curta')
     digitar(/Repita a senha-mestra/, 'curta')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -92,7 +96,7 @@ async function cofrePronto() {
 describe('PainelCofre: cofre existente', () => {
   it('trancado: mestra errada é recusada; a certa abre e lista o item', async () => {
     const { perfil, linhas } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     expect(screen.getByText('Cofre trancado')).toBeTruthy()
     expect(screen.queryByText('Netflix')).toBeNull()
 
@@ -109,7 +113,7 @@ describe('PainelCofre: cofre existente', () => {
 
   it('o item abre com a senha escondida, mostra ao tocar no olho e o botão Travar volta à tela trancada', async () => {
     const { perfil, linhas } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     digitar(/Senha-mestra/, MESTRA)
     fireEvent.click(screen.getByRole('button', { name: 'Abrir o cofre' }))
     fireEvent.click(await screen.findByText('Netflix'))
@@ -125,7 +129,7 @@ describe('PainelCofre: cofre existente', () => {
 
   it('novo item: o conteúdo é cifrado antes de ir ao servidor (nada em claro)', async () => {
     const { perfil, linhas } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     digitar(/Senha-mestra/, MESTRA)
     fireEvent.click(screen.getByRole('button', { name: 'Abrir o cofre' }))
     fireEvent.click(await screen.findByRole('button', { name: /Novo item/ }))
@@ -136,7 +140,8 @@ describe('PainelCofre: cofre existente', () => {
     })
     await waitFor(() => expect(acoes.salvarItemCofreAcao).toHaveBeenCalledTimes(1))
     const enviado = acoes.salvarItemCofreAcao.mock.calls[0][0]
-    expect(Object.keys(enviado).sort()).toEqual(['blob', 'id', 'iv', 'versao'].filter((k) => k in enviado).sort())
+    expect(Object.keys(enviado).sort()).toEqual(['blob', 'casaId', 'id', 'iv', 'versao'].filter((k) => k in enviado).sort())
+    expect(enviado.casaId).toBe(CASA)
     expect(JSON.stringify(enviado)).not.toMatch(/segredo-super-falso|Banco Falso/)
     expect(enviado.versao).toBeUndefined()
     expect(refresh).toHaveBeenCalled()
@@ -144,7 +149,7 @@ describe('PainelCofre: cofre existente', () => {
 
   it('item sem nome ou sem senha mostra o erro e não chama o servidor', async () => {
     const { perfil, linhas } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     digitar(/Senha-mestra/, MESTRA)
     fireEvent.click(screen.getByRole('button', { name: 'Abrir o cofre' }))
     fireEvent.click(await screen.findByRole('button', { name: /Novo item/ }))
@@ -155,7 +160,7 @@ describe('PainelCofre: cofre existente', () => {
 
   it('esqueci a mestra: a chave de recuperação abre o cofre e grava os envelopes novos', async () => {
     const { perfil, linhas, chave } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci a senha-mestra' }))
     digitar(/Chave de recuperação/, chave.toLowerCase())
     digitar(/Nova senha-mestra/, 'uma mestra nova bem comprida 42')
@@ -171,7 +176,7 @@ describe('PainelCofre: cofre existente', () => {
 
   it('chave de recuperação errada é recusada', async () => {
     const { perfil, linhas } = await cofrePronto()
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={linhas} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={linhas} />)
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci a senha-mestra' }))
     digitar(/Chave de recuperação/, 'ABCD-EFGH')
     digitar(/Nova senha-mestra/, 'uma mestra nova bem comprida 42')
@@ -183,7 +188,7 @@ describe('PainelCofre: cofre existente', () => {
   it('item adulterado no servidor é contado como "não pôde ser aberto" e os demais abrem', async () => {
     const { perfil, linhas } = await cofrePronto()
     const ruim = { ...linhas[0], id: '33333333-3333-4333-8333-333333333333' } // bloco de outro id: a AAD não confere
-    render(<PainelCofre situacao="ok" casaId={CASA} perfil={perfil} linhas={[...linhas, ruim]} />)
+    render(<PainelCofre situacao="ok" casas={CASAS} familia={null} perfil={perfil} linhas={[...linhas, ruim]} />)
     digitar(/Senha-mestra/, MESTRA)
     fireEvent.click(screen.getByRole('button', { name: 'Abrir o cofre' }))
     expect(await screen.findByText('Netflix')).toBeTruthy()
@@ -191,10 +196,10 @@ describe('PainelCofre: cofre existente', () => {
   })
 
   it('ambiente sem a tabela ou sem casa pessoal avisa e não oferece o cofre', () => {
-    const { rerender } = render(<PainelCofre situacao="sem_tabela" casaId={null} perfil={null} linhas={[]} />)
+    const { rerender } = render(<PainelCofre situacao="sem_tabela" casas={[]} familia={null} perfil={null} linhas={[]} />)
     expect(screen.getByText(/ainda não está disponível/)).toBeTruthy()
     expect(screen.queryByText('Crie seu cofre de senhas')).toBeNull()
-    rerender(<PainelCofre situacao="sem_casa" casaId={null} perfil={null} linhas={[]} />)
+    rerender(<PainelCofre situacao="sem_casa" casas={[]} familia={null} perfil={null} linhas={[]} />)
     expect(screen.getByText(/espaço pessoal/)).toBeTruthy()
   })
 })

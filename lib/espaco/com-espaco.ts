@@ -27,6 +27,18 @@ export function editando<A extends unknown[], R extends { ok: boolean }>(acao: (
   return async (...a) => (lerEspacoDoNavegador() === 'tudo' ? { ok: false, erro: MSG_EDITAR } : acao(...a))
 }
 
+// Como `criando`, mas entrega a escolha à própria função (sem mexer no cookie). Serve quando a casa de destino entra na conta antes de
+// chamar o servidor (ex.: o cofre cifra o item com a chave da casa escolhida). Fora de "Tudo", a escolha é o espaço atual.
+export function criandoEm<A extends unknown[], R extends { ok: boolean }>(acao: (escolha: EscolhaDeEspaco, ...a: A) => Promise<R>): (...a: A) => Promise<R | Falha> {
+  return async (...a) => {
+    const atual = lerEspacoDoNavegador()
+    if (atual !== 'tudo') return acao(atual, ...a)
+    const escolha = perguntador ? await perguntador() : null
+    if (!escolha) return { ok: false, erro: MSG_ESCOLHER }
+    return acao(escolha, ...a)
+  }
+}
+
 export function criando<A extends unknown[], R extends { ok: boolean }>(acao: (...a: A) => Promise<R>): (...a: A) => Promise<R | Falha> {
   return async (...a) => {
     if (lerEspacoDoNavegador() !== 'tudo') return acao(...a)

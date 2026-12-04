@@ -6,10 +6,11 @@ import { campo } from './cofre-estilos'
 import { filtrarItens, ordenarItens } from '@/lib/cofre/busca'
 import { CATEGORIAS, type ItemAberto } from '@/lib/cofre/tipos'
 
-type Props = { itens: ItemAberto[]; abrir: (id: string) => void; copiarSenha: (item: ItemAberto) => void; copiado: string | null }
+// `familiaId`: com ele, os itens da Família ganham uma etiqueta (útil em "Tudo", onde Meu e Família aparecem juntos).
+type Props = { itens: ItemAberto[]; abrir: (id: string) => void; copiarSenha: (item: ItemAberto) => void; copiado: string | null; familiaId?: string | null }
 
 // A lista do cofre: busca por nome, site, usuário ou categoria (nunca pela senha) e atalho para copiar a senha sem abrir o item.
-export function ListaCofre({ itens, abrir, copiarSenha, copiado }: Props) {
+export function ListaCofre({ itens, abrir, copiarSenha, copiado, familiaId = null }: Props) {
   const [consulta, setConsulta] = useState('')
   const [categoria, setCategoria] = useState('')
   const visiveis = ordenarItens(filtrarItens(itens, consulta, categoria))
@@ -33,7 +34,7 @@ export function ListaCofre({ itens, abrir, copiarSenha, copiado }: Props) {
         </div>
       )}
       {itens.length === 0 ? (
-        <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 ring-1 ring-zinc-200">Seu cofre está vazio. Toque em “Novo item” para guardar a primeira senha.</p>
+        <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 ring-1 ring-zinc-200">Nada guardado aqui ainda. Toque em “Novo item” para guardar a primeira senha.</p>
       ) : visiveis.length === 0 ? (
         <p className="text-base text-zinc-600">Nada encontrado.</p>
       ) : (
@@ -46,6 +47,7 @@ export function ListaCofre({ itens, abrir, copiarSenha, copiado }: Props) {
                   <span className="flex items-center gap-1.5 text-base font-medium text-zinc-900">
                     {c.favorito && <Star aria-label="Favorito" size={14} className="shrink-0 fill-lev-ouro text-lev-ouro" />}
                     <span className="truncate">{c.titulo}</span>
+                    {familiaId && i.casaId === familiaId ? <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700">Família</span> : null}
                   </span>
                   <span className="truncate text-sm text-zinc-600">{c.tipo === 'nota' ? 'Nota segura' : c.usuario || c.site || 'Sem usuário'}</span>
                 </button>
