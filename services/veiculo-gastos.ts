@@ -190,6 +190,25 @@ export type PagamentoAbastecimento =
   | { forma: 'dinheiro'; valor: unknown; contaManualId?: unknown }
   | { forma: 'banco'; transacaoId: unknown }
 
+export type PagamentoGasto = PagamentoAbastecimento
+export type ResultadoPagamento = { ok: true; gastoId: string | null; desfazer: () => Promise<void> } | { ok: false; erro: string }
+
+// O dinheiro de um registro do veículo (serviço de manutenção, por exemplo): sem valor, em dinheiro (lançamento manual) ou numa compra
+// do banco/cartão. Devolve o gasto criado (ou ligado) e como desfazê-lo se o passo seguinte falhar. Não grava o registro em si.
+export async function resolverPagamento(repo: VeiculoGastosRepo, manual: ManualRepo, c: { casaId: string; veiculoId: string; apelido: string; tipo: TipoGasto; dia: string; pagamento?: PagamentoGasto }): Promise<ResultadoPagamento> {
+  const pagamento = c.pagamento ?? { forma: 'nenhum' as const }
+  if (pagamento.forma === 'nenhum') return { ok: true, gastoId: null, desfazer: async () => undefined }
+  if (pagamento.forma === 'dinheiro') {
+    const valor = validarValor(pagamento.valor)
+    if (!valor.ok) return { ok: false, erro: `Valor pago: ${valor.erro.charAt(0).toLowerCase()}${valor.erro.slice(1)}` }
+    const criado = await criarGastoEmDinheiro(repo, manual, { casaId: c.casaId, veiculoId: c.veiculoId, apelido: c.apelido, tipo: c.tipo, valor: valor.valor, dia: c.dia, contaManualId: idValido(pagamento.contaManualId) ? pagamento.contaManualId : null })
+    return { ok: true, gastoId: criado.gastoId, desfazer: () => desfazerGastoEmDinheiro(repo, manual, criado) }
+  }
+  const marca = await marcarCompra(repo, { transacaoId: pagamento.transacaoId, veiculoId: c.veiculoId, tipo: c.tipo })
+  if (!marca.ok) return marca
+  return { ok: true, gastoId: marca.gastoId, desfazer: async () => undefined }
+}
+
 // Registra o abastecimento e, se houver, o valor. Valida tudo ANTES de gravar qualquer coisa; se o último passo falhar, desfaz o gasto criado.
 export function registrarAbastecimentoPago(
   kmRepo: VeiculoKmRepo,

@@ -6,11 +6,15 @@ export type Leitura = { id: string; data: string; km: number }
 // `gastoId`: a marca em veiculo_gastos (a compra) que pagou o abastecimento; ausente ou nulo = valor não informado.
 export type Abastecimento = { id: string; data: string; quantidade: number; km: number; tanqueCheio: boolean; gastoId?: string | null }
 
-// Um ponto da linha do tempo do odômetro (de uma leitura ou de um abastecimento).
-export type RegistroKm = { id: string; origem: 'leitura' | 'abastecimento'; data: string; km: number }
+// Um ponto da linha do tempo do odômetro (de uma leitura, de um abastecimento ou de um serviço de manutenção).
+export type RegistroKm = { id: string; origem: 'leitura' | 'abastecimento' | 'servico'; data: string; km: number }
 
-export function registrosDeKm(leituras: readonly Leitura[], abastecimentos: readonly Abastecimento[]): RegistroKm[] {
+// Um serviço de manutenção conta uma vez (o id é o do serviço, mesmo com vários itens).
+export type KmDeServico = { servicoId: string; data: string; km: number }
+
+export function registrosDeKm(leituras: readonly Leitura[], abastecimentos: readonly Abastecimento[], servicos: readonly KmDeServico[] = []): RegistroKm[] {
   return [
+    ...servicos.map((s) => ({ id: s.servicoId, origem: 'servico' as const, data: s.data, km: s.km })),
     ...leituras.map((l) => ({ id: l.id, origem: 'leitura' as const, data: l.data, km: l.km })),
     ...abastecimentos.map((a) => ({ id: a.id, origem: 'abastecimento' as const, data: a.data, km: a.km })),
   ]

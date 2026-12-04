@@ -3,7 +3,7 @@ import type { ConfigFatura } from '@/lib/financas/fatura'
 import type { RegraUsuario, TransacaoBruta } from '@/lib/financas/tipos'
 import { custoDoAno, custoDoMes, custoPorTipoNoAno, desdeACompra, gastosDoVeiculo, paraCompletar } from './custo'
 import { comprasLivres, type CompraLivre, type TipoGasto } from './gastos'
-import { custoPorKm, kmRodadosNoPeriodo, registrosDeKm, type Abastecimento, type Leitura } from './km'
+import { custoPorKm, kmRodadosNoPeriodo, registrosDeKm, type Abastecimento, type KmDeServico, type Leitura } from './km'
 import type { Veiculo } from './tipos'
 
 export type DinheiroDoVeiculo = {
@@ -22,11 +22,11 @@ export type DinheiroDoVeiculo = {
   comprasLivres: CompraLivre[]
 }
 
-export function montarDinheiroDoVeiculo(e: { veiculo: Veiculo; transacoes: readonly TransacaoBruta[]; leituras: readonly Leitura[]; abastecimentos: readonly Abastecimento[]; regras: RegraUsuario[]; caixa?: ConfigFatura; hoje: string }): DinheiroDoVeiculo {
+export function montarDinheiroDoVeiculo(e: { veiculo: Veiculo; transacoes: readonly TransacaoBruta[]; leituras: readonly Leitura[]; abastecimentos: readonly Abastecimento[]; servicosKm?: readonly KmDeServico[]; regras: RegraUsuario[]; caixa?: ConfigFatura; hoje: string }): DinheiroDoVeiculo {
   const mes = e.hoje.slice(0, 7)
   const ano = e.hoje.slice(0, 4)
   const { compras } = gastosDoVeiculo(e.transacoes, e.veiculo.id, e.regras, e.caixa)
-  const registros = registrosDeKm([...e.leituras], [...e.abastecimentos])
+  const registros = registrosDeKm([...e.leituras], [...e.abastecimentos], e.servicosKm ?? [])
   const gastoMes = custoDoMes(compras, mes)
   const gastoAno = custoDoAno(compras, ano)
   const desde = desdeACompra(compras, e.veiculo.valorCompra, e.veiculo.dataCompra)
