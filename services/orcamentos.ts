@@ -1,3 +1,5 @@
+import { GRUPOS } from '@/lib/financas/categorias'
+import { normalizarTexto } from '@/lib/financas/classificar'
 import { validarGrupo, validarSub, validarValor } from '@/lib/financas/validar'
 import type { RespostaAcao } from './personalizacao'
 
@@ -14,6 +16,12 @@ export interface OrcamentosRepo {
   removerTetoSub(casaId: string, grupo: string, sub: string): Promise<void>
   // Guarda que a linha foi excluída da tela (sub nulo = a categoria inteira, com as subcategorias) e apaga os tetos dela.
   excluirLinha(casaId: string, grupo: string, sub: string | null): Promise<void>
+  // Desfaz a exclusão da linha, se houver (sub nulo = a categoria). Repetir é seguro.
+  desfazerExclusao(casaId: string, grupo: string, sub: string | null): Promise<void>
+  categoriaExcluida(casaId: string, grupo: string): Promise<boolean>
+  // As categorias que existem: as do Lev e as que a pessoa criou.
+  categoriasExistentes(): Promise<string[]>
+  criarCategoria(casaId: string, nome: string): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -90,6 +98,38 @@ export function excluirOrcamentoLinha(repo: OrcamentosRepo, e: { grupo: unknown;
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
     await repo.excluirLinha(casaId, grupo.valor, sub.valor)
+    return { ok: true }
+  })
+}
+
+// Inclui uma linha na tela de Orçamentos, já com o teto. Categoria nova vira uma categoria de verdade (a mesma de Categorias); se o nome já
+// existe (inclusive uma que foi excluída da lista), só volta para a lista com o teto. Subcategoria nova é só o teto dentro da categoria.
+// Repetir a chamada é seguro: cada passo pode ser refeito.
+export function incluirOrcamentoLinha(repo: OrcamentosRepo, e: { grupo: unknown; sub?: unknown; teto: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const grupo = validarGrupo(e.grupo)
+    if (!grupo.ok) return grupo
+    const sub = validarSub(e.sub)
+    if (!sub.ok) return sub
+    const teto = validarValor(e.teto)
+    if (!teto.ok) return { ok: false, erro: `${sub.valor ? `${grupo.valor} › ${sub.valor}` : grupo.valor}: ${teto.erro}` }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+
+    if (sub.valor !== null) {
+      if (await repo.categoriaExcluida(casaId, grupo.valor)) return { ok: false, erro: 'Essa categoria está excluída da lista. Inclua a categoria antes.' }
+      await repo.desfazerExclusao(casaId, grupo.valor, sub.valor)
+      await repo.salvarTetosSub(casaId, [{ grupo: grupo.valor, sub: sub.valor, teto: teto.valor }])
+      return { ok: true }
+    }
+
+    const existentes = [...GRUPOS, ...(await repo.categoriasExistentes())]
+    // Nome igual (sem olhar maiúsculas e acentos) a uma categoria que já existe: vale o nome dela.
+    const existente = existentes.find((c) => normalizarTexto(c) === normalizarTexto(grupo.valor))
+    const nome = existente ?? grupo.valor
+    if (!existente) await repo.criarCategoria(casaId, nome)
+    await repo.desfazerExclusao(casaId, nome, null)
+    await repo.salvarTetosGrupo(casaId, [{ grupo: nome, teto: teto.valor }])
     return { ok: true }
   })
 }

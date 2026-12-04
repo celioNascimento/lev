@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { excluirOrcamentoLinha, removerOrcamentoSub, salvarOrcamentos, validarItens, type OrcamentosRepo } from './orcamentos'
+import { excluirOrcamentoLinha, incluirOrcamentoLinha, removerOrcamentoSub, salvarOrcamentos, validarItens, type OrcamentosRepo } from './orcamentos'
 
 function repoFalso(casa: string | null = 'casa-1') {
   const r: OrcamentosRepo = {
@@ -8,6 +8,10 @@ function repoFalso(casa: string | null = 'casa-1') {
     salvarTetosSub: vi.fn(async () => {}),
     removerTetoSub: vi.fn(async () => {}),
     excluirLinha: vi.fn(async () => {}),
+    desfazerExclusao: vi.fn(async () => {}),
+    categoriaExcluida: vi.fn(async () => false),
+    categoriasExistentes: vi.fn(async () => ['Viagem']),
+    criarCategoria: vi.fn(async () => {}),
   }
   return r
 }
@@ -131,5 +135,56 @@ describe('excluirOrcamentoLinha', () => {
     vi.mocked(repo.excluirLinha).mockRejectedValueOnce(new Error('boom'))
     const r = await excluirOrcamentoLinha(repo, { grupo: 'Mercado' })
     expect(r).toMatchObject({ ok: false })
+  })
+})
+
+describe('incluirOrcamentoLinha', () => {
+  it('categoria nova: cria a categoria de verdade e grava o teto', async () => {
+    const repo = repoFalso()
+    expect(await incluirOrcamentoLinha(repo, { grupo: '  Pets  ', teto: '150,50' })).toEqual({ ok: true })
+    expect(repo.criarCategoria).toHaveBeenCalledWith('casa-1', 'Pets')
+    expect(repo.desfazerExclusao).toHaveBeenCalledWith('casa-1', 'Pets', null)
+    expect(repo.salvarTetosGrupo).toHaveBeenCalledWith('casa-1', [{ grupo: 'Pets', teto: 150.5 }])
+  })
+  it('nome de categoria que já existe (do Lev ou da pessoa, sem olhar caixa e acento): usa o nome dela, não cria outra e traz de volta', async () => {
+    const repo = repoFalso()
+    await incluirOrcamentoLinha(repo, { grupo: 'saude', teto: 300 })
+    await incluirOrcamentoLinha(repo, { grupo: 'viagem', teto: 400 })
+    expect(repo.criarCategoria).not.toHaveBeenCalled()
+    expect(repo.salvarTetosGrupo).toHaveBeenNthCalledWith(1, 'casa-1', [{ grupo: 'Saúde', teto: 300 }])
+    expect(repo.salvarTetosGrupo).toHaveBeenNthCalledWith(2, 'casa-1', [{ grupo: 'Viagem', teto: 400 }])
+    expect(repo.desfazerExclusao).toHaveBeenCalledWith('casa-1', 'Saúde', null)
+  })
+  it('subcategoria: grava o teto dentro da categoria e traz de volta se estava excluída', async () => {
+    const repo = repoFalso()
+    expect(await incluirOrcamentoLinha(repo, { grupo: 'Mercado', sub: ' Feira ', teto: 90 })).toEqual({ ok: true })
+    expect(repo.criarCategoria).not.toHaveBeenCalled()
+    expect(repo.desfazerExclusao).toHaveBeenCalledWith('casa-1', 'Mercado', 'Feira')
+    expect(repo.salvarTetosSub).toHaveBeenCalledWith('casa-1', [{ grupo: 'Mercado', sub: 'Feira', teto: 90 }])
+  })
+  it('subcategoria de categoria excluída: pede para incluir a categoria antes', async () => {
+    const repo = repoFalso()
+    vi.mocked(repo.categoriaExcluida).mockResolvedValueOnce(true)
+    const r = await incluirOrcamentoLinha(repo, { grupo: 'Mercado', sub: 'Feira', teto: 90 })
+    expect(r).toMatchObject({ ok: false, erro: expect.stringContaining('Inclua a categoria antes') })
+    expect(repo.salvarTetosSub).not.toHaveBeenCalled()
+  })
+  it('teto obrigatório e maior que zero, nome válido e acesso: sem isso, nada é gravado', async () => {
+    const repo = repoFalso()
+    expect((await incluirOrcamentoLinha(repo, { grupo: 'Pets', teto: '' })).ok).toBe(false)
+    expect((await incluirOrcamentoLinha(repo, { grupo: 'Pets', teto: 0 })).ok).toBe(false)
+    expect((await incluirOrcamentoLinha(repo, { grupo: '', teto: 10 })).ok).toBe(false)
+    expect((await incluirOrcamentoLinha(repo, { grupo: 'Em processamento', teto: 10 })).ok).toBe(false)
+    const sem = repoFalso(null)
+    expect((await incluirOrcamentoLinha(sem, { grupo: 'Pets', teto: 10 })).ok).toBe(false)
+    for (const r of [repo, sem]) {
+      expect(r.criarCategoria).not.toHaveBeenCalled()
+      expect(r.salvarTetosGrupo).not.toHaveBeenCalled()
+    }
+  })
+  it('falha do banco vira mensagem amigável', async () => {
+    const repo = repoFalso()
+    vi.mocked(repo.criarCategoria).mockRejectedValueOnce(new Error('boom'))
+    expect(await incluirOrcamentoLinha(repo, { grupo: 'Pets', teto: 10 })).toMatchObject({ ok: false })
   })
 })

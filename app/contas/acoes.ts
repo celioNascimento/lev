@@ -50,6 +50,7 @@ export const tirarCategoriaInvestimentoAcao = editando(servidor.tirarCategoriaIn
 export const salvarOrcamentosAcao = editando(servidor.salvarOrcamentosAcao)
 export const removerOrcamentoSubAcao = editando(servidor.removerOrcamentoSubAcao)
 export const excluirOrcamentoLinhaAcao = editando(servidor.excluirOrcamentoLinhaAcao)
+export const incluirOrcamentoLinhaAcao = editando(servidor.incluirOrcamentoLinhaAcao)
 export const criarTagAcao = criando(servidor.criarTagAcao)
 export const atualizarTagAcao = editando(servidor.atualizarTagAcao)
 export const apagarTagAcao = editando(servidor.apagarTagAcao)
