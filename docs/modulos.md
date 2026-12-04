@@ -613,3 +613,7 @@ Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o 
   - **Telas:** `FamiliaCofre` (em Segurança: ativar, quem tem acesso, liberar), `FaixasCofre` (avisos e pessoas aguardando), `CodigoConferencia`.
   - **Limite conhecido:** o código confere a chave de QUEM RECEBE. Quem recebe não confere a de quem liberou (um servidor malicioso poderia forjar um envelope na hora do primeiro contato). Evolução possível: mostrar também o código de quem liberou.
 - **Depois:** mover item entre Meu e Família, girar a chave da família, checar senha vazada (HIBP).
+
+
+## 21. Tela inicial dinâmica
+A home mostra "O que pede atenção" (contas, fatura, agenda, lembretes, tarefas, pedidos, veículos/CNH), ordenada por urgência, com o resumo embaixo. As ferramentas ficam só no ☰. Detalhes e suposições em `docs/passagem-home-atencao.md`.

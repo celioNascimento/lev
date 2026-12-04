@@ -1,27 +1,26 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { AtencaoDaHome } from '@/components/AtencaoDaHome'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
 import { HomeResumo } from '@/components/HomeResumo'
-import { ListaDeCards } from '@/components/ListaDeCards'
-import { ferramentasDoPapel, listaDasFerramentas } from '@/lib/ferramentas'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
-import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
-import { papelDaPessoa } from '@/services/papel-repo'
 
 // Tudo o que só quem está logado pode ver. Lê a sessão no servidor a cada visita.
-// O Sair, o tema e o aviso para cadastrar o segundo aparelho ficam só no ☰ do topo.
+// Em cima, "O que pede atenção" (muda a cada dia); embaixo, o resumo. As ferramentas ficam só no ☰ do topo,
+// junto com o Sair, o tema e o aviso para cadastrar o segundo aparelho.
 export async function AreaProtegida() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
-  const papel = await papelDaPessoa(await criarClienteDoEspaco(), usuario.id)
 
   return (
     <>
-      {/* O resumo lê o banco e pode demorar um pouco: os atalhos das ferramentas aparecem sem esperar por ele. */}
+      {/* Cada bloco lê o banco por conta própria: um não espera o outro. */}
+      <Suspense fallback={<EsqueletoResumoHome />}>
+        <AtencaoDaHome />
+      </Suspense>
       <Suspense fallback={<EsqueletoResumoHome />}>
         <HomeResumo />
       </Suspense>
-      <ListaDeCards secoes={listaDasFerramentas(ferramentasDoPapel(papel))} />
     </>
   )
 }

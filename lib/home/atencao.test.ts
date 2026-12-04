@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { agruparAtencao, ordenarPorUrgencia, rotuloDoDiaAtencao, type ItemAtencao } from './atencao'
+
+const HOJE = '2026-12-04' // sexta
+
+const item = (o: Partial<ItemAtencao> & { id: string }): ItemAtencao => ({
+  fonte: 'conta',
+  titulo: o.id,
+  detalhe: '',
+  dia: HOJE,
+  hora: null,
+  dependeDela: false,
+  href: '/x',
+  icone: 'contas',
+  ...o,
+})
+
+describe('ordenarPorUrgencia', () => {
+  it('atrasado antes de hoje, hoje antes de amanhã', () => {
+    const r = ordenarPorUrgencia([item({ id: 'c', dia: '2026-12-05' }), item({ id: 'a', dia: '2026-12-02' }), item({ id: 'b' })])
+    expect(r.map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('no mesmo dia, o que depende da pessoa vem primeiro e depois a hora', () => {
+    const r = ordenarPorUrgencia([
+      item({ id: 'consulta', hora: '09:00' }),
+      item({ id: 'convite', dependeDela: true, hora: '18:00' }),
+      item({ id: 'sem-hora' }),
+      item({ id: 'cedo', hora: '08:00' }),
+    ])
+    expect(r.map((i) => i.id)).toEqual(['convite', 'cedo', 'consulta', 'sem-hora'])
+  })
+
+  it('não muda a lista de entrada e desempata por título e id', () => {
+    const entrada = [item({ id: 'b', titulo: 'Água' }), item({ id: 'a', titulo: 'Água' })]
+    const r = ordenarPorUrgencia(entrada)
+    expect(r.map((i) => i.id)).toEqual(['a', 'b'])
+    expect(entrada.map((i) => i.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('agruparAtencao', () => {
+  it('põe o atrasado e o de hoje em "Hoje" e o resto em "Esta semana"', () => {
+    const r = agruparAtencao([item({ id: 'a', dia: '2026-12-01' }), item({ id: 'b' }), item({ id: 'c', dia: '2026-12-08' })], HOJE)
+    expect(r.secoes.map((s) => [s.titulo, s.itens.length])).toEqual([['Hoje', 2], ['Esta semana', 1]])
+    expect(r.total).toBe(3)
+    expect(r.escondidos).toBe(0)
+  })
+
+  it('deixa de fora o que passa de 7 dias e não mostra card vazio', () => {
+    const r = agruparAtencao([item({ id: 'longe', dia: '2026-12-12' }), item({ id: 'limite', dia: '2026-12-11' })], HOJE)
+    expect(r.secoes.map((s) => s.titulo)).toEqual(['Esta semana'])
+    expect(r.total).toBe(1)
+  })
+
+  it('respeita o limite pela urgência e conta os escondidos', () => {
+    const itens = [item({ id: 'z', dia: '2026-12-09' }), item({ id: 'a', dia: '2026-12-02' }), item({ id: 'b' }), item({ id: 'c', dia: '2026-12-05' })]
+    const r = agruparAtencao(itens, HOJE, 2)
+    expect(r.secoes.flatMap((s) => s.itens.map((i) => i.rotulo))).toEqual(['a', 'b'])
+    expect(r.escondidos).toBe(2)
+  })
+
+  it('sem nada, devolve zero cards', () => {
+    expect(agruparAtencao([], HOJE)).toEqual({ secoes: [], total: 0, escondidos: 0 })
+  })
+
+  it('marca o atrasado como ruim, o de hoje como atenção e põe ponto no que depende da pessoa', () => {
+    const r = agruparAtencao([item({ id: 'a', dia: '2026-12-01', dependeDela: true }), item({ id: 'b', dependeDela: true }), item({ id: 'c', dia: '2026-12-06', dependeDela: true })], HOJE)
+    const [atrasado, hoje] = r.secoes[0].itens
+    expect([atrasado.tom, atrasado.ponto, hoje.tom, hoje.ponto]).toEqual(['ruim', true, 'atencao', true])
+    expect(r.secoes[1].itens[0]).toMatchObject({ tom: undefined, ponto: false })
+  })
+})
+
+describe('rotuloDoDiaAtencao', () => {
+  it.each([
+    ['2026-12-02', null, 'Atrasado 2 dias'],
+    ['2026-12-03', null, 'Atrasado 1 dia'],
+    [HOJE, '14:30', 'Hoje 14:30'],
+    ['2026-12-05', null, 'Amanhã'],
+    ['2026-12-09', '08:00', 'Qua 09/12 08:00'],
+  ])('%s %s → %s', (dia, hora, esperado) => {
+    expect(rotuloDoDiaAtencao(dia, hora, HOJE)).toBe(esperado)
+  })
+})
