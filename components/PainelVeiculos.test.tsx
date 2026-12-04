@@ -4,7 +4,7 @@ import type { Veiculo } from '@/lib/veiculos/tipos'
 import { PainelVeiculos } from './PainelVeiculos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/veiculos' }))
-vi.mock('@/app/veiculos/acoes', () => ({ criarVeiculoAcao: vi.fn(), atualizarVeiculoAcao: vi.fn() }))
+vi.mock('@/app/veiculos/acoes', () => ({ criarVeiculoAcao: vi.fn(), atualizarVeiculoAcao: vi.fn(), adicionarCnhAcao: vi.fn(), renovarVencimentoAcao: vi.fn(), corrigirVencimentoAcao: vi.fn(), apagarVencimentoAcao: vi.fn(), criarContaDoVencimentoAcao: vi.fn() }))
 
 const v = (o: Partial<Veiculo>): Veiculo => ({
   id: 'x', tipo: 'carro', apelido: 'Carro', marca: null, modelo: null, ano: null, placa: null, combustivel: null, valorCompra: null, dataCompra: null, arquivado: false, ...o,
@@ -36,5 +36,13 @@ describe('PainelVeiculos', () => {
   it('só arquivados: avisa que não há ativo', () => {
     render(<PainelVeiculos veiculos={[{ veiculo: v({ arquivado: true }) }]} />)
     expect(screen.getByText(/Nenhum veículo ativo/)).toBeTruthy()
+  })
+
+  it('a CNH só aparece onde a tela manda (Meu e Tudo), nunca na Família', () => {
+    const { unmount } = render(<PainelVeiculos veiculos={[]} />)
+    expect(screen.queryByRole('region', { name: 'CNH' })).toBeNull()
+    unmount()
+    render(<PainelVeiculos veiculos={[]} mostrarCnh />)
+    expect(screen.getByRole('button', { name: 'Cadastrar CNH' })).toBeTruthy()
   })
 })

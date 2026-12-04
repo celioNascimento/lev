@@ -3,6 +3,7 @@ import { CartaoAbastecimentos } from '@/components/CartaoAbastecimentos'
 import { CartaoCustos, type CompraDoCartao, type ResumoCustos } from '@/components/CartaoCustos'
 import { CartaoKm } from '@/components/CartaoKm'
 import { CartaoManutencao } from '@/components/CartaoManutencao'
+import { CartaoVencimentos } from '@/components/CartaoVencimentos'
 import { CartaoParaCompletar, type CompraParaCompletar } from '@/components/CartaoParaCompletar'
 import type { OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { ConfiguracaoVeiculo } from '@/components/ConfiguracaoVeiculo'
@@ -12,6 +13,7 @@ import { dataBR, formatarConsumo } from '@/lib/veiculos/formatar'
 import type { CompraLivre } from '@/lib/veiculos/gastos'
 import { kmAtual, registrosDeKm, type Abastecimento, type KmDeServico, type Leitura } from '@/lib/veiculos/km'
 import type { ManutencaoDaTela } from '@/lib/veiculos/manutencao-tela'
+import type { VencimentosDaTela } from '@/lib/veiculos/vencimentos-tela'
 import { acoesTelaVeiculo } from '@/lib/menu-lev'
 import { descricaoDoVeiculo, formatarPlaca, ROTULO_COMBUSTIVEL, ROTULO_TIPO_VEICULO, type Veiculo } from '@/lib/veiculos/tipos'
 
@@ -32,9 +34,9 @@ export type Abrir = 'abastecer' | 'km' | 'gasto' | 'servico'
 export type DadosDinheiro = { resumo: ResumoCustos; compras: CompraDoCartao[]; paraCompletar: CompraParaCompletar[]; comprasLivres: CompraLivre[]; opcoes: OpcaoVeiculo[] }
 
 // A tela de um veículo: no topo gasto no mês, custo por km (no centro) e consumo médio; depois para completar, manutenção, custos, quilometragem, abastecimentos e os dados cadastrados.
-// Editar, arquivar e apagar ficam na folha "Configurações do veículo" (⋮). Manutenção, vencimentos e custos chegam nas próximas entregas.
+// Editar, arquivar e apagar ficam na folha "Configurações do veículo" (⋮). Vencimentos, manutenção, custos, km e abastecimentos ficam em cartões aqui.
 // `abrir` (vem do ⋮) abre já o formulário de abastecimento ou o de km.
-export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, dinheiro, manutencao, servicosKm = [] }: { veiculo: Veiculo; leituras: Leitura[]; abastecimentos: Abastecimento[]; hoje: string; abrir?: Abrir; dinheiro?: DadosDinheiro; manutencao?: ManutencaoDaTela; servicosKm?: KmDeServico[] }) {
+export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, dinheiro, manutencao, vencimentos, servicosKm = [] }: { veiculo: Veiculo; leituras: Leitura[]; abastecimentos: Abastecimento[]; hoje: string; abrir?: Abrir; dinheiro?: DadosDinheiro; manutencao?: ManutencaoDaTela; vencimentos?: VencimentosDaTela; servicosKm?: KmDeServico[] }) {
   const eletrico = veiculo.combustivel === 'eletrico'
   const atual = kmAtual(registrosDeKm(leituras, abastecimentos, servicosKm))
   const consumo = calcularConsumo(abastecimentos)
@@ -62,6 +64,7 @@ export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, 
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         {dinheiro && <CartaoParaCompletar veiculoId={veiculo.id} compras={dinheiro.paraCompletar} eletrico={eletrico} hoje={hoje} />}
+        {vencimentos && <CartaoVencimentos veiculoId={veiculo.id} vencimentos={vencimentos} />}
         {manutencao && <CartaoManutencao key={`serv-${abrir === 'servico'}`} veiculoId={veiculo.id} hoje={hoje} manutencao={manutencao} compras={dinheiro?.comprasLivres} inicialAberto={abrir === 'servico'} />}
         {dinheiro && <CartaoCustos key={`gasto-${abrir === 'gasto'}`} veiculoId={veiculo.id} hoje={hoje} resumo={dinheiro.resumo} compras={dinheiro.compras} opcoes={dinheiro.opcoes} inicialAberto={abrir === 'gasto'} />}
         <CartaoKm key={`km-${abrir === 'km'}`} veiculoId={veiculo.id} atual={atual} leituras={leituras} hoje={hoje} inicialAberto={abrir === 'km'} />
@@ -77,10 +80,6 @@ export function PainelVeiculo({ veiculo, leituras, abastecimentos, hoje, abrir, 
           ) : (
             <p className="mt-2 text-base text-zinc-600">Complete os dados em Configurações (no ⋮): placa, combustível e a compra.</p>
           )}
-        </section>
-        <section aria-label="Próximas etapas" className={cartao}>
-          <h2 className="text-xl font-medium text-zinc-900">Em breve</h2>
-          <p className="mt-1 text-base text-zinc-600">Vencimentos (IPVA, seguro, CNH) chegam na próxima etapa.</p>
         </section>
       </main>
     </>

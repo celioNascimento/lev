@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { ocultasDaPessoaEntre } from '@/services/ocultacoes-repo'
@@ -9,6 +10,8 @@ import { recusarSeOculta } from '@/services/ocultas'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
 import { criarManualRepo } from '@/services/manual-repo'
+import * as vv from '@/services/veiculo-vencimentos'
+import { criarVencimentosRepo } from '@/services/veiculo-vencimentos-repo'
 import * as vm from '@/services/veiculo-manutencao'
 import { criarManutencaoRepo } from '@/services/veiculo-manutencao-repo'
 import * as vg from '@/services/veiculo-gastos'
@@ -162,4 +165,41 @@ export async function registrarServicoAcao(e: vm.EntradaServico) {
 
 export async function apagarServicoAcao(e: { veiculoId: unknown; servicoId: unknown }) {
   return executarManutencao((r) => vm.apagarServico(r, e))
+}
+
+// ---- Vencimentos e CNH (PR 5) ----
+
+async function executarVencimento(f: (repo: vv.VencimentosRepo) => Promise<RespostaAcao>, tambemContas = false): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarVencimentosRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
+  if (resposta.ok) {
+    revalidatePath('/veiculos', 'layout')
+    if (tambemContas) revalidatePath('/contas', 'layout')
+  }
+  return resposta
+}
+
+export async function adicionarVencimentoAcao(e: { veiculoId: unknown; tipo: unknown; nome?: unknown; venceEm: unknown }) {
+  return executarVencimento((r) => vv.adicionarVencimento(r, e))
+}
+
+export async function adicionarCnhAcao(e: { venceEm: unknown }) {
+  return executarVencimento((r) => vv.adicionarCnh(r, e))
+}
+
+export async function renovarVencimentoAcao(e: { id: unknown; novaData: unknown }) {
+  return executarVencimento((r) => vv.renovarVencimento(r, e))
+}
+
+export async function corrigirVencimentoAcao(e: { id: unknown; data: unknown }) {
+  return executarVencimento((r) => vv.corrigirVencimento(r, e))
+}
+
+export async function apagarVencimentoAcao(id: unknown) {
+  return executarVencimento((r) => vv.apagarVencimento(r, id))
+}
+
+export async function criarContaDoVencimentoAcao(e: { id: unknown; valor: unknown; data: unknown }) {
+  return executarVencimento((r) => vv.criarContaDoVencimento(r, e, diaDeHoje()), true)
 }

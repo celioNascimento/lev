@@ -28,3 +28,11 @@ export const atualizarPlanoAcao = editando(servidor.atualizarPlanoAcao)
 export const apagarPlanoAcao = editando(servidor.apagarPlanoAcao)
 export const registrarServicoAcao = editando(servidor.registrarServicoAcao)
 export const apagarServicoAcao = editando(servidor.apagarServicoAcao)
+
+// Vencimentos: os do veículo seguem o espaço dele; a CNH é só da pessoa (a ação confere que é o espaço Meu, então não passa por `editando`).
+export const adicionarVencimentoAcao = editando(servidor.adicionarVencimentoAcao)
+export const adicionarCnhAcao = servidor.adicionarCnhAcao
+export const renovarVencimentoAcao = editando(servidor.renovarVencimentoAcao)
+export const corrigirVencimentoAcao = editando(servidor.corrigirVencimentoAcao)
+export const apagarVencimentoAcao = editando(servidor.apagarVencimentoAcao)
+export const criarContaDoVencimentoAcao = editando(servidor.criarContaDoVencimentoAcao)
