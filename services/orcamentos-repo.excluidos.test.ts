@@ -13,6 +13,7 @@ function cliente(leitura: { data: unknown[] | null; error: { code?: string; mess
         upsert: (arg: unknown) => { reg.op = 'upsert'; reg.arg = arg; chamadas.push(reg); return Promise.resolve({ error: null }) },
         delete: () => { reg.op = 'delete'; chamadas.push(reg); return cadeia },
         eq: (c: string, v: unknown) => { reg.filtros.push([c, v]); return cadeia },
+        limit: () => cadeia,
         then: (ok: (v: unknown) => unknown) => Promise.resolve(reg.op === 'select' ? leitura : { error: null }).then(ok),
       }
       return cadeia
@@ -59,5 +60,23 @@ describe('excluirLinha', () => {
     const db = { from: (t: string) => ({ upsert: () => Promise.resolve({ error: { message: 'x' } }), delete: () => { chamadas.push(t); return {} } }) } as unknown as SupabaseClient
     await expect(repo(db).excluirLinha('casa-1', 'Mercado', null)).rejects.toThrow()
     expect(chamadas).toEqual([])
+  })
+})
+
+describe('incluir linha (repo)', () => {
+  const repo = (c: SupabaseClient) => criarOrcamentosRepo(c, c)
+  it('desfazerExclusao apaga só a linha pedida (categoria = sub vazio)', async () => {
+    const { db, chamadas } = cliente()
+    await repo(db).desfazerExclusao('casa-1', 'Pets', null)
+    await repo(db).desfazerExclusao('casa-1', 'Mercado', 'Feira')
+    expect(chamadas.map((c) => [c.tabela, c.op, c.filtros])).toEqual([
+      ['orcamentos_excluidos', 'delete', [['casa_id', 'casa-1'], ['grupo', 'Pets'], ['sub', '']]],
+      ['orcamentos_excluidos', 'delete', [['casa_id', 'casa-1'], ['grupo', 'Mercado'], ['sub', 'Feira']]],
+    ])
+  })
+  it('categoriaExcluida: verdadeiro quando há linha de categoria; tabela ausente = falso', async () => {
+    expect(await repo(cliente({ data: [{ grupo: 'Pets' }], error: null }).db).categoriaExcluida('casa-1', 'Pets')).toBe(true)
+    expect(await repo(cliente({ data: [], error: null }).db).categoriaExcluida('casa-1', 'Pets')).toBe(false)
+    expect(await repo(cliente({ data: null, error: { code: '42P01', message: 'x' } }).db).categoriaExcluida('casa-1', 'Pets')).toBe(false)
   })
 })

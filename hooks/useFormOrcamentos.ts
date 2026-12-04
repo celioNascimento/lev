@@ -23,7 +23,9 @@ export function useFormOrcamentos(linhas: LinhaGrupoOrcamento[], acao: AcaoSalva
     return v
   }, [linhas])
 
-  const [valores, setValores] = useState<Record<string, string>>(inicial)
+  const [digitados, setValores] = useState<Record<string, string>>(inicial)
+  // Linhas que chegam depois (incluídas agora) entram com o valor delas; o que já foi digitado vale mais.
+  const valores = useMemo(() => ({ ...inicial, ...digitados }), [inicial, digitados])
   const [aviso, setAviso] = useState<string | null>(null)
   const { enviando, erro, salvou, enviar } = useEnvioSaude(acao)
 

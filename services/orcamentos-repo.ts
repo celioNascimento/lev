@@ -77,5 +77,19 @@ export function criarOrcamentosRepo(usuarioDb: SupabaseClient, servicoDb: Supaba
       const um = await servicoDb.from('orcamentos_subcategoria').delete().eq('casa_id', casaId).eq('grupo', grupo).eq('sub', sub)
       if (um.error) falha('apagar o teto da subcategoria excluída', um.error)
     },
+    async desfazerExclusao(casaId, grupo, sub) {
+      const { error } = await servicoDb.from('orcamentos_excluidos').delete().eq('casa_id', casaId).eq('grupo', grupo).eq('sub', sub ?? '')
+      if (error && !(error.code && TABELA_AUSENTE.has(error.code))) falha('trazer a linha de volta', error)
+    },
+    async categoriaExcluida(casaId, grupo) {
+      const { data, error } = await servicoDb.from('orcamentos_excluidos').select('grupo').eq('casa_id', casaId).eq('grupo', grupo).eq('sub', '').limit(1)
+      if (error) {
+        if (error.code && TABELA_AUSENTE.has(error.code)) return false
+        falha('conferir a categoria excluída', error)
+      }
+      return (data ?? []).length > 0
+    },
+    categoriasExistentes: () => pers.listarCategoriasProprias(),
+    criarCategoria: (casaId, nome) => pers.criarCategoria(casaId, nome),
   }
 }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarOrcamentosAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), removerOrcamentoSubAcao: vi.fn(), excluirOrcamentoLinhaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarOrcamentosAcao: vi.fn(), removerOrcamentoAcao: vi.fn(), removerOrcamentoSubAcao: vi.fn(), excluirOrcamentoLinhaAcao: vi.fn(), incluirOrcamentoLinhaAcao: vi.fn() }))
 
 import type { LinhaGrupoOrcamento } from '@/lib/financas/orcamentos'
 import { FormOrcamentos } from './FormOrcamentos'
@@ -182,6 +182,75 @@ describe('FormOrcamentos: recolher e abrir todas', () => {
     await u.click(screen.getByRole('button', { name: 'Recolher todas' }))
     await u.click(screen.getByRole('button', { name: 'Abrir todas' }))
     expect(campo('Teto mensal de Mercado').value).toBe('950')
+  })
+})
+
+describe('FormOrcamentos: incluir linha', () => {
+  it('incluir categoria: pede nome e teto, grava na hora e fecha o mini formulário', async () => {
+    const incluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} incluirLinha={incluirLinha} />)
+    await u.click(screen.getByRole('button', { name: 'Incluir categoria' }))
+    await u.type(screen.getByLabelText('Nome da categoria'), '  Pets ')
+    await u.type(screen.getByLabelText('Teto mensal (R$)'), '150,50')
+    await u.click(screen.getByRole('button', { name: 'Incluir' }))
+    expect(incluirLinha).toHaveBeenCalledWith({ grupo: 'Pets', teto: '150,50' })
+    expect(screen.queryByLabelText('Nome da categoria')).toBeNull()
+  })
+  it('incluir subcategoria: vai com a categoria da linha onde foi pedido', async () => {
+    const incluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} incluirLinha={incluirLinha} />)
+    await u.click(screen.getAllByRole('button', { name: 'Incluir subcategoria' })[1]) // Mercado
+    await u.type(screen.getByLabelText('Nome da subcategoria em Mercado'), 'Feira')
+    await u.type(screen.getByLabelText('Teto mensal (R$)'), '90')
+    await u.click(screen.getByRole('button', { name: 'Incluir' }))
+    expect(incluirLinha).toHaveBeenCalledWith({ grupo: 'Mercado', sub: 'Feira', teto: '90' })
+  })
+  it('Enter no campo inclui a linha e não confirma todos os tetos', async () => {
+    const incluirLinha = vi.fn(ok)
+    const acao = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={acao} incluirLinha={incluirLinha} />)
+    await u.click(screen.getByRole('button', { name: 'Incluir categoria' }))
+    await u.type(screen.getByLabelText('Nome da categoria'), 'Pets')
+    await u.type(screen.getByLabelText('Teto mensal (R$)'), '100{Enter}')
+    expect(incluirLinha).toHaveBeenCalledTimes(1)
+    expect(acao).not.toHaveBeenCalled()
+  })
+  it('erro do servidor aparece e o formulário continua aberto com o que foi digitado', async () => {
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} incluirLinha={async () => ({ ok: false as const, erro: 'Informe um valor maior que zero.' })} />)
+    await u.click(screen.getByRole('button', { name: 'Incluir categoria' }))
+    await u.type(screen.getByLabelText('Nome da categoria'), 'Pets')
+    await u.click(screen.getByRole('button', { name: 'Incluir' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Informe um valor maior que zero.')
+    expect((screen.getByLabelText('Nome da categoria') as HTMLInputElement).value).toBe('Pets')
+  })
+  it('Cancelar fecha sem chamar nada', async () => {
+    const incluirLinha = vi.fn(ok)
+    const u = userEvent.setup()
+    render(<FormOrcamentos linhas={linhas} acao={ok} incluirLinha={incluirLinha} />)
+    await u.click(screen.getByRole('button', { name: 'Incluir categoria' }))
+    await u.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(incluirLinha).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Nome da categoria')).toBeNull()
+  })
+  it('linha que chega depois (incluída) mostra o teto dela e fica aberta; uma excluída e incluída de novo volta', async () => {
+    const u = userEvent.setup()
+    const nova: LinhaGrupoOrcamento = { grupo: 'Pets', media: null, mesesUsados: 0, sugerido: null, salvo: 150, aberto: false, subs: [] }
+    const { rerender, container } = render(<FormOrcamentos linhas={linhas} acao={ok} excluirLinha={ok} incluirLinha={ok} />)
+    await u.click(screen.getByRole('button', { name: /Excluir linha de Mercado/ }))
+    await u.click(screen.getByRole('button', { name: 'Sim, excluir' }))
+    expect(screen.queryByLabelText('Teto mensal de Mercado')).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Incluir categoria' }))
+    await u.type(screen.getByLabelText('Nome da categoria'), 'Mercado')
+    await u.type(screen.getByLabelText('Teto mensal (R$)'), '800')
+    await u.click(screen.getByRole('button', { name: 'Incluir' }))
+    expect(screen.getByLabelText('Teto mensal de Mercado')).toBeTruthy()
+    rerender(<FormOrcamentos linhas={[...linhas, nova]} acao={ok} excluirLinha={ok} incluirLinha={ok} />)
+    expect((screen.getByLabelText('Teto mensal de Pets') as HTMLInputElement).value).toBe('150')
+    void container
   })
 })
 

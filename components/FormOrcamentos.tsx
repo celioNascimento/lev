@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { excluirOrcamentoLinhaAcao, removerOrcamentoAcao, removerOrcamentoSubAcao, salvarOrcamentosAcao } from '@/app/contas/acoes'
+import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { excluirOrcamentoLinhaAcao, incluirOrcamentoLinhaAcao, removerOrcamentoAcao, removerOrcamentoSubAcao, salvarOrcamentosAcao } from '@/app/contas/acoes'
 import { botao, Mensagem } from '@/components/camposForm'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import { useFormOrcamentos, type AcaoSalvarOrcamentos } from '@/hooks/useFormOrcamentos'
@@ -16,6 +16,7 @@ type Props = {
   removerGrupo?: Acao<string>
   removerSub?: Acao<{ grupo: string; sub: string }>
   excluirLinha?: Acao<{ grupo: string; sub?: string }>
+  incluirLinha?: Acao<{ grupo: string; sub?: string; teto: string }>
 }
 
 const entrada = 'w-32 shrink-0 rounded-xl border border-zinc-300 px-3 py-2 text-right text-base tabular-nums'
@@ -55,8 +56,54 @@ function BotaoExcluir({ rotulo, aviso, acao, aposExcluir }: { rotulo: string; av
   )
 }
 
+// Incluir uma categoria (grupo livre) ou uma subcategoria (grupo fixo): pede nome e teto e grava na hora. Está dentro do formulário da tela,
+// então não usa <form> (o Enter aqui inclui a linha, não confirma todos os tetos).
+function IncluirLinha({ botao, rotuloNome, grupoFixo, acao, aoIncluir }: { botao: string; rotuloNome: string; grupoFixo?: string; acao: Acao<{ grupo: string; sub?: string; teto: string }>; aoIncluir: (grupo: string, sub: string | null) => void }) {
+  const [aberto, setAberto] = useState(false)
+  const [nome, setNome] = useState('')
+  const [teto, setTeto] = useState('')
+  const { enviando, erro, enviar } = useEnvioSaude<{ nome: string; teto: string }>((d) => acao(grupoFixo ? { grupo: grupoFixo, sub: d.nome.trim(), teto: d.teto.trim() } : { grupo: d.nome.trim(), teto: d.teto.trim() }))
+  const id = useId()
+
+  async function incluir() {
+    if (!(await enviar({ nome, teto }))) return
+    aoIncluir(grupoFixo ?? nome.replace(/\s+/g, ' ').trim(), grupoFixo ? nome.replace(/\s+/g, ' ').trim() : null)
+    setNome('')
+    setTeto('')
+    setAberto(false)
+  }
+  const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    void incluir()
+  }
+
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">
+        {botao}
+      </button>
+    )
+  }
+  return (
+    <div role="group" aria-label={botao} className="flex flex-col gap-2 rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
+      <label htmlFor={`${id}-nome`} className="text-base text-zinc-800">{rotuloNome}</label>
+      <input id={`${id}-nome`} value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={aoTeclar} maxLength={40} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-base" />
+      <label htmlFor={`${id}-teto`} className="text-base text-zinc-800">Teto mensal (R$)</label>
+      <input id={`${id}-teto`} inputMode="decimal" value={teto} onChange={(e) => setTeto(e.target.value)} onKeyDown={aoTeclar} placeholder="0,00" className={`${entrada} w-full`} />
+      {erro && <p role="alert" className="text-sm text-red-800">{erro}</p>}
+      <div className="flex items-center gap-1">
+        <button type="button" disabled={enviando} onClick={() => void incluir()} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque disabled:opacity-60">
+          {enviando ? 'Incluindo…' : 'Incluir'}
+        </button>
+        <button type="button" disabled={enviando} onClick={() => setAberto(false)} className="min-h-11 rounded-full px-3 text-base text-zinc-700">Cancelar</button>
+      </div>
+    </div>
+  )
+}
+
 // Todas as categorias com o teto sugerido pela média dos meses anteriores. A pessoa ajusta linha a linha e confirma tudo de uma vez.
-export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalvarOrcamentos, removerGrupo = removerOrcamentoAcao as Acao<string>, removerSub = removerOrcamentoSubAcao as Acao<{ grupo: string; sub: string }>, excluirLinha = excluirOrcamentoLinhaAcao as Acao<{ grupo: string; sub?: string }> }: Props) {
+export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalvarOrcamentos, removerGrupo = removerOrcamentoAcao as Acao<string>, removerSub = removerOrcamentoSubAcao as Acao<{ grupo: string; sub: string }>, excluirLinha = excluirOrcamentoLinhaAcao as Acao<{ grupo: string; sub?: string }>, incluirLinha = incluirOrcamentoLinhaAcao as Acao<{ grupo: string; sub?: string; teto: string }> }: Props) {
   // Linhas excluídas somem na hora; a lista que vem do servidor já chega sem elas depois de salvar.
   const [foraAgora, setForaAgora] = useState<Set<string>>(() => new Set())
   const marcarFora = (grupo: string, sub: string | null) => setForaAgora((a) => new Set(a).add(chaveOrcamento(grupo, sub)))
@@ -69,18 +116,29 @@ export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalv
   // Aberto ou recolhido de cada categoria (começa como a tela sugere: aberta se tem média). O que foi digitado não se perde ao recolher.
   const [abertas, setAbertas] = useState<Record<string, boolean>>(() => Object.fromEntries(linhas.map((l) => [l.grupo, l.aberto])))
   const estaAberta = (l: LinhaGrupoOrcamento) => abertas[l.grupo] ?? l.aberto
+  // Linha incluída: deixa de contar como excluída nesta sessão e a categoria dela fica aberta para mostrar a linha nova.
+  const aoIncluir = (grupo: string, sub: string | null) => {
+    setForaAgora((a) => {
+      const novo = new Set(a)
+      novo.delete(chaveOrcamento(grupo, sub))
+      if (sub !== null) novo.delete(chaveOrcamento(grupo))
+      return novo
+    })
+    setAbertas((a) => ({ ...a, [grupo]: true }))
+  }
   const algumaAberta = visiveis.some(estaAberta)
   const alternarTodas = () => setAbertas(Object.fromEntries(visiveis.map((l) => [l.grupo, !algumaAberta])))
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void f.confirmarTodos() }} className="flex flex-col gap-3">
-      {visiveis.length > 0 && (
-        <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <IncluirLinha botao="Incluir categoria" rotuloNome="Nome da categoria" acao={incluirLinha} aoIncluir={aoIncluir} />
+        {visiveis.length > 0 && (
           <button type="button" onClick={alternarTodas} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">
             {algumaAberta ? 'Recolher todas' : 'Abrir todas'}
           </button>
-        </div>
-      )}
+        )}
+      </div>
       {visiveis.length === 0 && <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-700 ring-1 ring-zinc-200">Nenhuma linha na lista. As que você excluiu não aparecem mais aqui.</p>}
       <ul className="flex flex-col gap-3">
         {visiveis.map((l) => (
@@ -113,6 +171,10 @@ export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalv
                 <p className="mt-1 flex justify-end text-sm">
                   <BotaoExcluir rotulo={l.grupo} aviso={`Excluir ${l.grupo}${l.subs.length > 0 ? ' e as subcategorias' : ''} da lista?`} acao={() => excluirLinha({ grupo: l.grupo })} aposExcluir={() => marcarFora(l.grupo, null)} />
                 </p>
+
+                <div className="mt-2 border-t border-zinc-100 pt-1">
+                  <IncluirLinha botao="Incluir subcategoria" rotuloNome={`Nome da subcategoria em ${l.grupo}`} grupoFixo={l.grupo} acao={incluirLinha} aoIncluir={aoIncluir} />
+                </div>
 
                 {l.subs.length > 0 && (
                   <div className="mt-3 border-t border-zinc-100 pt-3">
