@@ -32,6 +32,8 @@ import { criarMoverInvestimentoRepo } from '@/services/mover-investimento-repo'
 import { criarMoverEspacoRepo } from '@/services/mover-espaco-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
+import * as cp from '@/services/contas-a-pagar'
+import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
 import * as o from '@/services/orcamentos'
 import { criarOrcamentosRepo } from '@/services/orcamentos-repo'
 import * as p from '@/services/personalizacao'
@@ -351,6 +353,42 @@ export async function excluirOrcamentoLinhaAcao(e: { grupo: unknown; sub?: unkno
 
 export async function incluirOrcamentoLinhaAcao(e: { grupo: unknown; sub?: unknown; teto: unknown }) {
   return executarOrcamentos((r) => o.incluirOrcamentoLinha(r, e))
+}
+
+// Contas a pagar: cadastrar, marcar como paga (banco ou dinheiro), desmarcar, encerrar e excluir.
+async function executarContasAPagar(f: (r: cp.ContasAPagarRepo, manual: ReturnType<typeof criarManualRepo>) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const db = await criarClienteDoEspaco()
+  const admin = criarClienteAdmin()
+  const espaco = await lerEspacoDoPedido()
+  const resposta = await f(criarContasAPagarRepo(db, admin, espaco), criarManualRepo(db, admin, espaco))
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function criarContaAPagarAcao(e: Parameters<typeof cp.criarContaAPagar>[1]) {
+  return executarContasAPagar((r) => cp.criarContaAPagar(r, e, diaDeHoje()))
+}
+
+export async function editarContaAPagarAcao(e: Parameters<typeof cp.editarContaAPagar>[1]) {
+  return executarContasAPagar((r) => cp.editarContaAPagar(r, e))
+}
+
+export async function encerrarContaAPagarAcao(e: { id: unknown; mes: unknown }) {
+  return executarContasAPagar((r) => cp.encerrarContaAPagar(r, e))
+}
+
+export async function excluirContaAPagarAcao(id: unknown) {
+  return executarContasAPagar((r) => cp.excluirContaAPagar(r, id))
+}
+
+export async function marcarContaPagaAcao(e: Parameters<typeof cp.marcarContaPaga>[2]) {
+  return executarContasAPagar((r, manual) => cp.marcarContaPaga(r, manual, e, diaDeHoje()))
+}
+
+export async function desmarcarContaPagaAcao(e: { contaId: unknown; competencia: unknown }) {
+  return executarContasAPagar((r, manual) => cp.desmarcarContaPaga(r, manual, e))
 }
 
 // Tags nos gastos (Viagem, Aniversário...): criar, ajustar, apagar e marcar compras.

@@ -1,0 +1,107 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import { FolhaGerirConta } from '@/components/FolhaGerirConta'
+import { FolhaPagarConta } from '@/components/FolhaPagarConta'
+import { Folha } from '@/components/Folha'
+import { FormContaAPagar } from '@/components/FormContaAPagar'
+import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
+import { rotuloDaSituacao, type LinhaPagar, type OcorrenciaConta, type SituacaoConta } from '@/lib/financas/contas-a-pagar'
+import { formatarReais } from '@/lib/financas/formatar'
+
+type Props = {
+  doMes: LinhaPagar[]
+  atrasadas: OcorrenciaConta[]
+  grupos: string[]
+  manuais: { id: string; nome: string }[]
+  hoje: string
+  acoes?: AcoesContasAPagar
+}
+
+type Aberta = { tipo: 'pagar' | 'gerir'; conta: OcorrenciaConta } | { tipo: 'nova' } | null
+
+const COR: Record<SituacaoConta, string> = {
+  paga: 'text-lev-verde',
+  atrasada: 'font-semibold text-lev-vermelho',
+  hoje: 'font-semibold text-lev-vermelho',
+  em_breve: 'font-medium text-amber-700',
+  a_vencer: 'text-zinc-600',
+}
+
+function Linha({ l, hoje, abrir }: { l: LinhaPagar; hoje: string; abrir: (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => void }) {
+  const valor = l.pagamento ? l.pagamento.valorReal : l.valorEstimado
+  const corpo = (
+    <>
+      <span className="min-w-0 flex-1 text-left">
+        <span className={`block truncate text-base ${l.pagamento ? 'text-zinc-600 line-through' : 'text-zinc-900'}`}>{l.nome}</span>
+        <span className={`block text-sm ${COR[l.situacao]}`}>{rotuloDaSituacao(l, hoje)}</span>
+      </span>
+      <span className="shrink-0 text-base tabular-nums text-zinc-900">{l.pagamento ? '' : '~'}{formatarReais(valor)}</span>
+    </>
+  )
+  if (l.tipo === 'fatura') {
+    return (
+      <li>
+        <Link href={`/contas/cartao/${l.cartaoId}?mes=${l.competencia}`} className="flex min-h-14 items-center gap-3 px-4 py-2">{corpo}</Link>
+      </li>
+    )
+  }
+  return (
+    <li className="flex min-h-14 items-center gap-2 pr-3">
+      <button type="button" aria-label={`Opções de ${l.nome}`} onClick={() => abrir('gerir', l)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4">
+        {corpo}
+      </button>
+      {l.pagamento ? (
+        <span aria-label="Paga" className="flex size-11 shrink-0 items-center justify-center text-lg text-lev-verde">✓</span>
+      ) : (
+        <button type="button" aria-label={`Pagar ${l.nome}`} onClick={() => abrir('pagar', l)} className="min-h-11 shrink-0 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">
+          Pagar
+        </button>
+      )}
+    </li>
+  )
+}
+
+// A lista do mês, com as atrasadas de meses anteriores no topo e o botão de nova conta. As faturas dos cartões abrem o cartão.
+export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, acoes }: Props) {
+  const [aberta, setAberta] = useState<Aberta>(null)
+  const fechar = () => setAberta(null)
+  const abrir = (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => setAberta({ tipo, conta })
+  const cartao = 'overflow-hidden rounded-2xl bg-lev-card shadow-sm ring-1 ring-zinc-200'
+  const lista = 'divide-y divide-zinc-100'
+
+  return (
+    <>
+      {atrasadas.length > 0 && (
+        <section aria-labelledby="atrasadas">
+          <h2 id="atrasadas" className="px-1 pb-2 text-base font-semibold text-lev-vermelho">Atrasadas de meses anteriores</h2>
+          <div className={cartao}>
+            <ul className={lista}>{atrasadas.map((l) => <Linha key={`${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} />)}</ul>
+          </div>
+        </section>
+      )}
+      <section aria-labelledby="do-mes">
+        <h2 id="do-mes" className="px-1 pb-2 text-base font-medium text-zinc-700">Neste mês</h2>
+        {doMes.length === 0 ? (
+          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhuma conta para este mês. Toque em Nova conta para cadastrar a primeira.</p>
+        ) : (
+          <div className={cartao}>
+            <ul className={lista}>{doMes.map((l) => <Linha key={l.tipo === 'fatura' ? `f-${l.cartaoId}` : `${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} />)}</ul>
+          </div>
+        )}
+      </section>
+      <button type="button" onClick={() => setAberta({ tipo: 'nova' })} className="min-h-12 rounded-full bg-lev-azul px-5 text-base font-semibold text-white">
+        Nova conta
+      </button>
+
+      {aberta?.tipo === 'pagar' && <FolhaPagarConta conta={aberta.conta} manuais={manuais} hoje={hoje} fechar={fechar} acoes={acoes} />}
+      {aberta?.tipo === 'gerir' && <FolhaGerirConta conta={aberta.conta} grupos={grupos} fechar={fechar} acoes={acoes} />}
+      {aberta?.tipo === 'nova' && (
+        <Folha titulo="Nova conta" fechar={fechar}>
+          <FormContaAPagar grupos={grupos} aoConcluir={fechar} acoes={acoes} />
+        </Folha>
+      )}
+    </>
+  )
+}

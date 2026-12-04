@@ -20,7 +20,7 @@ export type ManualRepo = {
   criarLancamento(casaId: string, e: { contaId: string; descricao: string; valor: number; tipo: 'DEBIT' | 'CREDIT'; dataISO: string }): Promise<string>
   atualizarLancamento(id: string, e: { descricao: string; valor: number; tipo: 'DEBIT' | 'CREDIT'; dataISO: string }): Promise<void>
   apagarLancamento(id: string): Promise<void>
-  salvarRegraTransacao(casaId: string, id: string, grupo: string): Promise<void>
+  salvarRegraTransacao(casaId: string, id: string, grupo: string, sub?: string | null): Promise<void>
   apagarRegraTransacao(id: string): Promise<void>
   salvarNota(casaId: string, id: string, nota: string): Promise<void>
   removerNota(id: string): Promise<void>

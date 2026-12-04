@@ -1,0 +1,171 @@
+import {
+  ocorreEm, validarDiaDoPagamento, validarMesDeEncerramento, validarNovaConta,
+  type ContaAPagar, type NovaConta, type PagamentoConta,
+} from '@/lib/financas/contas-a-pagar'
+import { dataParaISO, validarNomeConta, valorGravado } from '@/lib/financas/manual'
+import { mesValido } from '@/lib/financas/periodo'
+import { validarGrupo, validarSub, validarValor } from '@/lib/financas/validar'
+import type { ManualRepo } from './manual'
+import type { RespostaAcao } from './personalizacao'
+
+// Contas a pagar: cadastro, marcar como paga (pelo banco ou em dinheiro), desmarcar, encerrar e excluir.
+// Fala com o banco só pelas interfaces ContasAPagarRepo e ManualRepo, para testar sem rede.
+// "Pago pelo banco" só marca (o extrato é a fonte da verdade); "pago em dinheiro" também cria o gasto manual.
+
+export type ContaDoBanco = ContaAPagar & { casaId: string }
+
+export interface ContasAPagarRepo {
+  // Casa de quem está logado (só responde para membro com segundo fator).
+  obterCasaId(): Promise<string | null>
+  // Conta visível para a pessoa (RLS); vazio se não existe.
+  conta(id: string): Promise<ContaDoBanco | null>
+  criar(casaId: string, nova: NovaConta): Promise<void>
+  editar(id: string, campos: { nome: string; grupo: string; sub: string | null; valorEstimado: number }): Promise<void>
+  // Último mês (inclusive) em que a conta vale.
+  encerrar(id: string, fim: string): Promise<void>
+  // Apaga a conta e os pagamentos dela. Gastos manuais já lançados ficam.
+  excluir(id: string): Promise<void>
+  pagamento(contaId: string, competencia: string): Promise<PagamentoConta | null>
+  salvarPagamento(casaId: string, p: PagamentoConta): Promise<void>
+  apagarPagamento(contaId: string, competencia: string): Promise<void>
+  // A conta manual (corrente) onde o gasto em dinheiro cai: a escolhida, se for da casa; senão a primeira; se não há, cria "Dinheiro".
+  contaDinheiro(casaId: string, preferidaId: string | null): Promise<string>
+}
+
+const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
+const NAO_ACHADA: RespostaAcao = { ok: false, erro: 'Conta não encontrada.' }
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const idValido = (v: unknown): v is string => typeof v === 'string' && ID.test(v)
+
+async function tentar(f: () => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  try {
+    return await f()
+  } catch (e) {
+    // Só a mensagem técnica no log do servidor; nunca dados da pessoa.
+    console.error('falha ao salvar conta a pagar:', e instanceof Error ? e.message : 'erro desconhecido')
+    return { ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' }
+  }
+}
+
+// A conta existe, é da casa de quem está logado e ainda é dela (o cliente de serviço não passa por RLS, então conferimos aqui).
+async function contaDaCasa(repo: ContasAPagarRepo, id: unknown): Promise<{ casaId: string; conta: ContaDoBanco } | RespostaAcao> {
+  if (!idValido(id)) return NAO_ACHADA
+  const casaId = await repo.obterCasaId()
+  if (!casaId) return NAO_AUTORIZADO
+  const conta = await repo.conta(id)
+  if (!conta || conta.casaId !== casaId) return NAO_ACHADA
+  return { casaId, conta }
+}
+
+const ehResposta = (v: { casaId: string; conta: ContaDoBanco } | RespostaAcao): v is RespostaAcao => 'ok' in v
+
+export function criarContaAPagar(repo: ContasAPagarRepo, e: Parameters<typeof validarNovaConta>[0], hoje: string): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const v = validarNovaConta(e, hoje)
+    if (!v.ok) return v
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    await repo.criar(casaId, v.valor)
+    return { ok: true }
+  })
+}
+
+export function editarContaAPagar(repo: ContasAPagarRepo, e: { id: unknown; nome: unknown; grupo: unknown; sub?: unknown; valorEstimado: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const nome = validarNomeConta(e.nome)
+    if (!nome.ok) return nome
+    const grupo = validarGrupo(e.grupo)
+    if (!grupo.ok) return grupo
+    const sub = validarSub(e.sub)
+    if (!sub.ok) return sub
+    const valor = validarValor(e.valorEstimado)
+    if (!valor.ok) return valor
+    const achada = await contaDaCasa(repo, e.id)
+    if (ehResposta(achada)) return achada
+    await repo.editar(achada.conta.id, { nome: nome.valor, grupo: grupo.valor, sub: sub.valor, valorEstimado: valor.valor })
+    return { ok: true }
+  })
+}
+
+// Encerra a partir de um mês: os meses anteriores continuam no histórico e dali em diante a conta não nasce mais.
+export function encerrarContaAPagar(repo: ContasAPagarRepo, e: { id: unknown; mes: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const achada = await contaDaCasa(repo, e.id)
+    if (ehResposta(achada)) return achada
+    if (achada.conta.recorrencia === 'avulsa') return { ok: false, erro: 'Conta avulsa não se encerra. Exclua a conta, se não vale mais.' }
+    const fim = validarMesDeEncerramento(e.mes, achada.conta)
+    if (!fim.ok) return fim
+    await repo.encerrar(achada.conta.id, fim.valor)
+    return { ok: true }
+  })
+}
+
+export function excluirContaAPagar(repo: ContasAPagarRepo, id: unknown): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const achada = await contaDaCasa(repo, id)
+    if (ehResposta(achada)) return achada
+    await repo.excluir(achada.conta.id)
+    return { ok: true }
+  })
+}
+
+type EntradaPagamento = { contaId: unknown; competencia: unknown; valorReal?: unknown; forma: unknown; pagoEm?: unknown; contaManualId?: unknown }
+
+export function marcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e: EntradaPagamento, hoje: string): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (e.forma !== 'banco' && e.forma !== 'dinheiro') return { ok: false, erro: 'Escolha como foi pago: pelo banco ou em dinheiro.' }
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    const dia = validarDiaDoPagamento(e.pagoEm, hoje)
+    if (!dia.ok) return dia
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const { casaId, conta } = achada
+    if (!ocorreEm(conta, e.competencia)) return { ok: false, erro: 'Essa conta não vence nesse mês.' }
+    // Valor em branco vale o estimado.
+    const real = e.valorReal === undefined || e.valorReal === null || e.valorReal === '' ? ({ ok: true, valor: conta.valorEstimado } as const) : validarValor(e.valorReal)
+    if (!real.ok) return real
+    if (await repo.pagamento(conta.id, e.competencia)) return { ok: false, erro: 'Esta conta já está marcada como paga neste mês.' }
+
+    let transacaoId: string | null = null
+    if (e.forma === 'dinheiro') {
+      const preferida = idValido(e.contaManualId) ? e.contaManualId : null
+      const contaManualId = await repo.contaDinheiro(casaId, preferida)
+      const { valor, tipo } = valorGravado('BANK', 'gasto', real.valor)
+      transacaoId = await manual.criarLancamento(casaId, { contaId: contaManualId, descricao: conta.nome, valor, tipo, dataISO: dataParaISO(dia.valor) })
+      try {
+        await manual.salvarRegraTransacao(casaId, transacaoId, conta.grupo, conta.sub)
+      } catch (erro) {
+        // Não deixa um gasto solto, sem categoria, se a categoria não gravar.
+        await manual.apagarLancamento(transacaoId).catch(() => undefined)
+        throw erro
+      }
+    }
+    try {
+      await repo.salvarPagamento(casaId, { contaId: conta.id, competencia: e.competencia, valorReal: real.valor, pagoEm: dia.valor, forma: e.forma, transacaoId })
+    } catch (erro) {
+      if (transacaoId) {
+        await manual.apagarRegraTransacao(transacaoId).catch(() => undefined)
+        await manual.apagarLancamento(transacaoId).catch(() => undefined)
+      }
+      throw erro
+    }
+    return { ok: true }
+  })
+}
+
+// Tira a marca de paga. Se o pagamento foi em dinheiro, o gasto manual que o Lev criou também é apagado.
+export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e: { contaId: unknown; competencia: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const pagamento = await repo.pagamento(achada.conta.id, e.competencia)
+    if (!pagamento) return { ok: true }
+    await repo.apagarPagamento(achada.conta.id, e.competencia)
+    if (pagamento.transacaoId && (await manual.lancamentoManual(pagamento.transacaoId))) {
+      await manual.apagarRegraTransacao(pagamento.transacaoId)
+      await manual.apagarLancamento(pagamento.transacaoId)
+    }
+    return { ok: true }
+  })
+}
