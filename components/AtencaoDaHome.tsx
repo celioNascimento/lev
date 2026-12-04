@@ -8,15 +8,19 @@ import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import type { ItemAtencao } from '@/lib/home/atencao'
 import { itensDeAgenda, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
-import { DIAS_DA_SEMANA, separarUrgencia } from '@/lib/home/atencao'
+import { DIAS_DA_SEMANA, type FonteAtencao } from '@/lib/home/atencao'
+import { separarComFaixa } from '@/lib/home/faixa'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { montarVencimentos, type VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
 import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas } from '@/services/financas-repo'
 import { listarConfigCartao } from '@/services/personalizacao-repo'
+import { lerFontesFora } from '@/services/home-faixa'
+import { criarFaixaRepo } from '@/services/home-faixa-repo'
 import { papelDaPessoa } from '@/services/papel-repo'
 import { contextoDoQuadro, listarAgenda, listarLembretes, listarMembros, listarPedidos, listarTarefas, listarVistosERespostas } from '@/services/quadro-repo'
 import { listarCnh, listarVencimentosDoVeiculo } from '@/services/veiculo-vencimentos-repo'
@@ -103,7 +107,8 @@ async function tentarVazio<T>(ler: () => Promise<T>, vazio: T): Promise<T> {
   }
 }
 
-type ItensDaHome = { itens: ItemAtencao[]; hoje: string }
+// `fora`: as fontes que a pessoa tirou da faixa de urgência (os itens delas vão para "Próximos dias").
+type ItensDaHome = { itens: ItemAtencao[]; hoje: string; fora: FonteAtencao[] }
 
 // Junta as fontes UMA vez por pedido (a faixa de urgência e o bloco "Próximos dias" usam os mesmos itens).
 // Finanças e veículos são só de adultos; filho e tablet veem apenas o que é do Quadro. O banco (RLS) segue sendo quem barra de verdade.
@@ -115,25 +120,26 @@ const lerItens = cache(async (): Promise<ItensDaHome | null> => {
   const papel: PapelQuadro = (await papelDaPessoa(db, usuario.id)) ?? 'adulto'
   const adulto = papel === 'adulto'
 
-  const [contas, faturas, veiculos, quadro] = await Promise.all([
+  const [fora, contas, faturas, veiculos, quadro] = await Promise.all([
+    lerFontesFora(criarFaixaRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), papel),
     adulto ? tentar('contas a pagar', () => dasContas(db, hoje)) : [],
     adulto ? tentar('faturas', () => dasFaturas(db, hoje)) : [],
     adulto ? tentar('veículos', () => dosVeiculos(db, hoje)) : [],
     tentar('quadro', () => doQuadro(usuario.id, hoje)),
   ])
-  return { itens: [...contas, ...faturas, ...veiculos, ...quadro], hoje }
+  return { itens: [...contas, ...faturas, ...veiculos, ...quadro], hoje, fora }
 })
 
 // A faixa de notificação do topo: atrasado, de hoje ou pedindo resposta. Fica sempre na tela (não é um bloco) e some quando não há nada.
 export async function FaixaDaHome() {
   const lido = await lerItens()
   if (!lido) return null
-  return <FaixaDeUrgencia urgentes={separarUrgencia(lido.itens, lido.hoje).urgentes} hoje={lido.hoje} />
+  return <FaixaDeUrgencia urgentes={separarComFaixa(lido.itens, lido.hoje, lido.fora).urgentes} hoje={lido.hoje} />
 }
 
 // O bloco "Próximos dias": o resto dos próximos 7 dias, que a pessoa liga, desliga e move.
 export async function ProximosDiasDaHome() {
   const lido = await lerItens()
   if (!lido) return null
-  return <ListaDeProximosDias itens={separarUrgencia(lido.itens, lido.hoje).proximos} hoje={lido.hoje} />
+  return <ListaDeProximosDias itens={separarComFaixa(lido.itens, lido.hoje, lido.fora).proximos} hoje={lido.hoje} />
 }
