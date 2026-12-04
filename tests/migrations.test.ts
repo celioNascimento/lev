@@ -66,6 +66,11 @@ describe('migrations', () => {
       if (f === '20261204170000_cofre_familia.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.cofre_chave_casa\b/gi, '')
       }
+      // Gestão da família: tirar uma pessoa da família apaga só a linha dela em casa_membros, dentro de uma função que só o servidor chama
+      // (depois de conferir que quem pede é adulto autorizado) e que nunca deixa a casa sem adulto autorizado.
+      if (f === '20261204260000_gestao_da_familia.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.casa_membros\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })
