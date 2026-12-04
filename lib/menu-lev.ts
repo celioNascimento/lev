@@ -10,6 +10,9 @@ export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | '
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
 export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
+// Onde se cadastra o segundo aparelho (o menu ☰ destaca esta linha enquanto falta o segundo).
+export const ROTA_OUTRO_APARELHO = '/seguranca/configurar'
+
 export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
 
 const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro' | 'veiculo') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
@@ -31,7 +34,7 @@ export const MENU_LEV: SecaoMenu[] = [
     titulo: 'Ajustes',
     itens: [
       { rotulo: 'Configurações', href: ROTAS_CONFIG.inicio, icone: 'configuracoes' },
-      { rotulo: 'Cadastrar outro aparelho', href: '/seguranca/configurar', icone: 'seguranca' },
+      { rotulo: 'Cadastrar outro aparelho', href: ROTA_OUTRO_APARELHO, icone: 'seguranca' },
       { rotulo: 'Trocar senha', href: '/seguranca/senha', icone: 'senha' },
     ],
   },
