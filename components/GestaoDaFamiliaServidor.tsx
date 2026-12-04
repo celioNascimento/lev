@@ -1,10 +1,13 @@
 import { notFound, redirect } from 'next/navigation'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { ConvitesDaFamilia } from '@/components/ConvitesDaFamilia'
 import { GestaoDaFamilia } from '@/components/GestaoDaFamilia'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { cadastroAberto } from '@/lib/familia/chave'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import { lerConvitesAtivos } from '@/services/familia-convite'
+import { criarConviteRepo } from '@/services/familia-convite-repo'
 import { lerGestao } from '@/services/familia-gestao'
 import { criarGestaoRepo } from '@/services/familia-gestao-repo'
 
@@ -14,13 +17,17 @@ export async function GestaoDaFamiliaServidor() {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
 
-  const dados = await lerGestao(criarGestaoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id))
+  const db = await criarClienteServidor()
+  const admin = criarClienteAdmin()
+  const agora = new Date()
+  const [dados, convites] = await Promise.all([lerGestao(criarGestaoRepo(db, admin, usuario.id)), lerConvitesAtivos(criarConviteRepo(db, admin, usuario.id), agora)])
   if (!dados) notFound()
 
   return (
     <>
       <CabecalhoModulo rotulo="Família" titulo="Gerir a família" modulo="quadro" voltar={{ href: '/quadro', rotulo: 'Quadro' }} />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-4">
+        <ConvitesDaFamilia convites={convites ?? []} agora={agora.toISOString()} />
         <GestaoDaFamilia membros={dados.membros} registro={dados.registro} eu={usuario.id} />
       </main>
     </>
