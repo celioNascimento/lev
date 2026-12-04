@@ -2,9 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Compromisso, Convite, Membro, Repeticao, Resposta } from '@/lib/quadro/agenda'
 import type { ItemCompra, PapelQuadro } from '@/lib/quadro/compras'
 import type { Pedido, RespostaDeAdulto, Situacao } from '@/lib/quadro/pedidos'
+import type { Tarefa } from '@/lib/quadro/tarefas'
 import type { AgendaRepo } from './quadro-agenda'
 import type { ComprasRepo, ContextoQuadro } from './quadro-compras'
 import type { PedidosRepo } from './quadro-pedidos'
+import type { TarefasRepo } from './quadro-tarefas'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 
 // O Quadro da Família é só da casa de família, para qualquer papel (adulto, filho, tablet). Por isso não usa o seletor Tudo/Meu/Família.
@@ -286,6 +288,79 @@ export function criarPedidosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
         .eq('id', pedidoId)
         .in('situacao', ['aberto', 'conversar'])
       if (error) falha('registrar a decisão do pedido', error)
+    },
+  }
+}
+
+// ---- tarefas ----
+
+const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, feita_em, conferida_em'
+
+const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
+  id: String(l.id),
+  responsavelId: String(l.responsavel_id),
+  criadoPor: l.criado_por === null ? null : String(l.criado_por),
+  titulo: String(l.titulo),
+  materia: l.materia === null ? null : String(l.materia),
+  prazo: String(l.prazo),
+  repeteSemanal: Boolean(l.repete_semanal),
+  feitaEm: l.feita_em === null ? null : String(l.feita_em),
+  conferidaEm: l.conferida_em === null ? null : String(l.conferida_em),
+})
+
+// As tarefas da casa que a pessoa enxerga pelo RLS (adulto, filho e tablet leem todas). As conferidas antes de `conferidasDesde` ficam de fora.
+export async function listarTarefas(db: SupabaseClient, casaId: string, conferidasDesde: string): Promise<Tarefa[]> {
+  const { data, error } = await db
+    .from('quadro_tarefas')
+    .select(COLUNAS_TAREFA)
+    .eq('casa_id', casaId)
+    .or(`conferida_em.is.null,conferida_em.gte.${conferidasDesde}`)
+    .order('prazo', { ascending: true })
+    .limit(1000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return []
+    falha('ler as tarefas', error)
+  }
+  return (data ?? []).map(paraTarefa)
+}
+
+export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): TarefasRepo {
+  return {
+    contexto: () => contextoDoQuadro(usuarioDb),
+    membros: (casaId) => listarMembros(usuarioDb, casaId),
+    async tarefa(casaId, id) {
+      const { data, error } = await servicoDb.from('quadro_tarefas').select(COLUNAS_TAREFA).eq('casa_id', casaId).eq('id', id).maybeSingle()
+      if (error) falha('ler a tarefa', error)
+      return data ? paraTarefa(data) : null
+    },
+    async contarAbertas(casaId) {
+      const { count, error } = await servicoDb.from('quadro_tarefas').select('id', { count: 'exact', head: true }).eq('casa_id', casaId).is('conferida_em', null)
+      if (error) falha('contar as tarefas', error)
+      return count ?? 0
+    },
+    async criar(casaId, criadoPor, responsavelId, d) {
+      const { error } = await servicoDb
+        .from('quadro_tarefas')
+        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, origem_id: d.origemId })
+      // A tarefa da semana seguinte já existir (índice único em origem_id) não é erro: outra conferência chegou primeiro.
+      if (error && !(d.origemId && error.code === '23505')) falha('criar a tarefa', error)
+    },
+    async definirFeita(casaId, id, feitaEm) {
+      const { data, error } = await servicoDb.from('quadro_tarefas').update({ feita_em: feitaEm }).eq('casa_id', casaId).eq('id', id).is('conferida_em', null).select('id')
+      if (error) falha('marcar a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
+    async conferir(casaId, id, quem, quando, feitaEm) {
+      let q = servicoDb.from('quadro_tarefas').update({ conferida_em: quando, conferida_por: quem, ...(feitaEm ? { feita_em: feitaEm } : {}) }).eq('casa_id', casaId).eq('id', id).is('conferida_em', null)
+      // Conferência de um adulto exige tarefa já feita; o adulto que fecha a própria tarefa grava as duas datas juntas.
+      if (!feitaEm) q = q.not('feita_em', 'is', null)
+      const { data, error } = await q.select('id')
+      if (error) falha('conferir a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
+    async apagar(casaId, id) {
+      const { error } = await servicoDb.from('quadro_tarefas').delete().eq('casa_id', casaId).eq('id', id)
+      if (error) falha('apagar a tarefa', error)
     },
   }
 }
