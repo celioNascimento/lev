@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conferirKm, kmAtual, registrosDeKm, type RegistroKm } from './km'
+import { conferirKm, custoPorKm, kmAtual, kmRodadosNoPeriodo, registrosDeKm, type RegistroKm } from './km'
 
 const r = (id: string, data: string, km: number, origem: RegistroKm['origem'] = 'leitura'): RegistroKm => ({ id, origem, data, km })
 
@@ -41,4 +41,21 @@ describe('conferirKm', () => {
     expect(conferirKm(regs, { data: '2026-11-10', km: 44000, ignorarId: '2' })).toContain('45.000')
   })
   it('sem registros, tudo vale', () => expect(conferirKm([], { data: '2026-11-10', km: 0 })).toBeNull())
+})
+
+describe('kmRodadosNoPeriodo e custoPorKm', () => {
+  const regs = [r('1', '2026-10-20', 45000), r('2', '2026-11-05', 45300), r('3', '2026-11-25', 45900)]
+  it('vai do último registro antes do período ao último dentro dele', () => {
+    expect(kmRodadosNoPeriodo(regs, '2026-11-01', '2026-11-31')).toBe(900)
+  })
+  it('sem registro antes, parte do primeiro de dentro', () => {
+    expect(kmRodadosNoPeriodo(regs, '2026-10-01', '2026-10-31')).toBeNull()
+    expect(kmRodadosNoPeriodo([r('1', '2026-11-05', 45300), r('2', '2026-11-25', 45900)], '2026-11-01', '2026-11-31')).toBe(600)
+  })
+  it('sem registro dentro do período, é nulo', () => expect(kmRodadosNoPeriodo(regs, '2026-12-01', '2026-12-31')).toBeNull())
+  it('custo por km divide o gasto pelos km e some sem km', () => {
+    expect(custoPorKm(450, 900)).toBe(0.5)
+    expect(custoPorKm(450, null)).toBeNull()
+    expect(custoPorKm(450, 0)).toBeNull()
+  })
 })

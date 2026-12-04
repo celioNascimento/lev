@@ -1,5 +1,6 @@
 import { detectarParcela } from './cartao'
 import { podeMarcarProjeto, type MarcaProjeto } from '@/lib/projetos/gastos'
+import { podeMarcarVeiculo, type MarcaVeiculo } from '@/lib/veiculos/gastos'
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
@@ -31,6 +32,9 @@ export type LinhaExtrato = {
   // Compra (gasto ou estorno) que pode ser ligada a um projeto, e a marca atual, se houver.
   projetavel: boolean
   projeto: MarcaProjeto | null
+  // Compra que pode ser ligada a um veículo (mesma regra do projeto), e a marca atual. Uma compra é de projeto OU de veículo.
+  veiculavel: boolean
+  veiculo: MarcaVeiculo | null
   parcelada: boolean
   // As partes da divisão em categorias (lançamento dividido), ou null. O valor de cada parte já é o desta movimentação.
   divisao: ParteDividida[] | null
@@ -102,6 +106,8 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           editavelRenda: !t.reservada && t.contaTipo === 'BANK' && !t.interna && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'),
           projetavel: !t.reservada && podeMarcarProjeto(c.natureza),
           projeto: t.projeto ?? null,
+          veiculavel: !t.reservada && podeMarcarVeiculo(c.natureza),
+          veiculo: t.veiculo ?? null,
           parcelada: Boolean(t.parcela ?? detectarParcela(t.descricao)),
           divisao: t.divisao && t.divisao.length > 1 ? t.divisao : null,
           dividivel: !t.reservada && !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),

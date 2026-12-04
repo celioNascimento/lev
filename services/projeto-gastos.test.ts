@@ -4,13 +4,14 @@ import { desmarcarGastoProjeto, marcarGastoProjeto, type MarcaGasto, type Projet
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const TX = U(1), PROJ = U(2), ITEM = U(3), CONTA = U(4)
 
-function repoFalso(o: Partial<{ casa: string | null; tx: Awaited<ReturnType<ProjetoGastosRepo['transacao']>>; projeto: boolean; item: boolean; propria: MarcaGasto | null; daChave: MarcaGasto | null }> = {}) {
-  const s = { casa: 'casa', tx: { descricao: 'Loja Piso 2/5', valor: -100, contaId: CONTA, contaTipo: 'CREDIT' as const, parcela: null }, projeto: true, item: true, propria: null as MarcaGasto | null, daChave: null as MarcaGasto | null, ...o }
+function repoFalso(o: Partial<{ casa: string | null; tx: Awaited<ReturnType<ProjetoGastosRepo['transacao']>>; projeto: boolean; item: boolean; propria: MarcaGasto | null; daChave: MarcaGasto | null; deVeiculo: boolean }> = {}) {
+  const s = { casa: 'casa', tx: { descricao: 'Loja Piso 2/5', valor: -100, contaId: CONTA, contaTipo: 'CREDIT' as const, parcela: null }, projeto: true, item: true, propria: null as MarcaGasto | null, daChave: null as MarcaGasto | null, deVeiculo: false, ...o }
   const repo = {
     obterCasaId: vi.fn(async () => s.casa),
     transacao: vi.fn(async () => s.tx),
     projetoExiste: vi.fn(async () => s.projeto),
     itemDoProjeto: vi.fn(async () => s.item),
+    ehDeVeiculo: vi.fn(async () => s.deVeiculo),
     marcaDaTransacao: vi.fn(async () => s.propria),
     marcaDaChave: vi.fn(async () => s.daChave),
     criarMarca: vi.fn(async () => {}),
@@ -21,6 +22,12 @@ function repoFalso(o: Partial<{ casa: string | null; tx: Awaited<ReturnType<Proj
 }
 
 describe('marcarGastoProjeto', () => {
+  it('recusa compra que já é de um veículo', async () => {
+    const r = repoFalso({ deVeiculo: true })
+    const res = await marcarGastoProjeto(r, { transacaoId: TX, projetoId: PROJ })
+    expect(res).toEqual({ ok: false, erro: expect.stringContaining('veículo') })
+    expect(r.criarMarca).not.toHaveBeenCalled()
+  })
   it('marca uma compra, sem item', async () => {
     const r = repoFalso()
     expect(await marcarGastoProjeto(r, { transacaoId: TX, projetoId: PROJ })).toEqual({ ok: true })

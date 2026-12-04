@@ -39,6 +39,8 @@ export type TransacaoBruta = {
   foraDaMedia?: boolean
   // Compra que a pessoa marcou como de um projeto (e, se quis, de um item do orçamento). Vale da própria compra ou de toda a compra parcelada.
   projeto?: { projetoId: string; itemId: string | null }
+  // Compra que a pessoa marcou como de um veículo (e que tipo de gasto é). Vale da própria compra ou de toda a compra parcelada. Não vale junto com `projeto`.
+  veiculo?: import('@/lib/veiculos/gastos').MarcaVeiculo
   // Conta (ou cartão) de onde veio a movimentação.
   contaId?: string
   // Só em pagamento de fatura: cartão que a pessoa disse que foi pago (vazio = não informado).

@@ -13,21 +13,25 @@ function falha(acao: string, erro: { message: string }): never {
 }
 
 const tabelaAusente = (e: { code?: string }) => e.code === '42P01' || e.code === 'PGRST205'
+const COLUNA_AUSENTE = '42703'
 
 export type KmDoVeiculo = { leituras: Leitura[]; abastecimentos: Abastecimento[] }
 
 // Tudo o que o veículo tem de km e abastecimento, do mais novo para o mais antigo.
 // Se a migration ainda não foi aplicada, a tela abre normalmente, sem registros.
 export async function listarKmDoVeiculo(db: SupabaseClient, veiculoId: string): Promise<KmDoVeiculo> {
-  const [l, a] = await Promise.all([
+  const consultaAbastecimentos = (colunas: string) => db.from('veiculo_abastecimentos').select(colunas).eq('veiculo_id', veiculoId).order('data', { ascending: false }).order('km', { ascending: false })
+  const [l, a0] = await Promise.all([
     db.from('veiculo_leituras').select('id, data, km').eq('veiculo_id', veiculoId).order('data', { ascending: false }).order('km', { ascending: false }),
-    db.from('veiculo_abastecimentos').select('id, data, quantidade, km, tanque_cheio').eq('veiculo_id', veiculoId).order('data', { ascending: false }).order('km', { ascending: false }),
+    consultaAbastecimentos('id, data, quantidade, km, tanque_cheio, gasto_id'),
   ])
+  // Coluna gasto_id ainda não existe (migration do dinheiro não aplicada): os abastecimentos vêm sem valor.
+  const a = a0.error?.code === COLUNA_AUSENTE ? await consultaAbastecimentos('id, data, quantidade, km, tanque_cheio') : a0
   if (l.error && !tabelaAusente(l.error)) falha('ler as leituras de km', l.error)
   if (a.error && !tabelaAusente(a.error)) falha('ler os abastecimentos', a.error)
   return {
     leituras: (l.data ?? []).map((r) => ({ id: String(r.id), data: String(r.data), km: Number(r.km) })),
-    abastecimentos: (a.data ?? []).map((r) => ({ id: String(r.id), data: String(r.data), quantidade: Number(r.quantidade), km: Number(r.km), tanqueCheio: Boolean(r.tanque_cheio) })),
+    abastecimentos: ((a.data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({ id: String(r.id), data: String(r.data), quantidade: Number(r.quantidade), km: Number(r.km), tanqueCheio: Boolean(r.tanque_cheio), gastoId: r.gasto_id ? String(r.gasto_id) : null })),
   }
 }
 
@@ -54,7 +58,7 @@ export function criarVeiculoKmRepo(usuarioDb: SupabaseClient, servicoDb: Supabas
       if (error) falha('apagar a leitura de km', error)
     },
     async criarAbastecimento(casaId, veiculoId, d: DadosAbastecimento) {
-      const { error } = await servicoDb.from('veiculo_abastecimentos').insert({ casa_id: casaId, veiculo_id: veiculoId, data: d.data, quantidade: d.quantidade, km: d.km, tanque_cheio: d.tanqueCheio })
+      const { error } = await servicoDb.from('veiculo_abastecimentos').insert({ casa_id: casaId, veiculo_id: veiculoId, data: d.data, quantidade: d.quantidade, km: d.km, tanque_cheio: d.tanqueCheio, gasto_id: d.gastoId ?? null })
       if (error) falha('salvar o abastecimento', error)
     },
     async atualizarAbastecimento(id, d: DadosAbastecimento) {

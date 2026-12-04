@@ -15,3 +15,9 @@ export const atualizarAbastecimentoAcao = editando(servidor.atualizarAbastecimen
 export const apagarAbastecimentoAcao = editando(servidor.apagarAbastecimentoAcao)
 export const registrarKmAcao = editando(servidor.registrarKmAcao)
 export const apagarLeituraKmAcao = editando(servidor.apagarLeituraKmAcao)
+
+// Dinheiro: marcar compras das Contas como do veículo, lançar gasto à mão e completar abastecimento (o veículo já existe, de um espaço só).
+export const marcarCompraVeiculoAcao = editando(servidor.marcarCompraVeiculoAcao)
+export const desmarcarCompraVeiculoAcao = editando(servidor.desmarcarCompraVeiculoAcao)
+export const lancarGastoVeiculoAcao = editando(servidor.lancarGastoVeiculoAcao)
+export const completarAbastecimentoAcao = editando(servidor.completarAbastecimentoAcao)

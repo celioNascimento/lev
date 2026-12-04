@@ -3,6 +3,7 @@ import { DividirLancamento } from '@/components/DividirLancamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
+import { MarcarVeiculo, type OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { SeloOculta } from '@/components/SeloOculta'
 import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
 import type { Extrato } from '@/lib/financas/extrato'
@@ -12,12 +13,12 @@ import type { OpcaoProjeto } from '@/services/projetos-repo'
 
 // `destinos`: contas criadas à mão (como Dinheiro) que podem receber um saque.
 // `gruposRenda`: as categorias de renda para escolher numa entrada.
-type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; gruposRenda?: string[]; destinos?: { id: string; nome: string }[]; projetos?: OpcaoProjeto[] }
+type Props = { conta: ContaCorrente; extrato: Extrato; mes: string; mesAtual: string; grupos: string[]; gruposRenda?: string[]; destinos?: { id: string; nome: string }[]; projetos?: OpcaoProjeto[]; veiculos?: OpcaoVeiculo[] }
 
 const sinal = (n: number) => (n > 0 ? `+ ${formatarReais(n)}` : formatarReais(n))
 
 // Extrato de uma conta: o mês dia a dia, com o saldo no fim de cada dia e a categoria de cada gasto editável.
-export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRenda = [], destinos = [], projetos = [] }: Props) {
+export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRenda = [], destinos = [], projetos = [], veiculos = [] }: Props) {
   return (
     <>
       <CabecalhoModulo
@@ -73,7 +74,8 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                           </span>
                           <SeloOculta ate={l.ocultaAte} />
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
-                          {l.projetavel && (l.ocultaAte ? <span className="block text-sm text-zinc-600">Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />)}
+                          {l.projetavel && !l.veiculo && (l.ocultaAte ? <span className="block text-sm text-zinc-600">Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />)}
+                          {l.veiculavel && !l.projeto && !l.ocultaAte && <MarcarVeiculo linha={{ id: l.id, descricao: l.descricao, veiculo: l.veiculo, parcelada: l.parcelada }} opcoes={veiculos} />}
                         </span>
                         <span className={`shrink-0 text-base font-semibold tabular-nums ${l.fluxo > 0 ? 'text-lev-verde' : 'text-zinc-900'}`}>{l.estimada ? '≈ ' : ''}{sinal(l.fluxo)}</span>
                       </li>
