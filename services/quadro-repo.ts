@@ -2,9 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Compromisso, Convite, Membro, Repeticao, Resposta } from '@/lib/quadro/agenda'
 import type { ItemCompra, PapelQuadro } from '@/lib/quadro/compras'
 import type { Pedido, RespostaDeAdulto, Situacao } from '@/lib/quadro/pedidos'
+import type { Lembrete } from '@/lib/quadro/lembretes'
 import type { Tarefa } from '@/lib/quadro/tarefas'
 import type { AgendaRepo } from './quadro-agenda'
 import type { ComprasRepo, ContextoQuadro } from './quadro-compras'
+import type { LembretesRepo } from './quadro-lembretes'
 import type { PedidosRepo } from './quadro-pedidos'
 import type { TarefasRepo } from './quadro-tarefas'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
@@ -294,7 +296,7 @@ export function criarPedidosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
 
 // ---- tarefas ----
 
-const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, feita_em, conferida_em'
+const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, privada, feita_em, conferida_em'
 
 const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
   id: String(l.id),
@@ -304,6 +306,7 @@ const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
   materia: l.materia === null ? null : String(l.materia),
   prazo: String(l.prazo),
   repeteSemanal: Boolean(l.repete_semanal),
+  privada: Boolean(l.privada),
   feitaEm: l.feita_em === null ? null : String(l.feita_em),
   conferidaEm: l.conferida_em === null ? null : String(l.conferida_em),
 })
@@ -341,7 +344,7 @@ export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
     async criar(casaId, criadoPor, responsavelId, d) {
       const { error } = await servicoDb
         .from('quadro_tarefas')
-        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, origem_id: d.origemId })
+        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, privada: d.privada, origem_id: d.origemId })
       // A tarefa da semana seguinte já existir (índice único em origem_id) não é erro: outra conferência chegou primeiro.
       if (error && !(d.origemId && error.code === '23505')) falha('criar a tarefa', error)
     },
@@ -358,9 +361,111 @@ export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
       if (error) falha('conferir a tarefa', error)
       return (data?.length ?? 0) > 0
     },
+    async atualizar(casaId, id, d) {
+      const { data, error } = await servicoDb
+        .from('quadro_tarefas')
+        .update({ titulo: d.titulo, materia: d.materia, prazo: d.prazo, repete_semanal: d.repeteSemanal, privada: d.privada, responsavel_id: d.responsavelId })
+        .eq('casa_id', casaId)
+        .eq('id', id)
+        .is('conferida_em', null)
+        .select('id')
+      if (error) falha('editar a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
+    async definirPrivada(casaId, id, privada) {
+      const { data, error } = await servicoDb.from('quadro_tarefas').update({ privada }).eq('casa_id', casaId).eq('id', id).is('conferida_em', null).select('id')
+      if (error) falha('mudar quem vê a tarefa', error)
+      return (data?.length ?? 0) > 0
+    },
     async apagar(casaId, id) {
       const { error } = await servicoDb.from('quadro_tarefas').delete().eq('casa_id', casaId).eq('id', id)
       if (error) falha('apagar a tarefa', error)
+    },
+  }
+}
+
+// ---- lembretes ----
+
+const COLUNAS_LEMBRETE = 'id, responsavel_id, criado_por, titulo, dia, ancora, hora, repete, da_familia, feito_em'
+
+const paraLembrete = (l: Record<string, unknown>): Lembrete => ({
+  id: String(l.id),
+  responsavelId: String(l.responsavel_id),
+  criadoPor: l.criado_por === null ? null : String(l.criado_por),
+  titulo: String(l.titulo),
+  dia: String(l.dia),
+  ancora: String(l.ancora),
+  hora: hora(l.hora),
+  repete: String(l.repete) as Lembrete['repete'],
+  daFamilia: Boolean(l.da_familia),
+  feitoEm: l.feito_em === null ? null : String(l.feito_em),
+})
+
+// Os lembretes que a pessoa enxerga pelo RLS: os da família (todos, inclusive o tablet) e os pessoais dela. Os feitos antes de `feitosDesde` ficam de fora.
+export async function listarLembretes(db: SupabaseClient, casaId: string, feitosDesde: string): Promise<Lembrete[]> {
+  const { data, error } = await db
+    .from('quadro_lembretes')
+    .select(COLUNAS_LEMBRETE)
+    .eq('casa_id', casaId)
+    .or(`feito_em.is.null,feito_em.gte.${feitosDesde}`)
+    .order('dia', { ascending: true })
+    .limit(1000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return []
+    falha('ler os lembretes', error)
+  }
+  return (data ?? []).map(paraLembrete)
+}
+
+export function criarLembretesRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): LembretesRepo {
+  return {
+    contexto: () => contextoDoQuadro(usuarioDb),
+    membros: (casaId) => listarMembros(usuarioDb, casaId),
+    async lembrete(casaId, id) {
+      const { data, error } = await servicoDb.from('quadro_lembretes').select(COLUNAS_LEMBRETE).eq('casa_id', casaId).eq('id', id).maybeSingle()
+      if (error) falha('ler o lembrete', error)
+      return data ? paraLembrete(data) : null
+    },
+    async contarAbertos(casaId) {
+      const { count, error } = await servicoDb.from('quadro_lembretes').select('id', { count: 'exact', head: true }).eq('casa_id', casaId).is('feito_em', null)
+      if (error) falha('contar os lembretes', error)
+      return count ?? 0
+    },
+    async criar(casaId, criadoPor, responsavelId, d) {
+      const { error } = await servicoDb
+        .from('quadro_lembretes')
+        .insert({ casa_id: casaId, criado_por: criadoPor, responsavel_id: responsavelId, titulo: d.titulo, dia: d.dia, ancora: d.dia, hora: d.hora, repete: d.repete, da_familia: d.daFamilia })
+      if (error) falha('criar o lembrete', error)
+    },
+    async atualizar(casaId, id, d) {
+      const { data, error } = await servicoDb
+        .from('quadro_lembretes')
+        .update({ titulo: d.titulo, dia: d.dia, ancora: d.dia, hora: d.hora, repete: d.repete, da_familia: d.daFamilia, responsavel_id: d.responsavelId })
+        .eq('casa_id', casaId)
+        .eq('id', id)
+        .is('feito_em', null)
+        .select('id')
+      if (error) falha('editar o lembrete', error)
+      return (data?.length ?? 0) > 0
+    },
+    async concluir(casaId, id, quando) {
+      const { data, error } = await servicoDb.from('quadro_lembretes').update({ feito_em: quando }).eq('casa_id', casaId).eq('id', id).is('feito_em', null).select('id')
+      if (error) falha('marcar o lembrete', error)
+      return (data?.length ?? 0) > 0
+    },
+    async avancar(casaId, id, diaAtual, proximoDia) {
+      const { data, error } = await servicoDb.from('quadro_lembretes').update({ dia: proximoDia }).eq('casa_id', casaId).eq('id', id).eq('dia', diaAtual).is('feito_em', null).select('id')
+      if (error) falha('passar o lembrete para a próxima vez', error)
+      return (data?.length ?? 0) > 0
+    },
+    async desfazer(casaId, id) {
+      const { data, error } = await servicoDb.from('quadro_lembretes').update({ feito_em: null }).eq('casa_id', casaId).eq('id', id).not('feito_em', 'is', null).select('id')
+      if (error) falha('desfazer o lembrete', error)
+      return (data?.length ?? 0) > 0
+    },
+    async apagar(casaId, id) {
+      const { error } = await servicoDb.from('quadro_lembretes').delete().eq('casa_id', casaId).eq('id', id)
+      if (error) falha('apagar o lembrete', error)
     },
   }
 }
