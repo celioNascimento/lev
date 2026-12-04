@@ -1,6 +1,7 @@
 'use client'
 
-import { removerOrcamentoAcao, removerOrcamentoSubAcao, salvarOrcamentosAcao } from '@/app/contas/acoes'
+import { useMemo, useState } from 'react'
+import { excluirOrcamentoLinhaAcao, removerOrcamentoAcao, removerOrcamentoSubAcao, salvarOrcamentosAcao } from '@/app/contas/acoes'
 import { botao, Mensagem } from '@/components/camposForm'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import { useFormOrcamentos, type AcaoSalvarOrcamentos } from '@/hooks/useFormOrcamentos'
@@ -14,6 +15,7 @@ type Props = {
   acao?: AcaoSalvarOrcamentos
   removerGrupo?: Acao<string>
   removerSub?: Acao<{ grupo: string; sub: string }>
+  excluirLinha?: Acao<{ grupo: string; sub?: string }>
 }
 
 const entrada = 'w-32 shrink-0 rounded-xl border border-zinc-300 px-3 py-2 text-right text-base tabular-nums'
@@ -30,17 +32,60 @@ function BotaoRemover({ rotulo, acao, aposRemover }: { rotulo: string; acao: () 
   )
 }
 
+// Excluir a linha da lista (categoria ou subcategoria): pede confirmação, porque a tela não tem como trazê-la de volta.
+function BotaoExcluir({ rotulo, aviso, acao, aposExcluir }: { rotulo: string; aviso: string; acao: () => ReturnType<Acao<void>>; aposExcluir: () => void }) {
+  const { enviando, erro, enviar } = useEnvioSaude<void>(acao)
+  const [confirmando, setConfirmando] = useState(false)
+  if (!confirmando) {
+    return (
+      <button type="button" onClick={() => setConfirmando(true)} className="min-h-9 text-sm text-lev-vermelho underline underline-offset-4">
+        Excluir linha<span className="sr-only"> de {rotulo}</span>
+      </button>
+    )
+  }
+  return (
+    <span role="group" aria-label={`Confirmar a exclusão de ${rotulo}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-700">
+      <span>{aviso}</span>
+      <button type="button" disabled={enviando} onClick={async () => { if (await enviar()) aposExcluir() }} className="min-h-9 font-semibold text-lev-vermelho disabled:opacity-60">
+        {enviando ? 'Excluindo…' : 'Sim, excluir'}
+      </button>
+      <button type="button" disabled={enviando} onClick={() => setConfirmando(false)} className="min-h-9">Não</button>
+      {erro && <span role="alert" className="text-red-800">{erro}</span>}
+    </span>
+  )
+}
+
 // Todas as categorias com o teto sugerido pela média dos meses anteriores. A pessoa ajusta linha a linha e confirma tudo de uma vez.
-export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalvarOrcamentos, removerGrupo = removerOrcamentoAcao as Acao<string>, removerSub = removerOrcamentoSubAcao as Acao<{ grupo: string; sub: string }> }: Props) {
-  const f = useFormOrcamentos(linhas, acao)
+export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalvarOrcamentos, removerGrupo = removerOrcamentoAcao as Acao<string>, removerSub = removerOrcamentoSubAcao as Acao<{ grupo: string; sub: string }>, excluirLinha = excluirOrcamentoLinhaAcao as Acao<{ grupo: string; sub?: string }> }: Props) {
+  // Linhas excluídas somem na hora; a lista que vem do servidor já chega sem elas depois de salvar.
+  const [foraAgora, setForaAgora] = useState<Set<string>>(() => new Set())
+  const marcarFora = (grupo: string, sub: string | null) => setForaAgora((a) => new Set(a).add(chaveOrcamento(grupo, sub)))
+  const visiveis = useMemo(
+    () => linhas.filter((l) => !foraAgora.has(chaveOrcamento(l.grupo))).map((l) => ({ ...l, subs: l.subs.filter((s) => !foraAgora.has(chaveOrcamento(l.grupo, s.sub))) })),
+    [linhas, foraAgora],
+  )
+  const f = useFormOrcamentos(visiveis, acao)
   const n = f.pendentes.length
+  // Aberto ou recolhido de cada categoria (começa como a tela sugere: aberta se tem média). O que foi digitado não se perde ao recolher.
+  const [abertas, setAbertas] = useState<Record<string, boolean>>(() => Object.fromEntries(linhas.map((l) => [l.grupo, l.aberto])))
+  const estaAberta = (l: LinhaGrupoOrcamento) => abertas[l.grupo] ?? l.aberto
+  const algumaAberta = visiveis.some(estaAberta)
+  const alternarTodas = () => setAbertas(Object.fromEntries(visiveis.map((l) => [l.grupo, !algumaAberta])))
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void f.confirmarTodos() }} className="flex flex-col gap-3">
+      {visiveis.length > 0 && (
+        <div className="flex justify-end">
+          <button type="button" onClick={alternarTodas} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque">
+            {algumaAberta ? 'Recolher todas' : 'Abrir todas'}
+          </button>
+        </div>
+      )}
+      {visiveis.length === 0 && <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-700 ring-1 ring-zinc-200">Nenhuma linha na lista. As que você excluiu não aparecem mais aqui.</p>}
       <ul className="flex flex-col gap-3">
-        {linhas.map((l) => (
+        {visiveis.map((l) => (
           <li key={l.grupo}>
-            <details open={l.aberto} className="rounded-2xl bg-lev-card ring-1 ring-zinc-200">
+            <details open={estaAberta(l)} onToggle={(e) => { const aberto = e.currentTarget.open; setAbertas((a) => (a[l.grupo] === aberto ? a : { ...a, [l.grupo]: aberto })) }} className="rounded-2xl bg-lev-card ring-1 ring-zinc-200">
               <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0 truncate text-base font-medium text-zinc-900">{l.grupo}</span>
                 <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-zinc-600">
@@ -65,6 +110,9 @@ export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalv
                   </span>
                   {l.salvo !== null && <BotaoRemover rotulo={l.grupo} acao={() => removerGrupo(l.grupo)} aposRemover={() => f.limpar(l.grupo, null)} />}
                 </p>
+                <p className="mt-1 flex justify-end text-sm">
+                  <BotaoExcluir rotulo={l.grupo} aviso={`Excluir ${l.grupo}${l.subs.length > 0 ? ' e as subcategorias' : ''} da lista?`} acao={() => excluirLinha({ grupo: l.grupo })} aposExcluir={() => marcarFora(l.grupo, null)} />
+                </p>
 
                 {l.subs.length > 0 && (
                   <div className="mt-3 border-t border-zinc-100 pt-3">
@@ -83,6 +131,9 @@ export function FormOrcamentos({ linhas, acao = salvarOrcamentosAcao as AcaoSalv
                             <p className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 text-sm text-zinc-600">
                               <span>{s.media !== null ? `Média: ${formatarReais(s.media)}` : 'Sem média'}</span>
                               {s.salvo !== null && <BotaoRemover rotulo={`${s.sub} em ${l.grupo}`} acao={() => removerSub({ grupo: l.grupo, sub: s.sub })} aposRemover={() => f.limpar(l.grupo, s.sub)} />}
+                            </p>
+                            <p className="flex justify-end text-sm">
+                              <BotaoExcluir rotulo={`${s.sub} em ${l.grupo}`} aviso={`Excluir ${s.sub} da lista?`} acao={() => excluirLinha({ grupo: l.grupo, sub: s.sub })} aposExcluir={() => marcarFora(l.grupo, s.sub)} />
                             </p>
                           </li>
                         )

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { removerOrcamentoSub, salvarOrcamentos, validarItens, type OrcamentosRepo } from './orcamentos'
+import { excluirOrcamentoLinha, removerOrcamentoSub, salvarOrcamentos, validarItens, type OrcamentosRepo } from './orcamentos'
 
 function repoFalso(casa: string | null = 'casa-1') {
   const r: OrcamentosRepo = {
@@ -7,6 +7,7 @@ function repoFalso(casa: string | null = 'casa-1') {
     salvarTetosGrupo: vi.fn(async () => {}),
     salvarTetosSub: vi.fn(async () => {}),
     removerTetoSub: vi.fn(async () => {}),
+    excluirLinha: vi.fn(async () => {}),
   }
   return r
 }
@@ -97,5 +98,38 @@ describe('removerOrcamentoSub', () => {
     expect((await removerOrcamentoSub(r, { grupo: 'Casa e contas', sub: '' })).ok).toBe(false)
     expect((await removerOrcamentoSub(repoFalso(null), { grupo: 'Casa e contas', sub: 'Energia' })).ok).toBe(false)
     expect(r.removerTetoSub).not.toHaveBeenCalled()
+  })
+})
+
+describe('excluirOrcamentoLinha', () => {
+  it('exclui a categoria (sub nulo), com o nome limpo', async () => {
+    const repo = repoFalso()
+    expect(await excluirOrcamentoLinha(repo, { grupo: '  Mercado ' })).toEqual({ ok: true })
+    expect(repo.excluirLinha).toHaveBeenCalledWith('casa-1', 'Mercado', null)
+  })
+  it('exclui só a subcategoria', async () => {
+    const repo = repoFalso()
+    await excluirOrcamentoLinha(repo, { grupo: 'Casa e contas', sub: ' Energia ' })
+    expect(repo.excluirLinha).toHaveBeenCalledWith('casa-1', 'Casa e contas', 'Energia')
+  })
+  it('subcategoria vazia vale como categoria inteira', async () => {
+    const repo = repoFalso()
+    await excluirOrcamentoLinha(repo, { grupo: 'Pet', sub: '' })
+    expect(repo.excluirLinha).toHaveBeenCalledWith('casa-1', 'Pet', null)
+  })
+  it('recusa nome inválido e quem não é da casa, sem gravar nada', async () => {
+    const repo = repoFalso()
+    expect((await excluirOrcamentoLinha(repo, { grupo: '' })).ok).toBe(false)
+    expect((await excluirOrcamentoLinha(repo, { grupo: 'Em processamento' })).ok).toBe(false)
+    const sem = repoFalso(null)
+    expect((await excluirOrcamentoLinha(sem, { grupo: 'Mercado' })).ok).toBe(false)
+    expect(repo.excluirLinha).not.toHaveBeenCalled()
+    expect(sem.excluirLinha).not.toHaveBeenCalled()
+  })
+  it('falha do banco vira mensagem amigável', async () => {
+    const repo = repoFalso()
+    vi.mocked(repo.excluirLinha).mockRejectedValueOnce(new Error('boom'))
+    const r = await excluirOrcamentoLinha(repo, { grupo: 'Mercado' })
+    expect(r).toMatchObject({ ok: false })
   })
 })

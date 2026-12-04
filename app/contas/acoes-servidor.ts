@@ -345,6 +345,10 @@ export async function removerOrcamentoSubAcao(e: { grupo: unknown; sub: unknown 
   return executarOrcamentos((r) => o.removerOrcamentoSub(r, e))
 }
 
+export async function excluirOrcamentoLinhaAcao(e: { grupo: unknown; sub?: unknown }) {
+  return executarOrcamentos((r) => o.excluirOrcamentoLinha(r, e))
+}
+
 // Tags nos gastos (Viagem, Aniversário...): criar, ajustar, apagar e marcar compras.
 async function executarTags<T extends p.RespostaAcao>(f: (r: tg.TagsRepo) => Promise<T>): Promise<T | p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
