@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ItemCompra } from '@/lib/quadro/compras'
+import type { Compromisso, Convite, Membro, Repeticao, Resposta } from '@/lib/quadro/agenda'
+import type { ItemCompra, PapelQuadro } from '@/lib/quadro/compras'
+import type { AgendaRepo } from './quadro-agenda'
 import type { ComprasRepo, ContextoQuadro } from './quadro-compras'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 
@@ -74,6 +76,101 @@ export function criarComprasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
     async limparComprados(casaId) {
       const { error } = await servicoDb.from('quadro_compras').delete().eq('casa_id', casaId).eq('comprado', true)
       if (error) falha('limpar os itens comprados', error)
+    },
+  }
+}
+
+// ---- agenda ----
+
+const hora = (v: unknown) => (v === null || v === undefined ? null : String(v).slice(0, 5))
+const papelDe = (v: unknown): PapelQuadro => (v === 'filho' || v === 'quadro' ? v : 'adulto')
+
+// Quem divide a família (nome e papel). Função do banco: filho e tablet não leem a tabela de perfis.
+export async function listarMembros(db: SupabaseClient, casaId: string): Promise<Membro[]> {
+  const { data, error } = await db.rpc('membros_do_quadro', { p_casa: casaId })
+  if (error) {
+    if (error.code && (error.code === '42883' || error.code === 'PGRST202')) return []
+    falha('ler os membros da família', error)
+  }
+  return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
+}
+
+// Compromissos (e convites) que a pessoa enxerga, pelo RLS, que podem cair entre `de` e `ate`:
+// os únicos dentro da janela e os que se repetem e já começaram.
+export async function listarAgenda(db: SupabaseClient, casaId: string, de: string, ate: string): Promise<{ compromissos: Compromisso[]; convites: Convite[] }> {
+  const { data, error } = await db
+    .from('quadro_compromissos')
+    .select('id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por')
+    .eq('casa_id', casaId)
+    .lte('dia', ate)
+    .or(`repete.neq.nao,dia.gte.${de}`)
+    .order('dia', { ascending: true })
+    .limit(1000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return { compromissos: [], convites: [] }
+    falha('ler a agenda', error)
+  }
+  const compromissos: Compromisso[] = (data ?? []).map((l) => ({
+    id: String(l.id),
+    titulo: String(l.titulo),
+    dia: String(l.dia),
+    horaInicio: hora(l.hora_inicio),
+    horaFim: hora(l.hora_fim),
+    local: l.local === null ? null : String(l.local),
+    repete: String(l.repete) as Repeticao,
+    repeteAte: l.repete_ate === null ? null : String(l.repete_ate),
+    soAdultos: Boolean(l.so_adultos),
+    paraTodos: Boolean(l.para_todos),
+    criadoPor: l.criado_por === null ? null : String(l.criado_por),
+  }))
+  if (compromissos.length === 0) return { compromissos, convites: [] }
+  const c = await db.from('quadro_convites').select('compromisso_id, user_id, resposta, recado').eq('casa_id', casaId).in('compromisso_id', compromissos.map((x) => x.id)).limit(5000)
+  if (c.error) falha('ler os convites', c.error)
+  const convites: Convite[] = (c.data ?? []).map((l) => ({ compromissoId: String(l.compromisso_id), userId: String(l.user_id), resposta: (l.resposta ?? null) as Resposta | null, recado: l.recado === null ? null : String(l.recado) }))
+  return { compromissos, convites }
+}
+
+export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): AgendaRepo {
+  return {
+    contexto: () => contextoDoQuadro(usuarioDb),
+    membros: (casaId) => listarMembros(usuarioDb, casaId),
+    async criar(casaId, usuarioId, c, convidados) {
+      const { data, error } = await servicoDb
+        .from('quadro_compromissos')
+        .insert({
+          casa_id: casaId, criado_por: usuarioId, titulo: c.titulo, dia: c.dia, hora_inicio: c.horaInicio, hora_fim: c.horaFim, local: c.local,
+          repete: c.repete, repete_ate: c.repeteAte, so_adultos: c.soAdultos, para_todos: c.paraTodos,
+        })
+        .select('id')
+        .single()
+      if (error) falha('criar o compromisso', error)
+      if (convidados.length === 0) return
+      const convites = await servicoDb.from('quadro_convites').insert(convidados.map((u) => ({ casa_id: casaId, compromisso_id: data.id, user_id: u })))
+      if (convites.error) {
+        // Sem os convites o compromisso fica pela metade: desfaz (só este, que acabou de nascer).
+        await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', data.id)
+        falha('convidar a família', convites.error)
+      }
+    },
+    async responder(casaId, compromissoId, usuarioId, resposta, recado) {
+      const { data, error } = await servicoDb
+        .from('quadro_convites')
+        .update({ resposta, recado, respondido_em: new Date().toISOString() })
+        .eq('casa_id', casaId)
+        .eq('compromisso_id', compromissoId)
+        .eq('user_id', usuarioId)
+        .select('id')
+      if (error) falha('gravar a resposta', error)
+      return (data?.length ?? 0) > 0
+    },
+    async compromissoDaCasa(casaId, id) {
+      const { data, error } = await servicoDb.from('quadro_compromissos').select('id').eq('casa_id', casaId).eq('id', id).maybeSingle()
+      if (error) falha('conferir o compromisso', error)
+      return Boolean(data)
+    },
+    async apagar(casaId, id) {
+      const { error } = await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', id)
+      if (error) falha('apagar o compromisso', error)
     },
   }
 }
