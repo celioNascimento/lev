@@ -1,8 +1,8 @@
-import { GRUPO_OUTROS, GRUPO_PIX, GRUPOS } from './categorias'
+import { GRUPO_EM_PROCESSAMENTO, GRUPO_OUTROS, GRUPO_PIX, GRUPOS } from './categorias'
 
 // Cada categoria tem um ícone e uma cor suave, para a lista de compras ser lida de relance. Só regra, sem React.
 
-export type IconeCategoriaId = 'mercado' | 'saude' | 'carro' | 'casa' | 'comer' | 'compras' | 'assinaturas' | 'servicos' | 'bemestar' | 'educacao' | 'impostos' | 'pix' | 'outros'
+export type IconeCategoriaId = 'mercado' | 'saude' | 'carro' | 'casa' | 'comer' | 'compras' | 'assinaturas' | 'servicos' | 'bemestar' | 'educacao' | 'impostos' | 'pix' | 'processando' | 'outros'
 
 const ICONE_POR_GRUPO: Record<string, IconeCategoriaId> = {
   Mercado: 'mercado',
@@ -17,6 +17,7 @@ const ICONE_POR_GRUPO: Record<string, IconeCategoriaId> = {
   Educação: 'educacao',
   'Impostos e taxas': 'impostos',
   [GRUPO_PIX]: 'pix',
+  [GRUPO_EM_PROCESSAMENTO]: 'processando',
   [GRUPO_OUTROS]: 'outros',
 }
 
@@ -29,7 +30,11 @@ export function iconeDoGrupo(grupo: string): IconeCategoriaId {
 
 // As categorias do Lev têm uma cor cada (pela ordem da lista, para vizinhas não se parecerem); as criadas pela pessoa
 // ganham sempre a mesma cor, por uma conta simples sobre as letras do nome.
+// "Em processamento" é sempre cinza, para não parecer uma categoria de verdade.
+export const COR_EM_PROCESSAMENTO = '#d4d4d8'
+
 export function corDoGrupo(grupo: string): string {
+  if (grupo === GRUPO_EM_PROCESSAMENTO) return COR_EM_PROCESSAMENTO
   const posicao = GRUPOS.indexOf(grupo)
   if (posicao >= 0) return CORES_CATEGORIA[posicao % CORES_CATEGORIA.length]
   let soma = 0

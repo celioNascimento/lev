@@ -13,7 +13,8 @@ import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
 import type { ResumoRenda } from '@/lib/financas/renda'
-import { SEM_CATEGORIA_RENDA } from '@/lib/financas/categorias'
+import { SEM_CATEGORIA_RENDA, ehEmProcessamento } from '@/lib/financas/categorias'
+import { LinhaCategoria } from '@/components/LinhaCategoria'
 import type { SaldosDoMes } from '@/lib/financas/saldos'
 import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 import { limiteFuturo } from '@/lib/financas/previsao'
@@ -119,24 +120,25 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           ) : (
             <ul className="mt-4 flex flex-col divide-y divide-zinc-100">
               {linhas.map((l) => {
-                const dif = mesAnteriorTemDados ? diferenca(l.total, l.anterior) : null
+                const processando = ehEmProcessamento(l.grupo)
+                const dif = mesAnteriorTemDados && !processando ? diferenca(l.total, l.anterior) : null
                 return (
                   <li key={l.grupo} className="py-1 first:pt-0 last:pb-0">
-                    <Link href={`/contas/categoria?grupo=${encodeURIComponent(l.grupo)}&mes=${mes}`} aria-label={`Ver os gastos de ${l.grupo}`} className="block rounded-xl py-2">
+                    <LinhaCategoria href={`/contas/categoria?grupo=${encodeURIComponent(l.grupo)}&mes=${mes}`} rotulo={`Ver os gastos de ${l.grupo}`} semToque={processando}>
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="text-base text-zinc-900">
                           {l.grupo} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, resumo.gastou)) * 100)}</span>
                         </span>
                         <span className="flex items-baseline gap-1 text-base font-semibold text-zinc-900">
                           {formatarReais(l.total)}
-                          <span aria-hidden className="text-zinc-400">›</span>
+                          {!processando && <span aria-hidden className="text-zinc-400">›</span>}
                         </span>
                       </span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
+                        <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
                       </span>
                       {dif && <span className="mt-1 block text-sm text-zinc-600">{dif}</span>}
-                    </Link>
+                    </LinhaCategoria>
                   </li>
                 )
               })}
@@ -157,24 +159,27 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                   </p>
                 )}
                 <ul className="mt-4 flex flex-col divide-y divide-zinc-100">
-                  {renda.porCategoria.map((l) => (
+                  {renda.porCategoria.map((l) => {
+                    const processando = ehEmProcessamento(l.categoria)
+                    return (
                     <li key={l.categoria} className="py-1 first:pt-0 last:pb-0">
-                      <Link href={`/contas/renda?categoria=${encodeURIComponent(l.categoria)}&mes=${mes}`} aria-label={`Ver as entradas de ${l.categoria}`} className="block rounded-xl py-2">
+                      <LinhaCategoria href={`/contas/renda?categoria=${encodeURIComponent(l.categoria)}&mes=${mes}`} rotulo={`Ver as entradas de ${l.categoria}`} semToque={processando}>
                         <span className="flex items-baseline justify-between gap-3">
                           <span className="text-base text-zinc-900">
                             {l.categoria} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, renda.total)) * 100)}</span>
                           </span>
                           <span className="flex items-baseline gap-1 text-base font-semibold text-lev-verde">
                             {formatarReais(l.total)}
-                            <span aria-hidden className="text-zinc-400">›</span>
+                            {!processando && <span aria-hidden className="text-zinc-400">›</span>}
                           </span>
                         </span>
                         <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                          <span className="block h-1.5 rounded-full bg-lev-verde" style={{ width: `${Math.max(3, (l.total / Math.max(1, ...renda.porCategoria.map((c) => c.total))) * 100)}%` }} />
+                          <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-verde'}`} style={{ width: `${Math.max(3, (l.total / Math.max(1, ...renda.porCategoria.map((c) => c.total))) * 100)}%` }} />
                         </span>
-                      </Link>
+                      </LinhaCategoria>
                     </li>
-                  ))}
+                    )
+                  })}
                 </ul>
               </>
             )}

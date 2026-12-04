@@ -5,6 +5,8 @@ import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { ListaParcelas } from '@/components/ListaParcelas'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
 import { Bloco } from '@/components/VisaoGeral'
+import { LinhaCategoria } from '@/components/LinhaCategoria'
+import { ehEmProcessamento } from '@/lib/financas/categorias'
 import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo, type Previsao } from '@/lib/financas/previsao'
@@ -131,21 +133,22 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
                   g.reais > 0 ? `${formatarReais(g.reais)} já comprado` : null,
                   g.media > 0 ? `${formatarReais(g.media)} de média` : null,
                 ].filter(Boolean)
+                const processando = ehEmProcessamento(g.grupo)
                 return (
                   <li key={g.grupo} className="py-1 first:pt-0 last:pb-0">
-                    <Link href={`/contas/categoria?grupo=${encodeURIComponent(g.grupo)}&mes=${mes}`} aria-label={`Ver de onde vem o previsto de ${g.grupo}`} className="block rounded-xl py-2">
+                    <LinhaCategoria href={`/contas/categoria?grupo=${encodeURIComponent(g.grupo)}&mes=${mes}`} rotulo={`Ver de onde vem o previsto de ${g.grupo}`} semToque={processando}>
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="text-base text-zinc-900">{g.grupo}</span>
                         <span className="flex items-baseline gap-1 whitespace-nowrap text-base font-semibold tabular-nums text-zinc-900">
                           {formatarReais(g.total)}
-                          <span aria-hidden className="text-zinc-400">›</span>
+                          {!processando && <span aria-hidden className="text-zinc-400">›</span>}
                         </span>
                       </span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, (g.total / maior) * 100)}%` }} />
+                        <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, (g.total / maior) * 100)}%` }} />
                       </span>
                       {partes.length > 0 && <span className="mt-1 block text-sm text-zinc-600">{partes.join(' + ')}</span>}
-                    </Link>
+                    </LinhaCategoria>
                   </li>
                 )
               })}

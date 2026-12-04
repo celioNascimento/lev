@@ -1,6 +1,7 @@
 import { resumoDoMes } from './resumo-mes'
 import { deslocarMes } from './periodo'
 import { classificar, diaLocal } from './classificar'
+import { ehEmProcessamento } from './categorias'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
 export type Situacao = 'tranquilo' | 'atencao' | 'estourado'
@@ -87,7 +88,8 @@ export function mediaPorGrupo(transacoes: TransacaoBruta[], mesAtual: string, re
   const soma = new Map<string, number>()
   for (const r of resumos) for (const g of r.porGrupo) soma.set(g.grupo, (soma.get(g.grupo) ?? 0) + g.total)
   const medias: Record<string, MediaDoGrupo> = {}
-  for (const [grupo, total] of soma) if (total > 0) medias[grupo] = { media: r2(total / resumos.length), mesesUsados: resumos.length }
+  // "Em processamento" não é categoria: não tem média nem teto (o lançamento volta à categoria dele quando for mostrado).
+  for (const [grupo, total] of soma) if (total > 0 && !ehEmProcessamento(grupo)) medias[grupo] = { media: r2(total / resumos.length), mesesUsados: resumos.length }
   return medias
 }
 

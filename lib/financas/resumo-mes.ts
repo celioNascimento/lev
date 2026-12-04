@@ -1,4 +1,4 @@
-import { GRUPO_OUTROS } from './categorias'
+import { GRUPO_OUTROS, ehEmProcessamento } from './categorias'
 import { classificar } from './classificar'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
 import type { LinhaGrupo, RegraUsuario, ResumoMes, TransacaoBruta } from './tipos'
@@ -50,7 +50,8 @@ export function resumoDoMes(
 
   const porGrupo = [...grupos.values()]
     .map((g) => ({ ...g, total: centavos(g.total) }))
-    .sort((a, b) => b.total - a.total)
+    // Maior primeiro; "Em processamento" sempre por último, qualquer que seja o valor.
+    .sort((a, b) => Number(ehEmProcessamento(a.grupo)) - Number(ehEmProcessamento(b.grupo)) || b.total - a.total)
 
   return {
     mes,

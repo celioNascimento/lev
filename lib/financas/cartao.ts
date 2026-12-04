@@ -1,3 +1,4 @@
+import { ehEmProcessamento } from './categorias'
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
 import { rotuloOriginal } from './moeda'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
@@ -69,7 +70,7 @@ export function montarPainelCartao(
 
   const porGrupo = new Map<string, number>()
   for (const c of todas) porGrupo.set(c.grupo, (porGrupo.get(c.grupo) ?? 0) + c.valor)
-  const grupos = [...porGrupo].map(([g, total]) => ({ grupo: g, total: centavos(total) })).sort((a, b) => b.total - a.total)
+  const grupos = [...porGrupo].map(([g, total]) => ({ grupo: g, total: centavos(total) })).sort((a, b) => Number(ehEmProcessamento(a.grupo)) - Number(ehEmProcessamento(b.grupo)) || b.total - a.total)
 
   const visiveis = grupo ? todas.filter((c) => c.grupo === grupo) : todas
   const dias = new Map<string, CompraCartao[]>()
