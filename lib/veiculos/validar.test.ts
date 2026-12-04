@@ -80,3 +80,35 @@ describe('validarDataCompra', () => {
     expect(validarDataCompra('10/01/2024').ok).toBe(false)
   })
 })
+
+describe('km e abastecimento', () => {
+  it('validarKm aceita inteiro com ponto de milhar e barra o resto', async () => {
+    const { validarKm } = await import('./validar')
+    expect(validarKm('45.320')).toEqual({ ok: true, valor: 45320 })
+    expect(validarKm(0)).toEqual({ ok: true, valor: 0 })
+    expect(validarKm('').ok).toBe(false)
+    expect(validarKm('-1').ok).toBe(false)
+    expect(validarKm('12,5').ok).toBe(false)
+    expect(validarKm('3.000.000').ok).toBe(false)
+  })
+  it('validarQuantidade aceita o formato brasileiro e fala em litros ou kWh', async () => {
+    const { validarQuantidade } = await import('./validar')
+    expect(validarQuantidade('38,5', 'L')).toEqual({ ok: true, valor: 38.5 })
+    expect(validarQuantidade('0', 'L').ok).toBe(false)
+    expect(validarQuantidade('', 'kWh')).toEqual({ ok: false, erro: 'Informe os kWh do abastecimento.' })
+    expect(validarQuantidade('2000', 'L').ok).toBe(false)
+  })
+  it('validarDataRegistro exige data real, de 1950 até hoje', async () => {
+    const { validarDataRegistro } = await import('./validar')
+    expect(validarDataRegistro('2026-12-04', '2026-12-04')).toEqual({ ok: true, valor: '2026-12-04' })
+    expect(validarDataRegistro('2026-12-05', '2026-12-04').ok).toBe(false)
+    expect(validarDataRegistro('', '2026-12-04').ok).toBe(false)
+    expect(validarDataRegistro('2026-02-30', '2026-12-04').ok).toBe(false)
+    expect(validarDataRegistro('1949-12-31', '2026-12-04').ok).toBe(false)
+  })
+  it('validarTanqueCheio só aceita verdadeiro ou falso', async () => {
+    const { validarTanqueCheio } = await import('./validar')
+    expect(validarTanqueCheio(false)).toEqual({ ok: true, valor: false })
+    expect(validarTanqueCheio('sim').ok).toBe(false)
+  })
+})

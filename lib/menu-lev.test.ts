@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACOES_LISTA_PROJETOS, ACOES_LISTA_VEICULOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, MENU_LEV } from './menu-lev'
+import { ACOES_LISTA_PROJETOS, ACOES_LISTA_VEICULOS, ACOES_POR_MODULO, ACOES_TELA_PROJETO, acoesTelaVeiculo, MENU_LEV } from './menu-lev'
 
 const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
 
@@ -47,5 +47,9 @@ describe('ações da tela (⋮)', () => {
   it('Veículos: o ⋮ da lista leva ao formulário de novo veículo', () => {
     expect(ACOES_POR_MODULO.veiculos).toEqual([])
     expect(ACOES_LISTA_VEICULOS[0].itens[0].href).toBe('/veiculos?novo=1')
+  })
+
+  it('Veículos: o ⋮ da tela de um veículo abre os formulários de abastecimento e de km', () => {
+    expect(acoesTelaVeiculo('v1')[0].itens.map((i) => i.href)).toEqual(['/veiculos/v1?abastecer=1', '/veiculos/v1?km=1'])
   })
 })

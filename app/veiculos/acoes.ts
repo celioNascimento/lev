@@ -8,3 +8,10 @@ export const criarVeiculoAcao = criando(servidor.criarVeiculoAcao)
 export const atualizarVeiculoAcao = editando(servidor.atualizarVeiculoAcao)
 export const arquivarVeiculoAcao = editando(servidor.arquivarVeiculoAcao)
 export const apagarVeiculoAcao = editando(servidor.apagarVeiculoAcao)
+
+// Km e abastecimento pertencem a um veículo que já existe (de um espaço só): em "Tudo" não dá para saber onde gravar, então pede Meu ou Família.
+export const registrarAbastecimentoAcao = editando(servidor.registrarAbastecimentoAcao)
+export const atualizarAbastecimentoAcao = editando(servidor.atualizarAbastecimentoAcao)
+export const apagarAbastecimentoAcao = editando(servidor.apagarAbastecimentoAcao)
+export const registrarKmAcao = editando(servidor.registrarKmAcao)
+export const apagarLeituraKmAcao = editando(servidor.apagarLeituraKmAcao)

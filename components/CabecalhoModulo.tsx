@@ -11,7 +11,7 @@ import type { ModuloId, SecaoMenu } from '@/lib/menu-lev'
 
 type Detalhe = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
 
-type Coluna = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' }
+type Coluna = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' | 'destaque' }
 
 const NOME_DO_MODULO: Record<ModuloId, string> = { contas: 'Contas', projetos: 'Projetos', cofre: 'Cofre', quadro: 'Quadro', veiculos: 'Veículos' }
 

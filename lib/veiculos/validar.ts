@@ -59,3 +59,39 @@ export function validarValorCompra(entrada: unknown): Resultado<number | null> {
 }
 
 export const validarDataCompra = (entrada: unknown) => validarDataOpcional(entrada, 'a data de compra')
+
+// ---- Km e abastecimento (PR 2) ----
+
+// Km do painel (odômetro): inteiro, aceita "45.320" (ponto de milhar). Obrigatório.
+export function validarKm(entrada: unknown): Resultado<number> {
+  const n = typeof entrada === 'number' ? entrada : typeof entrada === 'string' && entrada.trim() !== '' ? Number(entrada.trim().replace(/\./g, '').replace(/\s*km$/i, '')) : NaN
+  if (!Number.isInteger(n) || n < 0) return falha('Informe o km do painel, só números inteiros (ex.: 45.320).')
+  if (n > 2_000_000) return falha('Esse km parece alto demais. Confira o painel e tente de novo.')
+  return { ok: true, valor: n }
+}
+
+// Litros (ou kWh no elétrico) do abastecimento: maior que zero, até 1.000, no formato brasileiro ("38,5").
+export function validarQuantidade(entrada: unknown, unidade: 'L' | 'kWh'): Resultado<number> {
+  const nome = unidade === 'kWh' ? 'os kWh' : 'os litros'
+  let n: number
+  if (typeof entrada === 'number') n = entrada
+  else if (typeof entrada === 'string' && entrada.trim() !== '') n = Number(entrada.trim().replace(/\./g, '').replace(',', '.'))
+  else return falha(`Informe ${nome} do abastecimento.`)
+  if (!Number.isFinite(n) || n <= 0) return falha(`Informe ${nome} do abastecimento, maior que zero.`)
+  if (n > 1000) return falha(`Esse valor parece alto demais para ${nome}. Confira e tente de novo.`)
+  return { ok: true, valor: Math.round(n * 100) / 100 }
+}
+
+// Data do registro: obrigatória, existente, de 1950 até hoje (não vale data futura).
+export function validarDataRegistro(entrada: unknown, hoje: string): Resultado<string> {
+  const r = validarDataOpcional(entrada, 'o registro')
+  if (!r.ok) return r
+  if (r.valor === null) return falha('Escolha a data do registro.')
+  if (r.valor < '1950-01-01') return falha('Escolha uma data a partir de 1950.')
+  if (r.valor > hoje) return falha('A data não pode ser no futuro.')
+  return { ok: true, valor: r.valor }
+}
+
+export function validarTanqueCheio(entrada: unknown): Resultado<boolean> {
+  return typeof entrada === 'boolean' ? { ok: true, valor: entrada } : falha('Diga se o tanque foi enchido ou não.')
+}

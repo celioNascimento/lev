@@ -4,13 +4,17 @@ import type { Veiculo } from '@/lib/veiculos/tipos'
 import { PainelVeiculo } from './PainelVeiculo'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/veiculos/v1' }))
-vi.mock('@/app/veiculos/acoes', () => ({ atualizarVeiculoAcao: vi.fn(), criarVeiculoAcao: vi.fn(), arquivarVeiculoAcao: vi.fn(), apagarVeiculoAcao: vi.fn() }))
+vi.mock('@/app/veiculos/acoes', () => ({
+  atualizarVeiculoAcao: vi.fn(), criarVeiculoAcao: vi.fn(), arquivarVeiculoAcao: vi.fn(), apagarVeiculoAcao: vi.fn(),
+  registrarAbastecimentoAcao: vi.fn(), atualizarAbastecimentoAcao: vi.fn(), apagarAbastecimentoAcao: vi.fn(), registrarKmAcao: vi.fn(), apagarLeituraKmAcao: vi.fn(),
+}))
 
+const vazio = { leituras: [], abastecimentos: [], hoje: '2026-12-04' }
 const base: Veiculo = { id: 'v1', tipo: 'carro', apelido: 'Argo', marca: null, modelo: null, ano: null, placa: null, combustivel: null, valorCompra: null, dataCompra: null, arquivado: false }
 
 describe('PainelVeiculo', () => {
   it('mostra só os dados informados, com data e valor em português', () => {
-    render(<PainelVeiculo veiculo={{ ...base, marca: 'Fiat', modelo: 'Argo', ano: 2021, placa: 'ABC1D23', combustivel: 'flex', valorCompra: 45000.5, dataCompra: '2024-01-10' }} />)
+    render(<PainelVeiculo veiculo={{ ...base, marca: 'Fiat', modelo: 'Argo', ano: 2021, placa: 'ABC1D23', combustivel: 'flex', valorCompra: 45000.5, dataCompra: '2024-01-10' }} {...vazio} />)
     expect(screen.getByText('Fiat Argo · 2021')).toBeTruthy()
     expect(screen.getByText('ABC1D23')).toBeTruthy()
     expect(screen.getByText('Flex')).toBeTruthy()
@@ -19,13 +23,42 @@ describe('PainelVeiculo', () => {
   })
 
   it('sem dados extras, convida a completar em Configurações', () => {
-    render(<PainelVeiculo veiculo={base} />)
+    render(<PainelVeiculo veiculo={base} {...vazio} />)
     expect(screen.getByText(/Complete os dados em Configurações/)).toBeTruthy()
     expect(screen.queryByText('Arquivado')).toBeNull()
   })
 
   it('veículo arquivado mostra a etiqueta', () => {
-    render(<PainelVeiculo veiculo={{ ...base, arquivado: true }} />)
+    render(<PainelVeiculo veiculo={{ ...base, arquivado: true }} {...vazio} />)
     expect(screen.getByText('Arquivado')).toBeTruthy()
+  })
+
+  it('sem registros, o topo mostra "Sem dados" e a lista convida a registrar', () => {
+    render(<PainelVeiculo veiculo={base} {...vazio} />)
+    expect(screen.getAllByText('Sem dados')).toHaveLength(3)
+    expect(screen.getByText(/Ainda sem km/)).toBeTruthy()
+    expect(screen.getByText(/Nenhum registro ainda/)).toBeTruthy()
+  })
+
+  it('mostra km atual, consumo médio e último trecho; o elétrico usa kWh', () => {
+    const abastecimentos = [
+      { id: 'a1', data: '2026-11-01', quantidade: 40, km: 1000, tanqueCheio: true },
+      { id: 'a2', data: '2026-11-15', quantidade: 40, km: 1400, tanqueCheio: true },
+    ]
+    const { unmount } = render(<PainelVeiculo veiculo={{ ...base, combustivel: 'flex' }} {...vazio} abastecimentos={abastecimentos} />)
+    expect(screen.getAllByText('10,0 km/l')).toHaveLength(2)
+    expect(screen.getAllByText('1.400 km').length).toBeGreaterThan(0)
+    unmount()
+    render(<PainelVeiculo veiculo={{ ...base, combustivel: 'eletrico' }} {...vazio} abastecimentos={abastecimentos} />)
+    expect(screen.getAllByText('10,0 km/kWh')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '+ Registrar carga' })).toBeTruthy()
+  })
+
+  it('abrir="abastecer" abre o formulário de abastecimento; abrir="km" abre o de km', () => {
+    const { unmount } = render(<PainelVeiculo veiculo={base} {...vazio} abrir="abastecer" />)
+    expect(screen.getByRole('button', { name: 'Registrar abastecimento' })).toBeTruthy()
+    unmount()
+    render(<PainelVeiculo veiculo={base} {...vazio} abrir="km" />)
+    expect(screen.getByRole('button', { name: 'Salvar km' })).toBeTruthy()
   })
 })
