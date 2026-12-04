@@ -12,9 +12,22 @@ export const ROTAS_CONFIG = {
   conferirFatura: '/contas/configuracoes/conferir-fatura',
   importar: '/contas/importar',
   categorias: '/contas/categorias',
+  privacidade: '/privacidade',
+  termos: '/termos',
 } as const
 
-export type IconeConfig = 'cartao' | 'bancos' | 'contas-visiveis' | 'adicionar' | 'conferir' | 'importar' | 'categorias' | 'espacos' | 'pessoa'
+export type IconeConfig =
+  | 'cartao'
+  | 'bancos'
+  | 'contas-visiveis'
+  | 'adicionar'
+  | 'conferir'
+  | 'importar'
+  | 'categorias'
+  | 'espacos'
+  | 'pessoa'
+  | 'privacidade'
+  | 'termos'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
@@ -37,6 +50,13 @@ export const SECOES_CONFIG: SecaoConfig[] = [
       { rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
       { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' },
       { rotulo: 'Importar extratos', descricao: 'Traga meses anteriores com os arquivos do app do Nubank.', href: ROTAS_CONFIG.importar, icone: 'importar' },
+    ],
+  },
+  {
+    titulo: 'Privacidade',
+    itens: [
+      { rotulo: 'Política de Privacidade', descricao: 'Como o Lev trata os seus dados.', href: ROTAS_CONFIG.privacidade, icone: 'privacidade' },
+      { rotulo: 'Termos de Uso', descricao: 'As regras de uso do Lev.', href: ROTAS_CONFIG.termos, icone: 'termos' },
     ],
   },
 ]

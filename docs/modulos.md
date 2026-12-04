@@ -617,3 +617,23 @@ Rota `/cofre`. Senhas e notas seguras, cifradas NO APARELHO (zero-knowledge): o 
 
 ## 21. Tela inicial dinâmica
 A home tem no topo a faixa de urgência (atrasado, hoje e o que pede resposta; fixa, só aparece quando há algo) e, abaixo, blocos que cada pessoa organiza (inclusive "Próximos dias"). As ferramentas ficam só no ☰. A tela é feita de blocos que cada pessoa liga, desliga e move (☰ > Personalizar tela inicial); a organização fica em `perfis_pessoa.preferencias`. Detalhes e suposições em `docs/passagem-home-atencao.md`.
+
+## 23. Textos legais: Política de Privacidade e Termos de Uso (LGPD, PR 1 feat/lgpd-politica-e-termos)
+Plano da frente em [`passagem-lgpd.md`](passagem-lgpd.md); o que o Lev guarda de quem, em [`lgpd-inventario.md`](lgpd-inventario.md). Rascunho para revisão de advogado: enquanto `REVISADO_POR_ADVOGADO` for `false`, as páginas mostram esse aviso.
+
+| Camada | Arquivos |
+|---|---|
+| Rotas (públicas) | `app/privacidade/page.tsx`, `app/termos/page.tsx` (estáticas, sem login) |
+| Desenho | `components/DocumentoLegal.tsx` (título, versão e data, aviso de revisão, seções com âncora, link para o outro documento) |
+| Textos (só dados) | `lib/legal/politica-privacidade.ts` (`montarPolitica`), `lib/legal/termos-de-uso.ts` (`montarTermos`), `lib/legal/tipos.ts` |
+| Versão e controlador | `lib/legal/versoes.ts` (`VERSAO_DOCUMENTOS`, `DATA_ATUALIZACAO`, `REVISADO_POR_ADVOGADO`), `lib/legal/controlador.ts` (`CONTROLADOR`, `fraseDoCanal`, `nomeDoControlador`) |
+| Acesso | `lib/auth/rotas.ts`: `/privacidade` e `/termos` abrem em **qualquer estágio do login**, inclusive sem conta (só os dois caminhos exatos) |
+| Links | login (`app/entrar/page.tsx`: "Ao entrar, você concorda...") e Configurações › Privacidade (`lib/configuracoes.ts`, ícones `privacidade` e `termos`) |
+| Testes | `lib/legal/legal.test.ts`, `components/DocumentoLegal.test.tsx`, `app/privacidade/page.test.tsx`, `app/termos/page.test.tsx`, `lib/auth/rotas.test.ts`, `components/PainelConfiguracoes.test.tsx` |
+
+Regras:
+- **Mudou o texto:** aumentar `VERSAO_DOCUMENTOS` e `DATA_ATUALIZACAO` (a tela de aceite do PR 2 pede novo aceite pela versão). Depois da revisão do advogado, passar `REVISADO_POR_ADVOGADO` para `true`.
+- **E-mail do canal de privacidade:** preencher `emailPrivacidade` em `lib/legal/controlador.ts`. Enquanto estiver nulo, os textos dizem que o e-mail será publicado antes do lançamento (não inventam endereço).
+- **CNPJ:** preencher `razaoSocial` e `cnpj`; os textos passam a mostrar a empresa.
+- O texto só afirma o que o Lev faz. Trechos que dependem de PR futuro (carência de 30 dias na exclusão, registro do consentimento do responsável) estão no texto como o comportamento de lançamento: **não publicar para o público antes dos PRs 2 e 4**.
+- Sem migration.

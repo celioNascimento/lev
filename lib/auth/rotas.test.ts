@@ -48,6 +48,21 @@ describe('decidirRota', () => {
     expect(decidirRota('/verificar', soSenhaComAparelho)).toEqual({ tipo: 'seguir' })
   })
 
+  it('Política de Privacidade e Termos abrem para qualquer pessoa, em qualquer estágio do login', () => {
+    const estados = [semLogin, soSenhaSemAparelho, soSenhaComAparelho, completo, tablet, { ...completo, precisaTrocarSenha: true }]
+    for (const estado of estados) {
+      for (const caminho of ['/privacidade', '/termos', '/privacidade/', '/termos/']) {
+        expect(decidirRota(caminho, estado), `${caminho} em ${JSON.stringify(estado)}`).toEqual({ tipo: 'seguir' })
+      }
+    }
+  })
+
+  it('só os dois caminhos exatos são públicos: nomes parecidos e subcaminhos seguem a regra normal', () => {
+    for (const caminho of ['/privacidade-falsa', '/termos-falsos', '/privacidade/x', '/termos/x', '/x/privacidade', '/contas/privacidade']) {
+      expect(decidirRota(caminho, semLogin), caminho).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+    }
+  })
+
   it('o pareamento do tablet abre sem login, mas só o caminho /tablet', () => {
     expect(decidirRota('/tablet', semLogin)).toEqual({ tipo: 'seguir' })
     expect(decidirRota('/tablet/outra', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })

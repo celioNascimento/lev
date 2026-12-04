@@ -3,6 +3,7 @@ import {
   CalendarRange,
   Car,
   ClipboardCheck,
+  FileText,
   FolderKanban,
   FolderPlus,
   HeartPulse,
@@ -42,6 +43,8 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   categorias: Tags,
   espacos: ArrowLeftRight,
   pessoa: UserRound,
+  privacidade: ShieldCheck,
+  termos: FileText,
   // Menus
   novo: FolderPlus,
   orcamento: ListChecks,
