@@ -1,7 +1,7 @@
 // Lista das ferramentas do Lev. Fica fora dos componentes para a home e os testes
 // usarem a mesma fonte. Cada ferramenta só é "disponível" quando a tela existir.
 
-export type FerramentaId = 'banco' | 'planejamento' | 'veiculo'
+export type FerramentaId = 'banco' | 'planejamento' | 'cofre' | 'veiculo'
 
 export type Ferramenta = {
   id: FerramentaId
@@ -26,6 +26,13 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     descricao: 'Planeje uma obra, compra ou viagem: itens, quanto gastar em cada mês e o que já foi feito.',
     disponivel: true,
     href: '/projetos',
+  },
+  {
+    id: 'cofre',
+    titulo: 'Cofre de senhas',
+    descricao: 'Guarde suas senhas e notas seguras, cifradas no seu aparelho: nem o Lev consegue ler.',
+    disponivel: true,
+    href: '/cofre',
   },
   {
     id: 'veiculo',

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { FERRAMENTAS } from './ferramentas'
 
 describe('FERRAMENTAS', () => {
-  it('tem as três ferramentas planejadas, sem ids repetidos', () => {
+  it('tem as ferramentas planejadas, sem ids repetidos', () => {
     const ids = FERRAMENTAS.map((f) => f.id)
-    expect(ids).toEqual(['banco', 'planejamento', 'veiculo'])
+    expect(ids).toEqual(['banco', 'planejamento', 'cofre', 'veiculo'])
     expect(new Set(ids).size).toBe(ids.length)
   })
 
