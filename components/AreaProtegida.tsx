@@ -1,13 +1,13 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { FaixaDaHome, ProximosDiasDaHome } from '@/components/AtencaoDaHome'
+import { FaixaDaHome } from '@/components/AtencaoDaHome'
+import { BlocoDeCartao } from '@/components/BlocoDeCartao'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
 import { ListaDeCards } from '@/components/ListaDeCards'
-import { CofreDaHome, ComprasDaHome, ProximoCompromissoDaHome, VeiculosDaHome } from '@/components/ModulosDaHome'
-import { FichasDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
+import { FichasDaHome } from '@/components/ResumoDaHome'
 import type { FichaId } from '@/components/ResumoHome'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
-import { pecasDaHome, type BlocoId } from '@/lib/home/blocos'
+import { pecasDaHome } from '@/lib/home/blocos'
 import { ROTA_PERSONALIZAR_INICIO } from '@/lib/menu-lev'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
@@ -39,24 +39,4 @@ export async function AreaProtegida() {
       <ListaDeCards secoes={[{ titulo: null, itens: [{ rotulo: 'Personalizar a tela inicial', descricao: 'Escolha o que aparece aqui e em que ordem.', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' }] }]} />
     </>
   )
-}
-
-// Os blocos de largura inteira, cada um lendo o que precisa.
-function BlocoDeCartao({ id }: { id: BlocoId }) {
-  switch (id) {
-    case 'proximos-dias':
-      return <ProximosDiasDaHome />
-    case 'projetos-ativos':
-      return <ProjetosAtivosDaHome />
-    case 'lista-de-compras':
-      return <ComprasDaHome />
-    case 'veiculos':
-      return <VeiculosDaHome />
-    case 'cofre':
-      return <CofreDaHome />
-    case 'proximo-compromisso':
-      return <ProximoCompromissoDaHome />
-    default:
-      return null
-  }
 }

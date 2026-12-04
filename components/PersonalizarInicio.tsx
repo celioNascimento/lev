@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { PainelFaixaDeUrgencia } from '@/components/PainelFaixaDeUrgencia'
 import { PainelPersonalizarInicio } from '@/components/PainelPersonalizarInicio'
+import { PreviaDoBloco } from '@/components/PreviaDoBloco'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { fontesDoPapel } from '@/lib/home/faixa'
-import { disposicaoPadrao } from '@/lib/home/blocos'
+import { disposicaoPadrao, type BlocoId } from '@/lib/home/blocos'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
@@ -26,7 +28,7 @@ export async function PersonalizarInicio() {
     <>
       <CabecalhoModulo rotulo="Tela inicial" titulo="Personalizar a tela inicial" voltar={{ href: '/', rotulo: 'Início' }} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-8 px-5 pb-8">
-        <PainelPersonalizarInicio inicial={inicial} padrao={disposicaoPadrao(papel)} />
+        <PainelPersonalizarInicio inicial={inicial} padrao={disposicaoPadrao(papel)} previas={Object.fromEntries(inicial.map((e) => [e.id, <PreviaDoBloco key={e.id} id={e.id} />])) as Partial<Record<BlocoId, ReactNode>>} />
         <PainelFaixaDeUrgencia fontes={fontesDoPapel(papel)} fora={fora} />
       </main>
     </>
