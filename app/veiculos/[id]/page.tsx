@@ -5,17 +5,20 @@ import { VeiculoDetalhe } from '@/components/VeiculoDetalhe'
 
 export const metadata: Metadata = { title: 'Veículo | Lev' }
 
-export default function PaginaVeiculo({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ abastecer?: string; km?: string }> }
+
+export default function PaginaVeiculo({ params, searchParams }: Props) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-lev-fundo">
       <Suspense fallback={<EsqueletoContas />}>
-        <VeiculoDaRota params={params} />
+        <VeiculoDaRota params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   )
 }
 
-async function VeiculoDaRota({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  return <VeiculoDetalhe id={id} />
+// `?abastecer=1` e `?km=1` (vêm do ⋮) abrem a tela com o formulário já aberto.
+async function VeiculoDaRota({ params, searchParams }: Props) {
+  const [{ id }, { abastecer, km }] = await Promise.all([params, searchParams])
+  return <VeiculoDetalhe id={id} abrir={abastecer === '1' ? 'abastecer' : km === '1' ? 'km' : undefined} />
 }

@@ -6,6 +6,8 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import type { RespostaAcao } from '@/services/personalizacao'
+import * as km from '@/services/veiculo-km'
+import { criarVeiculoKmRepo } from '@/services/veiculo-km-repo'
 import * as vc from '@/services/veiculos'
 import { criarVeiculosRepo } from '@/services/veiculos-repo'
 
@@ -45,4 +47,35 @@ export async function arquivarVeiculoAcao(e: { id: unknown; arquivado: unknown }
 
 export async function apagarVeiculoAcao(id: string) {
   return executar((r) => vc.apagarVeiculo(r, id))
+}
+
+// ---- Km e abastecimentos (PR 2) ----
+
+async function executarKm(f: (r: km.VeiculoKmRepo) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const r = criarVeiculoKmRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido())
+  const resposta = await f(r)
+  if (resposta.ok) revalidatePath('/veiculos', 'layout')
+  return resposta
+}
+
+export async function registrarAbastecimentoAcao(e: km.EntradaAbastecimento) {
+  return executarKm((r) => km.registrarAbastecimento(r, e))
+}
+
+export async function atualizarAbastecimentoAcao(e: km.EntradaAbastecimento & { id: unknown }) {
+  return executarKm((r) => km.atualizarAbastecimento(r, e))
+}
+
+export async function apagarAbastecimentoAcao(e: { veiculoId: unknown; id: unknown }) {
+  return executarKm((r) => km.apagarAbastecimento(r, e))
+}
+
+export async function registrarKmAcao(e: km.EntradaLeitura) {
+  return executarKm((r) => km.registrarLeituraKm(r, e))
+}
+
+export async function apagarLeituraKmAcao(e: { veiculoId: unknown; id: unknown }) {
+  return executarKm((r) => km.apagarLeituraKm(r, e))
 }
