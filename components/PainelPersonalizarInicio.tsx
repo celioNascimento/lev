@@ -31,32 +31,33 @@ export function PainelPersonalizarInicio({ inicial, padrao, acoes = ACOES }: { i
           if (!def) return null
           const aberta = previa === e.id
           return (
-            <li key={e.id} className="flex flex-col gap-1 px-3 py-3">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className={`text-base font-medium ${e.ligado ? 'text-zinc-900' : 'text-zinc-500'}`}>{def.titulo}</p>
-                  <p className="text-sm text-zinc-600">{def.descricao}</p>
-                  <button type="button" aria-expanded={aberta} onClick={() => setPrevia(aberta ? null : e.id)} className="mt-1 min-h-11 text-sm font-medium text-lev-destaque">
-                    {aberta ? 'Esconder prévia' : 'Ver prévia'}
-                  </button>
-                </div>
+            <li key={e.id} className="flex flex-col gap-2 px-3 py-4">
+              {/* Em cima: o nome (na largura toda) e a chave. Embaixo: a descrição, e então "Ver prévia" e as setas. */}
+              <div className="flex items-center justify-between gap-3">
+                <p className={`min-w-0 flex-1 text-base font-medium ${e.ligado ? 'text-zinc-900' : 'text-zinc-500'}`}>{def.titulo}</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={e.ligado}
+                  aria-label={`Mostrar ${def.titulo}`}
+                  disabled={d.pendente}
+                  onClick={() => void d.alternar(e.id)}
+                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${e.ligado ? 'bg-lev-destaque' : 'bg-zinc-300'}`}
+                >
+                  <span aria-hidden className={`absolute top-1 size-6 rounded-full bg-lev-card shadow transition-all ${e.ligado ? 'left-7' : 'left-1'}`} />
+                </button>
+              </div>
+              <p className="text-sm text-zinc-600">{def.descricao}</p>
+              <div className="flex items-center justify-between gap-3">
+                <button type="button" aria-expanded={aberta} onClick={() => setPrevia(aberta ? null : e.id)} className="min-h-11 text-sm font-medium text-lev-destaque">
+                  {aberta ? 'Esconder prévia' : 'Ver prévia'}
+                </button>
                 <div className="flex shrink-0 items-center gap-1">
                   <button type="button" aria-label={`Subir ${def.titulo}`} disabled={d.pendente || i === 0} onClick={() => void d.mover(e.id, -1)} className="flex size-11 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 disabled:opacity-30">
                     <ArrowUp aria-hidden size={20} />
                   </button>
                   <button type="button" aria-label={`Descer ${def.titulo}`} disabled={d.pendente || i === d.escolhas.length - 1} onClick={() => void d.mover(e.id, 1)} className="flex size-11 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 disabled:opacity-30">
                     <ArrowDown aria-hidden size={20} />
-                  </button>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={e.ligado}
-                    aria-label={`Mostrar ${def.titulo}`}
-                    disabled={d.pendente}
-                    onClick={() => void d.alternar(e.id)}
-                    className={`relative ml-1 h-8 w-14 rounded-full transition-colors disabled:opacity-60 ${e.ligado ? 'bg-lev-destaque' : 'bg-zinc-300'}`}
-                  >
-                    <span aria-hidden className={`absolute top-1 size-6 rounded-full bg-lev-card shadow transition-all ${e.ligado ? 'left-7' : 'left-1'}`} />
                   </button>
                 </div>
               </div>
