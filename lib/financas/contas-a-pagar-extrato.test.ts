@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { acharCorrespondencias, saidasDoExtrato, type SaidaDoExtrato } from './contas-a-pagar-extrato'
+import { acharCorrespondencias, candidatasParaVincular, categoriaCombina, MAX_CANDIDATAS, saidasDoExtrato, type SaidaDoExtrato } from './contas-a-pagar-extrato'
 import type { OcorrenciaConta } from './contas-a-pagar'
 import type { TransacaoBruta } from './tipos'
 
 const oc = (nome: string, id: string, vencimento: string, valorEstimado: number, pagamento: OcorrenciaConta['pagamento'] = null): OcorrenciaConta => ({
   tipo: 'conta', contaId: id, nome, grupo: 'Moradia', sub: null, recorrencia: 'mensal', competencia: vencimento.slice(0, 7), vencimento, valorEstimado, pagamento, situacao: pagamento ? 'paga' : 'a_vencer',
 })
-const saida = (id: string, dia: string, valor: number, descricao = 'ENEL'): SaidaDoExtrato => ({ id, dia, valor, descricao })
+const saida = (id: string, dia: string, valor: number, descricao = 'ENEL', grupo?: string | null, sub?: string | null): SaidaDoExtrato => ({ id, dia, valor, descricao, grupo, sub })
+const conta = (id: string, grupo: string, sub: string | null, vencimento: string, valorEstimado: number): OcorrenciaConta => ({ ...oc('Luz', id, vencimento, valorEstimado), grupo, sub })
 const nenhuma = new Set<string>()
 
 describe('saidasDoExtrato', () => {
   const base: TransacaoBruta = { id: 't1', descricao: 'ENEL', valor: -118.4, tipo: 'DEBIT', data: '2026-12-09T15:00:00-03:00', categoria: null, contaTipo: 'BANK' }
   it('aceita saída de conta corrente que veio do banco', () => {
-    expect(saidasDoExtrato([base])).toEqual([{ id: 't1', dia: '2026-12-09', valor: 118.4, descricao: 'ENEL' }])
+    expect(saidasDoExtrato([base])).toEqual([{ id: 't1', dia: '2026-12-09', valor: 118.4, descricao: 'ENEL', grupo: 'Outros', sub: null }])
   })
   it('ignora cartão, manual, escondida, dividida e entrada', () => {
     const lixo: TransacaoBruta[] = [
@@ -73,5 +74,89 @@ describe('acharCorrespondencias: parece o mesmo pagamento', () => {
     const outra = oc('Água', 'b', '2026-12-10', 118.4)
     const r = acharCorrespondencias({ ocorrencias: [outra, dinheiro], saidas: [saida('t1', '2026-12-10', 118.4)], vinculadas: nenhuma, recusadas: [] })
     expect(r.map((c) => [c.tipo, c.contaId])).toEqual([['duplicidade', 'a']])
+  })
+})
+
+describe('categoriaCombina', () => {
+  it('exata: mesmo grupo e mesma sub (sem ligar para maiúsculas e espaços)', () => {
+    expect(categoriaCombina({ grupo: 'Moradia', sub: 'Luz' }, { grupo: ' moradia ', sub: 'LUZ' })).toBe('exata')
+  })
+  it('conta com sub e saída de outra sub ou sem sub: não combina', () => {
+    expect(categoriaCombina({ grupo: 'Moradia', sub: 'Luz' }, { grupo: 'Moradia', sub: 'Água' })).toBeNull()
+    expect(categoriaCombina({ grupo: 'Moradia', sub: 'Luz' }, { grupo: 'Moradia', sub: null })).toBeNull()
+  })
+  it('conta sem sub: basta o grupo', () => {
+    expect(categoriaCombina({ grupo: 'Moradia', sub: null }, { grupo: 'Moradia', sub: 'Luz' })).toBe('grupo')
+  })
+  it('grupo diferente ou saída sem categoria: não combina', () => {
+    expect(categoriaCombina({ grupo: 'Moradia', sub: null }, { grupo: 'Lazer', sub: null })).toBeNull()
+    expect(categoriaCombina({ grupo: 'Moradia', sub: null }, {})).toBeNull()
+  })
+})
+
+describe('acharCorrespondencias: a categoria amplia a sugestão', () => {
+  const pedido = (o: OcorrenciaConta, saidas: SaidaDoExtrato[]) => acharCorrespondencias({ ocorrencias: [o], saidas, vinculadas: nenhuma, recusadas: [] })
+
+  it('mesma categoria e sub: aceita valor até 50% do estimado e até 10 dias do vencimento', () => {
+    const o = conta('a', 'Moradia', 'Luz', '2026-12-10', 100)
+    expect(pedido(o, [saida('t1', '2026-12-20', 150, 'ENEL', 'Moradia', 'Luz')]).map((c) => c.transacaoId)).toEqual(['t1'])
+    expect(pedido(o, [saida('t1', '2026-12-20', 150.5, 'ENEL', 'Moradia', 'Luz')])).toEqual([])
+    expect(pedido(o, [saida('t1', '2026-12-21', 100, 'ENEL', 'Moradia', 'Luz')])).toEqual([])
+  })
+
+  it('conta sem subcategoria: só o grupo, com folga menor (30%)', () => {
+    const o = conta('a', 'Moradia', null, '2026-12-10', 100)
+    expect(pedido(o, [saida('t1', '2026-12-10', 130, 'ENEL', 'Moradia', 'Luz')])).toHaveLength(1)
+    expect(pedido(o, [saida('t1', '2026-12-10', 131, 'ENEL', 'Moradia', 'Luz')])).toEqual([])
+  })
+
+  it('sem categoria igual, vale a regra de sempre (10% e 5 dias)', () => {
+    const o = conta('a', 'Moradia', 'Luz', '2026-12-10', 100)
+    expect(pedido(o, [saida('t1', '2026-12-10', 140, 'MERCADO', 'Mercado', null)])).toEqual([])
+    expect(pedido(o, [saida('t1', '2026-12-10', 140, 'ENEL', 'Moradia', 'Água')])).toEqual([])
+    expect(pedido(o, [saida('t1', '2026-12-16', 100, 'MERCADO', 'Mercado', null)])).toEqual([])
+    expect(pedido(o, [saida('t1', '2026-12-10', 105, 'MERCADO', 'Mercado', null)])).toHaveLength(1)
+  })
+
+  it('entre duas que servem, a de mesma categoria ganha, mesmo com valor menos próximo', () => {
+    const o = conta('a', 'Moradia', 'Luz', '2026-12-10', 100)
+    const r = pedido(o, [saida('longe', '2026-12-10', 100, 'OUTRO', 'Lazer', null), saida('cat', '2026-12-12', 120, 'ENEL', 'Moradia', 'Luz')])
+    expect(r.map((c) => c.transacaoId)).toEqual(['cat'])
+  })
+
+  it('continua respeitando recusa, saída já ligada e conta já paga', () => {
+    const o = conta('a', 'Moradia', 'Luz', '2026-12-10', 100)
+    const s = saida('t1', '2026-12-10', 150, 'ENEL', 'Moradia', 'Luz')
+    expect(acharCorrespondencias({ ocorrencias: [o], saidas: [s], vinculadas: nenhuma, recusadas: [{ contaId: 'a', competencia: '2026-12', transacaoId: 't1' }] })).toEqual([])
+    expect(acharCorrespondencias({ ocorrencias: [o], saidas: [s], vinculadas: new Set(['t1']), recusadas: [] })).toEqual([])
+  })
+})
+
+describe('candidatasParaVincular', () => {
+  const o = { grupo: 'Moradia', sub: 'Luz', vencimento: '2026-12-10', pagamento: null }
+
+  it('põe as de mesma categoria primeiro e depois as mais perto da data', () => {
+    const r = candidatasParaVincular(o, [saida('longe', '2026-12-10', 50, 'X', 'Lazer'), saida('grupo', '2026-12-10', 50, 'Y', 'Moradia', 'Água'), saida('exata2', '2026-12-14', 90, 'Z', 'Moradia', 'Luz'), saida('exata1', '2026-12-11', 90, 'W', 'Moradia', 'Luz')], nenhuma)
+    expect(r.map((c) => [c.id, c.categoria])).toEqual([['exata1', 'exata'], ['exata2', 'exata'], ['grupo', null], ['longe', null]])
+  })
+
+  it('conta sem sub: as do mesmo grupo contam como "grupo" e vêm antes das de fora', () => {
+    const r = candidatasParaVincular({ ...o, sub: null }, [saida('fora', '2026-12-10', 1, 'X', 'Lazer'), saida('g', '2026-12-12', 1, 'Y', 'Moradia', 'Luz')], nenhuma)
+    expect(r.map((c) => [c.id, c.categoria])).toEqual([['g', 'grupo'], ['fora', null]])
+  })
+
+  it('tira as já ligadas a pagamento e as a mais de 45 dias da data de referência', () => {
+    const r = candidatasParaVincular(o, [saida('ligada', '2026-12-10', 1), saida('longe', '2027-01-30', 1), saida('ok', '2026-11-20', 1)], new Set(['ligada']))
+    expect(r.map((c) => c.id)).toEqual(['ok'])
+  })
+
+  it('conta já paga usa o dia do pagamento como referência', () => {
+    const paga = { ...o, vencimento: '2026-12-10', pagamento: { pagoEm: '2027-01-20' } }
+    expect(candidatasParaVincular(paga, [saida('perto', '2027-01-21', 1), saida('venc', '2026-11-01', 1)], nenhuma).map((c) => c.id)).toEqual(['perto'])
+  })
+
+  it('mostra no máximo 15', () => {
+    const muitas = Array.from({ length: 30 }, (_, i) => saida(`s${String(i).padStart(2, '0')}`, '2026-12-10', 10 + i))
+    expect(candidatasParaVincular(o, muitas, nenhuma)).toHaveLength(MAX_CANDIDATAS)
   })
 })

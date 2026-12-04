@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { confirmarPagamentoExtrato, criarContaAPagar, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
+import { confirmarPagamentoExtrato, vincularAoExtrato, criarContaAPagar, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 
@@ -237,5 +237,53 @@ describe('resolverDuplicidade', () => {
     expect(await resolverDuplicidade(ligada, manual, e)).toMatchObject({ ok: false })
     expect(await resolverDuplicidade(repoFalso(), manual, { ...e, mesmo: 'talvez' })).toMatchObject({ ok: false })
     expect(manual.apagarLancamento).not.toHaveBeenCalled()
+  })
+})
+
+describe('vincularAoExtrato', () => {
+  const entrada = { contaId: ID, competencia: '2026-12', transacaoId: EXTRATO }
+  const bancoSemLigacao: PagamentoConta = { contaId: ID, competencia: '2026-12', valorReal: 120, pagoEm: '2026-12-10', forma: 'banco', transacaoId: null }
+
+  it('conta aberta: marca como paga pelo banco com o valor e o dia da saída', async () => {
+    const repo = repoFalso()
+    expect(await vincularAoExtrato(repo, entrada)).toEqual({ ok: true })
+    expect(repo.salvarPagamento).toHaveBeenCalledWith('casa-1', { contaId: ID, competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-09', forma: 'banco', transacaoId: EXTRATO })
+    expect(repo.trocarPorExtrato).not.toHaveBeenCalled()
+  })
+
+  it('conta já paga pelo banco sem ligação: liga e passa a valer o valor e o dia da saída', async () => {
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(bancoSemLigacao) })
+    expect(await vincularAoExtrato(repo, entrada)).toEqual({ ok: true })
+    expect(repo.trocarPorExtrato).toHaveBeenCalledWith(ID, '2026-12', { valorReal: 118.4, pagoEm: '2026-12-09', transacaoId: EXTRATO })
+    expect(repo.salvarPagamento).not.toHaveBeenCalled()
+  })
+
+  it('conta paga em dinheiro: não vincula à mão e explica', async () => {
+    const dinheiro: PagamentoConta = { ...bancoSemLigacao, forma: 'dinheiro', transacaoId: LANC }
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(dinheiro) })
+    const r = await vincularAoExtrato(repo, entrada)
+    expect(r.ok).toBe(false)
+    expect(JSON.stringify(r)).toContain('dinheiro')
+    expect(repo.trocarPorExtrato).not.toHaveBeenCalled()
+  })
+
+  it('conta já ligada ao extrato não é trocada por outra', async () => {
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue({ ...bancoSemLigacao, transacaoId: LANC }) })
+    expect((await vincularAoExtrato(repo, entrada)).ok).toBe(false)
+    expect(repo.trocarPorExtrato).not.toHaveBeenCalled()
+  })
+
+  it('recusa saída que já pertence a outro pagamento, que não existe ou id inválido', async () => {
+    expect((await vincularAoExtrato(repoFalso({ transacaoJaLigada: vi.fn().mockResolvedValue(true) }), entrada)).ok).toBe(false)
+    const sem = repoFalso({ saidaDoExtrato: vi.fn().mockResolvedValue(null) })
+    expect((await vincularAoExtrato(sem, entrada)).ok).toBe(false)
+    expect(sem.salvarPagamento).not.toHaveBeenCalled()
+    expect((await vincularAoExtrato(repoFalso(), { ...entrada, transacaoId: 'lixo' })).ok).toBe(false)
+    expect((await vincularAoExtrato(repoFalso(), { ...entrada, competencia: 'x' })).ok).toBe(false)
+  })
+
+  it('recusa conta de outra casa ou mês em que ela não vence', async () => {
+    expect((await vincularAoExtrato(repoFalso({ conta: vi.fn().mockResolvedValue({ ...luz, casaId: 'outra' }) }), entrada)).ok).toBe(false)
+    expect((await vincularAoExtrato(repoFalso(), { ...entrada, competencia: '2026-09' })).ok).toBe(false)
   })
 })

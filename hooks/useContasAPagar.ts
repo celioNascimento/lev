@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { confirmarPagamentoExtratoAcao, criarContaAPagarAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao, recusarSugestaoAcao, resolverDuplicidadeAcao } from '@/app/contas/acoes'
+import { confirmarPagamentoExtratoAcao, criarContaAPagarAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao, recusarSugestaoAcao, resolverDuplicidadeAcao, vincularAoExtratoAcao } from '@/app/contas/acoes'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import type { Recorrencia } from '@/lib/financas/contas-a-pagar'
 import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
@@ -18,6 +18,7 @@ export type AcoesContasAPagar = {
   confirmarExtrato: typeof confirmarPagamentoExtratoAcao
   recusar: typeof recusarSugestaoAcao
   duplicidade: typeof resolverDuplicidadeAcao
+  vincular: typeof vincularAoExtratoAcao
 }
 
 export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
@@ -30,6 +31,7 @@ export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
   confirmarExtrato: confirmarPagamentoExtratoAcao,
   recusar: recusarSugestaoAcao,
   duplicidade: resolverDuplicidadeAcao,
+  vincular: vincularAoExtratoAcao,
 }
 
 // Marcar uma conta como paga: pelo banco (só marca) ou em dinheiro (também lança o gasto).
@@ -59,6 +61,16 @@ export function useGerirConta(acoes: AcoesContasAPagar, aoConcluir: () => void) 
     desmarcar: async (contaId: string, competencia: string) => { if (await desmarcar.enviar({ contaId, competencia })) aoConcluir() },
     encerrar: async (id: string, mes: string) => { if (await encerrar.enviar({ id, mes })) aoConcluir() },
     excluir: async (id: string) => { if (await excluir.enviar(id)) aoConcluir() },
+  }
+}
+
+// Vincular a conta a uma saída do extrato escolhida à mão.
+export function useVincularConta(acoes: AcoesContasAPagar, aoConcluir: () => void) {
+  const envio = useEnvioSaude<{ contaId: string; competencia: string; transacaoId: string }>((e) => acoes.vincular(e) as Promise<Resposta>)
+  return {
+    enviando: envio.enviando,
+    erro: envio.erro,
+    vincular: async (contaId: string, competencia: string, transacaoId: string) => { if (await envio.enviar({ contaId, competencia, transacaoId })) aoConcluir() },
   }
 }
 

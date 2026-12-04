@@ -5,10 +5,11 @@ import { useState } from 'react'
 import { AvisoCorrespondencia } from '@/components/AvisoCorrespondencia'
 import { FolhaGerirConta } from '@/components/FolhaGerirConta'
 import { FolhaPagarConta } from '@/components/FolhaPagarConta'
+import { FolhaVincularConta } from '@/components/FolhaVincularConta'
 import { Folha } from '@/components/Folha'
 import { FormContaAPagar } from '@/components/FormContaAPagar'
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
-import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
+import type { Candidata, Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
 import { rotuloDaSituacao, type LinhaPagar, type OcorrenciaConta, type SituacaoConta } from '@/lib/financas/contas-a-pagar'
 import { formatarReais } from '@/lib/financas/formatar'
 
@@ -20,10 +21,12 @@ type Props = {
   hoje: string
   // O que o extrato trouxe de parecido com contas desta lista (sugestão de "paga" ou possível pagamento duplicado).
   correspondencias?: Correspondencia[]
+  // Saídas do extrato para escolher à mão, por conta e mês (chave `${contaId}|${competencia}`). Só tem chave quando dá para vincular.
+  candidatas?: Record<string, Candidata[]>
   acoes?: AcoesContasAPagar
 }
 
-type Aberta = { tipo: 'pagar' | 'gerir'; conta: OcorrenciaConta } | { tipo: 'nova' } | null
+type Aberta = { tipo: 'pagar' | 'gerir' | 'vincular'; conta: OcorrenciaConta } | { tipo: 'nova' } | null
 
 const COR: Record<SituacaoConta, string> = {
   paga: 'text-lev-verde',
@@ -71,10 +74,11 @@ function Linha({ l, hoje, abrir, aviso, acoes }: { l: LinhaPagar; hoje: string; 
 }
 
 // A lista do mês, com as atrasadas de meses anteriores no topo e o botão de nova conta. As faturas dos cartões abrem o cartão.
-export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, correspondencias = [], acoes }: Props) {
+export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, correspondencias = [], candidatas = {}, acoes }: Props) {
   const [aberta, setAberta] = useState<Aberta>(null)
   const fechar = () => setAberta(null)
   const abrir = (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => setAberta({ tipo, conta })
+  const candidatasDe = (c: OcorrenciaConta) => candidatas[`${c.contaId}|${c.competencia}`]
   const cartao = 'overflow-hidden rounded-2xl bg-lev-card shadow-sm ring-1 ring-zinc-200'
   const lista = 'divide-y divide-zinc-100'
   const avisoDe = (l: LinhaPagar) => (l.tipo === 'conta' ? correspondencias.find((c) => c.contaId === l.contaId && c.competencia === l.competencia) : undefined)
@@ -104,7 +108,16 @@ export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, cor
       </button>
 
       {aberta?.tipo === 'pagar' && <FolhaPagarConta conta={aberta.conta} manuais={manuais} hoje={hoje} fechar={fechar} acoes={acoes} />}
-      {aberta?.tipo === 'gerir' && <FolhaGerirConta conta={aberta.conta} grupos={grupos} fechar={fechar} acoes={acoes} />}
+      {aberta?.tipo === 'gerir' && (
+        <FolhaGerirConta
+          conta={aberta.conta}
+          grupos={grupos}
+          fechar={fechar}
+          aoVincular={candidatasDe(aberta.conta) ? () => setAberta({ tipo: 'vincular', conta: aberta.conta }) : undefined}
+          acoes={acoes}
+        />
+      )}
+      {aberta?.tipo === 'vincular' && <FolhaVincularConta conta={aberta.conta} candidatas={candidatasDe(aberta.conta) ?? []} fechar={fechar} acoes={acoes} />}
       {aberta?.tipo === 'nova' && (
         <Folha titulo="Nova conta" fechar={fechar}>
           <FormContaAPagar grupos={grupos} aoConcluir={fechar} acoes={acoes} />
