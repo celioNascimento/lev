@@ -413,7 +413,7 @@ Traz meses anteriores (antes do Pluggy) a partir dos arquivos do app do Nubank, 
 | `CabecalhoModulo` (era `CabecalhoAzul`) | Barra clara: **☰** à esquerda (`MenuLev`), seta **‹** de voltar ao lado do ☰ nas telas internas (`voltar`), **título** no centro (ou **‹ Mês ano ›** quando há `mes`, com o chip "Hoje" embaixo fora do mês atual) e **⋮** à direita (`MenuAcoes`). Sem logo. `modulo` (`contas` padrão, ou `projetos`) decide o nome na barra quando o título é o rótulo de um número e as ações do ⋮ |
 | Card dos números | `valor`, `colunas`, `detalhes`, `grafico` e `children` entram num card logo abaixo da barra (os três saldos da aba Mês, o gráfico, os atalhos do cartão). Mesmas regras de cálculo; só mudou o lugar e o visual. A prop `compacto` deixou de existir |
 | `MenuLev` (☰) | Folha que sobe de baixo (`FolhaMenu`): Início, Contas, Projetos, Configurações, **Tema** (`SeletorTema`: Automático, Claro, Escuro) e **Sair** |
-| `MenuAcoes` (⋮) | Ações das telas do módulo (`ACOES_POR_MODULO` em `lib/menu-lev.ts`): em Contas, lançar à mão, categorias, nomes dos bancos, cartão, adicionar banco, conferir fatura e importar. Em Projetos ainda não há ações, então o ⋮ nem aparece |
+| `MenuAcoes` (⋮) | Ações das telas do módulo (`ACOES_POR_MODULO` em `lib/menu-lev.ts`): em Contas, só lançar à mão (a navegação ficou nas listas das telas, seção 20). Em Projetos ainda não há ações, então o ⋮ nem aparece |
 | Temas | `lib/tema.ts` (regra pura, `SCRIPT_TEMA`), `hooks/useTema.ts` (estado no `localStorage`, classe `dark` no `<html>`), `SeletorTema`. Cores por tema em `app/globals.css` (`--tema-*` e a escala `zinc` remapeada em `:root.dark`) |
 
 **Tela do cartão no desenho do app de referência (01/12):** `CabecalhoModulo` ganhou `mesAbaixo` (o mês numa linha própria logo abaixo da barra, sublinhado, com o chip "Hoje" à direita; a barra mostra o `titulo`) e `titulo`. Usado em `/contas/cartao` (lista) e `/contas/cartao/[id]` (`PainelCartao`). Ordem da tela do cartão: aviso "Confirme a fatura" (se houver), card do cartão, **4 atalhos** (`AcoesCartao`: Compras, Conferir, Faturas, **Analisar**), pagamentos, faixa de faturas, "Já comprometido", **"Gastos por categoria"** (`#analise`: ícone, total e barra por categoria; cada linha filtra as compras daquela categoria), e as compras, ainda agrupadas por dia, agora com o **ícone da categoria** (`IconeCategoria`, regra em `lib/financas/icone-categoria.ts`: ícone por grupo, cor própria para cada categoria do Lev e fixa por nome para as criadas pela pessoa). Barra do cartão só com ⋮ (sem lápis nem gráfico). Testes: `PainelCartao.test.tsx`, `CabecalhoModulo.test.tsx`, `lib/financas/icone-categoria.test.ts`.
@@ -504,6 +504,14 @@ Decisões do Célio (02/12): a tela estava bagunçada; a visão geral mostra as 
 - **Esqueletos (`components/EsqueletoContas.tsx`):** blocos cinza pulsando (`motion-safe:animate-pulse`, escondidos do leitor de tela, que ouve só "Carregando…"). `EsqueletoContas` tem duas variantes: `lista` (padrão) e `mes` (cartão com gráfico, três números e quatro blocos; usada em Mês, Cartão, Investimentos e Saúde). `EsqueletoHome` e `EsqueletoResumoHome` (tela inicial) e `EsqueletoCartaoUnico` (configurar o segundo aparelho) trocaram os textos "Carregando…". Todas as telas já tinham `Suspense`; nenhuma ficou sem esqueleto. As telas `entrar` e `verificar` não leem dados, então não têm.
 - **Testes:** `eixo-saldo.test.ts`, `serie-saldo.test.ts` (bloco `serieSemana`), `GraficoSaldo.test.tsx` (reescrito), `EsqueletoContas.test.tsx`.
 
+## 20. Lista padrão (feat/lista-padrao)
+
+O modelo de Configurações virou o padrão de navegação: `ListaDeCards` desenha cards com rótulo de seção e linhas com ícone, título, descrição, valor ou aviso à direita e seta. Plano e decisões em [`passagem-lista-padrao.md`](passagem-lista-padrao.md). Dados em `lib/` (`lista-padrao.ts`, `listas-contas.ts`, `configuracoes.ts`, `menu-lev.ts`); ícones por nome em `components/icones-lista.ts`.
+
+- **Telas de Contas:** números no topo e lista embaixo: Mês (Analisar, Cuidar dos dados), Cartão (Cuidar do cartão), Saúde (Acompanhar, com o contador da Conferência) e Investimentos (Dados).
+- **☰ e ⋮:** a `FolhaMenu` usa a mesma lista (`variante="folha"`). No ☰, Tema é uma linha com o valor atual (`LinhaTema`) e Sair um card à parte. O ⋮ de Contas ficou só com "Lançar gasto ou entrada à mão" (e o painel da tela, quando há); a navegação saiu dele.
+- **Testes:** `ListaDeCards.test.tsx`, `listas-contas.test.ts`, `MenuLev.test.tsx`, `CabecalhoModulo.test.tsx`, `PainelMes|Cartoes|Saude|Investimentos.test.tsx`.
+
 ## Onde mexer quando alguém pedir...
 
 | Pedido | Vá em |
@@ -517,6 +525,7 @@ Decisões do Célio (02/12): a tela estava bagunçada; a visão geral mostra as 
 | "Nova gravação do usuário" | receita "Adicionar uma gravação" em `arquitetura.md` |
 | "Cor, fonte, tema claro/escuro" | `app/globals.css` (tokens e tema escuro), `lib/tema.ts` |
 | "Cabeçalho ou menus de uma tela" | `components/CabecalhoModulo.tsx`, `MenuLev.tsx`, `MenuAcoes.tsx`, `lib/menu-lev.ts` |
+| "Lista de atalhos no modelo de Configurações (cards com ícone, título, descrição e seta)" | `components/ListaDeCards.tsx`, `lib/lista-padrao.ts`, `lib/listas-contas.ts` (seção 20) |
 | "Projetos, itens e previsto do projeto" | `lib/projetos/`, `services/projetos.ts`, `components/PainelProjeto.tsx` |
 | "Importar extratos, regras de repetida/renda/categoria" | `lib/financas/importar/` (puro) e `services/importacao.ts`; tela em `components/FormImportar.tsx` |
 | "Outra pessoa/casa" | `obterCasaId` em `services/personalizacao-repo.ts` e `banco-repo.ts` (hoje assume uma casa) |

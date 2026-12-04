@@ -1,9 +1,10 @@
 'use client'
 
-import { EllipsisVertical, Settings } from 'lucide-react'
+import { EllipsisVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Folha } from '@/components/Folha'
-import { FolhaMenu, linhaDoMenu } from '@/components/FolhaMenu'
+import { FolhaMenu } from '@/components/FolhaMenu'
+import { CartaoDaLista, LinhaBotao } from '@/components/ListaDeCards'
 import { useAlternar } from '@/hooks/useAlternar'
 import { ACOES_POR_MODULO, type ModuloId, type SecaoMenu } from '@/lib/menu-lev'
 
@@ -37,10 +38,9 @@ export function MenuAcoes({ modulo, acoes, painel }: { modulo: ModuloId; acoes?:
           fechar={menu.fechar}
           rodape={
             painel && (
-              <button type="button" onClick={() => { menu.fechar(); folha.abrir() }} className={`${linhaDoMenu} mt-2 text-zinc-900 hover:bg-zinc-50`}>
-                <Settings aria-hidden size={20} className="shrink-0 text-lev-destaque" />
-                {painel.rotulo}
-              </button>
+              <CartaoDaLista titulo={null} variante="folha">
+                <LinhaBotao item={{ rotulo: painel.rotulo, icone: 'configuracoes', href: null }} aoTocar={() => { menu.fechar(); folha.abrir() }} />
+              </CartaoDaLista>
             )
           }
         />

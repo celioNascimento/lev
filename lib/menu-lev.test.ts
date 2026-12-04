@@ -26,10 +26,8 @@ describe('menu do Lev (☰)', () => {
 })
 
 describe('ações da tela (⋮)', () => {
-  it('Contas: lançar à mão, ajustes e dados', () => {
-    expect(ACOES_POR_MODULO.contas.map((s) => s.titulo)).toEqual([null, 'Ajustes', 'Dados'])
-    expect(caminhos(ACOES_POR_MODULO.contas)).toContain('/contas/lancamento')
-    expect(caminhos(ACOES_POR_MODULO.contas)).toContain('/contas/importar')
+  it('Contas: só a ação rápida (lançar à mão); para onde ir fica nas listas das telas', () => {
+    expect(caminhos(ACOES_POR_MODULO.contas)).toEqual(['/contas/lancamento'])
   })
 
   it('todo caminho é interno e não há dois iguais', () => {

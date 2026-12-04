@@ -39,32 +39,8 @@ export const MENU_LEV: SecaoMenu[] = [
 
 // ⋮: o que se pode fazer a partir das telas de cada módulo. Projetos tem ações por tela (abaixo); aqui fica o padrão do módulo.
 export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
-  contas: [
-    {
-      titulo: null,
-      itens: [
-        { rotulo: 'Lançar gasto ou entrada à mão', href: '/contas/lancamento', icone: 'lancar' },
-        { rotulo: 'Tags (viagens, festas...)', href: '/contas/tags', icone: 'tag' },
-      ],
-    },
-    {
-      titulo: 'Ajustes',
-      itens: [
-        { rotulo: 'Categorias', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
-        { rotulo: 'Nomes dos bancos', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
-        { rotulo: 'Contas que aparecem', href: ROTAS_CONFIG.contasQueAparecem, icone: 'contas' },
-        { rotulo: 'Cartão: fechamento e vencimento', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
-      ],
-    },
-    {
-      titulo: 'Dados',
-      itens: [
-        { rotulo: 'Adicionar outro banco', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
-        { rotulo: 'Conferir fatura com o app', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' },
-        { rotulo: 'Importar extratos', href: ROTAS_CONFIG.importar, icone: 'importar' },
-      ],
-    },
-  ],
+  // Contas: só a ação rápida. Para onde ir (categorias, importar, conferir...) fica na lista embaixo das telas (`lib/listas-contas.ts`) e em Configurações.
+  contas: [{ titulo: null, itens: [{ rotulo: 'Lançar gasto ou entrada à mão', href: '/contas/lancamento', icone: 'lancar' }] }],
   projetos: [],
   cofre: [],
   quadro: [],

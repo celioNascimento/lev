@@ -1,0 +1,33 @@
+# Lista padrão do Lev (o modelo de Configurações em todas as camadas)
+
+Atualizado em 2026-12-04. Decisão do Célio: o modelo de lista de Configurações (cards com rótulo de seção; linhas com ícone, título, descrição e seta) é o melhor do app e passa a valer em todas as camadas, segmentando cada função com clareza.
+
+## Decisões (04/12)
+- **Onde vale:** home (ferramentas), menus ☰ e ⋮, telas-hub de cada ferramenta e telas de detalhe.
+- **Telas de números** (Mês, Cartão, Saúde, Investimentos): números no topo e, embaixo, a lista de para onde ir.
+- **Linha com informação:** pode mostrar valor ou aviso à direita, antes da seta (ex.: "3" com ponto de aviso).
+- **⋮ x lista:** a lista embaixo navega; o ⋮ fica só com ações rápidas da tela (em Contas: lançar à mão; mais "Configurar..." quando a tela tem painel).
+- **☰:** Tema vira linha com o valor atual à direita (toque abre Automático/Claro/Escuro); Sair é um card à parte, em vermelho.
+- **Ordem de entrega (PRs separados):** 1) componente base + Contas + menus (esta entrega); 2) home e telas-hub (Projetos, Veículos, Quadro, Cofre, Tags, Orçamentos); 3) telas de detalhe (cartão, categoria, projeto, veículo).
+
+## Entrega 1 (feat/lista-padrao) — feito
+| Camada | Arquivos |
+|---|---|
+| Tipos (puro) | `lib/lista-padrao.ts` (`ItemLista`, `SecaoLista`, `IconeLista`) |
+| Dados das telas | `lib/listas-contas.ts` (`LISTA_MES`, `LISTA_CARTAO`, `LISTA_INVESTIMENTOS`, `listaSaude`); Configurações segue em `lib/configuracoes.ts`; ☰ e ⋮ em `lib/menu-lev.ts` |
+| Desenho | `components/ListaDeCards.tsx` (`ListaDeCards`, `CartaoDaLista`, `LinhaBotao`), `components/icones-lista.ts` (nome do ícone → desenho), `components/LinhaTema.tsx` |
+| Telas | `PainelConfiguracoes`, `FolhaMenu` (base de ☰ e ⋮), `MenuLev`, `MenuAcoes`, `PainelMes`, `PainelCartoes`, `PainelSaude`, `PainelInvestimentos` |
+| Testes | `ListaDeCards.test.tsx`, `listas-contas.test.ts` e os testes de cada tela |
+
+Regras para telas novas:
+- Lista de navegação = dados em `lib/` (sem React) + `<ListaDeCards secoes={...} />`. Linha que faz algo em vez de abrir tela usa `LinhaBotao` dentro de `CartaoDaLista`.
+- `variante="folha"` dentro de folhas que sobem de baixo (sem moldura própria); `cartao` (padrão) nas telas.
+- Ícone novo: acrescentar o nome em `IconeLista` e o desenho em `icones-lista.ts` (o tipo `Record` obriga).
+- Descrição é opcional nas folhas (compacto); nas telas, escreva uma linha dizendo o que a tela faz.
+
+Ajustes em relação ao combinado: "Onde o dinheiro foi" e "De onde veio" são cards dentro da aba Mês, não telas próprias, então não viram linha; no card Analisar entraram Orçamentos, Tags e Categorias. Na Saúde, o contador "N em alerta" já existe no card de orçamentos e não se repete na lista; só a Conferência mostra contador.
+
+O ⋮ de Contas perdeu a navegação (categorias, nomes dos bancos, importar...): ela agora está nas listas de Mês, Cartão, Saúde e Investimentos e em Configurações (☰). Telas sem lista (extrato, categoria, cartão aberto) chegam lá pelo ☰ > Contas ou Configurações; as telas de detalhe ficam para a entrega 3.
+
+## Fora desta entrega
+Home, Projetos, Veículos, Quadro da Família, Cofre de senhas, Tags, Orçamentos e telas de detalhe. Contador de Conferência na aba Mês (exigiria consulta extra).

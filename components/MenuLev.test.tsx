@@ -19,8 +19,28 @@ describe('MenuLev (☰)', () => {
     expect(menu.getByRole('link', { name: 'Contas' }).getAttribute('href')).toBe('/contas')
     expect(menu.getByRole('link', { name: 'Projetos' }).getAttribute('href')).toBe('/projetos')
     expect(menu.getByRole('link', { name: 'Configurações' }).getAttribute('href')).toBe('/contas/configuracoes')
-    expect(menu.getByRole('radiogroup', { name: 'Tema' })).toBeTruthy()
     expect(menu.getByRole('button', { name: 'Sair' })).toBeTruthy()
+  })
+
+  it('o tema é uma linha com o valor de agora à direita; tocar abre as três escolhas', () => {
+    render(<MenuLev />)
+    abrir()
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    const linha = menu.getByRole('button', { name: /^Tema/ })
+    expect(within(linha).getByText('Automático')).toBeTruthy()
+    expect(menu.queryByRole('radiogroup', { name: 'Tema' })).toBeNull()
+    fireEvent.click(linha)
+    expect(menu.getByRole('radiogroup', { name: 'Tema' })).toBeTruthy()
+    expect(linha.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('o menu usa cards com rótulo (Ajustes, Aparência) e o Sair fica à parte', () => {
+    render(<MenuLev />)
+    abrir()
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    expect(menu.getByRole('region', { name: 'Ajustes' })).toBeTruthy()
+    expect(menu.getByRole('region', { name: 'Aparência' })).toBeTruthy()
+    expect(within(menu.getByRole('region', { name: 'Ajustes' })).queryByRole('button', { name: 'Sair' })).toBeNull()
   })
 
   it('fecha com Fechar, com Esc e ao escolher uma linha; tocar dentro da folha não fecha', () => {

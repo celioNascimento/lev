@@ -65,10 +65,12 @@ describe('CabecalhoModulo: barra limpa, sem a marca', () => {
     expect(screen.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
   })
 
-  it('o ⋮ abre as ações das Contas; em Projetos, que ainda não tem ações, ele nem aparece', () => {
+  it('o ⋮ de Contas traz só a ação rápida (lançar à mão); em Projetos, que ainda não tem ações, ele nem aparece', () => {
     const { unmount } = render(<CabecalhoModulo rotulo="Investimentos" />)
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
-    expect(within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: 'Categorias' }).getAttribute('href')).toBe('/contas/categorias')
+    const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: 'Lançar gasto ou entrada à mão' }).getAttribute('href')).toBe('/contas/lancamento')
+    expect(menu.queryByRole('link', { name: 'Categorias' })).toBeNull()
     unmount()
     render(<CabecalhoModulo rotulo="Projetos e planejamento" modulo="projetos" />)
     expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PainelCartoes, type CartaoNaLista } from './PainelCartoes'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -64,5 +64,19 @@ describe('PainelCartoes', () => {
     expect(screen.queryByText('Ver parcelas')).toBeNull()
     expect(screen.getByRole('link', { name: 'Abrir Nubank' }).getAttribute('href')).toBe('/contas/cartao/k1?mes=2027-01')
     expect(screen.queryByText('Aberta')).toBeNull()
+  })
+})
+
+describe('PainelCartoes: lista de baixo', () => {
+  it('leva às datas do cartão, à conferência da fatura e à importação', () => {
+    render(<PainelCartoes cartoes={cartoes} />)
+    const lista = within(screen.getByRole('region', { name: 'Cuidar do cartão' }))
+    expect(lista.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
+    expect(lista.getByRole('link', { name: /^Conferir fatura com o app/ }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura')
+    expect(lista.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+  })
+  it('a lista aparece mesmo sem cartão conectado', () => {
+    render(<PainelCartoes cartoes={[]} />)
+    expect(screen.getByRole('region', { name: 'Cuidar do cartão' })).toBeTruthy()
   })
 })
