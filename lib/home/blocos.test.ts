@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { alternarBloco, CATALOGO, disposicaoPadrao, moverBloco, pecasDaHome, resolverDisposicao, validarDisposicao } from './blocos'
+import { alternarBloco, CATALOGO, defDoBloco, disposicaoPadrao, moverBloco, pecasDaHome, resolverDisposicao, validarDisposicao } from './blocos'
 
 describe('disposicaoPadrao', () => {
-  it('adulto vê todos os blocos, ligados, na ordem do catálogo', () => {
-    expect(disposicaoPadrao('adulto')).toEqual(CATALOGO.map((b) => ({ id: b.id, ligado: true })))
+  it('adulto vê todos os blocos na ordem do catálogo; os de módulos vêm desligados', () => {
+    expect(disposicaoPadrao('adulto')).toEqual(CATALOGO.map((b) => ({ id: b.id, ligado: b.padraoLigado })))
+    const modulos = disposicaoPadrao('adulto').filter((e) => ['lista-de-compras', 'veiculos'].includes(e.id))
+    expect(modulos).toEqual([{ id: 'lista-de-compras', ligado: false }, { id: 'veiculos', ligado: false }])
   })
 
-  it('filho e tablet só têm os próximos dias', () => {
-    expect(disposicaoPadrao('filho')).toEqual([{ id: 'proximos-dias', ligado: true }])
-    expect(disposicaoPadrao('quadro')).toEqual([{ id: 'proximos-dias', ligado: true }])
+  it('filho e tablet têm os próximos dias e a lista de compras (esta desligada), sem veículos nem finanças', () => {
+    for (const papel of ['filho', 'quadro'] as const) expect(disposicaoPadrao(papel)).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }])
   })
 
   it('o catálogo não repete ids', () => {
@@ -21,20 +22,20 @@ describe('resolverDisposicao', () => {
     for (const salvo of [undefined, null, 'x', 7, {}, []]) expect(resolverDisposicao(salvo, 'adulto')).toEqual(disposicaoPadrao('adulto'))
   })
 
-  it('respeita a ordem e o liga/desliga salvos e põe os blocos novos no fim, ligados', () => {
+  it('respeita a ordem e o liga/desliga salvos e põe os blocos novos no fim, como no padrão', () => {
     const r = resolverDisposicao([{ id: 'saldo', ligado: false }, { id: 'proximos-dias', ligado: true }], 'adulto')
     expect(r.slice(0, 2)).toEqual([{ id: 'saldo', ligado: false }, { id: 'proximos-dias', ligado: true }])
     expect(r).toHaveLength(CATALOGO.length)
-    expect(r.slice(2).every((e) => e.ligado)).toBe(true)
+    expect(r.slice(2).every((e) => e.ligado === defDoBloco(e.id)?.padraoLigado)).toBe(true)
   })
 
   it('ignora bloco que não existe, repetido, de outro papel ou mal formado', () => {
     const r = resolverDisposicao([{ id: 'inexistente', ligado: true }, { id: 'proximos-dias', ligado: false }, { id: 'proximos-dias', ligado: true }, null, 3, { ligado: true }, { id: 'saldo', ligado: true }], 'filho')
-    expect(r).toEqual([{ id: 'proximos-dias', ligado: false }])
+    expect(r).toEqual([{ id: 'proximos-dias', ligado: false }, { id: 'lista-de-compras', ligado: false }])
   })
 
   it('"ligado" que não é false conta como ligado', () => {
-    expect(resolverDisposicao([{ id: 'proximos-dias' }], 'filho')).toEqual([{ id: 'proximos-dias', ligado: true }])
+    expect(resolverDisposicao([{ id: 'proximos-dias' }], 'filho')).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'lista-de-compras', ligado: false }])
   })
 })
 
@@ -68,8 +69,8 @@ describe('alternarBloco e moverBloco', () => {
   it('alterna só o bloco pedido e não muda a lista original', () => {
     const r = alternarBloco(base, 'fatura')
     expect(r.find((e) => e.id === 'fatura')?.ligado).toBe(false)
-    expect(r.filter((e) => !e.ligado)).toHaveLength(1)
-    expect(base.every((e) => e.ligado)).toBe(true)
+    expect(r.filter((e) => !e.ligado)).toHaveLength(base.filter((e) => !e.ligado).length + 1)
+    expect(base.find((e) => e.id === 'fatura')?.ligado).toBe(true)
   })
 
   it('sobe e desce trocando com o vizinho', () => {
@@ -108,5 +109,23 @@ describe('pecasDaHome', () => {
 
   it('tudo desligado, nada desenhado', () => {
     expect(pecasDaHome(disposicaoPadrao('adulto').map((e) => ({ ...e, ligado: false })))).toEqual([])
+  })
+})
+
+describe('blocos de módulos', () => {
+  it('ligar a lista de compras e os veículos os põe na tela, cada um em seu cartão, na ordem escolhida', () => {
+    const escolhas = resolverDisposicao([{ id: 'veiculos', ligado: true }, { id: 'lista-de-compras', ligado: true }], 'adulto')
+    expect(pecasDaHome(escolhas).slice(0, 2)).toEqual([{ tipo: 'cartao', id: 'veiculos' }, { tipo: 'cartao', id: 'lista-de-compras' }])
+  })
+
+  it('desligados, não aparecem na tela de quem nunca personalizou', () => {
+    const ids = pecasDaHome(disposicaoPadrao('adulto')).flatMap((p) => (p.tipo === 'cartao' ? [p.id] : []))
+    expect(ids).not.toContain('veiculos')
+    expect(ids).not.toContain('lista-de-compras')
+  })
+
+  it('filho pode ter a lista de compras, mas não veículos', () => {
+    expect(validarDisposicao([{ id: 'lista-de-compras', ligado: true }], 'filho').ok).toBe(true)
+    expect(validarDisposicao([{ id: 'veiculos', ligado: true }], 'filho').ok).toBe(false)
   })
 })

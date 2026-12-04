@@ -4,7 +4,7 @@
 
 import type { PapelQuadro } from '@/lib/quadro/compras'
 
-export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos'
+export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos' | 'lista-de-compras' | 'veiculos'
 
 // `ficha` = quadradinho do resumo (blocos vizinhos dividem a mesma grade de 2 colunas); `cartao` = bloco de largura inteira.
 export type FormaDoBloco = 'ficha' | 'cartao'
@@ -17,6 +17,8 @@ export type BlocoDef = {
   // "Ver prévia": um exemplo curto de como o bloco aparece.
   exemplo: string
   forma: FormaDoBloco
+  // Vem ligado para quem nunca personalizou? Os blocos de módulos (Veículos, Lista de compras...) vêm desligados: a pessoa liga o que quer ver.
+  padraoLigado: boolean
   // Quem pode ter o bloco. O banco (RLS) continua sendo quem barra de verdade; aqui só se esconde o que a pessoa não leria.
   papeis: readonly PapelQuadro[]
 }
@@ -26,13 +28,15 @@ const ADULTO: readonly PapelQuadro[] = ['adulto']
 
 // A ordem aqui é a ordem PADRÃO (de quem nunca personalizou). A faixa de urgência do topo NÃO é um bloco: fica sempre lá e não se move (lib/home/atencao.ts).
 export const CATALOGO: readonly BlocoDef[] = [
-  { id: 'proximos-dias', titulo: 'Próximos dias', descricao: 'Consultas, contas, tarefas e vencimentos dos próximos 7 dias que ainda não são urgentes.', exemplo: 'Amanhã: Dentista · 09:00', forma: 'cartao', papeis: TODOS },
-  { id: 'saldo', titulo: 'Saldo das contas', descricao: 'O total do que você tem nas contas.', exemplo: 'Contas · R$ 3.402,86', forma: 'ficha', papeis: ADULTO },
-  { id: 'fatura', titulo: 'Fatura em aberto', descricao: 'Quanto está na fatura do cartão que ainda não fechou.', exemplo: 'Fatura em aberto · R$ 1.250,00', forma: 'ficha', papeis: ADULTO },
-  { id: 'falta-pagar', titulo: 'Falta pagar', descricao: 'O que ainda falta pagar das contas cadastradas, com o aviso das atrasadas.', exemplo: 'Falta pagar · R$ 860,00', forma: 'ficha', papeis: ADULTO },
-  { id: 'investimentos', titulo: 'Investimentos', descricao: 'O total investido.', exemplo: 'Investimentos · R$ 15.000,00', forma: 'ficha', papeis: ADULTO },
-  { id: 'falta-projetos', titulo: 'Falta nos projetos', descricao: 'Quanto ainda deve sair dos projetos ativos neste mês.', exemplo: 'Falta nos projetos · R$ 2.300,00', forma: 'ficha', papeis: ADULTO },
-  { id: 'projetos-ativos', titulo: 'Projetos ativos', descricao: 'Cada projeto ativo, com o gasto e o que falta.', exemplo: 'Reforma da cozinha · Falta R$ 4.000,00', forma: 'cartao', papeis: ADULTO },
+  { id: 'proximos-dias', titulo: 'Próximos dias', descricao: 'Consultas, contas, tarefas e vencimentos dos próximos 7 dias que ainda não são urgentes.', exemplo: 'Amanhã: Dentista · 09:00', forma: 'cartao', padraoLigado: true, papeis: TODOS },
+  { id: 'saldo', titulo: 'Saldo das contas', descricao: 'O total do que você tem nas contas.', exemplo: 'Contas · R$ 3.402,86', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
+  { id: 'fatura', titulo: 'Fatura em aberto', descricao: 'Quanto está na fatura do cartão que ainda não fechou.', exemplo: 'Fatura em aberto · R$ 1.250,00', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
+  { id: 'falta-pagar', titulo: 'Falta pagar', descricao: 'O que ainda falta pagar das contas cadastradas, com o aviso das atrasadas.', exemplo: 'Falta pagar · R$ 860,00', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
+  { id: 'investimentos', titulo: 'Investimentos', descricao: 'O total investido.', exemplo: 'Investimentos · R$ 15.000,00', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
+  { id: 'falta-projetos', titulo: 'Falta nos projetos', descricao: 'Quanto ainda deve sair dos projetos ativos neste mês.', exemplo: 'Falta nos projetos · R$ 2.300,00', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
+  { id: 'projetos-ativos', titulo: 'Projetos ativos', descricao: 'Cada projeto ativo, com o gasto e o que falta.', exemplo: 'Reforma da cozinha · Falta R$ 4.000,00', forma: 'cartao', padraoLigado: true, papeis: ADULTO },
+  { id: 'lista-de-compras', titulo: 'Lista de compras', descricao: 'O que falta comprar na lista da família.', exemplo: 'Lista de compras · 3 itens: Leite, Arroz, Café', forma: 'cartao', padraoLigado: false, papeis: TODOS },
+  { id: 'veiculos', titulo: 'Veículos', descricao: 'Seus veículos, com o aviso do que pede atenção (IPVA, seguro, revisão).', exemplo: 'Onix · 2 pedem atenção', forma: 'cartao', padraoLigado: false, papeis: ADULTO },
 ]
 
 export const defDoBloco = (id: string): BlocoDef | undefined => CATALOGO.find((b) => b.id === id)
@@ -41,13 +45,13 @@ export type EscolhaBloco = { id: BlocoId; ligado: boolean }
 
 const veTudo = (b: BlocoDef, papel: PapelQuadro) => b.papeis.includes(papel)
 
-// O que a pessoa vê quando nunca mexeu: todos os blocos do papel dela, ligados, na ordem do catálogo.
+// O que a pessoa vê quando nunca mexeu: os blocos do papel dela na ordem do catálogo (os de módulos vêm desligados).
 export function disposicaoPadrao(papel: PapelQuadro): EscolhaBloco[] {
-  return CATALOGO.filter((b) => veTudo(b, papel)).map((b) => ({ id: b.id, ligado: true }))
+  return CATALOGO.filter((b) => veTudo(b, papel)).map((b) => ({ id: b.id, ligado: b.padraoLigado }))
 }
 
 // Lê o que veio do banco (que pode estar vazio, velho ou estragado) e devolve uma disposição sempre válida:
-// ignora o que não existe mais ou o papel não vê, tira repetidos e põe no fim, ligados, os blocos que a pessoa ainda não conhece.
+// ignora o que não existe mais ou o papel não vê, tira repetidos e põe no fim os blocos que a pessoa ainda não conhece (ligados ou não, como no padrão).
 export function resolverDisposicao(salvo: unknown, papel: PapelQuadro): EscolhaBloco[] {
   const visiveis = new Set(disposicaoPadrao(papel).map((e) => e.id))
   const saida: EscolhaBloco[] = []
