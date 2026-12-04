@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { PainelVeiculo, type Abrir } from '@/components/PainelVeiculo'
+import { VeiculosSoAdultos } from '@/components/VeiculosSoAdultos'
+import { papelDaPessoa } from '@/services/papel-repo'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { gastosDoVeiculo } from '@/lib/veiculos/custo'
@@ -25,6 +27,8 @@ export async function VeiculoDetalhe({ id, abrir }: { id: string; abrir?: Abrir 
   if (!ID.test(id)) notFound()
 
   const db = await criarClienteDoEspaco()
+  const papel = await papelDaPessoa(db, usuario.id)
+  if (papel === 'filho' || papel === 'quadro') return <VeiculosSoAdultos />
   // O veículo, o km e o dinheiro (compras das Contas) saem juntos. Veículo inexistente vira 404. As compras marcadas podem ser de
   // anos atrás ("Desde a compra"): lê cinco anos.
   const hoje = diaDeHoje()

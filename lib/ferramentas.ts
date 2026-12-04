@@ -49,3 +49,8 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     href: '/veiculos',
   },
 ]
+
+// Veículos é só para adultos (o banco só libera adultos); filho e tablet não veem o cartão. Papel desconhecido (null) mostra tudo.
+export function ferramentasDoPapel(papel: 'adulto' | 'filho' | 'quadro' | null): readonly Ferramenta[] {
+  return papel === 'filho' || papel === 'quadro' ? FERRAMENTAS.filter((f) => f.id !== 'veiculo') : FERRAMENTAS
+}

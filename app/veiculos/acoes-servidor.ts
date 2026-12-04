@@ -203,3 +203,7 @@ export async function apagarVencimentoAcao(id: unknown) {
 export async function criarContaDoVencimentoAcao(e: { id: unknown; valor: unknown; data: unknown }) {
   return executarVencimento((r) => vv.criarContaDoVencimento(r, e, diaDeHoje()), true)
 }
+
+export async function encerrarContasDoVeiculoAcao(e: { veiculoId: unknown }) {
+  return executarVencimento((r) => vv.encerrarContasDoVeiculo(r, e), true)
+}

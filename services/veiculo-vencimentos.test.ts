@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { adicionarCnh, adicionarVencimento, apagarVencimento, corrigirVencimento, criarContaDoVencimento, renovarVencimento, type VencimentoDoBanco, type VencimentosRepo } from './veiculo-vencimentos'
+import { encerrarContasDoVeiculo, adicionarCnh, adicionarVencimento, apagarVencimento, corrigirVencimento, criarContaDoVencimento, renovarVencimento, type VencimentoDoBanco, type VencimentosRepo } from './veiculo-vencimentos'
 
 const V1 = '11111111-1111-4111-8111-111111111111'
 const K1 = '22222222-2222-4222-8222-222222222222'
 const CASA = 'c1'
 const PESSOAL = 'c2'
 
-function fazer(o: { casa?: string | null; arquivado?: boolean; existentes?: { tipo: 'ipva' | 'outro'; nome: string | null }[]; venc?: Partial<VencimentoDoBanco> | null; temCnh?: boolean; falhaLigar?: boolean } = {}) {
+function fazer(o: { casa?: string | null; arquivado?: boolean; existentes?: { tipo: 'ipva' | 'outro'; nome: string | null }[]; venc?: Partial<VencimentoDoBanco> | null; temCnh?: boolean; falhaLigar?: boolean; abertas?: string[] } = {}) {
   const chamadas: string[] = []
   const venc: VencimentoDoBanco | null = o.venc === null ? null : { casaId: CASA, veiculoId: V1, apelido: 'Carro da família', tipo: 'ipva', nome: null, venceEm: '2026-03-10', contaId: null, ...o.venc }
   const repo: VencimentosRepo = {
@@ -16,6 +16,7 @@ function fazer(o: { casa?: string | null; arquivado?: boolean; existentes?: { ti
     vencimento: async () => venc,
     doVeiculo: async () => o.existentes ?? [],
     temCnh: async () => o.temCnh ?? false,
+    contasAbertasDoVeiculo: async () => o.abertas ?? [],
     criar: async (casa, v) => { chamadas.push(`criar:${casa}:${v.tipo}:${v.nome}:${v.venceEm}:${v.veiculoId}`) },
     renovar: async (id, e) => { chamadas.push(`renovar:${id}:${e.novaData}:${e.antiga.venceuEm}:${e.antiga.contaId}`) },
     corrigir: async (id, d) => { chamadas.push(`corrigir:${id}:${d}`) },
@@ -109,5 +110,18 @@ describe('criarContaDoVencimento', () => {
     const { repo, chamadas } = fazer({ casa: PESSOAL, venc: { casaId: PESSOAL, veiculoId: null, apelido: null, tipo: 'cnh' } })
     await criarContaDoVencimento(repo, { id: V1, valor: '300', data: '2026-03-10' }, '2026-02-01')
     expect(chamadas[0]).toBe(`conta:${PESSOAL}:CNH:Carro e transporte:avulsa:2026-03-10:300`)
+  })
+})
+
+describe('encerrarContasDoVeiculo', () => {
+  it('apaga só as contas abertas do veículo', async () => {
+    const { repo, chamadas } = fazer({ abertas: ['k1', 'k2'] })
+    expect(await encerrarContasDoVeiculo(repo, { veiculoId: V1 })).toEqual({ ok: true })
+    expect(chamadas).toEqual(['apagarConta:k1', 'apagarConta:k2'])
+  })
+  it('recusa sem acesso, veículo de outro espaço ou id inválido', async () => {
+    expect((await encerrarContasDoVeiculo(fazer({ casa: null }).repo, { veiculoId: V1 })).ok).toBe(false)
+    expect((await encerrarContasDoVeiculo(fazer({ casa: 'outra' }).repo, { veiculoId: V1 })).ok).toBe(false)
+    expect((await encerrarContasDoVeiculo(fazer().repo, { veiculoId: 'x' })).ok).toBe(false)
   })
 })

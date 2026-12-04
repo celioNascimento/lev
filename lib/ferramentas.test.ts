@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FERRAMENTAS } from './ferramentas'
+import { FERRAMENTAS, ferramentasDoPapel } from './ferramentas'
 
 describe('FERRAMENTAS', () => {
   it('tem as ferramentas planejadas, sem ids repetidos', () => {
@@ -23,5 +23,14 @@ describe('FERRAMENTAS', () => {
       expect(f.titulo.trim()).not.toBe('')
       expect(f.descricao.trim()).not.toBe('')
     }
+  })
+})
+
+describe('ferramentasDoPapel', () => {
+  it('filho e tablet não veem Veículos; adulto e papel desconhecido veem tudo', () => {
+    expect(ferramentasDoPapel('filho').map((f) => f.id)).not.toContain('veiculo')
+    expect(ferramentasDoPapel('quadro').map((f) => f.id)).not.toContain('veiculo')
+    expect(ferramentasDoPapel('adulto')).toEqual(FERRAMENTAS)
+    expect(ferramentasDoPapel(null)).toEqual(FERRAMENTAS)
   })
 })
