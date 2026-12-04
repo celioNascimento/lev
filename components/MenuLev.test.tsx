@@ -58,15 +58,18 @@ describe('MenuLev (☰)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('com um aparelho só, termina com o aviso e o link para cadastrar o segundo', async () => {
+  it('com um aparelho só, o aviso aparece na linha "Cadastrar outro aparelho" (sem repetir o link)', async () => {
     render(<MenuLev contarAparelhos={async () => 1} />)
     abrir()
     const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
-    const aviso = await menu.findByText(/Cadastre um segundo aparelho para não ficar sem acesso se perder o celular\./)
-    expect(menu.getByRole('link', { name: 'Cadastrar agora' }).getAttribute('href')).toBe('/seguranca/configurar')
-    // Vem depois do Sair: é a última coisa do menu.
-    const sair = menu.getByRole('button', { name: 'Sair' })
-    expect(sair.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await menu.findByText(/Cadastre um segundo aparelho para não ficar sem acesso se perder o celular\./)
+    // O aviso mora na própria linha "Cadastrar outro aparelho", com o ponto de atenção; não há um segundo link.
+    const linha = menu.getByRole('link', { name: /^Cadastrar outro aparelho/ })
+    expect(linha.getAttribute('href')).toBe('/seguranca/configurar')
+    expect(within(linha).getByText(/Cadastre um segundo aparelho/)).toBeTruthy()
+    expect(within(linha).getByText('Pede atenção')).toBeTruthy()
+    expect(menu.getAllByRole('link').filter((l) => l.getAttribute('href') === '/seguranca/configurar')).toHaveLength(1)
+    expect(menu.queryByRole('link', { name: 'Cadastrar agora' })).toBeNull()
   })
 
   it('com dois aparelhos, ou sem conseguir saber, não mostra o aviso', async () => {
@@ -75,6 +78,9 @@ describe('MenuLev (☰)', () => {
     abrir()
     await waitFor(() => expect(dois).toHaveBeenCalled())
     expect(screen.queryByText(/Cadastre um segundo aparelho/)).toBeNull()
+    // A linha continua no menu, só que sem o aviso e sem o ponto.
+    const linha = screen.getByRole('link', { name: /^Cadastrar outro aparelho/ })
+    expect(within(linha).queryByText('Pede atenção')).toBeNull()
     unmount()
 
     const incerto = vi.fn(async () => null)

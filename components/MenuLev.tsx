@@ -1,20 +1,29 @@
 'use client'
 
-import Link from 'next/link'
 import { Menu } from 'lucide-react'
 import { FolhaMenu } from '@/components/FolhaMenu'
 import { CartaoDaLista, LinhaBotao } from '@/components/ListaDeCards'
 import { LinhaTema } from '@/components/LinhaTema'
 import { useAlternar } from '@/hooks/useAlternar'
 import { useFaltaSegundoAparelho } from '@/hooks/useFaltaSegundoAparelho'
-import { MENU_LEV } from '@/lib/menu-lev'
+import { MENU_LEV, ROTA_OUTRO_APARELHO } from '@/lib/menu-lev'
 import { sair } from '@/services/autenticacao'
 
 // O ☰ do canto esquerdo: o menu do Lev no modelo de lista (ferramentas, ajustes), o tema (linha com o valor à direita) e o Sair (card à parte, em vermelho).
-// Por último, quando só há um aparelho cadastrado, o aviso para cadastrar o segundo.
+// Quando só há um aparelho cadastrado, o aviso para cadastrar o segundo aparece na própria linha "Cadastrar outro aparelho" (com o ponto de atenção), sem repetir o link.
 export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<number | null> } = {}) {
   const { aberto, abrir, fechar } = useAlternar()
   const faltaSegundoAparelho = useFaltaSegundoAparelho(aberto, contarAparelhos)
+
+  // A linha "Cadastrar outro aparelho" ganha o aviso e o ponto enquanto falta o segundo aparelho.
+  const secoes = faltaSegundoAparelho
+    ? MENU_LEV.map((s) => ({
+        ...s,
+        itens: s.itens.map((i) =>
+          i.href === ROTA_OUTRO_APARELHO ? { ...i, descricao: 'Cadastre um segundo aparelho para não ficar sem acesso se perder o celular.', ponto: true } : i,
+        ),
+      }))
+    : MENU_LEV
 
   async function aoSair() {
     await sair()
@@ -37,7 +46,7 @@ export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<n
       {aberto && (
         <FolhaMenu
           titulo="Menu"
-          secoes={MENU_LEV}
+          secoes={secoes}
           fechar={fechar}
           rodape={
             <>
@@ -47,14 +56,6 @@ export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<n
               <CartaoDaLista titulo={null} variante="folha">
                 <LinhaBotao item={{ rotulo: 'Sair', icone: 'sair', href: null }} aoTocar={aoSair} perigo />
               </CartaoDaLista>
-              {faltaSegundoAparelho && (
-                <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                  Cadastre um segundo aparelho para não ficar sem acesso se perder o celular.{' '}
-                  <Link href="/seguranca/configurar" onClick={fechar} className="font-semibold underline">
-                    Cadastrar agora
-                  </Link>
-                </p>
-              )}
             </>
           }
         />
