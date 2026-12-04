@@ -1,5 +1,6 @@
 import { detectarParcela } from '@/lib/financas/cartao'
 import { chaveParcela } from '@/lib/projetos/gastos'
+import type { MembroDaCasa } from '@/lib/financas/ocultar'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import type { RespostaAcao } from './personalizacao'
 
@@ -8,6 +9,8 @@ import type { RespostaAcao } from './personalizacao'
 
 export type LancamentoParaOcultar = {
   casaId: string
+  // Só lançamento da Família se oculta (em "Meu" só a própria pessoa vê).
+  casaTipo: 'familia' | 'pessoal'
   descricao: string
   contaId: string
   parcela: { atual: number; total: number } | null
@@ -30,6 +33,8 @@ export interface OcultacoesRepo {
   mostrar(transacaoId: string): Promise<{ ok: true } | { ok: false; erro: string }>
   // A ocultação que a própria pessoa fez neste lançamento, ainda valendo, ou null (quem não a fez nunca a enxerga).
   ocultacaoDe(transacaoId: string): Promise<OcultacaoSalva | null>
+  // As OUTRAS pessoas da casa (sem quem está logado), com o nome. Ninguém se esconde de si mesmo.
+  membros(casaId: string): Promise<MembroDaCasa[]>
 }
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -98,6 +103,35 @@ export async function lerOcultacao(repo: OcultacoesRepo, e: { transacaoId: unkno
     return { ok: true, dados: await repo.ocultacaoDe(e.transacaoId) }
   } catch (err) {
     console.error('falha ao ler a ocultação:', err instanceof Error ? err.message : 'erro desconhecido')
+    return { ok: false, erro: 'Não foi possível abrir agora. Tente de novo em instantes.' }
+  }
+}
+
+export type DadosParaOcultar = {
+  // Dia de hoje (AAAA-MM-DD, Brasília), do servidor: a folha não lê o relógio.
+  hoje: string
+  // As outras pessoas da casa, para escolher de quem esconder.
+  membros: MembroDaCasa[]
+  // Total de parcelas quando é compra parcelada (a ocultação vale para a série inteira), senão null.
+  parcelas: number | null
+  // A ocultação que a própria pessoa já fez neste lançamento (para Alterar / Mostrar agora), ou null.
+  atual: OcultacaoSalva | null
+}
+
+export type RespostaAbrirOcultacao = { ok: true; dados: DadosParaOcultar } | { ok: false; erro: string }
+
+// Tudo o que a folha "Ocultar por um tempo" precisa para abrir. Lançamento fora da Família não abre (o banco também recusa).
+export async function abrirOcultacao(repo: OcultacoesRepo, e: { transacaoId: unknown }, hoje: string = diaDeHoje()): Promise<RespostaAbrirOcultacao> {
+  try {
+    if (typeof e.transacaoId !== 'string' || !ID.test(e.transacaoId)) return { ok: false, erro: 'Lançamento não encontrado.' }
+    const t = await repo.lancamento(e.transacaoId)
+    if (!t) return { ok: false, erro: 'Lançamento não encontrado.' }
+    if (t.casaTipo !== 'familia') return { ok: false, erro: 'Só dá para ocultar lançamentos da Família.' }
+    const [membros, atual] = await Promise.all([repo.membros(t.casaId), repo.ocultacaoDe(e.transacaoId)])
+    const parcela = t.parcela ?? detectarParcela(t.descricao)
+    return { ok: true, dados: { hoje, membros, parcelas: parcela ? parcela.total : null, atual } }
+  } catch (err) {
+    console.error('falha ao abrir a ocultação:', err instanceof Error ? err.message : 'erro desconhecido')
     return { ok: false, erro: 'Não foi possível abrir agora. Tente de novo em instantes.' }
   }
 }

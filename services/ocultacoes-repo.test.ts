@@ -79,4 +79,27 @@ describe('criarOcultacoesRepo', () => {
     const semOcultacao = clienteFalso({ tabelas: { transacoes_bancarias: { data: { oculta_id: null } } } }).db
     expect(await criarOcultacoesRepo(semOcultacao, clienteFalso({}).db, USUARIO).ocultacaoDe(TX)).toBeNull()
   })
+
+  it('lancamento: diz se a casa é da Família (casas não passa pelo filtro de espaço)', async () => {
+    const dados = { casa_id: 'casa-1', descricao: 'Loja 2/5', conta_id: 'c1', parcela_atual: 2, parcela_total: 5 }
+    const familia = clienteFalso({ tabelas: { transacoes_bancarias: { data: dados }, casas: { data: { tipo: 'familia' } } } }).db
+    expect(await criarOcultacoesRepo(familia, clienteFalso({}).db, USUARIO).lancamento(TX)).toEqual({ casaId: 'casa-1', casaTipo: 'familia', descricao: 'Loja 2/5', contaId: 'c1', parcela: { atual: 2, total: 5 } })
+    const pessoal = clienteFalso({ tabelas: { transacoes_bancarias: { data: dados }, casas: { data: { tipo: 'pessoal' } } } }).db
+    expect((await criarOcultacoesRepo(pessoal, clienteFalso({}).db, USUARIO).lancamento(TX))?.casaTipo).toBe('pessoal')
+    const antigo = clienteFalso({ tabelas: { transacoes_bancarias: { data: dados }, casas: { error: { message: 'x', code: '42703' } } } }).db
+    expect((await criarOcultacoesRepo(antigo, clienteFalso({}).db, USUARIO).lancamento(TX))?.casaTipo).toBe('familia')
+    const invisivel = clienteFalso({ tabelas: { transacoes_bancarias: { data: null } } }).db
+    expect(await criarOcultacoesRepo(invisivel, clienteFalso({}).db, USUARIO).lancamento(TX)).toBeNull()
+  })
+
+  it('membros: só as outras pessoas da casa, com o nome (nulo se ainda não escolheu)', async () => {
+    const { db, rpc } = clienteFalso({ rpc: { data: [{ user_id: USUARIO, nome: 'Célio' }, { user_id: 'u-gi', nome: 'Giselle' }, { user_id: 'u-novo', nome: null }] } })
+    expect(await criarOcultacoesRepo(db, clienteFalso({}).db, USUARIO).membros('casa-1')).toEqual([{ id: 'u-gi', nome: 'Giselle' }, { id: 'u-novo', nome: null }])
+    expect(rpc).toHaveBeenCalledWith('membros_da_casa', { p_casa: 'casa-1' })
+  })
+
+  it('membros: função ainda não criada no banco vira lista vazia; outro erro quebra', async () => {
+    expect(await criarOcultacoesRepo(clienteFalso({ rpc: { error: { message: 'x', code: 'PGRST202' } } }).db, clienteFalso({}).db, USUARIO).membros('casa-1')).toEqual([])
+    await expect(criarOcultacoesRepo(clienteFalso({ rpc: { error: { message: 'boom', code: '500' } } }).db, clienteFalso({}).db, USUARIO).membros('casa-1')).rejects.toThrow('Falha ao ler as pessoas da casa')
+  })
 })

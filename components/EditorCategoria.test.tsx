@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn() }))
 
+import { abrirOcultacaoAcao } from '@/app/contas/acoes'
 import type { AcoesEditor } from '@/hooks/useEditorCategoria'
 import { EditorCategoria } from './EditorCategoria'
 
@@ -194,5 +195,47 @@ describe('EditorCategoria: entrada (renda)', () => {
     await waitFor(() => screen.getByText(/Encontrei 3/))
     await u.click(screen.getByRole('button', { name: 'Só esta entrada' }))
     expect(corrigir).toHaveBeenCalledWith({ transacaoId: 'tx-9', grupo: 'Projeto PQF', trecho: null, sub: null })
+  })
+})
+
+describe('EditorCategoria: ocultar por um tempo', () => {
+  const limpar = () => { document.cookie = 'lev_espaco=; path=/; max-age=0' }
+  const dados = { hoje: '2026-12-03', membros: [{ id: 'u-gi', nome: 'Giselle' }], parcelas: null, atual: null }
+
+  it('na Família, o link abre a folha de ocultar com o que o servidor devolve', async () => {
+    limpar()
+    vi.mocked(abrirOcultacaoAcao).mockResolvedValueOnce({ ok: true, dados })
+    const u = userEvent.setup()
+    montar()
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.click(screen.getByRole('button', { name: 'Ocultar por um tempo' }))
+    expect(abrirOcultacaoAcao).toHaveBeenCalledWith({ transacaoId: 'tx-1' })
+    expect(await screen.findByLabelText('Giselle')).toBeTruthy()
+    expect(screen.getByLabelText('Casa toda')).toBeTruthy()
+    // A folha de categoria fechou para dar lugar à de ocultar.
+    expect(screen.queryByText('Categoria e observação')).toBeNull()
+  })
+
+  it('em "Meu" o link nem aparece', async () => {
+    document.cookie = 'lev_espaco=meu; path=/'
+    try {
+      const u = userEvent.setup()
+      montar()
+      await u.click(screen.getByRole('button', { name: /Mercado/ }))
+      expect(screen.getByRole('button', { name: 'Dividir em várias categorias' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Ocultar por um tempo' })).toBeNull()
+    } finally {
+      limpar()
+    }
+  })
+
+  it('só aparece na etapa de escolher a categoria, não na de confirmar', async () => {
+    limpar()
+    const u = userEvent.setup()
+    montar(12)
+    await u.click(screen.getByRole('button', { name: /Mercado/ }))
+    await u.type(screen.getByLabelText('Ou crie uma nova categoria'), 'Padaria')
+    await u.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.queryByRole('button', { name: 'Ocultar por um tempo' })).toBeNull()
   })
 })

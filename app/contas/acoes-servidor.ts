@@ -114,6 +114,13 @@ export async function lerOcultacaoAcao(e: { transacaoId: unknown }): Promise<oc.
   return oc.lerOcultacao(criarOcultacoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), usuario.id), e)
 }
 
+// O que a folha "Ocultar por um tempo" precisa para abrir (hoje, as outras pessoas da casa, parcelas e a ocultação atual).
+export async function abrirOcultacaoAcao(e: { transacaoId: unknown }): Promise<oc.RespostaAbrirOcultacao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  return oc.abrirOcultacao(criarOcultacoesRepo(await criarClienteDoEspaco(), criarClienteAdmin(), usuario.id), e)
+}
+
 // O nome da pessoa (pedido no primeiro acesso e editável em Configurações). Vale nos dois espaços: não depende de Meu/Família.
 export async function salvarMeuNomeAcao(e: { nome: unknown }): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
