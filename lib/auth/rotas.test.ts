@@ -20,6 +20,20 @@ describe('decidirRota', () => {
     expect(decidirRota('/convites-falsos', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
   })
 
+  it('senha provisória: só a tela de escolher a própria senha, em qualquer estágio', () => {
+    for (const e of [{ ...soSenhaSemAparelho }, { ...soSenhaComAparelho }, { ...completo }]) {
+      const estado = { ...e, precisaTrocarSenha: true }
+      expect(decidirRota('/', estado)).toEqual({ tipo: 'redirecionar', para: '/seguranca/primeira-senha' })
+      expect(decidirRota('/quadro', estado)).toEqual({ tipo: 'redirecionar', para: '/seguranca/primeira-senha' })
+      expect(decidirRota('/seguranca/primeira-senha', estado)).toEqual({ tipo: 'seguir' })
+    }
+  })
+
+  it('quem não precisa trocar a senha não abre a tela da primeira senha', () => {
+    expect(decidirRota('/seguranca/primeira-senha', completo)).toEqual({ tipo: 'redirecionar', para: '/' })
+    expect(decidirRota('/seguranca/primeira-senha', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
+  })
+
   it('senha ok mas sem aparelho: só a tela de cadastrar o aparelho', () => {
     expect(decidirRota('/', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
     expect(decidirRota('/entrar', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })

@@ -3,6 +3,7 @@
 //
 // Estágios:
 //  - sem login            -> só /entrar (e /convite/<código>, que abre sem conta)
+//  - senha provisória (filho recém-cadastrado) -> só /seguranca/primeira-senha
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
 //  - senha + código (aal2) -> tudo, menos /entrar e /verificar
@@ -12,6 +13,8 @@ export type EstadoDeAcesso = {
   // Nível de segurança da sessão: aal1 = só senha; aal2 = senha + código.
   nivel: 'aal1' | 'aal2' | null
   temAparelho: boolean
+  // Conta criada por um adulto (filho) com senha provisória: antes de tudo, escolher a própria senha.
+  precisaTrocarSenha?: boolean
 }
 
 export type DecisaoDeRota = { tipo: 'seguir' } | { tipo: 'redirecionar'; para: string }
@@ -20,6 +23,7 @@ const ENTRAR = '/entrar'
 const VERIFICAR = '/verificar'
 const CONFIGURAR = '/seguranca/configurar'
 const CONVITE = '/convite/'
+const PRIMEIRA_SENHA = '/seguranca/primeira-senha'
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }
@@ -32,13 +36,16 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
   // O convite de adulto abre sem login (quem recebe ainda não tem conta). O servidor confere o código e a chave de abertura.
   if (!estado.logado) return caminho === ENTRAR || caminho.startsWith(CONVITE) ? seguir() : ir(ENTRAR)
 
+  // Senha provisória: só a tela de escolher a própria senha abre, em qualquer estágio do login.
+  if (estado.precisaTrocarSenha) return caminho === PRIMEIRA_SENHA ? seguir() : ir(PRIMEIRA_SENHA)
+
   if (estado.nivel !== 'aal2') {
     const destino = estado.temAparelho ? VERIFICAR : CONFIGURAR
     return caminho === destino ? seguir() : ir(destino)
   }
 
   // Senha + código: não faz sentido voltar às telas de passagem.
-  if (caminho === ENTRAR || caminho === VERIFICAR) return ir('/')
+  if (caminho === ENTRAR || caminho === VERIFICAR || caminho === PRIMEIRA_SENHA) return ir('/')
   return seguir()
 }
 

@@ -1,0 +1,101 @@
+'use client'
+
+import { ACOES_FILHOS, useFilhos, type AcoesFilhos } from '@/hooks/useFilhos'
+import type { MembroGestao } from '@/lib/familia/gestao'
+import { nomeDaPessoa } from '@/lib/familia/gestao'
+
+type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos }
+
+const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
+const botao = 'min-h-11 rounded-xl px-4 text-base ring-1 ring-zinc-300 bg-lev-card text-zinc-900 disabled:opacity-60'
+
+// Cadastrar um filho: o Lev cria o login e uma senha provisória. No primeiro acesso ele escolhe a própria senha e
+// cadastra o código de segurança no celular dele (a tela do Lev guia cada passo).
+export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS }: Props) {
+  const c = useFilhos(acoes)
+
+  return (
+    <section aria-label="Cadastro de filhos" className="flex flex-col gap-2">
+      <h2 className="px-1 text-sm font-medium text-zinc-600">Cadastrar um filho</h2>
+
+      {c.acesso && (
+        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-lev-card p-4 ring-1 ring-lev-verde">
+          <p className="text-base text-zinc-900">
+            {c.acesso.redefinido ? `Acesso de ${c.acesso.nome} redefinido.` : `${c.acesso.nome} cadastrado.`} Passe estes dados agora: a senha não aparece de novo.
+          </p>
+          <p className="rounded-xl bg-lev-fundo p-3 text-sm text-zinc-900">
+            <span className="block break-all">Login: {c.acesso.login}</span>
+            <span className="block">Senha provisória: {c.acesso.senha}</span>
+          </p>
+          <p className="text-sm text-zinc-600">No primeiro acesso, {c.acesso.nome} escolhe a própria senha e cadastra o código de segurança no celular dele.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void c.copiar()} className={botao}>
+              {c.copiado ? 'Copiado' : 'Copiar login e senha'}
+            </button>
+            <button type="button" onClick={c.fechar} className={botao}>
+              Pronto
+            </button>
+          </div>
+        </div>
+      )}
+
+      {c.aberto ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void c.cadastrar()
+          }}
+          className="flex flex-col gap-3 rounded-2xl bg-lev-card p-4 ring-1 ring-zinc-200"
+        >
+          <label htmlFor="nome-filho" className="text-sm text-zinc-600">
+            Nome do filho
+          </label>
+          <input id="nome-filho" value={c.nome} onChange={(e) => c.setNome(e.target.value)} maxLength={30} className={campo} autoComplete="off" />
+          {c.erro && (
+            <p role="alert" className="text-sm text-lev-vermelho">
+              {c.erro}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" disabled={c.ocupado} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white disabled:opacity-60">
+              Cadastrar
+            </button>
+            <button type="button" onClick={c.fechar} className={botao}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        !c.acesso && (
+          <button type="button" onClick={c.abrir} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white">
+            Cadastrar um filho
+          </button>
+        )
+      )}
+
+      {!c.aberto && c.erro && (
+        <p role="alert" className="text-sm text-lev-vermelho">
+          {c.erro}
+        </p>
+      )}
+
+      {filhos.length > 0 && (
+        <ul aria-label="Filhos" className="flex flex-col gap-2">
+          {filhos.map((f) => (
+            <li key={f.userId} className="flex items-center justify-between gap-3 rounded-2xl bg-lev-card p-3 ring-1 ring-zinc-200">
+              <span className="text-base text-lev-destaque">{nomeDaPessoa(f)}</span>
+              <button
+                type="button"
+                disabled={c.ocupado}
+                onClick={() => window.confirm(`Redefinir o acesso de ${nomeDaPessoa(f)}? Ele ganha uma senha nova e precisa cadastrar o código de segurança de novo.`) && void c.redefinir(f.userId)}
+                className={botao}
+              >
+                Redefinir senha e 2º fator
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

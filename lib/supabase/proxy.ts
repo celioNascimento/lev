@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { lerConfigSupabase } from '@/lib/env'
 import type { EstadoDeAcesso } from '@/lib/auth/rotas'
+import { precisaTrocarSenha } from '@/lib/familia/filho'
 
 // Renova a sessão (cookies) a cada pedido e diz em que estágio do login a pessoa está.
 // getUser() confere o login com o servidor do Supabase; não confia só no cookie.
@@ -34,6 +35,6 @@ export async function atualizarSessao(request: NextRequest) {
   const temAparelho = Boolean(
     usuario?.factors?.some((f) => f.factor_type === 'totp' && f.status === 'verified'),
   )
-  const estado: EstadoDeAcesso = { logado: Boolean(usuario), nivel, temAparelho }
+  const estado: EstadoDeAcesso = { logado: Boolean(usuario), nivel, temAparelho, precisaTrocarSenha: precisaTrocarSenha(usuario?.app_metadata) }
   return { resposta, estado }
 }
