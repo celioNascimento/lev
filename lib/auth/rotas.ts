@@ -40,7 +40,13 @@ function ir(para: string): DecisaoDeRota {
 // /quadro e o que vem depois dele (/quadro/compras...), mas não nomes parecidos (/quadrofalso).
 const dentroDoQuadro = (caminho: string): boolean => caminho === QUADRO || caminho.startsWith(`${QUADRO}/`)
 
+// Política de Privacidade e Termos de Uso: abrem para qualquer pessoa, em qualquer estágio do login (inclusive sem conta),
+// porque é preciso poder ler antes de aceitar. Só os dois caminhos exatos (a barra no fim não conta).
+const PAGINAS_PUBLICAS = ['/privacidade', '/termos']
+
 export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeRota {
+  if (PAGINAS_PUBLICAS.includes(caminho.replace(/\/$/, ''))) return seguir()
+
   // O convite de adulto e o pareamento do tablet abrem sem login (quem usa ainda não tem sessão). O servidor confere o código e a chave de abertura.
   if (!estado.logado) return caminho === ENTRAR || caminho === TABLET || caminho.startsWith(CONVITE) ? seguir() : ir(ENTRAR)
 

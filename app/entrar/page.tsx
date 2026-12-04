@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 import { TelaEntrar } from '@/components/TelaEntrar'
 
@@ -32,6 +33,18 @@ export default function PaginaEntrar() {
         >
           <Lock size={14} aria-hidden="true" />
           Acesso restrito à família.
+        </p>
+
+        <p className="aparecer text-center text-sm text-zinc-500" style={{ animationDelay: '480ms' }}>
+          Ao entrar, você concorda com os{' '}
+          <Link href="/termos" className="text-lev-destaque underline">
+            Termos de Uso
+          </Link>{' '}
+          e a{' '}
+          <Link href="/privacidade" className="text-lev-destaque underline">
+            Política de Privacidade
+          </Link>
+          .
         </p>
       </div>
     </main>
