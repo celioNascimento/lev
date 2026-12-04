@@ -10,10 +10,11 @@ import type { RespostaAcao } from '@/services/personalizacao'
 import * as a from '@/services/quadro-agenda'
 import * as c from '@/services/quadro-compras'
 import * as p from '@/services/quadro-pedidos'
+import * as l from '@/services/quadro-lembretes'
 import * as t from '@/services/quadro-tarefas'
 import type { Avisar } from '@/services/quadro-avisos'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
-import { criarAgendaRepo, criarComprasRepo, criarPedidosRepo, criarTarefasRepo } from '@/services/quadro-repo'
+import { criarAgendaRepo, criarComprasRepo, criarLembretesRepo, criarPedidosRepo, criarTarefasRepo } from '@/services/quadro-repo'
 
 // Ações da lista de compras do Quadro. Cada uma confere o login; a família, o papel e o segundo fator
 // são conferidos de novo dentro do serviço (contexto). O Quadro não depende do seletor Tudo/Meu/Família.
@@ -123,4 +124,36 @@ export async function editarTarefaAcao(e: { id: unknown; titulo: unknown; materi
 
 export async function privacidadeTarefaAcao(e: { id: unknown; privada: unknown }) {
   return executarTarefa((r, u) => t.mudarPrivacidade(r, u, e))
+}
+
+// ---- lembretes ----
+
+async function executarLembrete(f: (r: l.LembretesRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await f(criarLembretesRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  if (resposta.ok) revalidatePath('/quadro', 'layout')
+  return resposta
+}
+
+type DadosLembrete = { titulo: unknown; dia: unknown; hora?: unknown; repete?: unknown; daFamilia?: unknown; responsavelId: unknown }
+
+export async function criarLembreteAcao(e: DadosLembrete) {
+  return executarLembrete((r, u) => l.criarLembrete(r, u, e, diaDeHoje()))
+}
+
+export async function editarLembreteAcao(e: DadosLembrete & { id: unknown }) {
+  return executarLembrete((r, u) => l.editarLembrete(r, u, e, diaDeHoje()))
+}
+
+export async function marcarLembreteAcao(id: unknown) {
+  return executarLembrete((r, u) => l.marcarLembrete(r, u, id, diaDeHoje()))
+}
+
+export async function desfazerLembreteAcao(id: unknown) {
+  return executarLembrete((r, u) => l.desfazerLembrete(r, u, id))
+}
+
+export async function apagarLembreteAcao(id: unknown) {
+  return executarLembrete((r, u) => l.apagarLembrete(r, u, id))
 }
