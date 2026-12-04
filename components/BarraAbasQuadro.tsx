@@ -1,11 +1,12 @@
 'use client'
 
-import { CalendarDays, ShoppingCart } from 'lucide-react'
+import { CalendarDays, HandHelping, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const ABAS = [
   { href: '/quadro', rotulo: 'Agenda', icone: <CalendarDays aria-hidden size={24} strokeWidth={1.8} /> },
+  { href: '/quadro/pedidos', rotulo: 'Pedidos', icone: <HandHelping aria-hidden size={24} strokeWidth={1.8} /> },
   { href: '/quadro/compras', rotulo: 'Compras', icone: <ShoppingCart aria-hidden size={24} strokeWidth={1.8} /> },
 ] as const
 
