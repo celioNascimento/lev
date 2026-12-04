@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import * as c from '@/services/familia-convite'
+import { criarConviteRepo } from '@/services/familia-convite-repo'
 import * as g from '@/services/familia-gestao'
 import { criarGestaoRepo } from '@/services/familia-gestao-repo'
 import type { RespostaAcao } from '@/services/personalizacao'
@@ -31,4 +33,22 @@ export async function passarParaAdultoAcao(alvoId: unknown) {
 
 export async function definirPermissaoAcao(e: { alvoId: unknown; valor: unknown }) {
   return executar((r, u) => g.definirPermissao(r, u, e.alvoId, e.valor))
+}
+
+// ---- convites de adulto ----
+
+export async function criarConviteAcao(e: { nome: unknown }): Promise<c.RespostaCriarConvite> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await c.criarConvite(criarConviteRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e, new Date())
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function cancelarConviteAcao(id: unknown): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const r = await c.cancelarConvite(criarConviteRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, id)
+  if (r.ok) revalidatePath('/familia')
+  return r
 }

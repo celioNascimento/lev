@@ -2,7 +2,7 @@
 // Pura, para poder testar sem navegador.
 //
 // Estágios:
-//  - sem login            -> só /entrar
+//  - sem login            -> só /entrar (e /convite/<código>, que abre sem conta)
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
 //  - senha + código (aal2) -> tudo, menos /entrar e /verificar
@@ -19,6 +19,7 @@ export type DecisaoDeRota = { tipo: 'seguir' } | { tipo: 'redirecionar'; para: s
 const ENTRAR = '/entrar'
 const VERIFICAR = '/verificar'
 const CONFIGURAR = '/seguranca/configurar'
+const CONVITE = '/convite/'
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }
@@ -28,7 +29,8 @@ function ir(para: string): DecisaoDeRota {
 }
 
 export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeRota {
-  if (!estado.logado) return caminho === ENTRAR ? seguir() : ir(ENTRAR)
+  // O convite de adulto abre sem login (quem recebe ainda não tem conta). O servidor confere o código e a chave de abertura.
+  if (!estado.logado) return caminho === ENTRAR || caminho.startsWith(CONVITE) ? seguir() : ir(ENTRAR)
 
   if (estado.nivel !== 'aal2') {
     const destino = estado.temAparelho ? VERIFICAR : CONFIGURAR

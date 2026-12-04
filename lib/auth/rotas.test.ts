@@ -14,6 +14,12 @@ describe('decidirRota', () => {
     expect(decidirRota('/entrar', semLogin)).toEqual({ tipo: 'seguir' })
   })
 
+  it('o convite abre sem login, mas só o caminho /convite/<código>', () => {
+    expect(decidirRota('/convite/ABCDEFGHJKLMNPQRSTUV', semLogin)).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/convite', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+    expect(decidirRota('/convites-falsos', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+  })
+
   it('senha ok mas sem aparelho: só a tela de cadastrar o aparelho', () => {
     expect(decidirRota('/', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
     expect(decidirRota('/entrar', soSenhaSemAparelho)).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
