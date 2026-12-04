@@ -4,15 +4,15 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
 export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
-export type ModuloId = 'contas' | 'projetos' | 'cofre'
+export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro'
 
-const rotaDe = (id: 'banco' | 'planejamento' | 'cofre') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
+const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
 
 // ☰: Início, os módulos do Lev e as configurações. O tema e o Sair ficam no fim da folha (componente).
 export const MENU_LEV: SecaoMenu[] = [
@@ -23,6 +23,7 @@ export const MENU_LEV: SecaoMenu[] = [
       { rotulo: 'Contas', href: rotaDe('banco'), icone: 'contas' },
       { rotulo: 'Projetos', href: rotaDe('planejamento'), icone: 'projetos' },
       { rotulo: 'Cofre de senhas', href: rotaDe('cofre'), icone: 'cofre' },
+      { rotulo: 'Quadro da família', href: rotaDe('quadro'), icone: 'quadro' },
     ],
   },
   {
@@ -65,6 +66,7 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   ],
   projetos: [],
   cofre: [],
+  quadro: [],
 }
 
 // ⋮ da lista de projetos: criar um projeto abre a lista já com o formulário aberto.
