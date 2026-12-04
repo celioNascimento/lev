@@ -84,7 +84,7 @@ A tela inicial é uma lista de **blocos**. Cada pessoa liga, desliga e move os b
 - Mover é por setas (subir/descer), não arrastando. Arrastar (alça, como no app de referência) fica para depois.
 - ~~"Ver prévia" mostra um exemplo escrito~~ Resolvido: ver "Prévia com dados reais" abaixo.
 - Desligar "O que pede atenção" é permitido (decisão do Célio): vencimentos podem ficar invisíveis na home (o ponto das abas de Contas continua).
-- Ainda não há blocos de módulos (Veículos, Lista de compras...). Entram no PR seguinte, com a prévia de cada um definida com o Célio.
+- Blocos de módulos já existem (ver seção própria). Projetos já tem dois blocos ("Falta nos projetos" e "Projetos ativos"), então não precisa de um terceiro.
 - Pendente: qual é o "bloco fixo" que o Célio quer no topo (hoje o candidato é "Falta pagar").
 
 
@@ -141,8 +141,8 @@ Prévia só com a contagem; só adultos; o número fica escondido sem o 2º fato
 - Convite sem resposta continua sendo tratado pela faixa de urgência, não por este bloco.
 - Hora de "agora" no fuso de São Paulo (`horaDeAgora` em `ModulosDaHome.tsx`); trocar a regra de "já terminou" é em `secoesDoProximoCompromisso`.
 
-## Próximo candidato
-Projetos. Definir a prévia com o Célio antes de implementar.
+## Próximos módulos
+Nenhum pendente: Projetos já é coberto pelos dois blocos de projetos do resumo.
 
 # Prévia com dados reais (tela Personalizar)
 Decisões do Célio (04/12): abre **ali mesmo, na lista**; sem dados mostra o **estado vazio real**; respeita o **espaço escolhido** (Meu/Família/Tudo), igual à home.
