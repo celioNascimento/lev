@@ -1,16 +1,17 @@
 'use client'
 
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { restaurarDisposicaoDaHomeAcao, salvarDisposicaoDaHomeAcao } from '@/app/personalizar/acoes'
 import { useDisposicaoDaHome, type AcoesDaDisposicao } from '@/hooks/useDisposicaoDaHome'
-import { defDoBloco, type EscolhaBloco } from '@/lib/home/blocos'
+import { defDoBloco, type BlocoId, type EscolhaBloco } from '@/lib/home/blocos'
 
 const ACOES: AcoesDaDisposicao = { salvar: salvarDisposicaoDaHomeAcao, restaurar: restaurarDisposicaoDaHomeAcao }
 
 // A lista de blocos da tela inicial, como no "Configurar resumo" do app de referência: cada linha tem o nome, o "Ver prévia",
 // as setas para subir e descer e a chave de ligar/desligar. Cada toque já salva (só para esta pessoa).
-export function PainelPersonalizarInicio({ inicial, padrao, acoes = ACOES }: { inicial: EscolhaBloco[]; padrao: EscolhaBloco[]; acoes?: AcoesDaDisposicao }) {
+// `previas`: o bloco de verdade de cada id, desenhado no servidor (sem ele, a prévia cai no exemplo escrito do catálogo).
+export function PainelPersonalizarInicio({ inicial, padrao, previas, acoes = ACOES }: { inicial: EscolhaBloco[]; padrao: EscolhaBloco[]; previas?: Partial<Record<BlocoId, ReactNode>>; acoes?: AcoesDaDisposicao }) {
   const d = useDisposicaoDaHome(inicial, padrao, acoes)
   const [previa, setPrevia] = useState<string | null>(null)
   const nenhumLigado = d.escolhas.every((e) => !e.ligado)
@@ -61,7 +62,15 @@ export function PainelPersonalizarInicio({ inicial, padrao, acoes = ACOES }: { i
                   </button>
                 </div>
               </div>
-              {aberta && <p className="rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-700">Exemplo: {def.exemplo}</p>}
+              {aberta && (previas?.[e.id] ? (
+                <div aria-label={`Prévia de ${def.titulo}`} role="group">
+                  {/* Prévia real: se o bloco não desenha nada hoje (ainda sem dados), diz isso em vez de ficar em branco. */}
+                  <div inert className="peer empty:hidden">{previas[e.id]}</div>
+                  <p className="hidden rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-700 peer-empty:block">Hoje este bloco não apareceria: ainda não há nada para mostrar nele.</p>
+                </div>
+              ) : (
+                <p className="rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-700">Exemplo: {def.exemplo}</p>
+              ))}
             </li>
           )
         })}

@@ -93,4 +93,23 @@ describe('PainelPersonalizarInicio', () => {
     render(<PainelPersonalizarInicio inicial={disposicaoPadrao('filho')} padrao={disposicaoPadrao('filho')} acoes={{ salvar: async () => ({ ok: true }), restaurar: async () => ({ ok: true }) }} />)
     expect(screen.getAllByRole('switch')).toHaveLength(3)
   })
+
+  it('"Ver prévia" mostra o bloco de verdade quando ele vem pronto, e o exemplo escrito quando não vem', async () => {
+    render(<PainelPersonalizarInicio inicial={PADRAO} padrao={PADRAO} previas={{ saldo: <p>Contas · R$ 10,00</p> }} acoes={{ salvar: async () => ({ ok: true }), restaurar: async () => ({ ok: true }) }} />)
+    const linha = screen.getByRole('switch', { name: 'Mostrar Saldo das contas' }).closest('li')!
+    await userEvent.click(within(linha).getByRole('button', { name: 'Ver prévia' }))
+    expect(within(linha).getByRole('group', { name: 'Prévia de Saldo das contas' }).textContent).toContain('Contas · R$ 10,00')
+    expect(within(linha).queryByText(/Exemplo:/)).toBeNull()
+    // Bloco sem prévia pronta: cai no exemplo do catálogo.
+    const outra = screen.getByRole('switch', { name: 'Mostrar Fatura em aberto' }).closest('li')!
+    await userEvent.click(within(outra).getByRole('button', { name: 'Ver prévia' }))
+    expect(within(outra).queryByText(/Exemplo: Fatura em aberto/)).not.toBeNull()
+  })
+
+  it('a prévia é só para olhar: não recebe toque (inert)', async () => {
+    render(<PainelPersonalizarInicio inicial={PADRAO} padrao={PADRAO} previas={{ saldo: <a href="/contas">Contas</a> }} acoes={{ salvar: async () => ({ ok: true }), restaurar: async () => ({ ok: true }) }} />)
+    const linha = screen.getByRole('switch', { name: 'Mostrar Saldo das contas' }).closest('li')!
+    await userEvent.click(within(linha).getByRole('button', { name: 'Ver prévia' }))
+    expect(within(linha).getByText('Contas').closest('[inert]')).not.toBeNull()
+  })
 })
