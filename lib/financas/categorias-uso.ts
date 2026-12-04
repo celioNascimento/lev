@@ -1,3 +1,4 @@
+import { ehEmProcessamento } from './categorias'
 import { classificar } from './classificar'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -6,7 +7,7 @@ export function contarComprasPorCategoria(transacoes: TransacaoBruta[], regras: 
   const contagem = new Map<string, number>()
   for (const t of transacoes) {
     const c = classificar(t, regras)
-    if (c.natureza !== 'gasto') continue
+    if (c.natureza !== 'gasto' || ehEmProcessamento(c.grupo)) continue
     contagem.set(c.grupo, (contagem.get(c.grupo) ?? 0) + 1)
   }
   return contagem
@@ -17,7 +18,7 @@ export function contarEntradasPorCategoria(transacoes: TransacaoBruta[], regras:
   const contagem = new Map<string, number>()
   for (const t of transacoes) {
     const c = classificar(t, regras)
-    if (c.natureza !== 'entrada' || c.categoriaRenda === null) continue
+    if (c.natureza !== 'entrada' || c.categoriaRenda === null || ehEmProcessamento(c.categoriaRenda)) continue
     contagem.set(c.categoriaRenda, (contagem.get(c.categoriaRenda) ?? 0) + 1)
   }
   return contagem

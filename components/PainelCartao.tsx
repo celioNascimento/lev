@@ -12,6 +12,7 @@ import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { SeloOculta } from '@/components/SeloOculta'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
+import { ehEmProcessamento } from '@/lib/financas/categorias'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura, ResumoFatura } from '@/lib/financas/fatura-exata'
@@ -103,9 +104,10 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           <section id="analise" aria-label="Gastos por categoria" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-xl font-medium text-zinc-900">Gastos por categoria</h2>
             <ul className="mt-3 flex flex-col">
-              {painel.grupos.map((g) => (
-                <li key={g.grupo}>
-                  <Link href={`${filtro(g.grupo)}#compras`} className="flex min-h-14 items-center gap-3 py-2">
+              {painel.grupos.map((g) => {
+                const processando = ehEmProcessamento(g.grupo)
+                const conteudo = (
+                  <>
                     <IconeCategoria grupo={g.grupo} tamanho={36} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
@@ -113,12 +115,23 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                         <span className="shrink-0 text-base font-semibold tabular-nums text-zinc-900">{formatarReais(g.total)}</span>
                       </span>
                       <span className="mt-1 block h-1.5 rounded-full bg-zinc-100">
-                        <span className="block h-1.5 rounded-full bg-lev-destaque" style={{ width: `${Math.max(3, painel.total > 0 ? (g.total / painel.total) * 100 : 0)}%` }} />
+                        <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, painel.total > 0 ? (g.total / painel.total) * 100 : 0)}%` }} />
                       </span>
                     </span>
-                  </Link>
-                </li>
-              ))}
+                  </>
+                )
+                return (
+                  <li key={g.grupo}>
+                    {processando ? (
+                      <div className="flex min-h-14 items-center gap-3 py-2">{conteudo}</div>
+                    ) : (
+                      <Link href={`${filtro(g.grupo)}#compras`} className="flex min-h-14 items-center gap-3 py-2">
+                        {conteudo}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )}

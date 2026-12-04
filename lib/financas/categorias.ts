@@ -4,6 +4,8 @@ export const GRUPO_OUTROS = 'Outros'
 export const GRUPO_PIX = 'Pix e transferências'
 // Onde caem os lançamentos que a pessoa não pode ver (presente oculto): entram nos totais, mas sem categoria.
 export const GRUPO_EM_PROCESSAMENTO = 'Em processamento'
+// Vale para gastos e para entradas (categoria de renda): a fatia não é categoria de verdade, então não abre tela, não tem teto e vem sempre por último.
+export const ehEmProcessamento = (nome: string) => nome === GRUPO_EM_PROCESSAMENTO
 
 const GRUPOS_POR_CATEGORIA: Record<string, string> = {
   Groceries: 'Mercado',

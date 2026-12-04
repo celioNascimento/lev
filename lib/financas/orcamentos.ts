@@ -1,3 +1,4 @@
+import { ehEmProcessamento } from './categorias'
 import { sugerirTeto, type MediaDoGrupo, type MediasPorSub } from './saude'
 
 // Monta as linhas da tela de Orçamentos: cada categoria com a média dos meses anteriores, o teto sugerido (média arredondada),
@@ -44,7 +45,8 @@ function montarSubs(grupo: string, e: Entrada): LinhaSubOrcamento[] {
 }
 
 export function montarOrcamentos(e: Entrada): LinhaGrupoOrcamento[] {
-  const nomes = [...new Set([...e.grupos, ...Object.keys(e.medias), ...Object.keys(e.orcamentos), ...Object.keys(e.mediasSub), ...Object.keys(e.orcamentosSub)])]
+  // "Em processamento" nunca é uma categoria orçável.
+  const nomes = [...new Set([...e.grupos, ...Object.keys(e.medias), ...Object.keys(e.orcamentos), ...Object.keys(e.mediasSub), ...Object.keys(e.orcamentosSub)])].filter((g) => !ehEmProcessamento(g))
   return nomes
     .map((grupo) => {
       const m = e.medias[grupo]

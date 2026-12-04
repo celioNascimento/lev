@@ -1,4 +1,4 @@
-import { Banknote, Car, Cpu, GraduationCap, HeartPulse, Home, Landmark, ShoppingBag, ShoppingCart, Tag, Utensils, Wrench, Sparkles } from 'lucide-react'
+import { Banknote, Car, Clock, Cpu, GraduationCap, HeartPulse, Home, Landmark, ShoppingBag, ShoppingCart, Tag, Utensils, Wrench, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { corDoGrupo, iconeDoGrupo, type IconeCategoriaId } from '@/lib/financas/icone-categoria'
 
@@ -15,6 +15,7 @@ const ICONES: Record<IconeCategoriaId, LucideIcon> = {
   educacao: GraduationCap,
   impostos: Landmark,
   pix: Banknote,
+  processando: Clock,
   outros: Tag,
 }
 

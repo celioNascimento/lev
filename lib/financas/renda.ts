@@ -1,4 +1,4 @@
-import { SEM_CATEGORIA_RENDA } from './categorias'
+import { SEM_CATEGORIA_RENDA, ehEmProcessamento } from './categorias'
 import { classificar, diaLocal } from './classificar'
 import type { RegraUsuario, TransacaoBruta } from './tipos'
 
@@ -7,13 +7,14 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 // então a soma das categorias (inclusive "Sem categoria") sempre bate com o "Entrou" da aba Mês.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
+const peso = (categoria: string) => (ehEmProcessamento(categoria) ? 2 : categoria === SEM_CATEGORIA_RENDA ? 1 : 0)
 
 export type LinhaRenda = { categoria: string; total: number; quantidade: number }
 
 export type ResumoRenda = {
   mes: string
   total: number // igual ao "Entrou" do mês
-  // Maior primeiro; "Sem categoria" sempre por último.
+  // Maior primeiro; "Sem categoria" depois das demais e "Em processamento" (entrada que a pessoa não pode ver) por último.
   porCategoria: LinhaRenda[]
   // Entradas que ainda não têm categoria (para o aviso do card).
   semCategoria: { quantidade: number; total: number }
@@ -35,7 +36,8 @@ export function resumoDeRenda(transacoes: TransacaoBruta[], mes: string, regras:
 
   const porCategoria = [...categorias.values()]
     .map((l) => ({ ...l, total: centavos(l.total) }))
-    .sort((a, b) => (a.categoria === SEM_CATEGORIA_RENDA ? 1 : 0) - (b.categoria === SEM_CATEGORIA_RENDA ? 1 : 0) || b.total - a.total)
+    // "Sem categoria" vem depois das demais e "Em processamento" fecha a lista.
+    .sort((a, b) => peso(a.categoria) - peso(b.categoria) || b.total - a.total)
   const sem = categorias.get(SEM_CATEGORIA_RENDA)
   return {
     mes,

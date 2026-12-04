@@ -1,3 +1,4 @@
+import { ehEmProcessamento } from './categorias'
 import { classificar } from './classificar'
 import { detectarParcela } from './cartao'
 import { mesDoCaixa, type ConfigFatura } from './fatura'
@@ -184,7 +185,8 @@ export function montarPrevisao(
   const daConta = semParcelas.filter((t) => t.contaTipo !== 'CREDIT')
   const somar = (lista: TransacaoBruta[]) => {
     const soma = new Map<string, number>()
-    for (const m of meses) for (const g of resumoDoMes(lista, m, regras, caixa).porGrupo) soma.set(g.grupo, (soma.get(g.grupo) ?? 0) + g.total)
+    // "Em processamento" não entra na média: é algo que a pessoa não vê e que volta à categoria quando for mostrado (parcelas e o já comprado seguem valendo).
+    for (const m of meses) for (const g of resumoDoMes(lista, m, regras, caixa).porGrupo) if (!ehEmProcessamento(g.grupo)) soma.set(g.grupo, (soma.get(g.grupo) ?? 0) + g.total)
     return soma
   }
   const mediaConta = new Map<string, number>()
