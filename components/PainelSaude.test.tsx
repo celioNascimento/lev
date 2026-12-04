@@ -96,3 +96,50 @@ describe('tetos por subcategoria na tela da saúde', () => {
     expect(screen.getByRole('link', { name: /Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
   })
 })
+
+describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras)', () => {
+  const seteGrupos = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+  const muitos = {
+    ...entrada,
+    gastosPorGrupo: seteGrupos.map((grupo, i) => ({ grupo, total: 100 + i * 100 })), // 100%...700% de um teto de 100
+    orcamentos: Object.fromEntries(seteGrupos.map((grupo) => [grupo, 100])),
+  }
+
+  it('mostra só os 5 orçamentos com maior % usada e leva aos demais por "Ver todos"', () => {
+    render(<PainelSaude saude={avaliarSaude(muitos)} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    // G (700%) ... C (300%) aparecem; B e A ficam de fora
+    for (const g of ['G', 'F', 'E', 'D', 'C']) expect(screen.getByText(g)).toBeTruthy()
+    expect(screen.queryByText('B')).toBeNull()
+    expect(screen.queryByText('A')).toBeNull()
+    const link = screen.getByRole('link', { name: /Ver todos os orçamentos \(7\)/ })
+    expect(link.getAttribute('href')).toBe('/contas/orcamentos')
+    expect(screen.getByText('7 em alerta')).toBeTruthy()
+  })
+  it('com 5 ou menos, não mostra "Ver todos"; sem alerta, diz que está tudo certo', () => {
+    const calmo = avaliarSaude({ ...entrada, gastosPorGrupo: [{ grupo: 'Mercado', total: 100 }], orcamentos: { Mercado: 1000 } })
+    render(<PainelSaude saude={calmo} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    expect(screen.queryByRole('link', { name: /Ver todos os orçamentos/ })).toBeNull()
+    expect(screen.getByText('Tudo certo')).toBeTruthy()
+    expect(screen.getByText(/dentro do teto/)).toBeTruthy()
+  })
+  it('o orçamento vem antes do ritmo do mês, e as leituras de reserva e cartão ficam num card só', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    const orcamento = screen.getByRole('heading', { name: 'Orçamento por categoria' })
+    const ritmo = screen.getByRole('heading', { name: 'Ritmo do mês' })
+    expect(orcamento.compareDocumentPosition(ritmo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const outras = screen.getByRole('region', { name: 'Outras leituras' })
+    expect(outras.textContent).toContain('Reserva de emergência')
+    expect(outras.textContent).toContain('Peso do cartão')
+    expect(screen.queryByRole('heading', { name: 'Reserva de emergência' })).toBeNull()
+  })
+  it('o ritmo é uma linha compacta: percentual e projeção, sem o parágrafo repetido', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" alertas={[]} />)
+    expect(screen.getByText(/Projeção do fim do mês/)).toBeTruthy()
+    expect(screen.queryByText(/No ritmo atual, o mês fecha em/)).toBeNull()
+  })
+  it('a explicação longa da reserva fica atrás de "Saiba mais"', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" alertas={[]} />)
+    expect(screen.getByText('Saiba mais')).toBeTruthy()
+    expect(screen.getByText(/parte pode não ter resgate imediato/)).toBeTruthy()
+  })
+})
