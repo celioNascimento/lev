@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { TitularServidor } from '@/components/TitularServidor'
 
-export const metadata: Metadata = { title: 'Pedidos sobre meus dados | Lev', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Pedidos sobre meus dados', robots: { index: false, follow: false } }
 
 export default function PaginaTitular() {
   return (

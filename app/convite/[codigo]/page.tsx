@@ -9,7 +9,7 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { consultarConvite } from '@/services/familia-convite'
 import { criarConviteRepo } from '@/services/familia-convite-repo'
 
-export const metadata: Metadata = { title: 'Convite | Lev', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Convite', robots: { index: false, follow: false } }
 
 export default function PaginaConvite({ params }: { params: Promise<{ codigo: string }> }) {
   return (
@@ -30,7 +30,7 @@ async function ConviteDaRota({ params }: { params: Promise<{ codigo: string }> }
       <div className="flex w-full max-w-sm flex-col gap-8">
         <header className="flex flex-col items-center gap-4 text-center">
           <Logo largura={96} />
-          <h1 className="sr-only">Lev</h1>
+          <h1 className="sr-only">Levia</h1>
           {convite ? (
             <div>
               <p className="text-2xl font-semibold text-zinc-900">Convite para a família</p>

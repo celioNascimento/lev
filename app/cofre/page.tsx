@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { CofreDaPessoa } from '@/components/CofreDaPessoa'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Cofre de senhas | Lev' }
+export const metadata: Metadata = { title: 'Cofre de senhas' }
 
 export default function PaginaCofre() {
   // A sessão é lida no pedido, por isso fica atrás do Suspense.

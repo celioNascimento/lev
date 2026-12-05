@@ -11,6 +11,6 @@ describe('página /termos', () => {
   })
 
   it('tem o título da aba', () => {
-    expect(metadata.title).toBe('Termos de Uso | Lev')
+    expect(metadata.title).toBe('Termos de Uso')
   })
 })

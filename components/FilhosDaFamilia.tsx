@@ -13,8 +13,8 @@ type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos; datas?: Record<strin
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
 const botao = 'min-h-11 rounded-xl px-4 text-base ring-1 ring-zinc-300 bg-lev-card text-zinc-900 disabled:opacity-60'
 
-// Cadastrar um filho: o Lev cria o login e uma senha provisória. No primeiro acesso ele escolhe a própria senha e
-// cadastra o código de segurança no celular dele (a tela do Lev guia cada passo).
+// Cadastrar um filho: o Levia cria o login e uma senha provisória. No primeiro acesso ele escolhe a própria senha e
+// cadastra o código de segurança no celular dele (a tela do Levia guia cada passo).
 export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS, datas = {}, hoje }: Props) {
   const c = useFilhos(acoes)
 

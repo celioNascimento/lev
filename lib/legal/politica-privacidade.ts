@@ -1,5 +1,5 @@
-// Política de Privacidade do Lev (rascunho para revisão de advogado).
-// O texto só afirma o que o Lev faz. Itens que dependem de conferência do Célio estão em docs/lgpd-inventario.md.
+// Política de Privacidade do Levia (rascunho para revisão de advogado).
+// O texto só afirma o que o Levia faz. Itens que dependem de conferência do Célio estão em docs/lgpd-inventario.md.
 
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
 import type { TextoLegal } from './tipos'
@@ -12,15 +12,15 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
         id: 'quem-somos',
         titulo: '1. Quem somos e para que serve este texto',
         paragrafos: [
-          'O Lev é um aplicativo para a família cuidar da casa: contas e cartões, projetos, veículos, senhas e o Quadro da Família.',
-          'Esta política explica, em linguagem simples, quais dados pessoais o Lev trata, por quê, com quem compartilha, por quanto tempo guarda e como você exerce os seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a LGPD).',
+          'O Levia é um aplicativo para a família cuidar da casa: contas e cartões, projetos, veículos, senhas e o Quadro da Família.',
+          'Esta política explica, em linguagem simples, quais dados pessoais o Levia trata, por quê, com quem compartilha, por quanto tempo guarda e como você exerce os seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a LGPD).',
           `O controlador dos dados pessoais, quem decide como eles são tratados, é ${nomeDoControlador(controlador)}.`,
         ],
       },
       {
         id: 'dados',
         titulo: '2. Quais dados tratamos',
-        paragrafos: ['Tratamos apenas o que o Lev precisa para funcionar:'],
+        paragrafos: ['Tratamos apenas o que o Levia precisa para funcionar:'],
         itens: [
           'Conta: e-mail, senha (guardada de forma que ninguém consegue ler), aparelhos da verificação em duas etapas e datas de acesso.',
           'Perfil: o seu nome e o seu papel na casa (adulto, filho ou tablet).',
@@ -57,9 +57,9 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
         id: 'open-finance',
         titulo: '5. Open Finance e o Pluggy',
         paragrafos: [
-          'Os dados do seu banco só chegam ao Lev se você conectar, por sua iniciativa. A conexão é feita pelo Pluggy, a empresa que faz a ponte entre o seu banco e o Lev.',
-          'O Lev apenas lê saldos e lançamentos para mostrar a você. Ele não movimenta o seu dinheiro.',
-          'A autorização vale por até 1 ano. Você pode retirar o consentimento a qualquer momento pelo canal de privacidade e, no Open Finance, também pelo seu banco. Ao retirar, o Lev deixa de ler os seus dados.',
+          'Os dados do seu banco só chegam ao Levia se você conectar, por sua iniciativa. A conexão é feita pelo Pluggy, a empresa que faz a ponte entre o seu banco e o Levia.',
+          'O Levia apenas lê saldos e lançamentos para mostrar a você. Ele não movimenta o seu dinheiro.',
+          'A autorização vale por até 1 ano. Você pode retirar o consentimento a qualquer momento pelo canal de privacidade e, no Open Finance, também pelo seu banco. Ao retirar, o Levia deixa de ler os seus dados.',
         ],
       },
       {
@@ -94,7 +94,7 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
           'Usamos empresas que tratam dados em nosso nome, seguindo as nossas instruções:',
         ],
         itens: [
-          'Supabase: banco de dados e login. Os servidores do Lev ficam em São Paulo.',
+          'Supabase: banco de dados e login. Os servidores do Levia ficam em São Paulo.',
           'Vercel: hospedagem do aplicativo. As funções do servidor rodam em São Paulo.',
           'Pluggy: conexão com o seu banco pelo Open Finance, a seu pedido.',
           'Google: serviço de avisos no celular, apenas se você ligar os avisos.',

@@ -60,7 +60,7 @@ export function categoriasProprias(regras: RegraComNatureza[], extras: string[] 
     .sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
-// Categorias que a pessoa pode escolher: as do Lev mais as que ela mesma criou.
+// Categorias que a pessoa pode escolher: as do Levia mais as que ela mesma criou.
 export function gruposDisponiveis(regras: RegraComNatureza[], extras: string[] = []): string[] {
   return [...GRUPOS.filter((g) => g !== GRUPO_OUTROS), ...categoriasProprias(regras, extras)]
 }
@@ -73,7 +73,7 @@ export const SEM_CATEGORIA_RENDA = 'Sem categoria'
 // Sugestões prontas; a pessoa pode criar as dela (ex.: renda que vem de um negócio).
 export const CATEGORIAS_RENDA_SUGERIDAS = ['Salário', '13º salário', 'Férias', 'Bônus/PLR', 'Rendimentos', 'Reembolso', 'Outras rendas']
 
-// Categorias do banco (Pluggy) que o Lev já traduz sozinho para uma categoria de renda. A pessoa pode corrigir.
+// Categorias do banco (Pluggy) que o Levia já traduz sozinho para uma categoria de renda. A pessoa pode corrigir.
 const RENDA_POR_CATEGORIA: Record<string, string> = {
   'Proceeds interests and dividends': 'Rendimentos',
   // O Pluggy chama assim o JCP/dividendo que cai na conta (ex.: TAEE11). Só vale em entrada: juros cobrados (saída) seguem como gasto.

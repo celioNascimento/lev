@@ -12,7 +12,7 @@ export function validarGrupo(nome: unknown): Resultado<string> {
   const limpo = nome.replace(/\s+/g, ' ').trim()
   if (limpo.length < 1) return falha('Escolha ou escreva uma categoria.')
   if (limpo.length > 40) return falha('O nome da categoria pode ter até 40 letras.')
-  // Nome do Lev para o lançamento que a pessoa não pode ver: não vale como categoria (nem de gasto, nem de renda).
+  // Nome do Levia para o lançamento que a pessoa não pode ver: não vale como categoria (nem de gasto, nem de renda).
   if (normalizarTexto(limpo) === normalizarTexto(GRUPO_EM_PROCESSAMENTO)) return falha('Esse nome é reservado. Escolha outro.')
   return { ok: true, valor: limpo }
 }

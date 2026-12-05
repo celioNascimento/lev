@@ -14,7 +14,7 @@ export function PainelImportar({ destinos, lotes }: Props) {
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
         <section aria-label="Novo arquivo" className={cartao}>
           <h2 className="mb-1 text-xl font-medium text-zinc-900">Trazer meses anteriores</h2>
-          <p className="mb-4 text-base text-zinc-600">Escolha a conta e os arquivos baixados do app do Nubank. O Lev mostra o que é novo antes de gravar e ignora o que já existe.</p>
+          <p className="mb-4 text-base text-zinc-600">Escolha a conta e os arquivos baixados do app do Nubank. O Levia mostra o que é novo antes de gravar e ignora o que já existe.</p>
           <FormImportar destinos={destinos} />
         </section>
         <section aria-label="Importações feitas" className={cartao}>

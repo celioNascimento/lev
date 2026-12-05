@@ -1,4 +1,4 @@
-// O modelo de lista do Lev (o das Configurações): cards com um rótulo de seção e linhas com ícone, título,
+// O modelo de lista do Levia (o das Configurações): cards com um rótulo de seção e linhas com ícone, título,
 // descrição, valor ou aviso à direita e a seta. Só tipos, sem React: as telas montam os dados e
 // `components/ListaDeCards.tsx` desenha.
 

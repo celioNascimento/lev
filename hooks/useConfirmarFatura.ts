@@ -13,7 +13,7 @@ type Pedido = {
   contaId: string
   mes: string // mês do vencimento da fatura
   fechamento: string // AAAA-MM-DD, ponto de partida do campo de data
-  somaFatura: number // o que o Lev conta hoje na fatura toda
+  somaFatura: number // o que o Levia conta hoje na fatura toda
   itens: ItemConfirmacao[]
   acao: AcaoConfirmar
 }

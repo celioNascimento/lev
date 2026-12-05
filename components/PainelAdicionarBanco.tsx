@@ -17,7 +17,7 @@ export function PainelAdicionarBanco({ conexoes = [], enderecoDashboard = null }
           <ol className="list-decimal space-y-1 pl-5 text-base text-zinc-600">
             <li>Conecte o banco ou a corretora no dashboard do Pluggy, pelo botão abaixo.</li>
             <li>Copie o Item ID: ele aparece no endereço da página, depois de itemId=.</li>
-            <li>Volte aqui, cole no campo e toque em Guardar. O Lev lê o banco sozinho.</li>
+            <li>Volte aqui, cole no campo e toque em Guardar. O Levia lê o banco sozinho.</li>
           </ol>
           <div className="mt-3">
             <ListaConexoes conexoes={conexoes} />

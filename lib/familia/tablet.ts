@@ -1,7 +1,7 @@
 import { DOMINIO_INTERNO } from './filho'
 
 // Regras puras do tablet da família (sem acesso a banco nem a chaves): código curto de uso único, prazo, limite e o marcador da conta.
-// O tablet é um login com papel 'quadro': só lê o Quadro e não usa segundo fator (a única exceção do Lev; veja docs/arquitetura.md).
+// O tablet é um login com papel 'quadro': só lê o Quadro e não usa segundo fator (a única exceção do Levia; veja docs/arquitetura.md).
 
 export const VALIDADE_DO_CODIGO_DO_TABLET_MINUTOS = 10
 export const MAX_TABLETS = 3
@@ -53,4 +53,4 @@ export const loginDoTablet = (sufixo: string): string => `tablet.${sufixo.toLowe
 export const MARCA_DO_TABLET = 'tablet'
 export const ehContaDeTablet = (appMetadata: Record<string, unknown> | null | undefined): boolean => appMetadata?.[MARCA_DO_TABLET] === true
 
-export const textoDoCodigoParaOTablet = (codigoFormatado: string) => `No tablet, abra o Lev e digite o código ${codigoFormatado} (vale ${VALIDADE_DO_CODIGO_DO_TABLET_MINUTOS} minutos e só uma vez).`
+export const textoDoCodigoParaOTablet = (codigoFormatado: string) => `No tablet, abra o Levia e digite o código ${codigoFormatado} (vale ${VALIDADE_DO_CODIGO_DO_TABLET_MINUTOS} minutos e só uma vez).`

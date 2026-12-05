@@ -28,7 +28,7 @@ export async function PedidosDoQuadro() {
     <>
       <CabecalhoModulo rotulo="Pedidos" titulo="Quadro da família" modulo="quadro" />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-4">
-        {dados ? <QuadroPedidos {...dados} /> : <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">O Quadro aparece quando você faz parte de uma família no Lev.</p>}
+        {dados ? <QuadroPedidos {...dados} /> : <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">O Quadro aparece quando você faz parte de uma família no Levia.</p>}
       </main>
     </>
   )

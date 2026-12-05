@@ -9,7 +9,7 @@ import { useFaltaSegundoAparelho } from '@/hooks/useFaltaSegundoAparelho'
 import { MENU_LEV, ROTA_OUTRO_APARELHO } from '@/lib/menu-lev'
 import { sair } from '@/services/autenticacao'
 
-// O ☰ do canto esquerdo: o menu do Lev no modelo de lista (ferramentas, ajustes), o tema (linha com o valor à direita) e o Sair (card à parte, em vermelho).
+// O ☰ do canto esquerdo: o menu do Levia no modelo de lista (ferramentas, ajustes), o tema (linha com o valor à direita) e o Sair (card à parte, em vermelho).
 // Quando só há um aparelho cadastrado, o aviso para cadastrar o segundo aparece na própria linha "Cadastrar outro aparelho" (com o ponto de atenção), sem repetir o link.
 export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<number | null> } = {}) {
   const { aberto, abrir, fechar } = useAlternar()

@@ -8,7 +8,7 @@ const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
 type Props = { tag: Tag; resumo: ResumoDaTag; sugestoes: CompraDaTag[] }
 
-// Uma tag: quanto já somou, as compras que o Lev sugere para o período (você confirma) e as que já têm a tag.
+// Uma tag: quanto já somou, as compras que o Levia sugere para o período (você confirma) e as que já têm a tag.
 export function PainelTag({ tag, resumo, sugestoes }: Props) {
   return (
     <>
@@ -53,7 +53,7 @@ export function PainelTag({ tag, resumo, sugestoes }: Props) {
         <section aria-label="Compras da tag" className={cartao}>
           <h2 className="text-xl font-medium text-zinc-900">Compras com esta tag</h2>
           {resumo.compras.length === 0 ? (
-            <p className="mt-2 text-base text-zinc-600">Nenhuma compra ainda.{tag.inicio && tag.fim ? '' : ' Dê um período à tag (em ⋮) para o Lev sugerir as compras.'}</p>
+            <p className="mt-2 text-base text-zinc-600">Nenhuma compra ainda.{tag.inicio && tag.fim ? '' : ' Dê um período à tag (em ⋮) para o Levia sugerir as compras.'}</p>
           ) : (
             <ListaComprasDaTag tagId={tag.id} compras={resumo.compras} />
           )}

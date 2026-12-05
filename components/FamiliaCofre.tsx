@@ -15,7 +15,7 @@ function Liberar({ membro, cofre, cancelar }: { membro: MembroCofre; cofre: Prop
   return (
     <div className="mt-3 flex flex-col gap-3 rounded-2xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
       <p className="text-base text-zinc-900">
-        Peça a {nomeDoMembro(membro)} para abrir o Lev e olhar o código na tela dela (Cofre › Segurança). O código dela é igual a este?
+        Peça a {nomeDoMembro(membro)} para abrir o Levia e olhar o código na tela dela (Cofre › Segurança). O código dela é igual a este?
       </p>
       <CodigoConferencia chavePublica={membro.chavePublica} rotulo={`Código de ${nomeDoMembro(membro)}`} />
       <p className={ajudaTexto}>Se o código for diferente, não libere: alguém pode estar se passando por ela.</p>
@@ -60,7 +60,7 @@ export function FamiliaCofre({ cofre, familia, perfil }: Props) {
 
       {situacao === 'inativa' && (
         <div className="mt-2 flex flex-col gap-3">
-          <p className="text-base text-zinc-900">Opcional. Se você ativar, poderá escolher quais senhas ficam na Família. Tudo continua cifrado: nem o Lev consegue ler.</p>
+          <p className="text-base text-zinc-900">Opcional. Se você ativar, poderá escolher quais senhas ficam na Família. Tudo continua cifrado: nem o Levia consegue ler.</p>
           <p className={ajudaTexto}>Ninguém ganha acesso sozinho: cada adulto precisa ser liberado por quem já tem a chave, conferindo um código de 4 palavras. Quem não for liberado (por exemplo, os filhos) não vê nenhuma senha da Família.</p>
           {erro ? (
             <p role="alert" className={erroTexto}>

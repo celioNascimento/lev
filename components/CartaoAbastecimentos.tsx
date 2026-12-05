@@ -32,7 +32,7 @@ export function CartaoAbastecimentos({ veiculoId, abastecimentos, eletrico, hoje
         </div>
       )}
       {lista.length === 0 ? (
-        <p className="mt-2 text-base text-zinc-600">Nenhum registro ainda. Com dois abastecimentos de tanque cheio, o Lev mostra quanto o veículo rende.</p>
+        <p className="mt-2 text-base text-zinc-600">Nenhum registro ainda. Com dois abastecimentos de tanque cheio, o Levia mostra quanto o veículo rende.</p>
       ) : (
         <ul className="mt-2 divide-y divide-zinc-100">
           {lista.map((a) => <LinhaAbastecimento key={a.id} veiculoId={veiculoId} abastecimento={a} eletrico={eletrico} hoje={hoje} />)}

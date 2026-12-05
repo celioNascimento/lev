@@ -9,6 +9,10 @@ Objetivo do Célio: abrir o Lev ao público como **MVP declarado**, para a galer
 - Limites candidatos para o plano pago: importações por mês, pessoas na família e módulos avançados com limitações (os números ainda não foram definidos).
 - O núcleo sem Pluggy (lançamento manual + importar extratos de conta e cartão) já funciona; a importação foi validada com dados reais nos meses anteriores.
 
+## Nome
+- Escolhido em 05/12: **Levia** (de "leve", vida leve). Já trocado no código (PR de renomeação). **Falta o Célio conferir** INPI (radical "Levia" e "Lev", classes 9, 36 e 42), registro.br (`levia.com.br`) e a Play Store. Risco principal: a Lev financeira (crédito) na mesma classe.
+- Antes de publicar: se o INPI mostrar conflito, trocar `NOME_DO_APP` e os textos (candidatos: Sopro, Lume).
+
 ## Fatos da Play Store (conferidos em 05/12)
 - Conta **pessoal** criada depois de 13/11/2023: teste fechado com **12 testers por 14 dias seguidos** antes de pedir produção. Conta **de empresa** não tem essa regra, mas exige verificação (D-U-N-S).
 - App na Play que vende assinatura ou bem digital **tem de usar o Google Play Billing** (em TWA, pela Digital Goods API). Não dá para cobrar por Pix/Stripe dentro do app da loja. A taxa da Play para o Brasil ainda precisa ser conferida.

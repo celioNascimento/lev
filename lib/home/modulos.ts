@@ -1,4 +1,4 @@
-// O que os blocos de módulos mostram na tela inicial (Lista de compras, Veículos): linhas de prévia no modelo de lista do Lev.
+// O que os blocos de módulos mostram na tela inicial (Lista de compras, Veículos): linhas de prévia no modelo de lista do Levia.
 // Só regras puras: quem lê o banco entrega os dados prontos.
 
 import { rotuloDoDiaAtencao } from '@/lib/home/atencao'

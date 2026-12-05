@@ -9,7 +9,7 @@ import { ERRO_SEM_MARCAR } from '@/lib/legal/aceite'
 export type AcaoAceitarTextos = typeof aceitarTextosAcao
 export const ACAO_ACEITAR_TEXTOS: AcaoAceitarTextos = aceitarTextosAcao
 
-// Estado da tela de aceite: as duas caixas de marcar, o erro em português e o envio. Deu certo: segue para o Lev.
+// Estado da tela de aceite: as duas caixas de marcar, o erro em português e o envio. Deu certo: segue para o Levia.
 export function useAceiteDosTextos(acao: AcaoAceitarTextos) {
   const router = useRouter()
   const [aceito, setAceito] = useState(false)

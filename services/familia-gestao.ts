@@ -66,7 +66,7 @@ export async function passarParaAdulto(r: GestaoRepo, usuarioId: string, alvoId:
   const p = await preparar(r, alvoId)
   if (recusado(p)) return p
   if (!podeMudarParaAdulto(p.alvo)) return { ok: false, erro: 'Só um filho pode passar a adulto.' }
-  // Quem vira adulto entra no Lev com segundo fator: sem o código no celular dele, não tem como entrar como adulto.
+  // Quem vira adulto entra no Levia com segundo fator: sem o código no celular dele, não tem como entrar como adulto.
   if (!(await r.temSegundoFator(p.alvo.userId))) return { ok: false, erro: 'Antes, essa pessoa precisa cadastrar o código de segurança no celular dela.' }
   return gravar(() => r.mudarParaAdulto(p.ctx.casaId, usuarioId, p.alvo.userId, nomeDaPessoa(p.alvo)))
 }

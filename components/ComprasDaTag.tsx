@@ -11,7 +11,7 @@ type Acao = (d: { tagId: string; transacaoIds: string[] }) => Promise<Resposta>
 
 const linha = 'flex items-start justify-between gap-3 py-3'
 
-// As compras que o Lev sugere para a tag (as do período), todas marcadas: desmarque as que não eram e confirme.
+// As compras que o Levia sugere para a tag (as do período), todas marcadas: desmarque as que não eram e confirme.
 export function SugestoesDaTag({ tagId, compras, acao = marcarComTagAcao }: { tagId: string; compras: CompraDaTag[]; acao?: Acao }) {
   const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set(compras.map((c) => c.id)))
   const { enviando, erro, enviar } = useEnvioSaude(acao)

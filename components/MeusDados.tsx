@@ -3,12 +3,12 @@ import type { ResumoPorGrupo } from '@/services/meus-dados'
 
 type Props = { resumo: ResumoPorGrupo[]; avisos: string[] }
 
-// O que o Lev guarda sobre a pessoa (resumo por assunto) e o botão que baixa a cópia completa.
+// O que o Levia guarda sobre a pessoa (resumo por assunto) e o botão que baixa a cópia completa.
 export function MeusDados({ resumo, avisos }: Props) {
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="O que o Lev guarda" className="flex flex-col gap-3 rounded-2xl bg-lev-card p-4">
-        <h2 className="text-base font-semibold text-zinc-900">O que o Lev guarda sobre você</h2>
+      <section aria-label="O que o Levia guarda" className="flex flex-col gap-3 rounded-2xl bg-lev-card p-4">
+        <h2 className="text-base font-semibold text-zinc-900">O que o Levia guarda sobre você</h2>
         {resumo.length === 0 ? (
           <p className="text-sm text-zinc-600">Ainda não há registros.</p>
         ) : (

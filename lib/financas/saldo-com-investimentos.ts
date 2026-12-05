@@ -4,7 +4,7 @@ import type { SaldosDoMes } from './saldos'
 import type { PontoSaldo, SerieSaldo } from './serie-saldo'
 
 // O saldo das contas somado ao que está investido, para o gráfico e os números do topo da aba Mês. Funções puras.
-// Os investimentos vêm da foto diária (`historico_investimentos`), que só existe desde que o Lev comecou a gravá-la.
+// Os investimentos vêm da foto diária (`historico_investimentos`), que só existe desde que o Levia comecou a gravá-la.
 // Sem foto até o comeco do mês, não há versão com investimentos: nada é estimado. Sem previsão de rendimento:
 // o investido de hoje vale para o resto do mês.
 

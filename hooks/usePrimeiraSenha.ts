@@ -9,7 +9,7 @@ import { comLimite, mensagemDeFalha } from '@/lib/com-limite'
 export type AcaoPrimeiraSenha = typeof escolherPrimeiraSenhaAcao
 export const ACAO_PRIMEIRA_SENHA: AcaoPrimeiraSenha = escolherPrimeiraSenhaAcao
 
-// Primeiro acesso do filho: escolhe a própria senha. Deu certo: o Lev segue para o passo do código de segurança.
+// Primeiro acesso do filho: escolhe a própria senha. Deu certo: o Levia segue para o passo do código de segurança.
 export function usePrimeiraSenha(acao: AcaoPrimeiraSenha) {
   const router = useRouter()
   const [enviando, setEnviando] = useState(false)

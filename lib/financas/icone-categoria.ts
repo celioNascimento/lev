@@ -28,7 +28,7 @@ export function iconeDoGrupo(grupo: string): IconeCategoriaId {
   return ICONE_POR_GRUPO[grupo] ?? 'outros'
 }
 
-// As categorias do Lev têm uma cor cada (pela ordem da lista, para vizinhas não se parecerem); as criadas pela pessoa
+// As categorias do Levia têm uma cor cada (pela ordem da lista, para vizinhas não se parecerem); as criadas pela pessoa
 // ganham sempre a mesma cor, por uma conta simples sobre as letras do nome.
 // "Em processamento" é sempre cinza, para não parecer uma categoria de verdade.
 export const COR_EM_PROCESSAMENTO = '#d4d4d8'

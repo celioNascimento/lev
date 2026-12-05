@@ -11,7 +11,7 @@ export const maxDuration = 60
 
 export async function GET() {
   const usuario = await obterUsuarioAtual()
-  if (!usuario) return Response.json({ ok: false, erro: 'Entre no Lev para baixar seus dados.' }, { status: 401 })
+  if (!usuario) return Response.json({ ok: false, erro: 'Entre no Levia para baixar seus dados.' }, { status: 401 })
   try {
     const agora = new Date()
     const arquivo = await reunirMeusDados(criarMeusDadosRepo(criarClienteAdmin()), usuario.id, agora)

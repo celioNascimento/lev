@@ -17,7 +17,7 @@ function resumo(c: ConferenciaFatura): { texto: string; atencao: boolean } {
   return { texto: 'Sem o total do app', atencao: false }
 }
 
-// Card do total: o que o app do cartão mostra, o que o Lev leu e a diferença. As compras ficam nos cards ao lado (ConferenciaCompras).
+// Card do total: o que o app do cartão mostra, o que o Levia leu e a diferença. As compras ficam nos cards ao lado (ConferenciaCompras).
 export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPluggy }: Props) {
   const r = resumo(c)
   return (
@@ -28,12 +28,12 @@ export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPlug
       </div>
       <dl className="mt-3 text-base">
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-zinc-700">Compras lidas pelo Lev</dt>
+          <dt className="text-zinc-700">Compras lidas pelo Levia</dt>
           <dd className="font-semibold tabular-nums text-zinc-900">{formatarReais(c.soma)}</dd>
         </div>
       </dl>
       {c.situacao === 'falta' && <p className="mt-1 text-sm text-zinc-600">Falta compra nesta fatura: veja abaixo as que estão perto do fechamento em outras faturas.</p>}
-      {c.situacao === 'sobra' && <p className="mt-1 text-sm text-zinc-600">O Lev contou compra a mais: mande alguma para a fatura ao lado.</p>}
+      {c.situacao === 'sobra' && <p className="mt-1 text-sm text-zinc-600">O Levia contou compra a mais: mande alguma para a fatura ao lado.</p>}
       <div className="mt-3">
         <FormTotalFatura key={`${contaId}-${c.mes}-${digitada?.total ?? 'x'}`} contaId={contaId} mes={c.mes} atual={digitada} sugestaoPluggy={sugestaoPluggy} />
       </div>

@@ -33,7 +33,7 @@ export function NomeBanco({ nome, original, acao = salvarApelidoBancoAcao as Aca
           <form onSubmit={salvar} role="dialog" aria-modal="true" aria-labelledby={titulo} className="w-full rounded-t-3xl bg-lev-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl">
             <h2 id={titulo} className="text-xl font-medium text-zinc-900">Nome do banco</h2>
             <label className="mt-3 block text-base text-zinc-800">
-              Como aparece no Lev
+              Como aparece no Levia
               <span className="block break-words text-sm text-zinc-600">Nome no banco: {original}</span>
               <input value={apelido} onChange={(e) => setApelido(e.target.value)} maxLength={30} placeholder="Ex.: Nubank" className={campo} />
             </label>

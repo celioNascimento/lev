@@ -11,7 +11,7 @@ describe('NomeBanco', () => {
     render(<NomeBanco nome="Nu Pagamentos S.A." original="Nu Pagamentos S.A." acao={acao} />)
     fireEvent.click(screen.getByRole('button', { name: 'Renomear Nu Pagamentos S.A.' }))
     expect(screen.getByText(/Nome no banco: Nu Pagamentos S.A./)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText(/Como aparece no Lev/), { target: { value: 'Nubank' } })
+    fireEvent.change(screen.getByLabelText(/Como aparece no Levia/), { target: { value: 'Nubank' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar nome' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(acao).toHaveBeenCalledWith({ original: 'Nu Pagamentos S.A.', apelido: 'Nubank' })

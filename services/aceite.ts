@@ -35,7 +35,7 @@ export async function lerSituacaoDoAceite(r: AceiteRepo, versao: string): Promis
 export async function aceitarTextos(r: AceiteRepo, usuarioId: string, e: { aceito: unknown; pelosFilhos: unknown }, versao: string): Promise<RespostaAcao> {
   if (!marcouAceite(e.aceito)) return { ok: false, erro: ERRO_SEM_MARCAR }
   const ctx = await r.contexto()
-  if (ctx?.papel === 'filho') return { ok: false, erro: 'Quem aceita por você é o seu responsável. Peça a um adulto da família para abrir o Lev.' }
+  if (ctx?.papel === 'filho') return { ok: false, erro: 'Quem aceita por você é o seu responsável. Peça a um adulto da família para abrir o Levia.' }
   if (ctx?.papel === 'quadro') return { ok: false, erro: 'Este acesso não precisa aceitar os textos.' }
 
   try {

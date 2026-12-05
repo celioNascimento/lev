@@ -6,7 +6,7 @@ import type { RespostaAcao } from './personalizacao'
 import { ErroPluggy } from './pluggy/cliente'
 import type { ItemPluggy } from './pluggy/tipos'
 
-// Conexão guardada à mão: a pessoa cola o Item ID do Meu Pluggy e o Lev confere no Pluggy antes de guardar.
+// Conexão guardada à mão: a pessoa cola o Item ID do Meu Pluggy e o Levia confere no Pluggy antes de guardar.
 // Remover só vale para conexão que nunca carregou nada. Nada aqui apaga dado bancário já lido.
 
 export type ItemManualDeps = {
@@ -71,7 +71,7 @@ export async function removerConexaoVazia(d: ItemManualDeps, e: { conexaoId: unk
     const r = await d.removerSeNuncaCarregou(casaId, e.conexaoId, d.itemIdsDaVercel())
     if (r === 'removida') return { ok: true }
     if (r === 'nao_encontrada') return { ok: false, erro: 'Conexão não encontrada.' }
-    if (r === 'protegida') return { ok: false, erro: 'Essa conexão vem das configurações do Lev e não pode ser removida aqui.' }
+    if (r === 'protegida') return { ok: false, erro: 'Essa conexão vem das configurações do Levia e não pode ser removida aqui.' }
     return { ok: false, erro: 'Essa conexão já carregou dados e não pode ser removida por aqui.' }
   } catch (erro) {
     console.error('falha ao remover a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')

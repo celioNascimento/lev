@@ -1,6 +1,6 @@
 import { MenuLev } from '@/components/MenuLev'
 
-// A barra da tela inicial, igual à dos módulos: ☰ com o menu do Lev (módulos, tema, Sair) e o título. Sem ⋮, porque a home não tem ações.
+// A barra da tela inicial, igual à dos módulos: ☰ com o menu do Levia (módulos, tema, Sair) e o título. Sem ⋮, porque a home não tem ações.
 export function CabecalhoHome() {
   return (
     <header className="border-b border-zinc-200 bg-lev-card px-5 text-zinc-900">

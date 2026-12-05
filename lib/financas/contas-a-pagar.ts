@@ -86,7 +86,7 @@ function ocorrencia(conta: ContaAPagar, competencia: string, pagamentos: Pagamen
   }
 }
 
-// A fatura do cartão que vence no mês, mostrada na mesma lista. Não se marca à mão aqui: o Lev já sabe se foi paga
+// A fatura do cartão que vence no mês, mostrada na mesma lista. Não se marca à mão aqui: o Levia já sabe se foi paga
 // (pagamento na conta conectada ou marca na tela do cartão).
 export type LinhaFatura = {
   tipo: 'fatura'

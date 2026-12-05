@@ -1,5 +1,5 @@
 // Três números lado a lado: os das pontas menores, o do meio em destaque.
-// É o padrão do Lev para "saldo anterior · atual · previsto", "limite · usado · disponível" etc.
+// É o padrão do Levia para "saldo anterior · atual · previsto", "limite · usado · disponível" etc.
 // Com dois valores, ficam iguais e sem destaque.
 export type ValorDoTrio = { rotulo: string; valor: string; tom?: 'bom' | 'ruim' | 'destaque' }
 

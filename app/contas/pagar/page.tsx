@@ -4,7 +4,7 @@ import { ContasAPagar } from '@/components/ContasAPagar'
 import type { PedidoContas } from '@/components/ContasDoMes'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Contas a pagar | Lev' }
+export const metadata: Metadata = { title: 'Contas a pagar' }
 
 export default function PaginaContasAPagar({ searchParams }: { searchParams: PedidoContas }) {
   return (

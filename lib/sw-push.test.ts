@@ -39,7 +39,7 @@ describe('public/sw.js (aviso no celular)', () => {
     expect(s.mostrar).toHaveBeenCalledTimes(2)
   })
 
-  it('ao tocar, abre a aba Pagar numa janela nova se o Lev está fechado', async () => {
+  it('ao tocar, abre a aba Pagar numa janela nova se o Levia está fechado', async () => {
     const s = carregar()
     const espera: Promise<unknown>[] = []
     s.ouvintes.notificationclick({ notification: { close: vi.fn(), data: { url: '/contas/pagar' } }, waitUntil: (p: Promise<unknown>) => espera.push(p) })
@@ -47,7 +47,7 @@ describe('public/sw.js (aviso no celular)', () => {
     expect(s.abrir).toHaveBeenCalledWith('/contas/pagar')
   })
 
-  it('ao tocar com o Lev aberto, leva essa janela para a aba Pagar', async () => {
+  it('ao tocar com o Levia aberto, leva essa janela para a aba Pagar', async () => {
     const s = carregar()
     s.clientes.matchAll.mockResolvedValue([s.janela])
     const espera: Promise<unknown>[] = []

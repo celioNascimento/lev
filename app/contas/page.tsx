@@ -4,7 +4,7 @@ import { ContasDoMes, type PedidoContas } from '@/components/ContasDoMes'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { FaixaEspaco } from '@/components/FaixaEspaco'
 
-export const metadata: Metadata = { title: 'Como está o mês | Lev' }
+export const metadata: Metadata = { title: 'Como está o mês' }
 
 export default function PaginaContas({ searchParams }: { searchParams: PedidoContas }) {
   // A sessão e o mês escolhido são lidos no pedido, por isso ficam atrás do Suspense.

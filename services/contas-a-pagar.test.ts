@@ -121,7 +121,7 @@ describe('marcarContaPaga', () => {
 })
 
 describe('desmarcarContaPaga', () => {
-  it('apaga a marca e o gasto manual que o Lev criou', async () => {
+  it('apaga a marca e o gasto manual que o Levia criou', async () => {
     const paga: PagamentoConta = { contaId: ID, competencia: '2026-12', valorReal: 100, pagoEm: HOJE, forma: 'dinheiro', transacaoId: LANC }
     const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(paga) })
     const manual = manualFalso()

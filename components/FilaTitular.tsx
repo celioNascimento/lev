@@ -59,7 +59,7 @@ export function FilaTitular({ pedidos, agora = new Date(), limiteAtingido = fals
   return (
     <div className="flex flex-col gap-4">
       <p className="text-base text-zinc-700">
-        {emAberto === 0 ? 'Nenhum pedido em aberto.' : `${emAberto} ${emAberto === 1 ? 'pedido em aberto' : 'pedidos em aberto'}.`} O Lev ainda não avisa por e-mail: confira esta
+        {emAberto === 0 ? 'Nenhum pedido em aberto.' : `${emAberto} ${emAberto === 1 ? 'pedido em aberto' : 'pedidos em aberto'}.`} O Levia ainda não avisa por e-mail: confira esta
         fila (o destaque começa {AVISO_PRAZO_DIAS} dias antes do prazo).
       </p>
       {limiteAtingido && <p className={classeAviso}>Só os pedidos mais recentes aparecem aqui. Os mais antigos continuam no banco.</p>}

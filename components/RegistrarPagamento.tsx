@@ -63,7 +63,7 @@ export function RegistrarPagamento({ contaId, mes, hoje, pagaEm, pagaNoBanco = f
             Dia em que a fatura foi paga
             <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} className={campo} />
           </label>
-          <p className="mt-1 text-sm text-zinc-600">Use quando o pagamento saiu de outra conta. O Lev só marca a fatura como paga; nada é lançado na conta.</p>
+          <p className="mt-1 text-sm text-zinc-600">Use quando o pagamento saiu de outra conta. O Levia só marca a fatura como paga; nada é lançado na conta.</p>
           <button type="submit" disabled={marcar.enviando} className="mt-3 min-h-11 rounded-full bg-lev-azul px-5 text-base font-semibold text-white disabled:opacity-60">
             Confirmar pagamento
           </button>

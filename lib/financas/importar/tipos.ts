@@ -12,7 +12,7 @@ export type LinhaImportada = {
 
 export type LeituraArquivo = {
   linhas: LinhaImportada[]
-  // Linhas que o Lev não importa de propósito (ex.: "Pagamento recebido" do cartão).
+  // Linhas que o Levia não importa de propósito (ex.: "Pagamento recebido" do cartão).
   ignoradas: number
   // Linhas que não deu para entender: o texto original, para a pessoa conferir.
   invalidas: string[]

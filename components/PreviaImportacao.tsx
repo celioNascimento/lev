@@ -8,7 +8,7 @@ type Props = { arquivos: PreviaArquivo[]; contaTipo: TipoConta; meses: Record<st
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-// O que o Lev entendeu de cada arquivo, antes de gravar qualquer coisa.
+// O que o Levia entendeu de cada arquivo, antes de gravar qualquer coisa.
 export function PreviaImportacao({ arquivos, contaTipo, meses, aoMudarMes }: Props) {
   return (
     <ul className="flex flex-col gap-3">

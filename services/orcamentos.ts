@@ -19,7 +19,7 @@ export interface OrcamentosRepo {
   // Desfaz a exclusão da linha, se houver (sub nulo = a categoria). Repetir é seguro.
   desfazerExclusao(casaId: string, grupo: string, sub: string | null): Promise<void>
   categoriaExcluida(casaId: string, grupo: string): Promise<boolean>
-  // As categorias que existem: as do Lev e as que a pessoa criou.
+  // As categorias que existem: as do Levia e as que a pessoa criou.
   categoriasExistentes(): Promise<string[]>
   criarCategoria(casaId: string, nome: string): Promise<void>
 }

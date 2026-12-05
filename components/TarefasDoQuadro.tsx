@@ -25,7 +25,7 @@ export async function TarefasDoQuadro() {
         {contexto && dados ? (
           <QuadroTarefas tarefas={dados[0]} membros={dados[1]} eu={usuario.id} papel={contexto.papel} hoje={hoje} />
         ) : (
-          <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">O Quadro aparece quando você faz parte de uma família no Lev.</p>
+          <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">O Quadro aparece quando você faz parte de uma família no Levia.</p>
         )}
       </main>
     </>

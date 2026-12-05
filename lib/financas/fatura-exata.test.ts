@@ -45,13 +45,13 @@ describe('conferirFatura', () => {
     const c = conferirFatura(dados, '2026-12', '2026-11-28', CFG, dig(190.5), false)
     expect(c).toMatchObject({ situacao: 'confere', diferenca: 0 })
   })
-  it('app maior que o Lev: falta; marca a compra vizinha que fecha a diferença', () => {
+  it('app maior que o Levia: falta; marca a compra vizinha que fecha a diferença', () => {
     const c = conferirFatura(dados, '2026-12', '2026-11-28', CFG, dig(270.5), false)
     expect(c).toMatchObject({ situacao: 'falta', diferenca: 80 })
     expect(c.vizinhas.find((v) => v.valor === 80)?.fechaDiferenca).toBe(true)
     expect(c.vizinhas.find((v) => v.valor === 30)?.fechaDiferenca).toBe(false)
   })
-  it('app menor que o Lev: sobra; marca a compra daqui que fecha a diferença', () => {
+  it('app menor que o Levia: sobra; marca a compra daqui que fecha a diferença', () => {
     const c = conferirFatura(dados, '2026-12', '2026-11-28', CFG, dig(130.5), false)
     expect(c).toMatchObject({ situacao: 'sobra', diferenca: -60 })
     expect(c.compras.find((i) => i.id === 'limite')?.fechaDiferenca).toBe(true)

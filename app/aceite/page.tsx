@@ -10,7 +10,7 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import { lerSituacaoDoAceite } from '@/services/aceite'
 import { criarAceiteRepo } from '@/services/aceite-repo'
 
-export const metadata: Metadata = { title: 'Termos e privacidade | Lev', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Termos e privacidade', robots: { index: false, follow: false } }
 
 export default function PaginaAceite() {
   return (
@@ -30,7 +30,7 @@ async function AceiteDaRota() {
       <div className="flex w-full max-w-sm flex-col gap-8">
         <header className="flex flex-col items-center gap-4 text-center">
           <Logo largura={96} />
-          <h1 className="sr-only">Lev</h1>
+          <h1 className="sr-only">Levia</h1>
           <p className="text-2xl font-semibold text-zinc-900">Termos e privacidade</p>
         </header>
         <AceiteDosTextos situacao={situacao} />

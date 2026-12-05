@@ -1,4 +1,4 @@
-// Lista das ferramentas do Lev. Fica fora dos componentes para a home e os testes
+// Lista das ferramentas do Levia. Fica fora dos componentes para a home e os testes
 // usarem a mesma fonte. Cada ferramenta só é "disponível" quando a tela existir.
 
 import type { IconeLista, SecaoLista } from './lista-padrao'
@@ -37,7 +37,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     id: 'cofre',
     icone: 'cofre',
     titulo: 'Cofre de senhas',
-    descricao: 'Guarde suas senhas e notas seguras, cifradas no seu aparelho: nem o Lev consegue ler.',
+    descricao: 'Guarde suas senhas e notas seguras, cifradas no seu aparelho: nem o Levia consegue ler.',
     disponivel: true,
     href: '/cofre',
   },

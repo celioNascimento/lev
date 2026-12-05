@@ -25,7 +25,7 @@ export function CartaoVencimentos({ veiculoId, vencimentos }: { veiculoId: strin
       </div>
       {novo.aberto && <div className="mt-3"><FormVencimento veiculoId={veiculoId} faltam={faltam} aoSalvar={novo.fechar} /></div>}
       {itens.length === 0 && !novo.aberto ? (
-        <p className="mt-2 text-base text-zinc-600">Cadastre o IPVA, o licenciamento e o seguro com a data de vencimento. O Lev avisa aqui quando estiver perto e você decide se cria a conta a pagar.</p>
+        <p className="mt-2 text-base text-zinc-600">Cadastre o IPVA, o licenciamento e o seguro com a data de vencimento. O Levia avisa aqui quando estiver perto e você decide se cria a conta a pagar.</p>
       ) : (
         <ul className="mt-2 divide-y divide-zinc-100">
           {itens.map((v) => <LinhaVencimento key={v.id} vencimento={v} />)}

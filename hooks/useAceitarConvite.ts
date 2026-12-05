@@ -35,7 +35,7 @@ export function useAceitarConvite(codigo: string, acao: AcaoAceitar) {
         setErro(r.erro)
         return
       }
-      // O login já foi feito pelo servidor; o Lev leva a pessoa ao passo do aparelho (2º fator).
+      // O login já foi feito pelo servidor; o Levia leva a pessoa ao passo do aparelho (2º fator).
       router.replace('/')
       router.refresh()
     } catch (e) {

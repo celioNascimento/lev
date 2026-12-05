@@ -5,7 +5,7 @@
 // QUANDO O E-MAIL DO CANAL DE PRIVACIDADE ESTIVER DEFINIDO: preencher `emailPrivacidade`.
 
 export type Controlador = {
-  // Pessoa física responsável pelo Lev até a abertura da empresa.
+  // Pessoa física responsável pelo Levia até a abertura da empresa.
   nome: string
   razaoSocial: string | null
   cnpj: string | null
@@ -34,5 +34,5 @@ export function fraseDoCanal(c: Controlador): string {
   if (c.emailPrivacidade) {
     return `Fale com o canal de privacidade pelo e-mail ${c.emailPrivacidade}. Respondemos em até ${c.prazoRespostaDias} dias.`
   }
-  return 'O e-mail do canal de privacidade será publicado aqui antes do lançamento público do Lev.'
+  return 'O e-mail do canal de privacidade será publicado aqui antes do lançamento público do Levia.'
 }

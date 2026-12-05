@@ -66,7 +66,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   )
 
   const hojeDia = diaDeHoje()
-  // Fatura em aberto: o total digitado, senão o saldo do banco (só antes do fechamento), senão a soma do Lev.
+  // Fatura em aberto: o total digitado, senão o saldo do banco (só antes do fechamento), senão a soma do Levia.
   const faturaAbertaDe = (transacoes: Awaited<ReturnType<typeof listarTransacoes>>) =>
     faturaEmAbertoDaCasa({
       transacoes,

@@ -20,7 +20,7 @@ describe('PainelConferirFatura', () => {
     montar()
     expect(screen.getByRole('heading', { name: 'Conferir fatura com o app' })).toBeTruthy()
     expect(screen.getByText('Nubank')).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'Conferir com o app do cartão' })).getByText('Compras lidas pelo Lev')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Conferir com o app do cartão' })).getByText('Compras lidas pelo Levia')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Compras desta fatura' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Compras de faturas ao lado' })).toBeTruthy()
     // As faturas anteriores não ficam mais numa faixa que desliza: o mês se troca na barra.

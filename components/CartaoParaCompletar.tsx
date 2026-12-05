@@ -47,7 +47,7 @@ export function CartaoParaCompletar({ veiculoId, compras, eletrico, hoje, acoes 
   return (
     <section aria-label="Para completar" className={cartao}>
       <h2 className="text-xl font-medium text-zinc-900">Para completar</h2>
-      <p className="mt-1 text-base text-zinc-600">Compras de combustível sem {eletrico ? 'kWh' : 'litros'} e km. Complete para o Lev calcular o consumo.</p>
+      <p className="mt-1 text-base text-zinc-600">Compras de combustível sem {eletrico ? 'kWh' : 'litros'} e km. Complete para o Levia calcular o consumo.</p>
       <ul className="mt-2 divide-y divide-zinc-100">
         {compras.map((c) => (
           <li key={c.gastoId} className="py-3">

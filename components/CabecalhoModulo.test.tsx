@@ -43,7 +43,7 @@ describe('CabecalhoModulo: barra limpa, sem a marca', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Investimentos' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mais ações' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /Lev, início/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Levia, início/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Voltar/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull()
   })

@@ -146,7 +146,7 @@ describe('incluirOrcamentoLinha', () => {
     expect(repo.desfazerExclusao).toHaveBeenCalledWith('casa-1', 'Pets', null)
     expect(repo.salvarTetosGrupo).toHaveBeenCalledWith('casa-1', [{ grupo: 'Pets', teto: 150.5 }])
   })
-  it('nome de categoria que já existe (do Lev ou da pessoa, sem olhar caixa e acento): usa o nome dela, não cria outra e traz de volta', async () => {
+  it('nome de categoria que já existe (do Levia ou da pessoa, sem olhar caixa e acento): usa o nome dela, não cria outra e traz de volta', async () => {
     const repo = repoFalso()
     await incluirOrcamentoLinha(repo, { grupo: 'saude', teto: 300 })
     await incluirOrcamentoLinha(repo, { grupo: 'viagem', teto: 400 })

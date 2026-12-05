@@ -1,4 +1,4 @@
-// Service worker do Lev: só recebe os avisos (Web Push) e abre a tela certa ao tocar. Não guarda nada em cache.
+// Service worker do Levia: só recebe os avisos (Web Push) e abre a tela certa ao tocar. Não guarda nada em cache.
 
 // Só abre caminhos DO PRÓPRIO site ("/contas/pagar"), nunca outro endereço.
 function caminhoSeguro(url) {

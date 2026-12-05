@@ -17,7 +17,7 @@ export function AtualizarAgora({ acao = atualizarAgoraAcao }: Props) {
       {erro && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{erro}</p>}
       {fase === 'pronto' && (
         <p role="status" className="mt-2 text-base text-lev-verde">
-          Pedido enviado. O Lev está lendo os bancos e a lista acima se atualiza sozinha. Você pode fechar a tela.
+          Pedido enviado. O Levia está lendo os bancos e a lista acima se atualiza sozinha. Você pode fechar a tela.
         </p>
       )}
     </div>

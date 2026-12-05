@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasConferencia } from '@/components/ContasConferencia'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Conferência | Lev' }
+export const metadata: Metadata = { title: 'Conferência' }
 
 export default function PaginaConferencia() {
   return (

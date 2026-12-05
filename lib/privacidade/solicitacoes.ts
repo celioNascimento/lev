@@ -1,8 +1,8 @@
 // Regras puras dos pedidos do titular (LGPD art. 18; PR 5). Sem React e sem banco.
 //
 // A pessoa abre um pedido em /titular; o encarregado (hoje só o Célio) responde em até 15 dias corridos, pela fila em /titular/fila.
-// O Lev ainda não envia e-mail: a resposta aparece dentro de /titular, e a fila só lembra do prazo (nenhuma ação automática).
-// Dois direitos não viram pedido, porque a própria tela do Lev já resolve na hora: excluir a conta e retirar a autorização de um banco.
+// O Levia ainda não envia e-mail: a resposta aparece dentro de /titular, e a fila só lembra do prazo (nenhuma ação automática).
+// Dois direitos não viram pedido, porque a própria tela do Levia já resolve na hora: excluir a conta e retirar a autorização de um banco.
 
 import { CONTROLADOR } from '@/lib/legal/controlador'
 
@@ -18,11 +18,11 @@ export const VARIAVEL_DO_ENCARREGADO = 'LEV_ENCARREGADO_USER_ID'
 export type TipoDeSolicitacao = 'acesso' | 'correcao' | 'anonimizacao_bloqueio' | 'portabilidade' | 'compartilhamento' | 'oposicao' | 'outro'
 
 export const TIPOS_DE_SOLICITACAO: { tipo: TipoDeSolicitacao; rotulo: string; ajuda: string }[] = [
-  { tipo: 'acesso', rotulo: 'Saber o que o Lev guarda sobre mim', ajuda: 'A cópia dos seus dados você baixa na hora em "Meus dados". Use este pedido para o que ela não traz, como dados da Família.' },
+  { tipo: 'acesso', rotulo: 'Saber o que o Levia guarda sobre mim', ajuda: 'A cópia dos seus dados você baixa na hora em "Meus dados". Use este pedido para o que ela não traz, como dados da Família.' },
   { tipo: 'correcao', rotulo: 'Corrigir um dado', ajuda: 'O seu nome e o seu aniversário você muda na hora em "Meu perfil". Use este pedido para o resto.' },
   { tipo: 'anonimizacao_bloqueio', rotulo: 'Anonimizar ou bloquear dados', ajuda: 'Diga quais dados e por quê.' },
   { tipo: 'portabilidade', rotulo: 'Levar meus dados para outro serviço', ajuda: 'O arquivo de "Meus dados" já vem em JSON. Conte o que mais você precisa.' },
-  { tipo: 'compartilhamento', rotulo: 'Saber com quem meus dados foram compartilhados', ajuda: 'Os serviços que ajudam o Lev estão na Política de Privacidade.' },
+  { tipo: 'compartilhamento', rotulo: 'Saber com quem meus dados foram compartilhados', ajuda: 'Os serviços que ajudam o Levia estão na Política de Privacidade.' },
   { tipo: 'oposicao', rotulo: 'Me opor a um tratamento', ajuda: 'Diga qual tratamento e o motivo.' },
   { tipo: 'outro', rotulo: 'Outro assunto de privacidade', ajuda: 'Conte o que você precisa.' },
 ]
@@ -30,7 +30,7 @@ export const TIPOS_DE_SOLICITACAO: { tipo: TipoDeSolicitacao; rotulo: string; aj
 const TIPOS_VALIDOS = new Set<string>(TIPOS_DE_SOLICITACAO.map((t) => t.tipo))
 export const rotuloDoTipo = (tipo: string): string => TIPOS_DE_SOLICITACAO.find((t) => t.tipo === tipo)?.rotulo ?? 'Pedido'
 
-// O que a pessoa quer resolver e que NÃO vira pedido: a tela do Lev faz na hora.
+// O que a pessoa quer resolver e que NÃO vira pedido: a tela do Levia faz na hora.
 export const ORIENTACOES_SEM_PEDIDO: { rotulo: string; texto: string; href: string; link: string }[] = [
   { rotulo: 'Excluir minha conta', texto: 'Você pede a exclusão direto na tela, com 30 dias para desistir.', href: '/excluir-conta', link: 'Ir para a exclusão' },
   { rotulo: 'Retirar a autorização de um banco', texto: 'Cada banco conectado tem o botão de retirar a autorização, e a leitura para na hora.', href: '/contas/configuracoes/adicionar-banco', link: 'Ver meus bancos' },

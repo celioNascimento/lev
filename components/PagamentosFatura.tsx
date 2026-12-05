@@ -68,7 +68,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
               </button>
             ))}
           </div>
-          <p className="mt-1 text-sm text-zinc-600">Por enquanto o Lev conta em {nomeDoMes(p.mesSugerido)}, pelo vencimento.</p>
+          <p className="mt-1 text-sm text-zinc-600">Por enquanto o Levia conta em {nomeDoMes(p.mesSugerido)}, pelo vencimento.</p>
         </>
       )}
       {a.erro && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{a.erro}</p>}

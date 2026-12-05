@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { TarefasDoQuadro } from '@/components/TarefasDoQuadro'
 
-export const metadata: Metadata = { title: 'Tarefas | Lev' }
+export const metadata: Metadata = { title: 'Tarefas' }
 
 export default function PaginaTarefas() {
   return (

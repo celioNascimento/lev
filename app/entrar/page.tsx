@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 import { TelaEntrar } from '@/components/TelaEntrar'
 
-export const metadata: Metadata = { title: 'Entrar | Lev' }
+export const metadata: Metadata = { title: 'Entrar' }
 
 export default function PaginaEntrar() {
   return (
@@ -14,7 +14,7 @@ export default function PaginaEntrar() {
           <div className="aparecer">
             <Logo largura={112} />
           </div>
-          <h1 className="sr-only">Lev</h1>
+          <h1 className="sr-only">Levia</h1>
           {/* Fio fino da marca: azul que vira dourado. */}
           <div aria-hidden="true" className="aparecer h-px w-16 bg-gradient-to-r from-lev-azul to-lev-ouro" style={{ animationDelay: '120ms' }} />
           <div className="aparecer" style={{ animationDelay: '200ms' }}>

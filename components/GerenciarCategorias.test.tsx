@@ -66,7 +66,7 @@ describe('LinhaCategoria', () => {
 })
 
 describe('PainelCategorias', () => {
-  it('separa as suas das do Lev e explica quando ainda não há nenhuma sua', () => {
+  it('separa as suas das do Levia e explica quando ainda não há nenhuma sua', () => {
     render(<PainelCategorias proprias={[]} doLev={['Mercado', 'Saúde']} />)
     expect(screen.getByText(/ainda não criou nenhuma/)).toBeTruthy()
     expect(screen.getByText('Saúde')).toBeTruthy()

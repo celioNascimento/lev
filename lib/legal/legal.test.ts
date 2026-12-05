@@ -6,7 +6,7 @@ import type { TextoLegal } from './tipos'
 import { DATA_ATUALIZACAO, VERSAO_DOCUMENTOS } from './versoes'
 
 const comEmail: Controlador = { ...CONTROLADOR, emailPrivacidade: 'privacidade@exemplo.com.br' }
-const comEmpresa: Controlador = { ...comEmail, razaoSocial: 'Lev Tecnologia Ltda', cnpj: '00.000.000/0001-00' }
+const comEmpresa: Controlador = { ...comEmail, razaoSocial: 'Levia Tecnologia Ltda', cnpj: '00.000.000/0001-00' }
 
 function textoTodo(t: TextoLegal): string {
   return t.secoes.flatMap((s) => [s.titulo, ...s.paragrafos, ...(s.itens ?? [])]).join('\n')
@@ -81,7 +81,7 @@ describe('Política de Privacidade: o que ela precisa dizer', () => {
 describe('Termos de Uso: o que eles precisam dizer', () => {
   const t = textoTodo(montarTermos(CONTROLADOR))
 
-  it('diz que o Lev não é banco nem consultoria e que não movimenta dinheiro', () => {
+  it('diz que o Levia não é banco nem consultoria e que não movimenta dinheiro', () => {
     expect(t).toContain('não é banco')
     expect(t).toContain('não movimenta')
   })
@@ -118,14 +118,14 @@ describe('controlador e canal de privacidade', () => {
 
   it('mostra a pessoa física, ou a empresa quando houver', () => {
     expect(nomeDoControlador(CONTROLADOR)).toBe('Célio Roberto Ramos do Nascimento')
-    expect(nomeDoControlador(comEmpresa)).toBe('Lev Tecnologia Ltda (CNPJ 00.000.000/0001-00)')
-    expect(textoTodo(montarPolitica(comEmpresa))).toContain('Lev Tecnologia Ltda')
-    expect(textoTodo(montarTermos(comEmpresa))).toContain('Lev Tecnologia Ltda')
+    expect(nomeDoControlador(comEmpresa)).toBe('Levia Tecnologia Ltda (CNPJ 00.000.000/0001-00)')
+    expect(textoTodo(montarPolitica(comEmpresa))).toContain('Levia Tecnologia Ltda')
+    expect(textoTodo(montarTermos(comEmpresa))).toContain('Levia Tecnologia Ltda')
     expect(textoTodo(montarPolitica(comEmpresa))).not.toContain('Célio Roberto')
   })
 
   it('empresa sem CNPJ ainda mostra só o nome da empresa', () => {
-    expect(nomeDoControlador({ ...comEmpresa, cnpj: null })).toBe('Lev Tecnologia Ltda')
+    expect(nomeDoControlador({ ...comEmpresa, cnpj: null })).toBe('Levia Tecnologia Ltda')
   })
 
   it('o prazo de resposta é de 15 dias (LGPD, art. 19, II)', () => {

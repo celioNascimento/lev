@@ -1,4 +1,4 @@
-// Espaços do Lev: a FAMÍLIA (compartilhada) e o MEU (só da pessoa). "Tudo" é só uma forma de olhar os dois juntos.
+// Espaços do Levia: a FAMÍLIA (compartilhada) e o MEU (só da pessoa). "Tudo" é só uma forma de olhar os dois juntos.
 // Regras puras, sem rede e sem Next, para testar fácil.
 
 export const ESPACOS = ['tudo', 'meu', 'familia'] as const

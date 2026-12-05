@@ -10,8 +10,8 @@ type Props = { situacao: SituacaoDoAceite; acao?: AcaoAceitarTextos } // `acao`:
 const classeCaixa = 'mt-1 h-5 w-5 shrink-0 rounded border-zinc-300'
 const classeLink = 'font-medium text-lev-destaque underline'
 
-// Tela que cobre o Lev até a pessoa aceitar a versão atual dos Termos de Uso e da Política de Privacidade.
-// Filho (menor) não aceita: a tela explica que o responsável precisa abrir o Lev e aceitar por ele.
+// Tela que cobre o Levia até a pessoa aceitar a versão atual dos Termos de Uso e da Política de Privacidade.
+// Filho (menor) não aceita: a tela explica que o responsável precisa abrir o Levia e aceitar por ele.
 export function AceiteDosTextos({ situacao, acao = ACAO_ACEITAR_TEXTOS }: Props) {
   const c = useAceiteDosTextos(acao)
 
@@ -19,7 +19,7 @@ export function AceiteDosTextos({ situacao, acao = ACAO_ACEITAR_TEXTOS }: Props)
     return (
       <section aria-label="Aceite pendente" className="flex flex-col gap-4">
         <p className="text-base text-zinc-700">
-          Os textos do Lev foram atualizados. Como você é menor de idade, um adulto responsável precisa abrir o Lev e aceitar por você. Depois disso, você volta a usar tudo normalmente.
+          Os textos do Levia foram atualizados. Como você é menor de idade, um adulto responsável precisa abrir o Levia e aceitar por você. Depois disso, você volta a usar tudo normalmente.
         </p>
         <p className="text-base text-zinc-700">
           Se quiser, você pode ler os <Link href="/termos" className={classeLink}>Termos de Uso</Link> e a <Link href="/privacidade" className={classeLink}>Política de Privacidade</Link>.
@@ -42,7 +42,7 @@ export function AceiteDosTextos({ situacao, acao = ACAO_ACEITAR_TEXTOS }: Props)
       }}
     >
       <p className="text-base text-zinc-700">
-        Antes de continuar, leia os <Link href="/termos" className={classeLink}>Termos de Uso</Link> e a <Link href="/privacidade" className={classeLink}>Política de Privacidade</Link> do Lev. Eles explicam quais dados o Lev guarda, para quê, e como você pode pedir a exclusão.
+        Antes de continuar, leia os <Link href="/termos" className={classeLink}>Termos de Uso</Link> e a <Link href="/privacidade" className={classeLink}>Política de Privacidade</Link> do Levia. Eles explicam quais dados o Levia guarda, para quê, e como você pode pedir a exclusão.
       </p>
       <label className="flex items-start gap-3 text-base text-zinc-900">
         <input type="checkbox" checked={c.aceito} onChange={(e) => c.setAceito(e.target.checked)} className={classeCaixa} />
@@ -51,7 +51,7 @@ export function AceiteDosTextos({ situacao, acao = ACAO_ACEITAR_TEXTOS }: Props)
       {situacao.podeAceitarPelosFilhos && nomes.length > 0 && (
         <label className="flex items-start gap-3 text-base text-zinc-900">
           <input type="checkbox" checked={c.pelosFilhos} onChange={(e) => c.setPelosFilhos(e.target.checked)} className={classeCaixa} />
-          <span>Sou responsável por {nomes.join(', ')} e aceito os textos por {nomes.length > 1 ? 'eles' : 'ele(a)'}. Sem isso, {nomes.length > 1 ? 'eles não conseguem' : 'ele(a) não consegue'} usar o Lev.</span>
+          <span>Sou responsável por {nomes.join(', ')} e aceito os textos por {nomes.length > 1 ? 'eles' : 'ele(a)'}. Sem isso, {nomes.length > 1 ? 'eles não conseguem' : 'ele(a) não consegue'} usar o Levia.</span>
         </label>
       )}
       {c.erro && (

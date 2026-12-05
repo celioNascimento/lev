@@ -1,4 +1,4 @@
-// Formatos devolvidos pela API do Pluggy (só os campos que o Lev usa).
+// Formatos devolvidos pela API do Pluggy (só os campos que o Levia usa).
 // Fonte: https://docs.pluggy.ai/openapi/pluggy-api.json
 
 export type ContaPluggy = {

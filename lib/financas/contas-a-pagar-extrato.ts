@@ -6,7 +6,7 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 //  - "Parece paga": conta ainda não paga, com uma saída parecida no extrato (valor até 10% do estimado, até 5 dias do vencimento).
 //    Se a saída é da MESMA categoria da conta, a busca se amplia: até 10 dias do vencimento e valor até 50% do estimado
 //    (30% quando a conta não tem subcategoria, pois a categoria sozinha é um sinal mais fraco). Continua só sugerindo.
-//  - "Parece o mesmo pagamento": conta paga em dinheiro (gasto manual criado pelo Lev) e agora o extrato trouxe uma saída
+//  - "Parece o mesmo pagamento": conta paga em dinheiro (gasto manual criado pelo Levia) e agora o extrato trouxe uma saída
 //    de valor igual, até 5 dias do dia do pagamento. Evita contar o mesmo pagamento duas vezes.
 
 export const JANELA_DIAS_EXTRATO = 5

@@ -34,7 +34,7 @@ export type DestinoDaFamilia =
   | { tipo: 'familia_apagada' }
 
 // O que acontece com a Família quando esta pessoa sai. Mesma regra da função do banco: com outros adultos, a Família segue;
-// sendo o último adulto, passa ao filho cadastrado há mais tempo (o Lev não guarda idade, então a ordem de cadastro é o que existe);
+// sendo o último adulto, passa ao filho cadastrado há mais tempo (o Levia não guarda idade, então a ordem de cadastro é o que existe);
 // sem filho, a Família é apagada.
 export function destinoDaFamilia(usuarioId: string, membros: MembroDaFamilia[]): DestinoDaFamilia {
   if (!membros.some((m) => m.userId === usuarioId)) return { tipo: 'sem_familia' }

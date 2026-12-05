@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { ICONES_LISTA } from '@/components/icones-lista'
 import type { ItemLista, SecaoLista, TomLista, VarianteLista } from '@/lib/lista-padrao'
 
-// O modelo de lista do Lev (o das Configurações): um card por seção, com o rótulo no alto e linhas com
+// O modelo de lista do Levia (o das Configurações): um card por seção, com o rótulo no alto e linhas com
 // ícone, título, descrição, valor ou aviso à direita e a seta. Telas, menus ☰ e ⋮ usam este mesmo desenho.
 
 const TONS: Record<TomLista, string> = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho', atencao: 'text-amber-800' }

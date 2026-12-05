@@ -19,7 +19,7 @@ export function FormItemId({ acao = guardarItemIdAcao }: Props) {
       }}
     >
       <label htmlFor="item-id" className="text-base text-zinc-900">Já tem o Item ID?</label>
-      <p className="text-sm text-zinc-600">Cole o Item ID, ou o endereço inteiro da página do dashboard. O Lev confere no Pluggy antes de guardar.</p>
+      <p className="text-sm text-zinc-600">Cole o Item ID, ou o endereço inteiro da página do dashboard. O Levia confere no Pluggy antes de guardar.</p>
       <input
         id="item-id"
         value={itemId}
@@ -38,7 +38,7 @@ export function FormItemId({ acao = guardarItemIdAcao }: Props) {
       <p className="mt-1 text-sm text-zinc-600">{TEXTO_OPEN_FINANCE.explicacao}</p>
       <button type="submit" disabled={ocupado} className={`${botao} mt-2`}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
       {erro && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{erro}</p>}
-      {guardou && <p role="status" className="mt-2 text-base text-lev-verde">Guardado. O Lev já está lendo o banco; você pode fechar a tela.</p>}
+      {guardou && <p role="status" className="mt-2 text-base text-lev-verde">Guardado. O Levia já está lendo o banco; você pode fechar a tela.</p>}
     </form>
   )
 }

@@ -1,7 +1,7 @@
 import { ehPagamentoRecebido } from './cartao-csv'
 import type { LeituraArquivo } from './tipos'
 
-// OFX do cartão Nubank. No cartão o OFX manda compra negativa; o Lev usa a convenção do Pluggy (compra positiva).
+// OFX do cartão Nubank. No cartão o OFX manda compra negativa; o Levia usa a convenção do Pluggy (compra positiva).
 
 const tag = (bloco: string, nome: string) => new RegExp(`<${nome}>([^<\\r\\n]*)`, 'i').exec(bloco)?.[1]?.trim() ?? ''
 

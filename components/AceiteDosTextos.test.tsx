@@ -29,7 +29,7 @@ describe('AceiteDosTextos', () => {
     expect(screen.getByRole('alert').textContent).toContain('Marque')
     expect(acao).not.toHaveBeenCalled()
   })
-  it('marcado, envia e segue para o Lev', async () => {
+  it('marcado, envia e segue para o Levia', async () => {
     const acao = vi.fn(async () => ({ ok: true as const }))
     render(<AceiteDosTextos situacao={adulto} acao={acao} />)
     fireEvent.click(screen.getByRole('checkbox', { name: /Li e concordo/ }))
@@ -60,7 +60,7 @@ describe('AceiteDosTextos', () => {
   it('filho: não tem caixa para marcar, só a explicação e o Sair', () => {
     render(<AceiteDosTextos situacao={filho} acao={vi.fn()} />)
     expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(screen.getByText(/responsável precisa abrir o Lev/)).toBeTruthy()
+    expect(screen.getByText(/responsável precisa abrir o Levia/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy()
   })
 })

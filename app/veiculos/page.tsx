@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { VeiculosLista } from '@/components/VeiculosLista'
 
-export const metadata: Metadata = { title: 'Veículos | Lev' }
+export const metadata: Metadata = { title: 'Veículos' }
 
 export default function PaginaVeiculos({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
   // A sessão é lida no pedido, por isso fica atrás do Suspense.

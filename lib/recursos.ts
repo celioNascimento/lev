@@ -1,4 +1,4 @@
-// Liga e desliga partes do Lev por variável de ambiente, para a versão pública (MVP) poder rodar
+// Liga e desliga partes do Levia por variável de ambiente, para a versão pública (MVP) poder rodar
 // sem a conexão automática com o banco. Só regras puras; vale no servidor e no navegador.
 //
 // NEXT_PUBLIC_CONEXAO_BANCARIA=desligada  → esconde e bloqueia a conexão (Pluggy) e a leitura automática.

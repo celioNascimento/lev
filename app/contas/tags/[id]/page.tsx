@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasTag } from '@/components/ContasTag'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Tag | Lev' }
+export const metadata: Metadata = { title: 'Tag' }
 
 export default function PaginaTag({ params }: { params: Promise<{ id: string }> }) {
   return (

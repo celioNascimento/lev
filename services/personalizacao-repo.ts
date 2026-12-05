@@ -75,7 +75,7 @@ export async function listarCategoriasRendaUsuario(db: SupabaseClient): Promise<
   return (data ?? []).map((c) => String(c.nome))
 }
 
-// As regras e as listas de categorias que a pessoa pode escolher (as do Lev mais as suas): `grupos` para gastos, `gruposRenda` para entradas.
+// As regras e as listas de categorias que a pessoa pode escolher (as do Levia mais as suas): `grupos` para gastos, `gruposRenda` para entradas.
 export async function carregarCategorias(db: SupabaseClient): Promise<{ regras: RegraUsuario[]; grupos: string[]; gruposRenda: string[] }> {
   const [regras, extras, extrasRenda] = await Promise.all([listarRegras(db), listarCategoriasUsuario(db), listarCategoriasRendaUsuario(db)])
   return { regras, grupos: gruposDisponiveis(regras, extras), gruposRenda: gruposDeRenda(regras, extrasRenda) }

@@ -43,7 +43,7 @@ export function FormNome({ nomeAtual, rotuloBotao = 'Salvar', aoSalvar, acao = s
         className="block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base"
       />
       <p id="nome-ajuda" className="text-sm text-zinc-600">
-        É o nome que as pessoas da sua casa veem no Lev (até {NOME_MAX} letras).
+        É o nome que as pessoas da sua casa veem no Levia (até {NOME_MAX} letras).
       </p>
       {f.erro ? (
         <p role="alert" className="text-sm font-medium text-red-700">

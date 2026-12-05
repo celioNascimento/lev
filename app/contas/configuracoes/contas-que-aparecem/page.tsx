@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasQueAparecem } from '@/components/ContasQueAparecem'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Contas que aparecem | Lev' }
+export const metadata: Metadata = { title: 'Contas que aparecem' }
 
 export default function PaginaContasQueAparecem() {
   return (

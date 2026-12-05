@@ -161,7 +161,7 @@ export function marcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e: E
   })
 }
 
-// Tira a marca de paga. Se o pagamento foi em dinheiro, o gasto manual que o Lev criou também é apagado.
+// Tira a marca de paga. Se o pagamento foi em dinheiro, o gasto manual que o Levia criou também é apagado.
 export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e: { contaId: unknown; competencia: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
     if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
@@ -183,7 +183,7 @@ type EntradaExtrato = { contaId: unknown; competencia: unknown; transacaoId: unk
 // "Vincular a um lançamento": a pessoa escolhe à mão uma saída do extrato para a conta.
 //  - Conta ainda aberta: marca como paga pelo banco, com o valor e o dia da saída.
 //  - Conta já paga pelo banco, mas sem ligação: liga ao extrato e o valor real e o dia passam a ser os da saída.
-//  - Conta paga em dinheiro: não se vincula à mão (o gasto manual já existe); o Lev avisa quando o extrato trouxer a saída igual.
+//  - Conta paga em dinheiro: não se vincula à mão (o gasto manual já existe); o Levia avisa quando o extrato trouxer a saída igual.
 export function vincularAoExtrato(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
   return tentar(async () => {
     if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
@@ -193,7 +193,7 @@ export function vincularAoExtrato(repo: ContasAPagarRepo, e: EntradaExtrato): Pr
     const { casaId, conta } = achada
     if (!ocorreEm(conta, e.competencia)) return { ok: false, erro: 'Essa conta não vence nesse mês.' }
     const pagamento = await repo.pagamento(conta.id, e.competencia)
-    if (pagamento?.forma === 'dinheiro') return { ok: false, erro: 'Esta conta foi paga em dinheiro. Quando o extrato trouxer a saída igual, o Lev pergunta se é o mesmo pagamento.' }
+    if (pagamento?.forma === 'dinheiro') return { ok: false, erro: 'Esta conta foi paga em dinheiro. Quando o extrato trouxer a saída igual, o Levia pergunta se é o mesmo pagamento.' }
     if (pagamento?.transacaoId) return { ok: false, erro: 'Esta conta já está ligada a uma movimentação do extrato.' }
     const saida = await repo.saidaDoExtrato(e.transacaoId)
     if (!saida) return { ok: false, erro: 'Movimentação não encontrada.' }
@@ -222,7 +222,7 @@ export function confirmarPagamentoExtrato(repo: ContasAPagarRepo, e: EntradaExtr
   })
 }
 
-// "Não é essa": o Lev não sugere essa saída de novo para essa conta neste mês.
+// "Não é essa": o Levia não sugere essa saída de novo para essa conta neste mês.
 export function recusarSugestao(repo: ContasAPagarRepo, e: EntradaExtrato): Promise<RespostaAcao> {
   return tentar(async () => {
     if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
@@ -235,7 +235,7 @@ export function recusarSugestao(repo: ContasAPagarRepo, e: EntradaExtrato): Prom
 }
 
 // Pagamento em dinheiro que o extrato também trouxe. "É o mesmo": o pagamento passa a ser o do extrato e o gasto manual
-// que o Lev criou é apagado (senão o gasto contaria duas vezes). "São dois": mantém os dois e não pergunta de novo.
+// que o Levia criou é apagado (senão o gasto contaria duas vezes). "São dois": mantém os dois e não pergunta de novo.
 export function resolverDuplicidade(repo: ContasAPagarRepo, manual: ManualRepo, e: EntradaExtrato & { mesmo: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
     if (e.mesmo !== true && e.mesmo !== false) return { ok: false, erro: 'Escolha uma opção.' }
