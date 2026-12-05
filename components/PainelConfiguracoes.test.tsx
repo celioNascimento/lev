@@ -22,11 +22,12 @@ describe('PainelConfiguracoes (lista)', () => {
       'Importar extratos': '/contas/importar',
       'Política de Privacidade': '/privacidade',
       'Termos de Uso': '/termos',
+      'Meus dados': '/meus-dados',
     }
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(11)
+    expect(screen.getAllByRole('listitem')).toHaveLength(12)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

@@ -3,6 +3,7 @@ import {
   CalendarRange,
   Car,
   ClipboardCheck,
+  DatabaseZap,
   FileText,
   FolderKanban,
   FolderPlus,
@@ -45,6 +46,7 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   pessoa: UserRound,
   privacidade: ShieldCheck,
   termos: FileText,
+  dados: DatabaseZap,
   // Menus
   novo: FolderPlus,
   orcamento: ListChecks,

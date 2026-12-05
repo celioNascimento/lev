@@ -14,6 +14,7 @@ export const ROTAS_CONFIG = {
   categorias: '/contas/categorias',
   privacidade: '/privacidade',
   termos: '/termos',
+  meusDados: '/meus-dados',
 } as const
 
 export type IconeConfig =
@@ -28,6 +29,7 @@ export type IconeConfig =
   | 'pessoa'
   | 'privacidade'
   | 'termos'
+  | 'dados'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
@@ -57,6 +59,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
     itens: [
       { rotulo: 'Política de Privacidade', descricao: 'Como o Lev trata os seus dados.', href: ROTAS_CONFIG.privacidade, icone: 'privacidade' },
       { rotulo: 'Termos de Uso', descricao: 'As regras de uso do Lev.', href: ROTAS_CONFIG.termos, icone: 'termos' },
+      { rotulo: 'Meus dados', descricao: 'Veja o que o Lev guarda sobre você e baixe uma cópia.', href: ROTAS_CONFIG.meusDados, icone: 'dados' },
     ],
   },
 ]

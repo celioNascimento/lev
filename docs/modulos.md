@@ -676,3 +676,10 @@ Regras:
 - **Limite conhecido:** retirar não apaga o Item no Pluggy nem os dados já lidos no Lev. O Item continua existindo no painel do Pluggy até a pessoa removê-lo lá ou até a exclusão de conta (PR 4).
 - Antes de mesclar: a migration precisa estar aplicada (a tela de bancos lê `leitura_pausada_em`).
 
+
+## 26. Meus dados: ver e exportar (LGPD, PR 3 feat/lgpd-meus-dados)
+- **Tela** `/meus-dados` (Configurações › Privacidade): resumo por assunto do que o Lev guarda e o botão "Baixar meus dados". **Download** em `GET /api/meus-dados` (JSON, `Cache-Control: no-store`). Sem migration.
+- **Regras puras** em `lib/privacidade/exportacao.ts`: quais tabelas entram (`TABELAS_DO_MEU`, `TABELAS_DA_PESSOA_NA_FAMILIA`, `TABELAS_DA_CONTA`), a ordem de leitura de cada uma, as colunas omitidas e as exclusões com motivo (`FORA_DO_ARQUIVO`).
+- **Serviço** `services/meus-dados.ts` (páginas de 1.000 linhas, trava de 500 páginas) e `meus-dados-repo.ts` (cliente de serviço; sempre o id da sessão ou a casa pessoal da pessoa).
+- **O que sai:** conta; o Meu inteiro; na Família, só as linhas que apontam para a pessoa. **Nunca sai:** hashes de código, endereço e chaves do aviso no celular, `pluggy_item_id`, chaves do cofre.
+- **Ao criar tabela com `casa_id`:** inclua em `TABELAS_DO_MEU` ou em `FORA_DO_ARQUIVO` (o teste de cobertura avisa).
