@@ -98,9 +98,12 @@ describe('Termos de Uso: o que eles precisam dizer', () => {
 })
 
 describe('controlador e canal de privacidade', () => {
+  it('o canal de privacidade tem e-mail definido', () => {
+    expect(CONTROLADOR.emailPrivacidade).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
+  })
+
   it('sem e-mail definido, a frase não inventa um endereço', () => {
-    expect(CONTROLADOR.emailPrivacidade).toBeNull()
-    const frase = fraseDoCanal(CONTROLADOR)
+    const frase = fraseDoCanal({ ...CONTROLADOR, emailPrivacidade: null })
     expect(frase).toContain('será publicado')
     expect(frase).not.toContain('@')
   })
@@ -134,11 +137,55 @@ describe('controlador e canal de privacidade', () => {
 })
 
 describe('versão dos documentos', () => {
-  it('a versão tem o formato AAAA-MM e a data por extenso bate com ela', () => {
-    expect(VERSAO_DOCUMENTOS).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
-    const [ano, mes] = VERSAO_DOCUMENTOS.split('-')
+  it('a versão tem o formato AAAA-MM-DD e a data por extenso bate com ela', () => {
+    expect(VERSAO_DOCUMENTOS).toMatch(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+    const [ano, mes, dia] = VERSAO_DOCUMENTOS.split('-')
+    expect(DATA_ATUALIZACAO.startsWith(`${Number(dia)} de `)).toBe(true)
     const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
     expect(DATA_ATUALIZACAO).toContain(meses[Number(mes) - 1])
     expect(DATA_ATUALIZACAO).toContain(ano)
+  })
+})
+
+describe('versão pública, com a conexão bancária desligada', () => {
+  const politica = textoTodo(montarPolitica(CONTROLADOR, false))
+  const termos = textoTodo(montarTermos(CONTROLADOR, false))
+
+  it('não promete Open Finance nem Pluggy em nenhum dos dois textos', () => {
+    for (const t of [politica, termos]) {
+      expect(t).not.toMatch(/Pluggy|Open Finance/)
+    }
+  })
+
+  it('explica a importação de extratos e continua dizendo que não movimenta dinheiro', () => {
+    expect(politica).toContain('Importação de extratos')
+    expect(politica).toContain('não movimenta o seu dinheiro')
+    expect(termos).toContain('Importação de extratos')
+    expect(termos).toContain('não movimenta o seu dinheiro')
+  })
+
+  it('mantém as demais obrigações da LGPD (bases legais, crianças, direitos, ANPD)', () => {
+    for (const trecho of ['Lei 13.709/2018', 'art. 7º, V', 'art. 14, §1º', 'portabilidade', 'Autoridade Nacional de Proteção de Dados', 'Supabase', 'Vercel']) {
+      expect(politica, trecho).toContain(trecho)
+    }
+  })
+
+  it('numera as seções em ordem e mantém âncoras únicas', () => {
+    for (const t of [montarPolitica(CONTROLADOR, false), montarTermos(CONTROLADOR, false)]) {
+      t.secoes.forEach((s, i) => expect(s.titulo.startsWith(`${i + 1}. `), s.titulo).toBe(true))
+      const ids = t.secoes.map((s) => s.id)
+      expect(new Set(ids).size).toBe(ids.length)
+    }
+  })
+
+  it('os termos avisam que é uma versão de teste', () => {
+    expect(termos).toContain('versão de teste (MVP)')
+  })
+})
+
+describe('versão com a conexão bancária ligada (padrão)', () => {
+  it('continua falando do Pluggy e do Open Finance', () => {
+    expect(textoTodo(montarPolitica(CONTROLADOR))).toContain('Pluggy')
+    expect(textoTodo(montarTermos(CONTROLADOR))).toContain('Open Finance')
   })
 })

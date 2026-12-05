@@ -4,7 +4,9 @@
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
 import type { TextoLegal } from './tipos'
 
-export function montarPolitica(controlador: Controlador): TextoLegal {
+// `conexaoBancaria` é o valor de conexaoBancariaLigada() (lib/recursos.ts): com a conexão com bancos desligada (versão pública de teste),
+// o texto não fala de Open Finance nem de Pluggy, porque o Levia não faz isso nessa versão.
+export function montarPolitica(controlador: Controlador, conexaoBancaria = true): TextoLegal {
   return {
     titulo: 'Política de Privacidade',
     secoes: [
@@ -24,7 +26,9 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
         itens: [
           'Conta: e-mail, senha (guardada de forma que ninguém consegue ler), aparelhos da verificação em duas etapas e datas de acesso.',
           'Perfil: o seu nome e o seu papel na casa (adulto, filho ou tablet).',
-          'Dados financeiros: contas, saldos, cartões, investimentos e lançamentos que você conecta pelo Open Finance, importa ou digita, mais as observações, categorias e tags que você cria.',
+          conexaoBancaria
+            ? 'Dados financeiros: contas, saldos, cartões, investimentos e lançamentos que você conecta pelo Open Finance, importa ou digita, mais as observações, categorias e tags que você cria.'
+            : 'Dados financeiros: contas, saldos, cartões, investimentos e lançamentos que você importa de extratos ou digita, mais as observações, categorias e tags que você cria.',
           'Projetos e veículos: planos, gastos, apelido, marca, modelo, ano, placa, quilometragem e vencimentos, inclusive o da CNH.',
           'Quadro da Família: compromissos, convites, pedidos de permissão, tarefas, lembretes e lista de compras.',
           'Cofre de senhas: apenas texto cifrado no seu aparelho. Não conseguimos ler o conteúdo.',
@@ -39,7 +43,7 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
         paragrafos: ['Cada uso tem uma base legal, isto é, uma razão que a LGPD aceita:'],
         itens: [
           'Criar e proteger a sua conta, e mostrar e organizar as informações da casa: execução do contrato (art. 7º, V).',
-          'Ler as suas contas e cartões pelo Open Finance: o seu consentimento (art. 7º, I), que você pode retirar quando quiser.',
+          ...(conexaoBancaria ? ['Ler as suas contas e cartões pelo Open Finance: o seu consentimento (art. 7º, I), que você pode retirar quando quiser.'] : []),
           'Dados de crianças e adolescentes: consentimento específico de um dos pais ou do responsável legal (art. 14, §1º).',
           'Avisos no celular: o seu consentimento, quando você liga o aviso.',
           'Segurança, prevenção a fraude e registro das ações da família: legítimo interesse e segurança (art. 7º, IX).',
@@ -53,15 +57,24 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
           'Não vendemos os seus dados e não os usamos para publicidade.',
         ],
       },
-      {
-        id: 'open-finance',
-        titulo: '5. Open Finance e o Pluggy',
-        paragrafos: [
-          'Os dados do seu banco só chegam ao Levia se você conectar, por sua iniciativa. A conexão é feita pelo Pluggy, a empresa que faz a ponte entre o seu banco e o Levia.',
-          'O Levia apenas lê saldos e lançamentos para mostrar a você. Ele não movimenta o seu dinheiro.',
-          'A autorização vale por até 1 ano. Você pode retirar o consentimento a qualquer momento pelo canal de privacidade e, no Open Finance, também pelo seu banco. Ao retirar, o Levia deixa de ler os seus dados.',
-        ],
-      },
+      conexaoBancaria
+        ? {
+            id: 'open-finance',
+            titulo: '5. Open Finance e o Pluggy',
+            paragrafos: [
+              'Os dados do seu banco só chegam ao Levia se você conectar, por sua iniciativa. A conexão é feita pelo Pluggy, a empresa que faz a ponte entre o seu banco e o Levia.',
+              'O Levia apenas lê saldos e lançamentos para mostrar a você. Ele não movimenta o seu dinheiro.',
+              'A autorização vale por até 1 ano. Você pode retirar o consentimento a qualquer momento pelo canal de privacidade e, no Open Finance, também pelo seu banco. Ao retirar, o Levia deixa de ler os seus dados.',
+            ],
+          }
+        : {
+            id: 'importacao',
+            titulo: '5. Importação de extratos',
+            paragrafos: [
+              'Nesta versão de teste, o Levia não se conecta ao seu banco. Os lançamentos chegam só pelos arquivos de extrato que você escolhe importar, hoje os do Nubank e da XP, ou pelo que você digita.',
+              'O Levia lê apenas o arquivo que você envia, para mostrar a você. Ele não movimenta o seu dinheiro. Se a conexão com bancos for ativada no futuro, vamos pedir o seu consentimento específico e atualizar este texto.',
+            ],
+          },
       {
         id: 'criancas',
         titulo: '6. Crianças e adolescentes',
@@ -96,7 +109,7 @@ export function montarPolitica(controlador: Controlador): TextoLegal {
         itens: [
           'Supabase: banco de dados e login. Os servidores do Levia ficam em São Paulo.',
           'Vercel: hospedagem do aplicativo. As funções do servidor rodam em São Paulo.',
-          'Pluggy: conexão com o seu banco pelo Open Finance, a seu pedido.',
+          ...(conexaoBancaria ? ['Pluggy: conexão com o seu banco pelo Open Finance, a seu pedido.'] : []),
           'Google: serviço de avisos no celular, apenas se você ligar os avisos.',
         ],
       },
