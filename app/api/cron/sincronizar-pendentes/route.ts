@@ -1,4 +1,5 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
+import { conexaoBancariaLigada } from '@/lib/recursos'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { semPausadas } from '@/lib/legal/open-finance'
 import { lerConfigPluggy } from '@/lib/pluggy-config'
@@ -16,6 +17,7 @@ export const maxDuration = 300
 export async function GET(request: Request) {
   const recusa = recusarSeNaoForCron(request)
   if (recusa) return recusa
+  if (!conexaoBancariaLigada()) return Response.json({ ok: true, pulado: 'conexão bancária desligada' })
 
   try {
     const config = lerConfigPluggy()

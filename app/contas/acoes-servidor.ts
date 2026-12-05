@@ -9,6 +9,7 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { itemIdsDaVercel, lerCredenciaisPluggy } from '@/lib/pluggy-config'
+import { AVISO_SEM_CONEXAO, conexaoBancariaLigada } from '@/lib/recursos'
 import * as caixa from '@/services/caixa'
 import { sincronizarTudo } from '@/services/sincronizar-tudo'
 import { criarBancoRepo } from '@/services/banco-repo'
@@ -464,6 +465,7 @@ function lerBancosEmSegundoPlano() {
 
 // "Atualizar agora": só quem é da casa com segundo fator pode pedir.
 export async function atualizarAgoraAcao(): Promise<p.RespostaAcao> {
+  if (!conexaoBancariaLigada()) return { ok: false, erro: AVISO_SEM_CONEXAO }
   try {
     const usuario = await obterUsuarioAtual()
     if (!usuario) return NEGADO
@@ -496,6 +498,7 @@ async function depsItemManual(): Promise<im.ItemManualDeps | null> {
 }
 
 export async function guardarItemIdAcao(e: { itemId: unknown; aceite: unknown }): Promise<p.RespostaAcao> {
+  if (!conexaoBancariaLigada()) return { ok: false, erro: AVISO_SEM_CONEXAO }
   try {
     const d = await depsItemManual()
     if (!d) return NEGADO

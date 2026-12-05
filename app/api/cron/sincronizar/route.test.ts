@@ -32,4 +32,12 @@ describe('GET /api/cron/sincronizar', () => {
     expect(corpo).not.toContain('segredo-certo')
     expect(corpo).not.toContain('PLUGGY_')
   })
+
+  it('com a conexão bancária desligada, pula sem chamar o Pluggy e sem erro', async () => {
+    vi.stubEnv('CRON_SECRET', 'segredo-certo')
+    vi.stubEnv('NEXT_PUBLIC_CONEXAO_BANCARIA', 'desligada')
+    const r = await GET(pedido('Bearer segredo-certo'))
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ ok: true, pulado: expect.any(String) })
+  })
 })

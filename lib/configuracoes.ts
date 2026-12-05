@@ -1,5 +1,6 @@
 // As telas de Configurações: a lista da página inicial e os caminhos, num só lugar (o menu ☰ usa os mesmos caminhos).
 // Só dados, sem React.
+import { conexaoBancariaLigada } from './recursos'
 
 export const ROTAS_CONFIG = {
   inicio: '/contas/configuracoes',
@@ -52,9 +53,9 @@ export const SECOES_CONFIG: SecaoConfig[] = [
   {
     titulo: 'Dados',
     itens: [
-      { rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' },
+      ...(conexaoBancariaLigada() ? [{ rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' as const }] : []),
       { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' },
-      { rotulo: 'Importar extratos', descricao: 'Traga meses anteriores com os arquivos do app do Nubank.', href: ROTAS_CONFIG.importar, icone: 'importar' },
+      { rotulo: 'Importar extratos', descricao: 'Traga extratos e faturas em arquivo (Nubank e XP).', href: ROTAS_CONFIG.importar, icone: 'importar' },
     ],
   },
   {

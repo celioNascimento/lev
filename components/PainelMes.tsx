@@ -7,6 +7,7 @@ import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SeloOculta } from '@/components/SeloOculta'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
+import { PrimeirosPassos } from '@/components/PrimeirosPassos'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
 import type { CartaoEmAndamento as DadosAndamento } from '@/lib/financas/cartao-andamento'
 import { colunasDe } from '@/lib/financas/colunas-saldos'
@@ -60,6 +61,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
   // Mesma escala para este mês e o passado, em todas as linhas do card.
   const comparar = mesAnteriorTemDados
   const maior = Math.max(1, ...linhas.map((l) => Math.max(l.total, comparar ? l.anterior : 0)))
+  // Conta nova, sem nada ainda: em vez de zeros, mostra por onde começar.
+  const semNada = contas.length === 0 && cartoes.length === 0 && linhas.length === 0 && (renda?.porCategoria.length ?? 0) === 0
   const maiorRenda = Math.max(1, ...(renda?.porCategoria ?? []).map((c) => Math.max(c.total, comparar ? (rendaAnterior?.[c.categoria] ?? 0) : 0)))
 
   return (
@@ -81,6 +84,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
       )}
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
+        {semNada && <PrimeirosPassos />}
+
         <VisaoGeral contas={contas} cartoes={cartoes} caixa={caixa} mes={mes} hoje={hoje} />
 
         <SecaoRecolhivel titulo="Como chegamos nisso" inicialAberta={false}>
