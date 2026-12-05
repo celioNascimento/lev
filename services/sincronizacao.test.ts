@@ -12,6 +12,7 @@ function montar(opts: { casas?: Map<string, string>; casasInvestimentos?: Map<st
   const casas = opts.casas ?? new Map<string, string>()
   const repo: BancoRepo = {
     listarConexoes: vi.fn(async () => []),
+    listarPausadas: vi.fn(async () => [] as string[]),
     removerSeNuncaCarregou: vi.fn(async () => 'removida' as const),
     obterCasaId: vi.fn(async () => 'casa-1'),
     salvarConexao: vi.fn(async () => ({ id: 'conx-1', leituraAnterior: opts.leituraAnterior ?? null })),

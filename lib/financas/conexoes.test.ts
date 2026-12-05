@@ -52,3 +52,25 @@ describe('podeRemover', () => {
     expect(montarConexoes([vazia], HOJE, ['outro'])[0].podeRemover).toBe(true)
   })
 })
+
+describe('conexão com a leitura pausada (consentimento retirado)', () => {
+  it('pausada vale mais que qualquer outro estado', () => {
+    expect(estadoDaConexao({ ...base, pausada: true, status: 'LOGIN_ERROR', autorizacaoExpiraEm: '2026-11-28T12:00:00Z' }, HOJE)).toBe('pausada')
+  })
+  it('o texto explica que os dados já lidos continuam', () => {
+    const [c] = montarConexoes([{ ...base, pausada: true }], HOJE)
+    expect(c.estado).toBe('pausada')
+    expect(c.texto).toMatch(/Os dados já lidos continuam/)
+  })
+})
+
+describe('montarConexoes: consentimento', () => {
+  it('sem a lista de consentimentos, a tela não mostra o consentimento', () => {
+    expect(montarConexoes([base], HOJE)[0].consentimento).toBeUndefined()
+  })
+  it('registrado, ausente e retirado', () => {
+    const r = montarConexoes([base, { ...base, id: 'c2' }, { ...base, id: 'c3', pausada: true }], HOJE, [], ['c1', 'c3'])
+    expect(r.map((c) => c.consentimento)).toEqual(['registrado', 'ausente', 'retirado'])
+  })
+})
+

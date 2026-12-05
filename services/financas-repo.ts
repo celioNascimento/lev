@@ -385,7 +385,7 @@ export async function listarHistoricoInvestimentos(db: SupabaseClient): Promise<
 
 // Bancos conectados (Meu Pluggy) com o estado da última leitura e os nomes das contas lidas. Leitura do usuário (RLS).
 export async function listarConexoes(db: SupabaseClient): Promise<ConexaoBruta[]> {
-  const conexoes = await db.from('conexoes_bancarias').select('id, pluggy_item_id, apelido, status, ultima_leitura_em, autorizacao_expira_em').order('criada_em', { ascending: true })
+  const conexoes = await db.from('conexoes_bancarias').select('id, pluggy_item_id, apelido, status, ultima_leitura_em, autorizacao_expira_em, leitura_pausada_em').order('criada_em', { ascending: true })
   if (conexoes.error) falha('ler as conexões', conexoes.error)
   const contas = await db.from('contas_bancarias').select('conexao_id, nome').eq('manual', false).order('nome')
   if (contas.error) falha('ler as contas das conexões', contas.error)
@@ -404,5 +404,6 @@ export async function listarConexoes(db: SupabaseClient): Promise<ConexaoBruta[]
     ultimaLeituraEm: c.ultima_leitura_em === null ? null : String(c.ultima_leitura_em),
     autorizacaoExpiraEm: c.autorizacao_expira_em === null ? null : String(c.autorizacao_expira_em),
     contas: nomes.get(String(c.id)) ?? [],
+    pausada: c.leitura_pausada_em !== null && c.leitura_pausada_em !== undefined,
   }))
 }

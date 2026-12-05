@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PainelAdicionarBanco } from './PainelAdicionarBanco'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarConfigCartaoContaAcao: vi.fn(), salvarApelidoBancoAcao: vi.fn(), atualizarAgoraAcao: vi.fn(), guardarItemIdAcao: vi.fn(), removerConexaoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarConfigCartaoAcao: vi.fn(), salvarConfigCartaoContaAcao: vi.fn(), salvarApelidoBancoAcao: vi.fn(), atualizarAgoraAcao: vi.fn(), guardarItemIdAcao: vi.fn(), removerConexaoAcao: vi.fn(), registrarConsentimentoBancoAcao: vi.fn(), retirarConsentimentoBancoAcao: vi.fn() }))
 
 describe('PainelAdicionarBanco', () => {
   it('mostra os passos, o campo do Item ID, o atualizar agora e volta para a lista', () => {

@@ -1,13 +1,14 @@
 'use client'
 
 import { removerConexaoAcao } from '@/app/contas/acoes'
+import { ConsentimentoDaConexao } from '@/components/ConsentimentoDaConexao'
 import { useRecarregarEnquanto } from '@/hooks/useRecarregarEnquanto'
 import { useRemoverConexao, type AcaoRemoverConexao } from '@/hooks/useRemoverConexao'
 import type { ConexaoParaTela } from '@/lib/financas/conexoes'
 
 type Props = { conexoes: ConexaoParaTela[]; remover?: AcaoRemoverConexao } // `remover`: gancho para teste
 
-const cor = { carregando: 'text-zinc-600', pronto: 'text-lev-verde', reconectar: 'text-red-800', vencida: 'text-red-800' } as const
+const cor = { carregando: 'text-zinc-600', pronto: 'text-lev-verde', reconectar: 'text-red-800', vencida: 'text-red-800', pausada: 'text-zinc-600' } as const
 
 // Bancos conectados e em que pé está cada um. Enquanto algum carrega, a tela se atualiza sozinha.
 // Conexão que nunca carregou nada pode ser removida (por exemplo, um Item ID colado errado).
@@ -22,6 +23,7 @@ export function ListaConexoes({ conexoes, remover = removerConexaoAcao }: Props)
           <li key={c.id} className="py-3">
             <p className="break-words text-base text-zinc-900">{c.titulo}</p>
             <p role={c.estado === 'carregando' ? 'status' : undefined} className={`text-sm ${cor[c.estado]}`}>{c.texto}</p>
+            {c.consentimento && <ConsentimentoDaConexao conexaoId={c.id} estado={c.consentimento} />}
             {c.podeRemover && confirmando !== c.id && (
               <button type="button" onClick={() => pedirConfirmacao(c.id)} className="mt-1 min-h-12 text-sm font-medium text-red-800 underline">
                 Remover esta conexão

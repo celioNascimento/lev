@@ -1,3 +1,5 @@
+import { marcouAceite } from '@/lib/legal/aceite'
+import { ERRO_OPEN_FINANCE_SEM_MARCAR } from '@/lib/legal/open-finance'
 import { extrairItemId, itemIdValido } from '@/lib/pluggy-config'
 import type { DadosConexao, ResultadoRemocao } from './banco-repo'
 import type { RespostaAcao } from './personalizacao'
@@ -11,7 +13,9 @@ export type ItemManualDeps = {
   // Confere login, casa e segundo fator (RLS). Nulo = sem acesso.
   obterCasaId(): Promise<string | null>
   buscarItem(itemId: string): Promise<ItemPluggy>
-  salvarConexao(casaId: string, dados: DadosConexao): Promise<unknown>
+  salvarConexao(casaId: string, dados: DadosConexao): Promise<{ id: string; leituraAnterior?: string | null }>
+  // Grava o consentimento do Open Finance desta pessoa para a conexão (e tira a pausa da leitura, se havia).
+  registrarConsentimento(conexaoId: string): Promise<void>
   removerSeNuncaCarregou(casaId: string, conexaoId: string, protegidos: string[]): Promise<ResultadoRemocao>
   // Conexões que vêm das variáveis da Vercel (não saem por aqui).
   itemIdsDaVercel(): string[]
@@ -19,10 +23,11 @@ export type ItemManualDeps = {
 
 const NAO_AUTORIZADO = 'Não foi possível confirmar o seu acesso. Entre de novo.'
 
-export async function guardarItemId(d: ItemManualDeps, e: { itemId: unknown }): Promise<RespostaAcao> {
+export async function guardarItemId(d: ItemManualDeps, e: { itemId: unknown; aceite?: unknown }): Promise<RespostaAcao> {
   try {
     const itemId = typeof e.itemId === 'string' ? extrairItemId(e.itemId) : e.itemId
     if (!itemIdValido(itemId)) return { ok: false, erro: 'Esse Item ID não parece certo. Ele tem letras, números e traços, como e062ab2b-9006-45e8-b689-defabba53647.' }
+    if (!marcouAceite(e.aceite)) return { ok: false, erro: ERRO_OPEN_FINANCE_SEM_MARCAR }
     const casaId = await d.obterCasaId()
     if (!casaId) return { ok: false, erro: NAO_AUTORIZADO }
 
@@ -37,12 +42,20 @@ export async function guardarItemId(d: ItemManualDeps, e: { itemId: unknown }): 
       return { ok: false, erro: 'Não consegui falar com o Pluggy agora. Tente de novo em instantes.' }
     }
 
-    await d.salvarConexao(casaId, {
+    const salva = await d.salvarConexao(casaId, {
       pluggyItemId: itemId,
       apelido: item.connector?.name?.trim() || 'Meu Pluggy',
       status: item.status ?? null,
       autorizacaoExpiraEm: item.consentExpiresAt ?? null,
     })
+    try {
+      await d.registrarConsentimento(salva.id)
+    } catch (erro) {
+      console.error('falha ao registrar o consentimento do banco:', erro instanceof Error ? erro.message : 'erro desconhecido')
+      // Conexão nova sem consentimento registrado não fica: some antes de qualquer leitura. Conexão que já existia fica como estava.
+      if (salva.leituraAnterior === null || salva.leituraAnterior === undefined) await d.removerSeNuncaCarregou(casaId, salva.id, d.itemIdsDaVercel()).catch(() => 'nao_encontrada' as const)
+      return { ok: false, erro: 'Não foi possível registrar a sua autorização agora. Tente de novo em instantes.' }
+    }
     return { ok: true }
   } catch (erro) {
     console.error('falha ao guardar o Item ID:', erro instanceof Error ? erro.message : 'erro desconhecido')
