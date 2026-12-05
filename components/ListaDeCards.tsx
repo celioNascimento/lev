@@ -20,8 +20,18 @@ function MioloDaLinha({ item, seta = true, perigo = false }: { item: ItemLista; 
     <>
       <Icone aria-hidden size={22} className={`shrink-0 ${perigo ? 'text-lev-vermelho' : 'text-lev-destaque'}`} />
       <span className="min-w-0 flex-1">
-        <span className={`block text-base font-medium ${perigo ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{item.rotulo}</span>
-        {item.descricao && <span className="block text-sm text-zinc-600">{item.descricao}</span>}
+        <span className={`line-clamp-2 break-words text-base font-medium ${perigo ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{item.rotulo}</span>
+        {(item.descricao || item.quando) && (
+          <span className="block text-sm text-zinc-600">
+            {item.descricao}
+            {item.quando && (
+              <>
+                {item.descricao && ' · '}
+                <span className={`whitespace-nowrap font-medium ${item.tom ? TONS[item.tom] : 'text-zinc-700'}`}>{item.quando}</span>
+              </>
+            )}
+          </span>
+        )}
         {item.aviso && <span className="mt-1 inline-block rounded-full bg-amber-50 px-3 py-0.5 text-sm text-amber-900">{item.aviso}</span>}
       </span>
       {item.valor && <span className={`shrink-0 whitespace-nowrap text-base font-medium tabular-nums ${item.tom ? TONS[item.tom] : 'text-zinc-700'}`}>{item.valor}</span>}
