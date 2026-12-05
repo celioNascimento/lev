@@ -3,6 +3,7 @@
 
 import { atrasadasAntes, ocorrenciasDoMes, rotuloDaSituacao, type ContaAPagar, type PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { FaturaPendente } from '@/lib/financas/confirmar-fatura'
+import { anosNaProxima, aniversariosParaAvisar, avisoDoAniversario, proximaOcorrencia, diasAte, type AniversarioDeMembro, type DataDaFamilia } from '@/lib/familia/datas'
 import { deslocarMes } from '@/lib/financas/periodo'
 import { nomeDoMembro, ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
@@ -148,4 +149,54 @@ export function itensDeVeiculos(e: { vencimentos: readonly { veiculo: string | n
       href: '/veiculos',
       icone: 'veiculo' as const,
     }))
+}
+
+const quando = (faltam: number) => (faltam === 1 ? 'Amanhã' : `Faltam ${faltam} dias`)
+
+// Aniversários da família (e o de casamento, só para adulto). No dia: urgente para todos. Até 7 dias antes: só adulto, em "Próximos dias", com o lembrete do presente.
+// Ninguém recebe o aviso do próprio aniversário. O filho e o tablet nunca veem o casamento nem o lembrete de presente.
+export function itensDeAniversarios(e: { membros: readonly Membro[]; datas: Readonly<Record<string, DataDaFamilia>>; casamento: DataDaFamilia | null; papel: PapelQuadro; eu: string; hoje: string }): ItemAtencao[] {
+  const aniversarios: AniversarioDeMembro[] = e.membros.flatMap((m) => {
+    const data = e.datas[m.userId]
+    return data && (m.papel === 'adulto' || m.papel === 'filho') ? [{ userId: m.userId, nome: nomeDoMembro(m), papel: m.papel, data }] : []
+  })
+  const itens: ItemAtencao[] = []
+  for (const a of aniversarios.length > 0 ? aniversariosParaAvisar(aniversarios, e.eu, e.hoje) : []) {
+    const aviso = avisoDoAniversario(a.faltam, e.papel)
+    if (!aviso) continue
+    const anos = e.papel === 'adulto' ? anosNaProxima(a.data, e.hoje) : null
+    const idade = anos !== null ? ` · ${anos} ${anos === 1 ? 'ano' : 'anos'}` : ''
+    itens.push({
+      id: `aniversario:${a.userId}:${a.dia}`,
+      fonte: 'aniversario',
+      titulo: `Aniversário de ${a.nome}`,
+      detalhe: aviso === 'no_dia' ? `É hoje${idade}` : `${quando(a.faltam)}${idade} · pense no presente`,
+      dia: a.dia,
+      hora: null,
+      dependeDela: false,
+      agora: false,
+      href: '/quadro',
+      icone: 'quadro',
+    })
+  }
+  if (e.papel === 'adulto' && e.casamento) {
+    const faltam = diasAte(e.casamento, e.hoje)
+    if (avisoDoAniversario(faltam, 'adulto')) {
+      const anos = anosNaProxima(e.casamento, e.hoje)
+      const idade = anos !== null ? ` · ${anos} ${anos === 1 ? 'ano' : 'anos'}` : ''
+      itens.push({
+        id: `aniversario:casamento:${proximaOcorrencia(e.casamento, e.hoje)}`,
+        fonte: 'aniversario',
+        titulo: 'Aniversário de casamento',
+        detalhe: faltam === 0 ? `É hoje${idade}` : `${quando(faltam)}${idade}`,
+        dia: proximaOcorrencia(e.casamento, e.hoje),
+        hora: null,
+        dependeDela: false,
+        agora: false,
+        href: '/quadro',
+        icone: 'quadro',
+      })
+    }
+  }
+  return itens
 }

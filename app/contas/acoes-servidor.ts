@@ -21,6 +21,8 @@ import { criarCategoriaInvestimentoRepo } from '@/services/categoria-investiment
 import { criarCaixaRepo } from '@/services/caixa-repo'
 import * as dv from '@/services/divisoes'
 import { criarDivisoesRepo } from '@/services/divisoes-repo'
+import * as df from '@/services/datas-familia'
+import { criarMinhaDataRepo } from '@/services/datas-familia-repo'
 import * as pf from '@/services/perfil'
 import { criarPerfilRepo } from '@/services/perfil-repo'
 import * as oc from '@/services/ocultacoes'
@@ -153,6 +155,15 @@ export async function salvarMeuNomeAcao(e: { nome: unknown }): Promise<p.Respost
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const resposta = await pf.salvarMeuNome(criarPerfilRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), e)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+// O aniversário da própria pessoa (Configurações > Meu perfil). `null` tira a data. Vale nos dois espaços: não depende de Meu/Família.
+export async function salvarMinhaDataAcao(e: { dia: unknown; mes: unknown; ano?: unknown } | null): Promise<p.RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await df.salvarMinhaData(criarMinhaDataRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), e, diaDeHoje())
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
 }

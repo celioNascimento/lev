@@ -3,6 +3,7 @@ import {
   aniversariosParaAvisar,
   anosNaProxima,
   avisoDoAniversario,
+  descreverData,
   diasAte,
   ehBissexto,
   idadeHoje,
@@ -174,5 +175,14 @@ describe('avisoDoAniversario', () => {
   it('mais longe que 7 dias: ninguém', () => {
     expect(avisoDoAniversario(8, 'adulto')).toBeNull()
     expect(avisoDoAniversario(300, 'adulto')).toBeNull()
+  })
+})
+
+describe('descreverData', () => {
+  it('mostra o dia e mês, e a idade quando há ano', () => {
+    expect(descreverData({ dia: 12, mes: 3, ano: 2018 }, HOJE)).toBe('12 de março · 8 anos')
+    expect(descreverData({ dia: 4, mes: 12, ano: 2025 }, HOJE)).toBe('4 de dezembro · 1 ano')
+    expect(descreverData({ dia: 12, mes: 3, ano: null }, HOJE)).toBe('12 de março')
+    expect(descreverData({ dia: 12, mes: 3, ano: 2018 }, null)).toBe('12 de março')
   })
 })

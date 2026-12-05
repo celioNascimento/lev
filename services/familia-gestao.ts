@@ -81,10 +81,10 @@ export async function definirPermissao(r: GestaoRepo, usuarioId: string, alvoId:
 }
 
 // Para a tela: devolve os membros e o registro, ou nulo se a chave está desligada ou a pessoa não pode gerir.
-export async function lerGestao(r: GestaoRepo): Promise<{ membros: MembroGestao[]; registro: EntradaDoRegistro[] } | null> {
+export async function lerGestao(r: GestaoRepo): Promise<{ casaId: string; membros: MembroGestao[]; registro: EntradaDoRegistro[] } | null> {
   if (!r.aberto()) return null
   const ctx = await r.contexto()
   if (!ctx || ctx.papel !== 'adulto' || !ctx.podeGerir) return null
   const [membros, registro] = await Promise.all([r.membros(ctx.casaId), r.registro(ctx.casaId)])
-  return { membros, registro }
+  return { casaId: ctx.casaId, membros, registro }
 }

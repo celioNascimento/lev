@@ -1,18 +1,21 @@
 'use client'
 
 import Link from 'next/link'
+import { FormDataDoFilho } from '@/components/FormDataDaFamilia'
 import { ACOES_FILHOS, useFilhos, type AcoesFilhos } from '@/hooks/useFilhos'
+import { descreverData, type DataDaFamilia } from '@/lib/familia/datas'
 import type { MembroGestao } from '@/lib/familia/gestao'
 import { nomeDaPessoa } from '@/lib/familia/gestao'
 
-type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos }
+// `datas`: o aniversário de cada filho (userId -> data), com o ano porque quem vê esta tela é adulto. `hoje` (AAAA-MM-DD) só serve para a idade.
+type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos; datas?: Record<string, DataDaFamilia>; hoje?: string }
 
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
 const botao = 'min-h-11 rounded-xl px-4 text-base ring-1 ring-zinc-300 bg-lev-card text-zinc-900 disabled:opacity-60'
 
 // Cadastrar um filho: o Lev cria o login e uma senha provisória. No primeiro acesso ele escolhe a própria senha e
 // cadastra o código de segurança no celular dele (a tela do Lev guia cada passo).
-export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS }: Props) {
+export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS, datas = {}, hoje }: Props) {
   const c = useFilhos(acoes)
 
   return (
@@ -91,16 +94,26 @@ export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS }: Props) {
       {filhos.length > 0 && (
         <ul aria-label="Filhos" className="flex flex-col gap-2">
           {filhos.map((f) => (
-            <li key={f.userId} className="flex items-center justify-between gap-3 rounded-2xl bg-lev-card p-3 ring-1 ring-zinc-200">
-              <span className="text-base text-lev-destaque">{nomeDaPessoa(f)}</span>
-              <button
-                type="button"
-                disabled={c.ocupado}
-                onClick={() => window.confirm(`Redefinir o acesso de ${nomeDaPessoa(f)}? Ele ganha uma senha nova e precisa cadastrar o código de segurança de novo.`) && void c.redefinir(f.userId)}
-                className={botao}
-              >
-                Redefinir senha e 2º fator
-              </button>
+            <li key={f.userId} className="flex flex-col gap-2 rounded-2xl bg-lev-card p-3 ring-1 ring-zinc-200">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-base text-lev-destaque">{nomeDaPessoa(f)}</span>
+                <button
+                  type="button"
+                  disabled={c.ocupado}
+                  onClick={() => window.confirm(`Redefinir o acesso de ${nomeDaPessoa(f)}? Ele ganha uma senha nova e precisa cadastrar o código de segurança de novo.`) && void c.redefinir(f.userId)}
+                  className={botao}
+                >
+                  Redefinir senha e 2º fator
+                </button>
+              </div>
+              <details className="rounded-xl bg-lev-fundo px-3 py-2">
+                <summary className="min-h-9 cursor-pointer text-sm text-zinc-900">
+                  {datas[f.userId] ? `Aniversário: ${descreverData(datas[f.userId], hoje ?? null)}` : 'Informar o aniversário'}
+                </summary>
+                <div className="pt-3">
+                  <FormDataDoFilho filhoId={f.userId} dataAtual={datas[f.userId] ?? null} />
+                </div>
+              </details>
             </li>
           ))}
         </ul>
