@@ -51,7 +51,7 @@ describe('decidirRota', () => {
   it('Política de Privacidade e Termos abrem para qualquer pessoa, em qualquer estágio do login', () => {
     const estados = [semLogin, soSenhaSemAparelho, soSenhaComAparelho, completo, tablet, { ...completo, precisaTrocarSenha: true }]
     for (const estado of estados) {
-      for (const caminho of ['/privacidade', '/termos', '/privacidade/', '/termos/']) {
+      for (const caminho of ['/privacidade', '/termos', '/versao', '/privacidade/', '/termos/']) {
         expect(decidirRota(caminho, estado), `${caminho} em ${JSON.stringify(estado)}`).toEqual({ tipo: 'seguir' })
       }
     }
