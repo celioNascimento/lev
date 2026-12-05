@@ -58,7 +58,7 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
 
   return (
     <>
-      <header className="border-b border-zinc-200 bg-lev-card px-5 text-zinc-900">
+      <header className="cabecalho-lev px-5 text-lev-destaque">
         <div className="mx-auto w-full max-w-2xl">
           <div className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start">

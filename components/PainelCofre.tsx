@@ -73,7 +73,7 @@ export function PainelCofre({ situacao, casas, perfil, linhas, familia, seletor 
 
         {situacao === 'ok' && cofre.estado === 'aberto' && (
           <>
-            <div role="group" aria-label="Seções do cofre" className="grid grid-cols-3 gap-1 rounded-full bg-zinc-100 p-1">
+            <div role="group" aria-label="Seções do cofre" className="grid grid-cols-3 gap-1 rounded-full bg-lev-aba p-1">
               {(
                 [
                   ['itens', 'Itens'],
@@ -81,7 +81,7 @@ export function PainelCofre({ situacao, casas, perfil, linhas, familia, seletor 
                   ['seguranca', 'Segurança'],
                 ] as const
               ).map(([id, rotulo]) => (
-                <button key={id} type="button" aria-pressed={aba === id} onClick={() => setAba(id)} className={`min-h-11 rounded-full px-2 text-base ${aba === id ? 'bg-lev-card font-medium text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+                <button key={id} type="button" aria-pressed={aba === id} onClick={() => setAba(id)} className={`min-h-11 rounded-full px-2 text-base ${aba === id ? 'bg-lev-aba-ativa font-medium text-lev-aba-ativa-texto shadow-sm' : 'text-zinc-600'}`}>
                   {rotulo}
                 </button>
               ))}

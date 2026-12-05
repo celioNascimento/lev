@@ -39,7 +39,7 @@ export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<n
         aria-label="Menu"
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        className="-ml-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-900 hover:bg-zinc-100"
+        className="-ml-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-lev-destaque hover:bg-zinc-100"
       >
         <Menu aria-hidden size={24} />
       </button>

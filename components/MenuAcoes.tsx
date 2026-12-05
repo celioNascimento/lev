@@ -27,7 +27,7 @@ export function MenuAcoes({ modulo, acoes, painel }: { modulo: ModuloId; acoes?:
         aria-label="Mais ações"
         aria-haspopup="dialog"
         aria-expanded={menu.aberto}
-        className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-900 hover:bg-zinc-100"
+        className="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-lev-destaque hover:bg-zinc-100"
       >
         <EllipsisVertical aria-hidden size={24} />
       </button>
