@@ -95,6 +95,7 @@ export const TABELAS_DO_MEU: TabelaDaCasa[] = [
   T('casa_registro', 'Registro da casa', 'familia'),
   T('casa_convites', 'Convites feitos', 'familia', ['id'], ['codigo_hash']),
   T('casa_tablet_codigos', 'Códigos de tablet', 'familia', ['id'], ['codigo_hash']),
+  T('casa_datas', 'Datas da família', 'familia'),
 ]
 
 const P = (tabela: string, rotulo: string, grupo: GrupoDeDados, colunas: string[], ordem: string[] = ['id'], omitir?: string[]): TabelaDaPessoa => ({ tabela, rotulo, grupo, colunas, ordem, omitir })
