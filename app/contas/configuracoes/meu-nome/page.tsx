@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasMeuNome } from '@/components/ContasMeuNome'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Meu nome | Lev' }
+export const metadata: Metadata = { title: 'Meu perfil | Lev' }
 
 export default function PaginaMeuNome() {
   return (

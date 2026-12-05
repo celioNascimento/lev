@@ -5,7 +5,8 @@ import { FilhosDaFamilia } from './FilhosDaFamilia'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/familia/acoes', () => ({ cadastrarFilhoAcao: vi.fn(), redefinirAcessoAcao: vi.fn() }))
+vi.mock('@/app/familia/acoes', () => ({ cadastrarFilhoAcao: vi.fn(), redefinirAcessoAcao: vi.fn(), salvarDataDoFilhoAcao: vi.fn(), salvarCasamentoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ salvarMinhaDataAcao: vi.fn() }))
 
 const leo = { userId: 'leo', nome: 'Léo', papel: 'filho' as const, podeGerir: false }
 const acesso = { ok: true as const, nome: 'Léo', login: 'leo.k3x9@familia.lev.invalid', senha: 'AAAA-BBBB-CCCC' }

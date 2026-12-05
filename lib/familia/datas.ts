@@ -73,6 +73,13 @@ export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 // "12 de março" (sem ano, para não expor a idade onde não precisa).
 export const rotuloDaData = (data: DataDaFamilia): string => `${data.dia} de ${MESES[data.mes - 1]}`
 
+// "4 de dezembro · 8 anos" (a idade só aparece quando o ano está guardado e `hoje` foi informado). No dia do aniversário já conta o ano novo.
+export function descreverData(data: DataDaFamilia, hoje: string | null): string {
+  const idade = hoje ? idadeHoje(data, hoje) : null
+  if (idade === null) return rotuloDaData(data)
+  return `${rotuloDaData(data)} · ${idade} ${idade === 1 ? 'ano' : 'anos'}`
+}
+
 export type PapelDaData = 'adulto' | 'filho'
 
 // Uma data de aniversário de um membro, como a função `datas_da_familia` devolve (o ano só vem para adulto).
