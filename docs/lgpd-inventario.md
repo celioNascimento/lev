@@ -37,7 +37,7 @@ Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser exclu
 | `casa_tablet_codigos` | Nome do tablet, hash do código | Tablet | B | Parear o tablet | Execução do contrato | Adultos da casa | Até expirar/usar; depois limpeza (PR 6) | Supabase |
 | `casa_registro` | Quem fez o quê na família (ator, alvo e nome do alvo, ação) | Adulto, filho | M | Transparência e segurança da família | Legítimo interesse / segurança (art. 7º, IX) | Adultos da casa | Enquanto a casa existir; **nome do alvo vira anônimo na exclusão** | Supabase |
 | `assinaturas_push` | Endereço do aparelho no serviço de aviso (endpoint) e chaves | Todos | M | Avisos no celular | **Consentimento** (a pessoa liga o aviso) | A própria pessoa; servidor envia | Até a pessoa desligar ou excluir a conta | Supabase; **Google FCM (envio)** |
-| `solicitacoes_titular` | Pedido (tipo, texto livre, prazo, resposta), quem pediu e, se for o caso, o filho a quem os dados pertencem | Adulto; filho (por meio do responsável) | M | Atender os direitos do titular (LGPD, art. 18) em até 15 dias | Obrigação legal (art. 7º, II) | A própria pessoa (só o que ela abriu); o encarregado | Até o PR 6 definir o prazo; **o texto livre pode citar a pessoa** | Supabase |
+| `solicitacoes_titular` | Pedido (tipo, texto livre, prazo, resposta), quem pediu e, se for o caso, o filho a quem os dados pertencem | Adulto; filho (por meio do responsável) | M | Atender os direitos do titular (LGPD, art. 18) em até 15 dias | Obrigação legal (art. 7º, II) | A própria pessoa (só o que ela abriu); o encarregado | Texto livre limpo 90 dias depois da exclusão da conta (PR 6); linha como prova por 5 anos | Supabase |
 
 ### 3.2 Dinheiro (Contas)
 
@@ -107,11 +107,15 @@ Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do l
 | Conta e dados | Enquanto a conta existir |
 | Pedido de exclusão | **Carência de 30 dias** (conta suspensa, cancelável); depois exclusão definitiva |
 | Backups do Supabase | Mantêm cópia por um período que depende do plano **(confirmar)**; a política precisa dizer que o dado apagado sai dos backups ao fim desse período |
-| Convites e códigos de tablet vencidos | Limpar depois de 90 dias (PR 6) |
-| Lixeira do cofre | Prazo a definir (PR 6) |
+| Convites e códigos de tablet vencidos, usados ou revogados | **90 dias**, limpeza automática diária (PR 6) |
+| Lixeira do cofre | **30 dias**, limpeza automática (PR 6) |
+| Tarefas conferidas do Quadro | **90 dias**, limpeza automática (PR 6) |
+| Pedidos decididos do Quadro (menores) | **365 dias**, limpeza automática (PR 6) |
 | Registro da família (`casa_registro`) | Enquanto a casa existir; nome do alvo anonimizado na exclusão |
-| Aceite de termos e consentimentos | Guardar a prova (pessoa anonimizada) pelo prazo que o advogado indicar **(confirmar)** |
-| Pedidos do titular (`solicitacoes_titular`) e as respostas | Prazo a definir no PR 6 (**confirmar** com o advogado); depois da exclusão da conta, limpar o texto livre |
+| Aceite de termos e consentimentos, exclusões concluídas e pedidos respondidos já sem titular | Prova guardada por **5 anos** (1.826 dias), depois apagada; prazo final **a confirmar com o advogado** |
+| Pedidos do titular (`solicitacoes_titular`) de conta excluída | Texto livre (`descricao`, `resposta`) vira "[texto removido]" depois de **90 dias**; a linha (tipo, datas, situação) fica como prova pelo prazo acima |
+| Execuções da retenção (`retencao_execucoes`) | Só contagens, sem dado pessoal; guardadas como prova de que a limpeza roda |
+| Registro de incidente | **Mínimo 5 anos** (Res. CD/ANPD nº 15/2024), em documento privado do controlador; plano em `docs/plano-de-incidente.md` |
 
 ## 7. Lacunas que viram trabalho
 
@@ -120,5 +124,5 @@ Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do l
 3. Ver e exportar os próprios dados (PR 3).
 4. Excluir a conta, com carência, pergunta sobre a conexão Pluggy e passagem da Família aos filhos (PR 4).
 5. Pedidos do titular e canal do encarregado (PR 5).
-6. Retenção automática e plano de incidente (PR 6).
+6. Retenção automática e plano de incidente (PR 6): feito; prazos de prova a confirmar com o advogado.
 7. Conferir DPAs (Supabase, Vercel, Pluggy), retenção de backups e o conteúdo dos avisos do FCM (Célio).
