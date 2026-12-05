@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const estado = { caminho: '/contas', consulta: '' }
@@ -26,7 +26,7 @@ describe('BarraAbas', () => {
   })
   it('tem cinco abas, incluindo Pagar e Saúde', () => {
     render(<BarraAbas />)
-    expect(screen.getAllByRole('link')).toHaveLength(5)
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(5)
     expect(screen.getByRole('link', { name: /Pagar/ }).getAttribute('href')).toBe('/contas/pagar')
     expect(screen.getByRole('link', { name: /Saúde/ }).getAttribute('href')).toBe('/contas/saude')
   })
@@ -59,5 +59,20 @@ describe('BarraAbas', () => {
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas?mes=2026-10')
     expect(screen.getByRole('link', { name: /Cartão/ }).getAttribute('href')).toBe('/contas/cartao')
     expect(screen.getByRole('link', { name: /Investimentos/ }).getAttribute('href')).toBe('/contas/investimentos')
+  })
+
+  it('o botão + de lançar aparece nas cinco abas e não nas telas de dentro', () => {
+    for (const caminho of ['/contas', '/contas/pagar', '/contas/cartao', '/contas/investimentos', '/contas/saude']) {
+      estado.caminho = caminho
+      const { unmount } = render(<BarraAbas />)
+      expect(screen.getByRole('link', { name: /Lançar gasto ou entrada à mão/ }).getAttribute('href')).toBe('/contas/lancamento')
+      unmount()
+    }
+    for (const caminho of ['/contas/lancamento', '/contas/cartao/abc', '/contas/orcamentos']) {
+      estado.caminho = caminho
+      const { unmount } = render(<BarraAbas />)
+      expect(screen.queryByRole('link', { name: /Lançar gasto ou entrada à mão/ })).toBeNull()
+      unmount()
+    }
   })
 })

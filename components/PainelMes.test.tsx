@@ -219,10 +219,8 @@ describe('PainelMes: primeiros passos', () => {
 })
 
 describe('PainelMes: botão de lançar', () => {
-  it('o atalho de lançar à mão é o botão flutuante, não mais uma linha entre os cards', () => {
+  it('o botão + flutuante mora na barra de abas, não no painel do mês', () => {
     render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    const links = screen.getAllByRole('link', { name: /Lançar gasto ou entrada à mão/ })
-    expect(links.some((l) => l.className.includes('fixed'))).toBe(true)
+    expect(screen.queryAllByRole('link', { name: /Lançar gasto ou entrada à mão/ }).some((l) => l.className.includes('fixed'))).toBe(false)
   })
 })
-

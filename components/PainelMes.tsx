@@ -6,7 +6,6 @@ import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SeloOculta } from '@/components/SeloOculta'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
-import { BotaoLancar } from '@/components/BotaoLancar'
 import { PrimeirosPassos } from '@/components/PrimeirosPassos'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
 import type { CartaoEmAndamento as DadosAndamento } from '@/lib/financas/cartao-andamento'
@@ -217,7 +216,6 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         <ListaDeCards secoes={LISTA_MES} />
       </main>
 
-      <BotaoLancar />
     </>
   )
 }
