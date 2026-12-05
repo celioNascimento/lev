@@ -1,12 +1,12 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
-import Link from 'next/link'
 import { VisaoGeral } from '@/components/VisaoGeral'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SeloOculta } from '@/components/SeloOculta'
 import { SecaoRecolhivel } from '@/components/SecaoRecolhivel'
+import { BotaoLancar } from '@/components/BotaoLancar'
 import { PrimeirosPassos } from '@/components/PrimeirosPassos'
 import type { ResumoCaixa } from '@/lib/financas/caixa'
 import type { CartaoEmAndamento as DadosAndamento } from '@/lib/financas/cartao-andamento'
@@ -121,11 +121,6 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
 
         {andamento && mes === mesAtual && <CartaoEmAndamento dados={andamento} />}
 
-        <Link href="/contas/lancamento" className="flex min-h-12 items-center justify-between rounded-2xl bg-lev-card px-4 text-base font-semibold text-lev-destaque shadow-sm ring-1 ring-zinc-200">
-          Lançar gasto ou entrada à mão
-          <span aria-hidden>›</span>
-        </Link>
-
         <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
           <p className="mt-1 text-sm text-zinc-600">O que foi gasto neste mês, pela data da compra (no cartão também).</p>
           {mesAnteriorTemDados && linhas.length > 0 && <LegendaDasBarras cor="destaque" />}
@@ -221,6 +216,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
 
         <ListaDeCards secoes={LISTA_MES} />
       </main>
+
+      <BotaoLancar />
     </>
   )
 }
