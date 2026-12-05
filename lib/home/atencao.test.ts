@@ -61,6 +61,12 @@ describe('agruparAtencao', () => {
     expect(r.escondidos).toBe(2)
   })
 
+  it('o dia vai em `quando` (linha de baixo), não em `valor` (coluna à direita)', () => {
+    const [linha] = agruparAtencao([item({ id: 'a', dia: '2026-12-06', hora: '08:00' })], HOJE).secoes[0].itens
+    expect(linha.quando).toBe(rotuloDoDiaAtencao('2026-12-06', '08:00', HOJE))
+    expect(linha).not.toHaveProperty('valor')
+  })
+
   it('sem nada, devolve zero cards', () => {
     expect(agruparAtencao([], HOJE)).toEqual({ secoes: [], total: 0, escondidos: 0 })
   })

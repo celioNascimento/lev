@@ -76,6 +76,34 @@ describe('LinhaBotao', () => {
   })
 })
 
+describe('ListaDeCards: quando', () => {
+  const itens = [
+    { rotulo: 'Dia da família White Martins', descricao: 'Compromisso', href: '/a', icone: 'quadro' as const, quando: 'Sex 11/12 08:00' },
+    { rotulo: 'Luz', href: '/b', icone: 'contas' as const, quando: 'Atrasado 2 dias', tom: 'ruim' as const },
+  ]
+
+  it('põe o quando na linha de baixo, depois da descrição, sem coluna à direita', () => {
+    render(<ListaDeCards secoes={[{ titulo: 'Próximos dias', itens }]} />)
+    const linha = screen.getByRole('link', { name: /^Dia da família/ })
+    const quando = within(linha).getByText('Sex 11/12 08:00')
+    expect(quando.parentElement?.textContent).toBe('Compromisso · Sex 11/12 08:00')
+    expect(quando.className).toContain('whitespace-nowrap')
+    expect(quando.closest('span.shrink-0')).toBeNull()
+  })
+
+  it('sem descrição, o quando aparece sozinho (sem " · ") e leva a cor do tom', () => {
+    render(<ListaDeCards secoes={[{ titulo: 'Hoje', itens }]} />)
+    const quando = within(screen.getByRole('link', { name: /^Luz/ })).getByText('Atrasado 2 dias')
+    expect(quando.parentElement?.textContent).toBe('Atrasado 2 dias')
+    expect(quando.className).toContain('text-lev-vermelho')
+  })
+
+  it('o título comprido corta em 2 linhas', () => {
+    render(<ListaDeCards secoes={[{ titulo: 'Próximos dias', itens }]} />)
+    expect(screen.getByText('Dia da família White Martins').className).toContain('line-clamp-2')
+  })
+})
+
 describe('ListaDeCards: aviso em palavras', () => {
   it('mostra a etiqueta logo abaixo da descrição, só quando há', () => {
     render(<ListaDeCards secoes={[{ titulo: 'Veículos', itens: [{ rotulo: 'Argo', descricao: 'Carro', href: '/v', icone: 'veiculo', aviso: '2 pedem atenção' }, { rotulo: 'Moto', href: '/m', icone: 'veiculo' }] }]} />)

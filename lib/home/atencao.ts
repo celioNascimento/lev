@@ -91,7 +91,7 @@ export function agruparAtencao(itens: readonly ItemAtencao[], hoje: string, limi
     descricao: i.detalhe,
     href: i.href,
     icone: i.icone,
-    valor: rotuloDoDiaAtencao(i.dia, i.hora, hoje),
+    quando: rotuloDoDiaAtencao(i.dia, i.hora, hoje),
     tom: i.dia < hoje ? ('ruim' as const) : i.dia === hoje ? ('atencao' as const) : undefined,
     ponto: i.dependeDela && ehUrgente(i, hoje),
   })

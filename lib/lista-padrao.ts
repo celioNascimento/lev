@@ -22,6 +22,9 @@ export type ItemLista = {
   nota?: string
   // À direita, antes da seta: um valor ("R$ 3.402,86", "2 em alerta") e/ou um ponto de aviso.
   valor?: string
+  // O "quando" ("Sex 11/12 08:00", "Atrasado 2 dias"): vai na linha de baixo, depois da descrição ("Compromisso · Sex 11/12 08:00"),
+  // em vez de ocupar uma coluna à direita e espremer o título. Usa o `tom` para a cor. Para valores curtos ("R$ 3.402,86") continua o `valor`.
+  quando?: string
   tom?: TomLista
   ponto?: boolean
   // Uma etiqueta âmbar logo abaixo da descrição, para o que pede atenção em palavras (ex.: "2 pedem atenção").
