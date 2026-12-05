@@ -7,7 +7,7 @@
 import type { IconeLista, SecaoLista } from '@/lib/lista-padrao'
 import { somarDias } from '@/lib/quadro/agenda'
 
-export type FonteAtencao = 'conta' | 'fatura' | 'agenda' | 'lembrete' | 'tarefa' | 'pedido' | 'veiculo'
+export type FonteAtencao = 'conta' | 'fatura' | 'agenda' | 'lembrete' | 'tarefa' | 'pedido' | 'veiculo' | 'aniversario'
 
 export type ItemAtencao = {
   // Estável entre leituras (fonte + id de origem): serve de chave e desempate.

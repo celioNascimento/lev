@@ -19,6 +19,11 @@
       "path": "/api/cron/avisar-contas",
       "requestMethod": "GET"
     },
+    "avisar-aniversarios": {
+      "schedule": "5 11 * * *",
+      "path": "/api/cron/avisar-aniversarios",
+      "requestMethod": "GET"
+    },
     "executar-exclusoes": {
       "schedule": "30 6 * * *",
       "path": "/api/cron/executar-exclusoes",
