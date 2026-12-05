@@ -1,8 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cadastroAberto } from '@/lib/familia/chave'
+import { MARCA_DO_ACEITE } from '@/lib/legal/aceite'
+import { VERSAO_DOCUMENTOS } from '@/lib/legal/versoes'
 import type { Convite } from '@/lib/familia/convite'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 import type { ConviteRepo } from './familia-convite'
+import { registrarAceiteNaTabela } from './aceite-repo'
 import { contextoGestaoDaPessoa } from './familia-gestao-repo'
 
 // A pessoa que cria e cancela é conferida pelo contexto (cliente do usuário, RLS); as gravações e a parte pública usam o cliente de SERVIÇO.
@@ -73,7 +76,7 @@ export function criarConviteRepo(usuarioDb: SupabaseClient | null, servicoDb: Su
       if (error) falha('devolver o convite', error)
     },
     async criarUsuario(email, senha) {
-      const { data, error } = await servicoDb.auth.admin.createUser({ email, password: senha, email_confirm: true })
+      const { data, error } = await servicoDb.auth.admin.createUser({ email, password: senha, email_confirm: true, app_metadata: { [MARCA_DO_ACEITE]: VERSAO_DOCUMENTOS } })
       if (error) {
         if (error.code === 'email_exists' || error.code === 'user_already_exists') return { erro: 'email_em_uso' }
         if (error.code === 'weak_password') return { erro: 'senha_fraca' }
@@ -84,6 +87,9 @@ export function criarConviteRepo(usuarioDb: SupabaseClient | null, servicoDb: Su
     async apagarUsuario(userId) {
       const { error } = await servicoDb.auth.admin.deleteUser(userId)
       if (error) falha('apagar a conta incompleta', error)
+    },
+    async registrarAceite(userId) {
+      await registrarAceiteNaTabela(servicoDb, { userId, tipo: 'termos_privacidade', versao: VERSAO_DOCUMENTOS, origem: 'convite' })
     },
     async concluir(conviteId, userId, nome) {
       const { error } = await servicoDb.rpc('convite_concluir', { p_convite: conviteId, p_user: userId, p_nome: nome })

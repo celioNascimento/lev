@@ -1,5 +1,6 @@
 import { CADASTRO_FECHADO } from '@/lib/familia/chave'
 import { gerarCodigo, hashDoCodigo } from '@/lib/familia/codigo'
+import { ERRO_CONVITE_SEM_MARCAR, marcouAceite } from '@/lib/legal/aceite'
 import { codigoComFormatoValido, estadoDoConvite, MAX_CONVITES_ATIVOS, prazoDoConvite, validarAceite, validarNomeDoConvidado, type Convite, type EstadoDoConvite } from '@/lib/familia/convite'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoGestao } from './familia-gestao'
@@ -25,6 +26,8 @@ export interface ConviteRepo {
   liberar(id: string): Promise<void>
   criarUsuario(email: string, senha: string): Promise<ResultadoUsuario>
   apagarUsuario(userId: string): Promise<void>
+  // Prova do aceite dos Termos e da Política (a marca na conta já nasce com o login). Falhou = o aceite desfaz o login.
+  registrarAceite(userId: string): Promise<void>
   concluir(conviteId: string, userId: string, nome: string): Promise<void>
 }
 
@@ -83,11 +86,12 @@ export async function consultarConvite(r: ConviteRepo, codigo: unknown, agora: D
 }
 
 // A pessoa convidada escolhe a senha. Reserva o convite, cria o login, conclui a entrada na família. Se algo falha no meio, desfaz.
-export async function aceitarConvite(r: ConviteRepo, e: { codigo: unknown; nome: unknown; email: unknown; senha: unknown; confirmacao: unknown }, agora: Date): Promise<{ ok: true; email: string } | { ok: false; erro: string }> {
+export async function aceitarConvite(r: ConviteRepo, e: { codigo: unknown; nome: unknown; email: unknown; senha: unknown; confirmacao: unknown; aceite?: unknown }, agora: Date): Promise<{ ok: true; email: string } | { ok: false; erro: string }> {
   if (!r.aberto()) return CADASTRO_FECHADO
   if (!codigoComFormatoValido(e.codigo)) return CONVITE_INVALIDO
   const dados = validarAceite(e)
   if (!dados.ok) return dados
+  if (!marcouAceite(e.aceite)) return { ok: false, erro: ERRO_CONVITE_SEM_MARCAR }
   const reserva = await r.reservar(hashDoCodigo(String(e.codigo)), agora)
   if (!reserva) return CONVITE_INVALIDO
 
@@ -101,6 +105,7 @@ export async function aceitarConvite(r: ConviteRepo, e: { codigo: unknown; nome:
       return { ok: false, erro: 'Não foi possível criar a conta agora. Tente de novo em instantes.' }
     }
     userId = u.userId
+    await r.registrarAceite(userId)
     await r.concluir(reserva.id, userId, dados.valor.nome)
     return { ok: true, email: dados.valor.email }
   } catch {

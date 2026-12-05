@@ -114,3 +114,35 @@ describe('rotaComSegredoProprio', () => {
     expect(rotaComSegredoProprio('/x/api/cron/y')).toBe(false)
   })
 })
+
+describe('decidirRota: aceite dos textos legais', () => {
+  const pendente: EstadoDeAcesso = { logado: true, nivel: 'aal2', temAparelho: true, precisaAceitar: true }
+
+  it('com senha e código, sem aceitar a versão atual: só /aceite abre', () => {
+    expect(decidirRota('/', pendente)).toEqual({ tipo: 'redirecionar', para: '/aceite' })
+    expect(decidirRota('/contas', pendente)).toEqual({ tipo: 'redirecionar', para: '/aceite' })
+    expect(decidirRota('/quadro', pendente)).toEqual({ tipo: 'redirecionar', para: '/aceite' })
+    expect(decidirRota('/aceite', pendente)).toEqual({ tipo: 'seguir' })
+  })
+  it('as páginas dos textos abrem mesmo com o aceite pendente (a pessoa precisa poder ler)', () => {
+    expect(decidirRota('/privacidade', pendente)).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/termos', pendente)).toEqual({ tipo: 'seguir' })
+  })
+  it('o segundo fator vem antes: sem código, o aceite espera', () => {
+    expect(decidirRota('/aceite', { ...soSenhaComAparelho, precisaAceitar: true })).toEqual({ tipo: 'redirecionar', para: '/verificar' })
+    expect(decidirRota('/', { ...soSenhaSemAparelho, precisaAceitar: true })).toEqual({ tipo: 'redirecionar', para: '/seguranca/configurar' })
+  })
+  it('a senha provisória do filho vem antes do aceite', () => {
+    expect(decidirRota('/', { ...pendente, precisaTrocarSenha: true })).toEqual({ tipo: 'redirecionar', para: '/seguranca/primeira-senha' })
+  })
+  it('o tablet não passa pelo aceite', () => {
+    expect(decidirRota('/quadro', { ...tablet, precisaAceitar: true })).toEqual({ tipo: 'seguir' })
+    expect(decidirRota('/aceite', { ...tablet, precisaAceitar: true })).toEqual({ tipo: 'redirecionar', para: '/quadro' })
+  })
+  it('quem já aceitou não abre /aceite', () => {
+    expect(decidirRota('/aceite', completo)).toEqual({ tipo: 'redirecionar', para: '/' })
+  })
+  it('sem login, /aceite manda para /entrar', () => {
+    expect(decidirRota('/aceite', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
+  })
+})

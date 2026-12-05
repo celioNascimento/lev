@@ -4,6 +4,7 @@ import { validarNomeDoConvidado } from '@/lib/familia/convite'
 import { loginDoFilho, MAX_FILHOS } from '@/lib/familia/filho'
 import type { MembroGestao } from '@/lib/familia/gestao'
 import { validarNovaSenha } from '@/lib/auth/senha'
+import { ERRO_RESPONSAVEL_SEM_MARCAR, marcouAceite } from '@/lib/legal/aceite'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoGestao } from './familia-gestao'
 
@@ -21,6 +22,8 @@ export interface FilhoRepo {
   criarLogin(email: string, senha: string): Promise<ResultadoLogin>
   apagarLogin(userId: string): Promise<void>
   concluir(casaId: string, ator: string, userId: string, nome: string): Promise<void>
+  // Prova de que o responsável aceitou os Termos e a Política pelo filho (menor). Falhou = o cadastro é desfeito.
+  registrarAceiteDoResponsavel(userId: string, responsavelId: string): Promise<void>
   // Senha nova provisória + aviso de trocar + tira todos os aparelhos do 2º fator (e encerra as sessões). Devolve o login (e-mail interno).
   redefinirAcesso(userId: string, senha: string): Promise<string>
   registrar(casaId: string, ator: string, alvoId: string, alvoNome: string, acao: 'redefiniu_acesso'): Promise<void>
@@ -42,9 +45,10 @@ const recusado = (a: Autorizado | RespostaAcao): a is RespostaAcao => !('ctx' in
 
 export type AcessoDoFilho = { ok: true; nome: string; login: string; senha: string } | { ok: false; erro: string }
 
-export async function cadastrarFilho(r: FilhoRepo, usuarioId: string, e: { nome: unknown }, gerarSenha: () => string = gerarSenhaProvisoria, gerarSufixo: () => string = gerarSufixoDoLogin): Promise<AcessoDoFilho> {
+export async function cadastrarFilho(r: FilhoRepo, usuarioId: string, e: { nome: unknown; aceiteResponsavel?: unknown }, gerarSenha: () => string = gerarSenhaProvisoria, gerarSufixo: () => string = gerarSufixoDoLogin): Promise<AcessoDoFilho> {
   const nome = validarNomeDoConvidado(e.nome)
   if (!nome.ok) return nome
+  if (!marcouAceite(e.aceiteResponsavel)) return { ok: false, erro: ERRO_RESPONSAVEL_SEM_MARCAR }
   const a = await autorizar(r)
   if (recusado(a)) return a as AcessoDoFilho
   const membros = await r.membros(a.ctx.casaId)
@@ -58,6 +62,7 @@ export async function cadastrarFilho(r: FilhoRepo, usuarioId: string, e: { nome:
   }
   try {
     await r.concluir(a.ctx.casaId, usuarioId, criado.userId, nome.valor)
+    await r.registrarAceiteDoResponsavel(criado.userId, usuarioId)
   } catch {
     // Não deixa um login sem família: apaga o que acabou de criar.
     await r.apagarLogin(criado.userId).catch(() => {})

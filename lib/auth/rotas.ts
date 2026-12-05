@@ -7,7 +7,8 @@
 //  - tablet pareado (papel quadro) -> só o Quadro (/quadro...), sem segundo fator: é a ÚNICA exceção da regra abaixo
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
-//  - senha + código (aal2) -> tudo, menos /entrar, /verificar e /tablet
+//  - senha + código (aal2), sem aceitar a versão atual dos textos legais -> só /aceite
+//  - senha + código (aal2) -> tudo, menos /entrar, /verificar, /aceite e /tablet
 
 export type EstadoDeAcesso = {
   logado: boolean
@@ -18,6 +19,8 @@ export type EstadoDeAcesso = {
   precisaTrocarSenha?: boolean
   // Conta de tablet (marcada pelo servidor ao parear): só lê o Quadro e não usa segundo fator.
   tablet?: boolean
+  // Ainda não aceitou a versão atual dos Termos e da Política (LGPD). Marca lida da conta; o tablet nunca precisa.
+  precisaAceitar?: boolean
 }
 
 export type DecisaoDeRota = { tipo: 'seguir' } | { tipo: 'redirecionar'; para: string }
@@ -29,6 +32,7 @@ const CONVITE = '/convite/'
 const PRIMEIRA_SENHA = '/seguranca/primeira-senha'
 const TABLET = '/tablet'
 const QUADRO = '/quadro'
+const ACEITE = '/aceite'
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }
@@ -61,8 +65,11 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
     return caminho === destino ? seguir() : ir(destino)
   }
 
+  // Falta aceitar a versão atual dos Termos e da Política: só a tela de aceite abre (as páginas dos textos já abrem em qualquer estágio).
+  if (estado.precisaAceitar) return caminho === ACEITE ? seguir() : ir(ACEITE)
+
   // Senha + código: não faz sentido voltar às telas de passagem nem parear um tablet por cima de uma conta de adulto.
-  if (caminho === ENTRAR || caminho === VERIFICAR || caminho === PRIMEIRA_SENHA || caminho === TABLET) return ir('/')
+  if (caminho === ENTRAR || caminho === VERIFICAR || caminho === PRIMEIRA_SENHA || caminho === TABLET || caminho === ACEITE) return ir('/')
   return seguir()
 }
 

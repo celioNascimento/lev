@@ -1,6 +1,6 @@
 # Passagem: LGPD no Lev (04/12/2026)
 
-Estado: **PR 0 (inventário, `lgpd-inventario.md`) e PR 1 (política e termos) abertos em 04/12.** Nenhuma migration aplicada, nenhum dado real tocado. PRs 2 a 6 ainda não começaram.
+Estado: **PR 0 e PR 1 mesclados; PR 2a (aceite dos textos e do responsável pelo filho) aberto em 04/12** com a migration `consentimentos` (só cria uma tabela). PR 2b (Open Finance) e PRs 3 a 6 ainda não começaram.
 Segue [`arquitetura.md`](arquitetura.md) (camadas), [`passagem-familia.md`](passagem-familia.md) (espaços Meu/Família) e [`lgpd-inventario.md`](lgpd-inventario.md) (o que o Lev guarda, de quem, por quê e por quanto tempo).
 
 > Isto é desenho técnico, não parecer jurídico. Os textos finais (política e termos) precisam de revisão de advogado antes de abrir ao público. No PQF eles também aguardam essa revisão.
@@ -20,15 +20,16 @@ Deixar o Lev no mesmo nível de LGPD do PQF para um **MVP aberto a qualquer pess
 ## Entregas (um PR cada; homologação primeiro; migration só com "pode aplicar")
 | # | Entrega | Tamanho | Estado |
 |---|---|---|---|
-| 0 | Inventário de dados e RIPD (`docs/lgpd-inventario.md`) | P | **Aberto** |
-| 1 | Política de privacidade e Termos (`/privacidade`, `/termos`), versões e controlador | P | **Aberto** |
-| 2 | Consentimento registrado (termos, Open Finance, responsável pelo menor) | M | A fazer (tem migration) |
+| 0 | Inventário de dados e RIPD (`docs/lgpd-inventario.md`) | P | **Mesclado** |
+| 1 | Política de privacidade e Termos (`/privacidade`, `/termos`), versões e controlador | P | **Mesclado** |
+| 2a | Aceite dos Termos e da Política, aceite do responsável pelo filho, tela `/aceite`, tabela `consentimentos` | M | **Aberto** (migration só cria tabela) |
+| 2b | Consentimento do Open Finance: caixa ao guardar o Item ID, retirar = pausar a leitura (coluna nova em `conexoes_bancarias`), conexões já existentes | M | A fazer (tem migration; mexe na leitura do Pluggy) |
 | 3 | Meus dados: ver e exportar | M | A fazer |
 | 4 | Excluir minha conta (carência de 30 dias, pergunta do Pluggy, passagem aos filhos) | G | A fazer (tem migration) |
 | 5 | Pedidos do titular e correção | P | A fazer (tem migration) |
 | 6 | Retenção e plano de incidente | M | A fazer (tem migration) |
 
-Ordem: 0 → 1 → 2 → 3 → 4 → 5 → 6. Todas entram antes do lançamento público.
+Ordem: 0 → 1 → 2a → 2b → 3 → 4 → 5 → 6. Todas entram antes do lançamento público.
 
 ## Descoberta do PR 0 que ajuda o PR 4
 As tabelas guardam `casa_id`, não o id da pessoa. Apagar a **casa pessoal** leva todo o "Meu" por cascata; o que a pessoa fez na Família quase não guarda o id dela, e onde guarda a chave é `on delete set null`. O que ainda identifica a pessoa depois de apagar o login: `casa_registro.alvo_nome`, `casa_convites.nome`, `casa_tablet_codigos.nome` e textos livres.
@@ -37,6 +38,12 @@ As tabelas guardam `casa_id`, não o id da pessoa. Apagar a **casa pessoal** lev
 - **Não existe produção separada:** o `lev-homologacao` funciona como produção. Um lançamento público pede um Supabase de produção próprio.
 - **O cadastro é fechado hoje.** Abrir ao público exige cadastro aberto; é nele que mora o aceite dos termos.
 - `obterCasaId` ainda assume uma casa por pessoa no fluxo de gravação; conferir se vale para várias famílias independentes.
+
+## O que o PR 2a decidiu (para conferir)
+- **A tabela é a prova; a marca na conta (`aceite_versao`, em `app_metadata`) é um atalho** para o proxy decidir sem ir ao banco. Detalhes em `modulos.md`, seção 24.
+- **Quem já existe** vê a tela `/aceite` uma vez (depois do segundo fator). **Filho** não aceita: o adulto que gere a família aceita por ele na própria tela de aceite (ou no cadastro do filho, com a caixa de responsável).
+- **Divisão 2a/2b:** o Open Finance mexe na leitura do Pluggy (pausar ao retirar o consentimento), que é mais sensível; por isso é um PR e uma migration à parte.
+- **Prova após apagar a conta (dúvida 6):** `user_id` e `responsavel_id` são `on delete set null`, então a linha sobrevive sem identificar ninguém. Prazo de guarda: PR 6.
 
 ## Dúvidas abertas
 1. **Família passa para os filhos administrarem** (decidido). Falta definir como: quem escolhe o filho (o adulto que sai ou o mais velho); idade mínima de 18 anos (e o que fazer sem filho maior: bloquear até um responsável assumir ou apagar ao fim da carência); promover o filho ao papel `adulto`; e o **cofre da Família** (só adultos com chave abrem: exigir a liberação do filho antes de concluir a exclusão?).
