@@ -82,6 +82,11 @@ describe('migrations', () => {
       if (f === '20261206100000_lgpd_exclusao_conta.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casas|cofre_chave_casa|cofre_itens|casa_convites|casa_tablet_codigos|casa_membros)\b/gi, '')
       }
+      // Retenção (LGPD, PR 6): os deletes ficam dentro da função retencao_executar, que só a chave de serviço executa, com prazos vindos do
+      // código (mínimo 1 dia, conferido na função) e, por padrão, só em modo contagem. Apagam só o que passou do prazo de guarda.
+      if (f === '20261208100000_lgpd_retencao.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casa_convites|casa_tablet_codigos|cofre_itens|quadro_tarefas|quadro_pedidos|exclusoes_conta|consentimentos|solicitacoes_titular)\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })
@@ -102,5 +107,16 @@ describe('migrations', () => {
     // Quem apaga o login não leva o pedido junto: a ligação com a pessoa vira nula.
     expect((semComentarios.match(/on delete set null/gi) ?? []).length).toBe(3)
     expect(/on delete cascade/i.test(semComentarios)).toBe(false)
+  })
+
+  it('retenção: a função só roda com a chave de serviço e a tabela de execuções é só do servidor', () => {
+    const texto = sql.find((x) => x.f === '20261208100000_lgpd_retencao.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    expect(/revoke all on function public\.retencao_executar\(jsonb, boolean\) from public, anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/grant execute on function public\.retencao_executar\(jsonb, boolean\) to service_role/i.test(semComentarios)).toBe(true)
+    expect(/alter table public\.retencao_execucoes enable row level security/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on public\.retencao_execucoes from anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/create policy/i.test(semComentarios)).toBe(false)
+    expect(/security definer/i.test(semComentarios) && /set search_path = ''/i.test(semComentarios)).toBe(true)
   })
 })

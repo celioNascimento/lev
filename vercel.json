@@ -23,6 +23,11 @@
       "schedule": "30 6 * * *",
       "path": "/api/cron/executar-exclusoes",
       "requestMethod": "GET"
+    },
+    "executar-retencao": {
+      "schedule": "0 7 * * *",
+      "path": "/api/cron/executar-retencao",
+      "requestMethod": "GET"
     }
   }
 }
