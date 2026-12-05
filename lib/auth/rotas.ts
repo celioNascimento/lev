@@ -7,7 +7,7 @@
 //  - tablet pareado (papel quadro) -> só o Quadro (/quadro...), sem segundo fator: é a ÚNICA exceção da regra abaixo
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
-//  - senha + código (aal2), com exclusão da conta pedida (carência) -> só /excluir-conta, /meus-dados e os textos legais
+//  - senha + código (aal2), com exclusão da conta pedida (carência) -> só /excluir-conta, /meus-dados, /titular e os textos legais
 //  - senha + código (aal2), sem aceitar a versão atual dos textos legais -> só /aceite
 //  - senha + código (aal2) -> tudo, menos /entrar, /verificar, /aceite e /tablet
 
@@ -22,7 +22,7 @@ export type EstadoDeAcesso = {
   tablet?: boolean
   // Ainda não aceitou a versão atual dos Termos e da Política (LGPD). Marca lida da conta; o tablet nunca precisa.
   precisaAceitar?: boolean
-  // A pessoa pediu a exclusão da conta e está nos 30 dias de carência: só abre a tela de exclusão (para cancelar), os textos e "Meus dados".
+  // A pessoa pediu a exclusão da conta e está nos 30 dias de carência: só abre a tela de exclusão (para cancelar), os textos, "Meus dados" e os pedidos do titular.
   exclusaoAgendada?: boolean
 }
 
@@ -37,8 +37,8 @@ const TABLET = '/tablet'
 const QUADRO = '/quadro'
 const ACEITE = '/aceite'
 const EXCLUIR_CONTA = '/excluir-conta'
-// Na carência a pessoa ainda pode baixar a cópia dos dados (a tela e o arquivo).
-const ABERTAS_NA_CARENCIA = [EXCLUIR_CONTA, '/meus-dados', '/api/meus-dados']
+// Na carência a pessoa ainda pode baixar a cópia dos dados (a tela e o arquivo) e abrir pedidos do titular: o direito de pedir não depende da conta estar ativa.
+const ABERTAS_NA_CARENCIA = [EXCLUIR_CONTA, '/meus-dados', '/api/meus-dados', '/titular']
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }

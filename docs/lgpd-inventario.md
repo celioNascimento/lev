@@ -37,6 +37,7 @@ Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser exclu
 | `casa_tablet_codigos` | Nome do tablet, hash do código | Tablet | B | Parear o tablet | Execução do contrato | Adultos da casa | Até expirar/usar; depois limpeza (PR 6) | Supabase |
 | `casa_registro` | Quem fez o quê na família (ator, alvo e nome do alvo, ação) | Adulto, filho | M | Transparência e segurança da família | Legítimo interesse / segurança (art. 7º, IX) | Adultos da casa | Enquanto a casa existir; **nome do alvo vira anônimo na exclusão** | Supabase |
 | `assinaturas_push` | Endereço do aparelho no serviço de aviso (endpoint) e chaves | Todos | M | Avisos no celular | **Consentimento** (a pessoa liga o aviso) | A própria pessoa; servidor envia | Até a pessoa desligar ou excluir a conta | Supabase; **Google FCM (envio)** |
+| `solicitacoes_titular` | Pedido (tipo, texto livre, prazo, resposta), quem pediu e, se for o caso, o filho a quem os dados pertencem | Adulto; filho (por meio do responsável) | M | Atender os direitos do titular (LGPD, art. 18) em até 15 dias | Obrigação legal (art. 7º, II) | A própria pessoa (só o que ela abriu); o encarregado | Até o PR 6 definir o prazo; **o texto livre pode citar a pessoa** | Supabase |
 
 ### 3.2 Dinheiro (Contas)
 
@@ -110,6 +111,7 @@ Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do l
 | Lixeira do cofre | Prazo a definir (PR 6) |
 | Registro da família (`casa_registro`) | Enquanto a casa existir; nome do alvo anonimizado na exclusão |
 | Aceite de termos e consentimentos | Guardar a prova (pessoa anonimizada) pelo prazo que o advogado indicar **(confirmar)** |
+| Pedidos do titular (`solicitacoes_titular`) e as respostas | Prazo a definir no PR 6 (**confirmar** com o advogado); depois da exclusão da conta, limpar o texto livre |
 
 ## 7. Lacunas que viram trabalho
 
