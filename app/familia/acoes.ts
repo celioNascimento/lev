@@ -2,8 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import * as d from '@/services/datas-familia'
+import { criarDatasGestaoRepo } from '@/services/datas-familia-repo'
 import * as c from '@/services/familia-convite'
 import { criarConviteRepo } from '@/services/familia-convite-repo'
 import * as f from '@/services/familia-filho'
@@ -89,6 +92,24 @@ export async function desligarTabletAcao(alvoId: unknown): Promise<RespostaAcao>
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const r = await t.desligarTablet(criarTabletRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+// ---- datas da família ----
+
+export async function salvarDataDoFilhoAcao(e: { filhoId: unknown; data: unknown }): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const r = await d.salvarDataDoFilho(criarDatasGestaoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), e, diaDeHoje())
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function salvarCasamentoAcao(e: { data: unknown }): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const r = await d.salvarCasamento(criarDatasGestaoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e.data, diaDeHoje())
   if (r.ok) revalidatePath('/familia')
   return r
 }

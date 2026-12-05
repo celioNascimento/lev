@@ -19,7 +19,7 @@ export type TipoDeSolicitacao = 'acesso' | 'correcao' | 'anonimizacao_bloqueio' 
 
 export const TIPOS_DE_SOLICITACAO: { tipo: TipoDeSolicitacao; rotulo: string; ajuda: string }[] = [
   { tipo: 'acesso', rotulo: 'Saber o que o Lev guarda sobre mim', ajuda: 'A cópia dos seus dados você baixa na hora em "Meus dados". Use este pedido para o que ela não traz, como dados da Família.' },
-  { tipo: 'correcao', rotulo: 'Corrigir um dado', ajuda: 'O seu nome você muda na hora em "Meu nome". Use este pedido para o resto.' },
+  { tipo: 'correcao', rotulo: 'Corrigir um dado', ajuda: 'O seu nome e o seu aniversário você muda na hora em "Meu perfil". Use este pedido para o resto.' },
   { tipo: 'anonimizacao_bloqueio', rotulo: 'Anonimizar ou bloquear dados', ajuda: 'Diga quais dados e por quê.' },
   { tipo: 'portabilidade', rotulo: 'Levar meus dados para outro serviço', ajuda: 'O arquivo de "Meus dados" já vem em JSON. Conte o que mais você precisa.' },
   { tipo: 'compartilhamento', rotulo: 'Saber com quem meus dados foram compartilhados', ajuda: 'Os serviços que ajudam o Lev estão na Política de Privacidade.' },

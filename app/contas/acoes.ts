@@ -15,6 +15,7 @@ export const mostrarLancamentoAcao = servidor.mostrarLancamentoAcao
 export const lerOcultacaoAcao = servidor.lerOcultacaoAcao
 export const abrirOcultacaoAcao = servidor.abrirOcultacaoAcao
 export const salvarMeuNomeAcao = servidor.salvarMeuNomeAcao
+export const salvarMinhaDataAcao = servidor.salvarMinhaDataAcao
 export const registrarConsentimentoBancoAcao = servidor.registrarConsentimentoBancoAcao
 export const retirarConsentimentoBancoAcao = servidor.retirarConsentimentoBancoAcao
 export const contarSemelhantesAcao = servidor.contarSemelhantesAcao

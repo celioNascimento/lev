@@ -11,7 +11,7 @@ describe('PainelConfiguracoes (lista)', () => {
     expect(screen.getByRole('region', { name: 'Dados' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Privacidade' })).toBeTruthy()
     const caminhos: Record<string, string> = {
-      'Meu nome': '/contas/configuracoes/meu-nome',
+      'Meu perfil': '/contas/configuracoes/meu-nome',
       'Cartão: fechamento e vencimento': '/contas/configuracoes/cartao',
       'Nomes dos bancos': '/contas/configuracoes/nomes-dos-bancos',
       'Espaço de cada conta': '/contas/configuracoes/espaco-das-contas',
