@@ -146,3 +146,24 @@ describe('decidirRota: aceite dos textos legais', () => {
     expect(decidirRota('/aceite', semLogin)).toEqual({ tipo: 'redirecionar', para: '/entrar' })
   })
 })
+
+describe('decidirRota: exclusão de conta pedida (carência)', () => {
+  const suspensa: EstadoDeAcesso = { logado: true, nivel: 'aal2', temAparelho: true, exclusaoAgendada: true }
+
+  it('só a tela de exclusão, "Meus dados" e os textos legais abrem', () => {
+    expect(decidirRota('/', suspensa)).toEqual({ tipo: 'redirecionar', para: '/excluir-conta' })
+    expect(decidirRota('/contas', suspensa)).toEqual({ tipo: 'redirecionar', para: '/excluir-conta' })
+    for (const caminho of ['/excluir-conta', '/excluir-conta/', '/meus-dados', '/api/meus-dados', '/privacidade', '/termos']) {
+      expect(decidirRota(caminho, suspensa), caminho).toEqual({ tipo: 'seguir' })
+    }
+  })
+  it('vem antes do aceite dos textos', () => {
+    expect(decidirRota('/aceite', { ...suspensa, precisaAceitar: true })).toEqual({ tipo: 'redirecionar', para: '/excluir-conta' })
+  })
+  it('senha e código continuam vindo primeiro', () => {
+    expect(decidirRota('/contas', { ...suspensa, nivel: 'aal1' })).toEqual({ tipo: 'redirecionar', para: '/verificar' })
+  })
+  it('sem pedido de exclusão, a tela de exclusão abre normal', () => {
+    expect(decidirRota('/excluir-conta', { logado: true, nivel: 'aal2', temAparelho: true })).toEqual({ tipo: 'seguir' })
+  })
+})

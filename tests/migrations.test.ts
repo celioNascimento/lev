@@ -76,7 +76,19 @@ describe('migrations', () => {
       if (f === '20261204152936_tablet_da_familia.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.casa_membros\b/gi, '')
       }
+      // Excluir a própria conta (LGPD, PR 4): os deletes ficam dentro da função excluir_conta_executar, que só a chave de serviço executa, só
+      // para uma pessoa que pediu a exclusão e deixou passar os 30 dias de carência, tudo ou nada. Apagam: a Família sem ninguém (casas),
+      // a chave e os itens do cofre de quem sai, convites e códigos de tablet dela que ninguém usou, e a participação dela nas famílias.
+      if (f === '20261206100000_lgpd_exclusao_conta.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casas|cofre_chave_casa|cofre_itens|casa_convites|casa_tablet_codigos|casa_membros)\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
+  })
+
+  it('a função de excluir conta só roda com a chave de serviço', () => {
+    const texto = sql.find((x) => x.f === '20261206100000_lgpd_exclusao_conta.sql')?.texto ?? ''
+    expect(/revoke all on function public\.excluir_conta_executar\(uuid, boolean\) from public, anon, authenticated/i.test(texto)).toBe(true)
+    expect(/grant execute on function public\.excluir_conta_executar\(uuid, boolean\) to service_role/i.test(texto)).toBe(true)
   })
 })

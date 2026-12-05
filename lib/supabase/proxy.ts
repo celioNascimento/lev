@@ -5,6 +5,7 @@ import type { EstadoDeAcesso } from '@/lib/auth/rotas'
 import { precisaTrocarSenha } from '@/lib/familia/filho'
 import { ehContaDeTablet } from '@/lib/familia/tablet'
 import { precisaAceitar } from '@/lib/legal/aceite'
+import { exclusaoAgendada } from '@/lib/privacidade/exclusao'
 
 // Renova a sessão (cookies) a cada pedido e diz em que estágio do login a pessoa está.
 // getUser() confere o login com o servidor do Supabase; não confia só no cookie.
@@ -45,6 +46,7 @@ export async function atualizarSessao(request: NextRequest) {
     precisaTrocarSenha: precisaTrocarSenha(usuario?.app_metadata),
     tablet: ehContaDeTablet(usuario?.app_metadata),
     precisaAceitar: precisaAceitar(usuario?.app_metadata, ehContaDeTablet(usuario?.app_metadata)),
+    exclusaoAgendada: exclusaoAgendada(usuario?.app_metadata),
   }
   return { resposta, estado }
 }

@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "schedules": {
     "sincronizar-bancos": {
       "schedule": "0 9 * * *",
@@ -15,6 +17,11 @@
     "avisar-contas": {
       "schedule": "0 11 * * *",
       "path": "/api/cron/avisar-contas",
+      "requestMethod": "GET"
+    },
+    "executar-exclusoes": {
+      "schedule": "30 6 * * *",
+      "path": "/api/cron/executar-exclusoes",
       "requestMethod": "GET"
     }
   }

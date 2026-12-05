@@ -24,8 +24,8 @@ Deixar o Lev no mesmo nível de LGPD do PQF para um **MVP aberto a qualquer pess
 | 1 | Política de privacidade e Termos (`/privacidade`, `/termos`), versões e controlador | P | **Mesclado** |
 | 2a | Aceite dos Termos e da Política, aceite do responsável pelo filho, tela `/aceite`, tabela `consentimentos` | M | **Mesclado** (#203) |
 | 2b | Consentimento do Open Finance: caixa ao guardar o Item ID, retirar = pausar a leitura (coluna nova em `conexoes_bancarias`), conexões já existentes | M | **Mesclado** (#204; migration aplicada em homologação) |
-| 3 | Meus dados: ver e exportar (`/meus-dados`, `/api/meus-dados`) | M | **Em revisão** (sem migration) |
-| 4 | Excluir minha conta (carência de 30 dias, pergunta do Pluggy, passagem aos filhos) | G | A fazer (tem migration) |
+| 3 | Meus dados: ver e exportar (`/meus-dados`, `/api/meus-dados`) | M | **Mesclado** (#205) |
+| 4 | Excluir minha conta (carência de 30 dias, pergunta do Pluggy, passagem aos filhos, execução diária) | G | **Em revisão** (migration aplicada em homologação) |
 | 5 | Pedidos do titular e correção | P | A fazer (tem migration) |
 | 6 | Retenção e plano de incidente | M | A fazer (tem migration) |
 
@@ -59,6 +59,14 @@ As tabelas guardam `casa_id`, não o id da pessoa. Apagar a **casa pessoal** lev
 - **Limite conhecido:** a tela monta o arquivo inteiro só para contar; serve para o MVP, mas com muito dado vale trocar por contagens.
 - Detalhes em `modulos.md`, seção 26.
 
+## O que o PR 4 decidiu (respostas do Célio em 05/12)
+- **Quem herda a Família:** o filho mais velho. Como o Lev não guarda idade, vale o **cadastrado há mais tempo**.
+- **Sem idade mínima:** os irmãos continuam ligados, mesmo que nenhum tenha 18 anos (decisão do Célio). Para respeitar o art. 14, o filho que assume precisa **aceitar os textos por conta própria** e a **leitura dos bancos da Família fica pausada** (autorizações revogadas) até uma nova autorização. Revisão de advogado deve olhar isto.
+- **Cofre:** ficam só os itens de quem ainda pode abrir. Como só adulto guarda a chave, quando o último adulto sai **todos os itens saem**. A ideia de liberar a chave ao filho antes não cabe hoje (o filho não tem cofre nem chave).
+- **Pluggy:** itens do Meu e de Famílias apagadas são removidos no Pluggy no fim; se falhar, ficam anotados em `exclusoes_conta.itens_pluggy` para remoção manual no painel (limpar no PR 6).
+- **Execução diária:** cron `/api/cron/executar-exclusoes` (06:30 UTC). Falha em um pedido não trava os outros; o pedido segue pendente.
+- Detalhes em `modulos.md`, seção 27; teste do banco em `supabase/tests/exclusao_conta.sql`.
+
 ## Dúvidas abertas
 1. **Família passa para os filhos administrarem** (decidido). Falta definir como: quem escolhe o filho (o adulto que sai ou o mais velho); idade mínima de 18 anos (e o que fazer sem filho maior: bloquear até um responsável assumir ou apagar ao fim da carência); promover o filho ao papel `adulto`; e o **cofre da Família** (só adultos com chave abrem: exigir a liberação do filho antes de concluir a exclusão?).
 2. **Conexão Pluggy desconectada (escolha da pessoa):** os lançamentos já importados continuam na Família (anonimizados) ou saem junto?
@@ -71,3 +79,5 @@ As tabelas guardam `casa_id`, não o id da pessoa. Apagar a **casa pessoal** lev
 ## Regras do projeto para esta frente
 Homologação antes de produção; nenhuma migration nem mudança em dado real sem "pode aplicar"; testes automáticos; arquivos completos; "pode empurrar?" antes do push (nesta frente o Célio autorizou empurrar ao terminar cada PR); segredos nunca no chat nem no código; separação de camadas.
 8. **Dados da Família que o titular pode pedir:** hoje o arquivo não traz contas e lançamentos da Família (são da casa e têm dados de outros). Confirmar se isso basta no MVP ou se o pedido vira solicitação ao titular (PR 5).
+10. **(PR 4)** Remover um filho da família não apaga a conta dele (comportamento que já existia); excluir a conta de um filho precisa de um fluxo próprio (adulto responsável pede). Confirmar se entra no MVP.
+11. **(PR 4)** O filho que assume uma Família como menor de idade: confirmar com o advogado se o aceite por conta própria e a nova autorização do Open Finance bastam.
