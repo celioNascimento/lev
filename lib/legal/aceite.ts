@@ -8,8 +8,8 @@ import { VERSAO_DOCUMENTOS } from './versoes'
 
 export const MARCA_DO_ACEITE = 'aceite_versao'
 
-export type TipoDeConsentimento = 'termos_privacidade' | 'responsavel_menor'
-export type OrigemDoAceite = 'tela_de_aceite' | 'convite' | 'cadastro_filho' | 'renovacao_do_responsavel'
+export type TipoDeConsentimento = 'termos_privacidade' | 'responsavel_menor' | 'open_finance'
+export type OrigemDoAceite = 'tela_de_aceite' | 'convite' | 'cadastro_filho' | 'renovacao_do_responsavel' | 'conexao_bancaria'
 
 type AppMetadata = Record<string, unknown> | null | undefined
 

@@ -4,7 +4,7 @@ import { ListaConexoes } from './ListaConexoes'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/contas/acoes', () => ({ removerConexaoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ removerConexaoAcao: vi.fn(), registrarConsentimentoBancoAcao: vi.fn(), retirarConsentimentoBancoAcao: vi.fn() }))
 
 afterEach(() => { cleanup(); refresh.mockClear(); vi.useRealTimers() })
 

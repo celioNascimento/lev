@@ -1,6 +1,6 @@
 # Passagem: LGPD no Lev (04/12/2026)
 
-Estado: **PR 0 e PR 1 mesclados; PR 2a (aceite dos textos e do responsável pelo filho) aberto em 04/12** com a migration `consentimentos` (só cria uma tabela). PR 2b (Open Finance) e PRs 3 a 6 ainda não começaram.
+Estado: **PRs 0, 1 e 2a mesclados; PR 2b (Open Finance) aberto em 05/12** com a migration `lgpd_open_finance`. PRs 3 a 6 ainda não começaram.
 Segue [`arquitetura.md`](arquitetura.md) (camadas), [`passagem-familia.md`](passagem-familia.md) (espaços Meu/Família) e [`lgpd-inventario.md`](lgpd-inventario.md) (o que o Lev guarda, de quem, por quê e por quanto tempo).
 
 > Isto é desenho técnico, não parecer jurídico. Os textos finais (política e termos) precisam de revisão de advogado antes de abrir ao público. No PQF eles também aguardam essa revisão.
@@ -22,7 +22,7 @@ Deixar o Lev no mesmo nível de LGPD do PQF para um **MVP aberto a qualquer pess
 |---|---|---|---|
 | 0 | Inventário de dados e RIPD (`docs/lgpd-inventario.md`) | P | **Mesclado** |
 | 1 | Política de privacidade e Termos (`/privacidade`, `/termos`), versões e controlador | P | **Mesclado** |
-| 2a | Aceite dos Termos e da Política, aceite do responsável pelo filho, tela `/aceite`, tabela `consentimentos` | M | **Aberto** (migration só cria tabela) |
+| 2a | Aceite dos Termos e da Política, aceite do responsável pelo filho, tela `/aceite`, tabela `consentimentos` | M | **Mesclado** (#203) |
 | 2b | Consentimento do Open Finance: caixa ao guardar o Item ID, retirar = pausar a leitura (coluna nova em `conexoes_bancarias`), conexões já existentes | M | A fazer (tem migration; mexe na leitura do Pluggy) |
 | 3 | Meus dados: ver e exportar | M | A fazer |
 | 4 | Excluir minha conta (carência de 30 dias, pergunta do Pluggy, passagem aos filhos) | G | A fazer (tem migration) |
@@ -44,6 +44,12 @@ As tabelas guardam `casa_id`, não o id da pessoa. Apagar a **casa pessoal** lev
 - **Quem já existe** vê a tela `/aceite` uma vez (depois do segundo fator). **Filho** não aceita: o adulto que gere a família aceita por ele na própria tela de aceite (ou no cadastro do filho, com a caixa de responsável).
 - **Divisão 2a/2b:** o Open Finance mexe na leitura do Pluggy (pausar ao retirar o consentimento), que é mais sensível; por isso é um PR e uma migration à parte.
 - **Prova após apagar a conta (dúvida 6):** `user_id` e `responsavel_id` são `on delete set null`, então a linha sobrevive sem identificar ninguém. Prazo de guarda: PR 6.
+
+## O que o PR 2b decidiu (padrão adotado; fácil de mudar)
+- **Consentimento é por conexão.** Qualquer adulto da casa registra ou retira (a conexão é da família); retirar pausa a leitura para todos.
+- **Conexões que já existiam** continuam lendo e mostram "Sem autorização registrada" com botão para registrar. Nada é pausado sem a pessoa pedir.
+- **Retirar não apaga:** os dados já lidos ficam no Lev e o Item continua no Pluggy até a exclusão de conta (PR 4) ou a remoção no painel do Pluggy.
+- Detalhes em `modulos.md`, seção 25.
 
 ## Dúvidas abertas
 1. **Família passa para os filhos administrarem** (decidido). Falta definir como: quem escolhe o filho (o adulto que sai ou o mais velho); idade mínima de 18 anos (e o que fazer sem filho maior: bloquear até um responsável assumir ou apagar ao fim da carência); promover o filho ao papel `adulto`; e o **cofre da Família** (só adultos com chave abrem: exigir a liberação do filho antes de concluir a exclusão?).

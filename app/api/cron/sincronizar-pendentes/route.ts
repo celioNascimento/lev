@@ -1,5 +1,6 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
+import { semPausadas } from '@/lib/legal/open-finance'
 import { lerConfigPluggy } from '@/lib/pluggy-config'
 import { itensPendentes } from '@/lib/pluggy-pendentes'
 import { criarBancoRepo } from '@/services/banco-repo'
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   try {
     const config = lerConfigPluggy()
     const repo = criarBancoRepo(criarClienteAdmin())
-    const pendentes = itensPendentes(config.itemIds, await repo.listarConexoes())
+    const pendentes = semPausadas(itensPendentes(config.itemIds, await repo.listarConexoes()), await repo.listarPausadas())
     if (pendentes.length === 0) return Response.json({ ok: true, pendentes: 0 })
     const resultado = await sincronizarTodas({ ...config, itemIds: pendentes }, (itemId) => ({ cliente: criarClientePluggy({ config: { ...config, itemId } }), repo }))
     return Response.json({ pendentes: pendentes.length, ...resultado })

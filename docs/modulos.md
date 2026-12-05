@@ -658,3 +658,21 @@ Como funciona:
 - **Apagar a conta (PR 4):** `user_id` e `responsavel_id` são `on delete set null`; a linha fica sem identificar ninguém como prova do aceite. O prazo de guarda entra na retenção (PR 6).
 - Antes de mesclar: a migration precisa estar aplicada no banco, senão a tela de aceite falha ao gravar.
 
+## 25. Consentimento do Open Finance (LGPD, PR 2b feat/lgpd-open-finance)
+Plano em [`passagem-lgpd.md`](passagem-lgpd.md). Cada banco conectado (Meu Pluggy) passa a ter a autorização de quem o conectou. **Retirar a autorização pausa a leitura**; o que já foi lido continua (o destino desses dados é decisão da exclusão de conta, PR 4).
+
+| Camada | Arquivos |
+|---|---|
+| Banco | migration `20261205200000_lgpd_open_finance.sql`: `consentimentos` aceita o tipo `open_finance`, a origem `conexao_bancaria` e a coluna `conexao_id`; índices únicos (um vigente por pessoa e conexão); `conexoes_bancarias.leitura_pausada_em` (nula = lendo). Teste: `supabase/tests/rls_open_finance.sql` |
+| Regras puras | `lib/legal/open-finance.ts` (textos, `semPausadas`, rótulos), `lib/financas/conexoes.ts` (estado `pausada` e `consentimento` por conexão) |
+| Serviço | `services/consentimento-bancario.ts` (+`-repo.ts`): `registrarConsentimentoDaConexao`, `retirarConsentimentoDaConexao`; `services/item-manual.ts` (`guardarItemId` exige a caixa e registra o consentimento; conexão nova sem consentimento é removida antes de qualquer leitura) |
+| Leitura do Pluggy | `services/banco-repo.ts` (`listarPausadas`), `services/sincronizar-tudo.ts` e `app/api/cron/sincronizar-pendentes/route.ts` pulam as pausadas, inclusive as que vêm das variáveis da Vercel |
+| Tela | `FormItemId` (caixa ao guardar o Item ID), `ConsentimentoDaConexao` (registrar, retirar, voltar a ler) dentro de `ListaConexoes`; ações `registrarConsentimentoBancoAcao` e `retirarConsentimentoBancoAcao` |
+
+Regras:
+- **Quem pode:** qualquer adulto da casa (a conexão é da família) registra ou retira; o servidor confere login, casa e que a conexão é dela.
+- **Conexões que já existiam** ficam lendo e mostram "Sem autorização registrada" com o botão de registrar. Nada é pausado sem a pessoa pedir.
+- **Retirar** pausa primeiro e só depois revoga o consentimento. Para voltar a ler: autorizar de novo.
+- **Limite conhecido:** retirar não apaga o Item no Pluggy nem os dados já lidos no Lev. O Item continua existindo no painel do Pluggy até a pessoa removê-lo lá ou até a exclusão de conta (PR 4).
+- Antes de mesclar: a migration precisa estar aplicada (a tela de bancos lê `leitura_pausada_em`).
+

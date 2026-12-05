@@ -12,6 +12,8 @@ import { itemIdsDaVercel, lerCredenciaisPluggy } from '@/lib/pluggy-config'
 import * as caixa from '@/services/caixa'
 import { sincronizarTudo } from '@/services/sincronizar-tudo'
 import { criarBancoRepo } from '@/services/banco-repo'
+import * as cb from '@/services/consentimento-bancario'
+import { criarConsentimentoBancarioDeps, gravarConsentimentoDaConexao } from '@/services/consentimento-bancario-repo'
 import * as im from '@/services/item-manual'
 import { criarClientePluggy } from '@/services/pluggy/cliente'
 import * as ci from '@/services/categoria-investimento'
@@ -476,12 +478,13 @@ async function depsItemManual(): Promise<im.ItemManualDeps | null> {
     obterCasaId: () => pers.obterCasaId(),
     buscarItem: (itemId) => criarClientePluggy({ config: { ...credenciais, itemId } }).buscarItem(),
     salvarConexao: (casaId, dados) => banco.salvarConexao(casaId, dados),
+    registrarConsentimento: (conexaoId) => gravarConsentimentoDaConexao(servico, usuario.id, conexaoId),
     removerSeNuncaCarregou: (casaId, conexaoId, protegidos) => banco.removerSeNuncaCarregou(casaId, conexaoId, protegidos),
     itemIdsDaVercel: () => itemIdsDaVercel(),
   }
 }
 
-export async function guardarItemIdAcao(e: { itemId: unknown }): Promise<p.RespostaAcao> {
+export async function guardarItemIdAcao(e: { itemId: unknown; aceite: unknown }): Promise<p.RespostaAcao> {
   try {
     const d = await depsItemManual()
     if (!d) return NEGADO
@@ -508,6 +511,34 @@ export async function removerConexaoAcao(e: { conexaoId: unknown }): Promise<p.R
     console.error('falha ao remover a conexão:', erro instanceof Error ? erro.message : 'erro desconhecido')
     return { ok: false, erro: 'Não foi possível remover agora. Tente de novo em instantes.' }
   }
+}
+
+// Consentimento do Open Finance por conexão (LGPD): registrar (e voltar a ler) e retirar (pausa a leitura; os dados já lidos continuam).
+async function depsConsentimento(): Promise<cb.ConsentimentoBancarioDeps | null> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  const servico = criarClienteAdmin()
+  const pers = criarPersonalizacaoRepo(await criarClienteDoEspaco(), servico, await lerEspacoDoPedido())
+  return criarConsentimentoBancarioDeps(servico, usuario.id, () => pers.obterCasaId())
+}
+
+export async function registrarConsentimentoBancoAcao(e: { conexaoId: unknown; aceito: unknown }): Promise<p.RespostaAcao> {
+  const d = await depsConsentimento()
+  if (!d) return NEGADO
+  const resposta = await cb.registrarConsentimentoDaConexao(d, e)
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    lerBancosEmSegundoPlano() // se a leitura estava pausada, volta a ler agora
+  }
+  return resposta
+}
+
+export async function retirarConsentimentoBancoAcao(e: { conexaoId: unknown }): Promise<p.RespostaAcao> {
+  const d = await depsConsentimento()
+  if (!d) return NEGADO
+  const resposta = await cb.retirarConsentimentoDaConexao(d, e, new Date())
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
 }
 
 // Mover conta ou cartão entre Meu e Família. Não depende do espaço ativo: olha os espaços da própria pessoa (login com RLS).
