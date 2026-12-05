@@ -1,4 +1,5 @@
 import { ROTAS_CONFIG } from './configuracoes'
+import { conexaoBancariaLigada } from './recursos'
 import type { SecaoLista } from './lista-padrao'
 
 // As listas que ficam embaixo das telas de números de Contas (Mês, Cartão, Saúde e Investimentos).
@@ -11,8 +12,10 @@ export const ROTAS_CONTAS = {
   lancamento: '/contas/lancamento',
 } as const
 
-const importar = { rotulo: 'Importar extratos', descricao: 'Traga meses anteriores com os arquivos do app do Nubank.', href: ROTAS_CONFIG.importar, icone: 'importar' } as const
+const importar = { rotulo: 'Importar extratos', descricao: 'Traga extratos e faturas em arquivo (Nubank e XP).', href: ROTAS_CONFIG.importar, icone: 'importar' } as const
 const adicionarBanco = { rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' } as const
+// Sem a conexão automática (versão pública), o atalho some das listas.
+const atalhoAdicionarBanco = conexaoBancariaLigada() ? [adicionarBanco] : []
 const conferirFatura = { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' } as const
 
 // Aba Mês.
@@ -31,7 +34,7 @@ export const LISTA_MES: SecaoLista[] = [
       { rotulo: 'Lançar gasto ou entrada à mão', descricao: 'Dinheiro, Pix de fora ou o que o banco não trouxe.', href: ROTAS_CONTAS.lancamento, icone: 'lancar' },
       { rotulo: 'Conferir lançamentos', descricao: 'Repetidos, valores estranhos e pagamentos sem par.', href: ROTAS_CONTAS.conferencia, icone: 'conferir' },
       importar,
-      adicionarBanco,
+      ...atalhoAdicionarBanco,
     ],
   },
 ]
@@ -61,7 +64,7 @@ export const LISTA_INVESTIMENTOS: SecaoLista[] = [
   {
     titulo: 'Dados',
     itens: [
-      adicionarBanco,
+      ...atalhoAdicionarBanco,
       { rotulo: 'Nomes dos bancos', descricao: 'Um nome curto para suas contas, cartões e corretoras.', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
     ],
   },

@@ -722,3 +722,8 @@ Regras:
 - **Aviso na home:** fonte `aniversario` na faixa e em "Próximos dias" (`itensDeAniversarios`): no dia, urgente para todos; 7 dias antes, só adulto, com o lembrete do presente. Ninguém vê o aviso do próprio aniversário; filho e tablet nunca veem o casamento. A fonte pode ser desligada em "Organizar a faixa".
 - **Push:** cron `/api/cron/avisar-aniversarios`, todo dia às 8h05 de Brasília (`vercel.json`, `5 11 * * *`), protegido por `CRON_SECRET`. Mesmo avisador do Quadro (sem chaves VAPID, vira "sem aviso"). Texto só com o nome ("Hoje é aniversário de Gih."), sem idade. Filho só recebe se ligar o aviso no próprio celular.
 - Detalhes e decisões: `docs/passagem-datas-da-familia.md`.
+
+## MVP público (versão sem conexão bancária)
+- **Chave `NEXT_PUBLIC_CONEXAO_BANCARIA=desligada`** (`lib/recursos.ts`, `conexaoBancariaLigada()`): esconde o atalho "Adicionar outro banco" (`lib/listas-contas.ts`, `lib/configuracoes.ts`), faz `/contas/configuracoes/adicionar-banco` responder 404, recusa `guardarItemIdAcao` e `atualizarAgoraAcao` e faz os crons `sincronizar` e `sincronizar-pendentes` pularem. Sem a variável, tudo como sempre.
+- **Primeiros passos** (`components/PrimeirosPassos.tsx`, dentro de `PainelMes`): conta sem contas, cartões e lançamentos vê o selo de versão de teste e os caminhos importar ou lançar à mão.
+- Decisões, fatos da Play Store e próximas PRs: `docs/passagem-mvp-publico.md`.

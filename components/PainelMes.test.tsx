@@ -205,3 +205,16 @@ describe('PainelMes: barras comparam este mês com o passado', () => {
   })
 })
 
+describe('PainelMes: primeiros passos', () => {
+  it('conta nova, sem contas nem lançamentos, mostra por onde começar', () => {
+    render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByRole('region', { name: 'Primeiros passos' })).toBeTruthy()
+  })
+
+  it('com algum lançamento, o convite some', () => {
+    const dados = [tx({ valor: -15, descricao: 'POSTO NOVO' })]
+    render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).toBeNull()
+  })
+})
+
