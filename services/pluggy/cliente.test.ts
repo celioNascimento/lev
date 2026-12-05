@@ -220,4 +220,13 @@ describe('conexão sem itemId', () => {
     await expect(criarClientePluggy({ config: credenciais, fetchFn: fn }).buscarItem()).rejects.toThrow(/id da conexão/)
     expect(chamadas).toHaveLength(0)
   })
+
+  it('remove um Item com DELETE e trata 404 como já removido', async () => {
+    const { fn, chamadas } = fetchFalso([auth, { corpo: {} }, { status: 404, corpo: { code: 404 } }])
+    const c = criarClientePluggy({ config: { clientId: 'cid', clientSecret: 'csecret' }, fetchFn: fn })
+    await c.removerItem('item-9')
+    expect(chamadas[1].url).toBe('https://api.pluggy.ai/items/item-9')
+    expect(chamadas[1].init.method).toBe('DELETE')
+    await expect(c.removerItem('item-10')).resolves.toBeUndefined()
+  })
 })

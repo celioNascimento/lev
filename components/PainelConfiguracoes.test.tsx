@@ -23,11 +23,12 @@ describe('PainelConfiguracoes (lista)', () => {
       'Política de Privacidade': '/privacidade',
       'Termos de Uso': '/termos',
       'Meus dados': '/meus-dados',
+      'Excluir minha conta': '/excluir-conta',
     }
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(12)
+    expect(screen.getAllByRole('listitem')).toHaveLength(13)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

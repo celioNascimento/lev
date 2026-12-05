@@ -7,6 +7,7 @@
 //  - tablet pareado (papel quadro) -> só o Quadro (/quadro...), sem segundo fator: é a ÚNICA exceção da regra abaixo
 //  - senha ok, sem aparelho cadastrado -> só /seguranca/configurar (cadastrar o 1º aparelho)
 //  - senha ok, com aparelho, sem código -> só /verificar
+//  - senha + código (aal2), com exclusão da conta pedida (carência) -> só /excluir-conta, /meus-dados e os textos legais
 //  - senha + código (aal2), sem aceitar a versão atual dos textos legais -> só /aceite
 //  - senha + código (aal2) -> tudo, menos /entrar, /verificar, /aceite e /tablet
 
@@ -21,6 +22,8 @@ export type EstadoDeAcesso = {
   tablet?: boolean
   // Ainda não aceitou a versão atual dos Termos e da Política (LGPD). Marca lida da conta; o tablet nunca precisa.
   precisaAceitar?: boolean
+  // A pessoa pediu a exclusão da conta e está nos 30 dias de carência: só abre a tela de exclusão (para cancelar), os textos e "Meus dados".
+  exclusaoAgendada?: boolean
 }
 
 export type DecisaoDeRota = { tipo: 'seguir' } | { tipo: 'redirecionar'; para: string }
@@ -33,6 +36,9 @@ const PRIMEIRA_SENHA = '/seguranca/primeira-senha'
 const TABLET = '/tablet'
 const QUADRO = '/quadro'
 const ACEITE = '/aceite'
+const EXCLUIR_CONTA = '/excluir-conta'
+// Na carência a pessoa ainda pode baixar a cópia dos dados (a tela e o arquivo).
+const ABERTAS_NA_CARENCIA = [EXCLUIR_CONTA, '/meus-dados', '/api/meus-dados']
 
 function seguir(): DecisaoDeRota {
   return { tipo: 'seguir' }
@@ -64,6 +70,9 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
     const destino = estado.temAparelho ? VERIFICAR : CONFIGURAR
     return caminho === destino ? seguir() : ir(destino)
   }
+
+  // Exclusão da conta pedida: a conta está suspensa, só a tela de exclusão (e a cópia dos dados) abre.
+  if (estado.exclusaoAgendada) return ABERTAS_NA_CARENCIA.includes(caminho.replace(/\/$/, '')) ? seguir() : ir(EXCLUIR_CONTA)
 
   // Falta aceitar a versão atual dos Termos e da Política: só a tela de aceite abre (as páginas dos textos já abrem em qualquer estágio).
   if (estado.precisaAceitar) return caminho === ACEITE ? seguir() : ir(ACEITE)

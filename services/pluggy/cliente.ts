@@ -75,7 +75,7 @@ export function criarClientePluggy({
         )
       }
 
-      if (resposta.ok) return resposta.json()
+      if (resposta.ok) return init.method === 'DELETE' ? null : resposta.json()
 
       if (STATUS_TENTAR_DE_NOVO.has(resposta.status) && tentativa < PAUSAS_ENTRE_TENTATIVAS_MS.length) {
         await esperar(PAUSAS_ENTRE_TENTATIVAS_MS[tentativa])
@@ -113,7 +113,7 @@ export function criarClientePluggy({
     return autenticar()
   }
 
-  async function pedir<T>(metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<T> {
+  async function pedir<T>(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown): Promise<T> {
     const tentar = async () =>
       chamar(caminho, {
         method: metodo,
@@ -153,6 +153,16 @@ export function criarClientePluggy({
 
   return {
     buscarItem: async () => get<ItemPluggy>(`/items/${itemDaConexao()}`),
+
+    // Remove um Item (conexão) no Pluggy, a pedido do titular (exclusão de conta). Já removido (404) conta como feito.
+    async removerItem(itemId: string): Promise<void> {
+      try {
+        await pedir<null>('DELETE', `/items/${q(itemId)}`)
+      } catch (e) {
+        if (e instanceof ErroPluggy && e.status === 404) return
+        throw e
+      }
+    },
 
     listarContas: async () => todasAsPaginas<ContaPluggy>(`/accounts?itemId=${itemDaConexao()}`),
 

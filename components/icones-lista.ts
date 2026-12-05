@@ -24,6 +24,7 @@ import {
   Tag,
   Tags,
   TrendingUp,
+  Trash2,
   Upload,
   UserRound,
   Users,
@@ -47,6 +48,7 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   privacidade: ShieldCheck,
   termos: FileText,
   dados: DatabaseZap,
+  excluir: Trash2,
   // Menus
   novo: FolderPlus,
   orcamento: ListChecks,
