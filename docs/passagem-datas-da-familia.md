@@ -22,9 +22,14 @@ Frente aberta em 04/12/2026, depois de discussão com o Célio. Siga também `pa
 - `lib/privacidade/exportacao.ts`: `casa_datas` entra na lista de tabelas com `casa_id`; as colunas novas de `perfis_pessoa` saem no arquivo "Meus dados" (a lista de perfil lê a linha inteira).
 
 ## Divisão em PRs
-1. **PR 1, dados (este):** migration + regra pura + testes + exportação + inventário LGPD.
-2. **PR 2, telas:** "Meu perfil" (data própria), data do filho no cadastro e na gestão da família, aniversário de casamento em `/familia`. Services de leitura/gravação, ações, hooks e componentes.
-3. **PR 3, aviso:** nova fonte (`aniversario`) na faixa de urgência e em "Próximos dias"; push do dia.
+1. **PR 1, dados (#209):** migration + regra pura + testes + exportação + inventário LGPD.
+2. **PR 2, telas (#210):** "Meu perfil" (data própria, antigo "Meu nome"), data do filho por linha em `/familia` (**não** entra no formulário de cadastro do filho, para não mexer no `FilhoRepo`: possível evolução), aniversário de casamento em `/familia`. `services/datas-familia(.repo)`, ações `salvarMinhaDataAcao`, `salvarDataDoFilhoAcao`, `salvarCasamentoAcao`, hook `useFormData`, `FormDataDaFamilia`, `DatasDaCasa`.
+3. **PR 3, aviso:** fonte `aniversario` (`lib/home/fontes.ts > itensDeAniversarios`, carregada em `AtencaoDaHome`; aparece em "Organizar a faixa" para todos os papéis). Push do dia: `lib/familia/aviso-aniversarios.ts` (puro), `services/aniversarios-avisos(.repo)`, cron `/api/cron/avisar-aniversarios` (8h05 de Brasília). O casamento avisa adultos no dia e 7 dias antes.
+
+## Pendências / para revisar
+- Decisão 8 (push do filho) segue como interpretação minha, à espera do Célio.
+- Chaves VAPID: sem elas o push não sai (o aviso na home funciona igual).
+- Pessoas de fora da família e outras datas: etapa futura.
 
 ## LGPD
 - Data de nascimento de filho é dado de menor: entra com o aceite do adulto responsável (art. 14), já registrado no cadastro do filho.

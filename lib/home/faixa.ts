@@ -17,6 +17,7 @@ export const FONTES_DA_FAIXA: readonly FonteDaFaixa[] = [
   { id: 'lembrete', titulo: 'Lembretes', descricao: 'Lembretes atrasados ou de hoje.', papeis: TODOS },
   { id: 'tarefa', titulo: 'Tarefas', descricao: 'Tarefas atrasadas ou de hoje, e as dos filhos para conferir.', papeis: TODOS },
   { id: 'pedido', titulo: 'Pedidos dos filhos', descricao: 'Pedidos que esperam a sua resposta.', papeis: ADULTO },
+  { id: 'aniversario', titulo: 'Aniversários', descricao: 'Aniversários da família no dia e, para adultos, 7 dias antes (com o lembrete de presente).', papeis: TODOS },
   { id: 'veiculo', titulo: 'Veículos e CNH', descricao: 'IPVA, licenciamento, seguro e CNH vencidos ou vencendo hoje.', papeis: ADULTO },
 ]
 

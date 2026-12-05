@@ -5,7 +5,7 @@ import type { Lembrete } from '@/lib/quadro/lembretes'
 import type { Pedido } from '@/lib/quadro/pedidos'
 import type { Tarefa } from '@/lib/quadro/tarefas'
 import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
-import { itensDeAgenda, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from './fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from './fontes'
 
 const HOJE = '2026-12-04'
 const EU = 'eu'
@@ -148,5 +148,52 @@ describe('itensDeVeiculos', () => {
     })
     expect(itens.map((i) => i.titulo)).toEqual(['IPVA · Onix', 'CNH'])
     expect(itens[1]).toMatchObject({ dia: '2026-11-30', href: '/veiculos', agora: false })
+  })
+})
+
+describe('itensDeAniversarios', () => {
+  const HOJE_A = '2026-12-05'
+  const membros: Membro[] = [
+    { userId: 'eu', nome: 'Célio', papel: 'adulto' },
+    { userId: 'esposa', nome: 'Gih', papel: 'adulto' },
+    { userId: 'filha', nome: 'Ana', papel: 'filho' },
+  ]
+  const datas = { eu: { dia: 5, mes: 12, ano: 1985 }, esposa: { dia: 12, mes: 12, ano: 1990 }, filha: { dia: 5, mes: 12, ano: 2018 } }
+  const base = { membros, datas, casamento: null, hoje: HOJE_A }
+
+  it('nunca avisa o próprio aniversário', () => {
+    const ids = itensDeAniversarios({ ...base, papel: 'adulto', eu: 'eu' }).map((i) => i.titulo)
+    expect(ids).not.toContain('Aniversário de Célio')
+  })
+
+  it('no dia: urgente para o adulto, com a idade, e 7 dias antes cai em próximos dias com o lembrete de presente', () => {
+    const itens = itensDeAniversarios({ ...base, papel: 'adulto', eu: 'eu' })
+    const ana = itens.find((i) => i.titulo === 'Aniversário de Ana')!
+    expect(ana.dia).toBe(HOJE_A)
+    expect(ana.detalhe).toBe('É hoje · 8 anos')
+    const gih = itens.find((i) => i.titulo === 'Aniversário de Gih')!
+    expect(gih.dia).toBe('2026-12-12')
+    expect(gih.detalhe).toBe('Faltam 7 dias · 36 anos · pense no presente')
+    expect(gih.agora).toBe(false)
+  })
+
+  it('filho só vê o aniversário no dia, sem idade nem lembrete de presente', () => {
+    // Hoje é aniversário do pai e da filha: ela vê só o do pai (o dela é dela). A mãe faz em 7 dias, sem aviso para filho.
+    const itens = itensDeAniversarios({ ...base, papel: 'filho', eu: 'filha' })
+    expect(itens.map((i) => i.titulo)).toEqual(['Aniversário de Célio'])
+    expect(itens[0].detalhe).toBe('É hoje')
+  })
+
+  it('o aniversário de casamento é só do adulto', () => {
+    const casamento = { dia: 8, mes: 12, ano: 2012 }
+    const adulto = itensDeAniversarios({ ...base, casamento, papel: 'adulto', eu: 'eu' }).find((i) => i.titulo === 'Aniversário de casamento')
+    expect(adulto?.detalhe).toBe('Faltam 3 dias · 14 anos')
+    expect(itensDeAniversarios({ ...base, casamento, papel: 'filho', eu: 'filha' }).some((i) => i.titulo === 'Aniversário de casamento')).toBe(false)
+    expect(itensDeAniversarios({ ...base, casamento, papel: 'quadro', eu: 'tablet' }).some((i) => i.titulo === 'Aniversário de casamento')).toBe(false)
+  })
+
+  it('ignora membro sem data e o tablet', () => {
+    expect(itensDeAniversarios({ ...base, datas: {}, papel: 'adulto', eu: 'eu' })).toEqual([])
+    expect(itensDeAniversarios({ ...base, membros: [{ userId: 't', nome: 'Tablet', papel: 'quadro' }], datas: { t: { dia: 5, mes: 12, ano: null } }, papel: 'adulto', eu: 'eu' })).toEqual([])
   })
 })

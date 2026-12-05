@@ -7,7 +7,7 @@ import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import type { ItemAtencao } from '@/lib/home/atencao'
-import { itensDeAgenda, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
 import { DIAS_DA_SEMANA, type FonteAtencao } from '@/lib/home/atencao'
 import { separarComFaixa } from '@/lib/home/faixa'
 import { somarDias } from '@/lib/quadro/agenda'
@@ -16,6 +16,8 @@ import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { montarVencimentos, type VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
+import { lerDatasDaGestao } from '@/services/datas-familia'
+import { criarDatasGestaoRepo } from '@/services/datas-familia-repo'
 import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas } from '@/services/financas-repo'
 import { listarConfigCartao } from '@/services/personalizacao-repo'
@@ -97,6 +99,15 @@ async function doQuadro(eu: string, hoje: string): Promise<ItemAtencao[]> {
   ]
 }
 
+// Aniversários da família: só há quando a casa é de família e as datas existem. Falha aqui nunca derruba o resto.
+async function dosAniversarios(eu: string, hoje: string): Promise<ItemAtencao[]> {
+  const db = await criarClienteServidor()
+  const contexto = await contextoDoQuadro(db)
+  if (!contexto) return []
+  const [membros, datas] = await Promise.all([listarMembros(db, contexto.casaId), lerDatasDaGestao(criarDatasGestaoRepo(db, criarClienteAdmin(), eu), contexto.casaId)])
+  return itensDeAniversarios({ membros, datas: datas.porPessoa, casamento: contexto.papel === 'adulto' ? datas.casamento : null, papel: contexto.papel, eu, hoje })
+}
+
 // Dentro do Quadro, cada leitura também falha sozinha (um módulo do Quadro sem migration não esconde os outros).
 async function tentarVazio<T>(ler: () => Promise<T>, vazio: T): Promise<T> {
   try {
@@ -120,14 +131,15 @@ const lerItens = cache(async (): Promise<ItensDaHome | null> => {
   const papel: PapelQuadro = (await papelDaPessoa(db, usuario.id)) ?? 'adulto'
   const adulto = papel === 'adulto'
 
-  const [fora, contas, faturas, veiculos, quadro] = await Promise.all([
+  const [fora, contas, faturas, veiculos, quadro, aniversarios] = await Promise.all([
     lerFontesFora(criarFaixaRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), papel),
     adulto ? tentar('contas a pagar', () => dasContas(db, hoje)) : [],
     adulto ? tentar('faturas', () => dasFaturas(db, hoje)) : [],
     adulto ? tentar('veículos', () => dosVeiculos(db, hoje)) : [],
     tentar('quadro', () => doQuadro(usuario.id, hoje)),
+    tentar('aniversários', () => dosAniversarios(usuario.id, hoje)),
   ])
-  return { itens: [...contas, ...faturas, ...veiculos, ...quadro], hoje, fora }
+  return { itens: [...contas, ...faturas, ...veiculos, ...quadro, ...aniversarios], hoje, fora }
 })
 
 // A faixa de notificação do topo: atrasado, de hoje ou pedindo resposta. Fica sempre na tela (não é um bloco) e some quando não há nada.
