@@ -13,6 +13,7 @@ import { colunasDe } from '@/lib/financas/colunas-saldos'
 import { diaMes } from '@/lib/financas/fatura'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { Painel } from '@/lib/financas/painel'
+import { BarrasDoMes, LegendaDasBarras } from '@/components/BarrasDoMes'
 import type { ResumoRenda } from '@/lib/financas/renda'
 import { SEM_CATEGORIA_RENDA, ehEmProcessamento } from '@/lib/financas/categorias'
 import { LinhaCategoria } from '@/components/LinhaCategoria'
@@ -41,6 +42,8 @@ type Props = {
   andamento?: DadosAndamento | null
   // De onde veio o dinheiro: as entradas do mês por categoria de renda. Sem ele, o card não aparece.
   renda?: ResumoRenda | null
+  // O que entrou no mês passado, por categoria de renda (para comparar as barras). Sem ele, o card mostra só este mês.
+  rendaAnterior?: Record<string, number> | null
   // O mesmo saldo e a mesma linha somados aos investimentos (só quando há histórico no mês) e o dia em que o histórico começou.
 }
 
@@ -52,9 +55,12 @@ function diferenca(total: number, anterior: number): string | null {
 }
 
 // Só apresenta: recebe tudo pronto e não busca nada.
-export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, andamento = null, renda = null }: Props) {
+export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, hoje = '', proximoVencimento, grupos = [], saldos = null, serie = null, andamento = null, renda = null, rendaAnterior = null }: Props) {
   const { resumo, linhas, revisar, mesAnteriorTemDados } = painel
-  const maior = Math.max(1, ...linhas.map((l) => l.total))
+  // Mesma escala para este mês e o passado, em todas as linhas do card.
+  const comparar = mesAnteriorTemDados
+  const maior = Math.max(1, ...linhas.map((l) => Math.max(l.total, comparar ? l.anterior : 0)))
+  const maiorRenda = Math.max(1, ...(renda?.porCategoria ?? []).map((c) => Math.max(c.total, comparar ? (rendaAnterior?.[c.categoria] ?? 0) : 0)))
 
   return (
     <>
@@ -117,6 +123,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
 
         <SecaoRecolhivel titulo="Onde o dinheiro foi" rotulo="Gastos por categoria">
           <p className="mt-1 text-sm text-zinc-600">O que foi gasto neste mês, pela data da compra (no cartão também).</p>
+          {mesAnteriorTemDados && linhas.length > 0 && <LegendaDasBarras cor="destaque" />}
           {linhas.length === 0 ? (
             <p className="mt-2 text-base text-zinc-600">Nenhum gasto registrado neste mês.</p>
           ) : (
@@ -136,9 +143,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                           {!processando && <span aria-hidden className="text-zinc-400">›</span>}
                         </span>
                       </span>
-                      <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                        <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, (l.total / maior) * 100)}%` }} />
-                      </span>
+                      <BarrasDoMes total={l.total} anterior={comparar && !processando ? l.anterior : null} escala={maior} cor="destaque" apagada={processando} />
                       {dif && <span className="mt-1 block text-sm text-zinc-600">{dif}</span>}
                     </LinhaCategoria>
                   </li>
@@ -151,6 +156,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         {renda && (
           <SecaoRecolhivel titulo="De onde veio o dinheiro" rotulo="Entradas por categoria">
             <p className="mt-1 text-sm text-zinc-600">O que entrou na conta corrente neste mês, por categoria de renda.</p>
+            {comparar && rendaAnterior && renda.porCategoria.length > 0 && <LegendaDasBarras cor="verde" />}
             {renda.porCategoria.length === 0 ? (
               <p className="mt-2 text-base text-zinc-600">Nenhuma entrada registrada neste mês.</p>
             ) : (
@@ -163,6 +169,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                 <ul className="mt-4 flex flex-col divide-y divide-zinc-100">
                   {renda.porCategoria.map((l) => {
                     const processando = ehEmProcessamento(l.categoria)
+                    const dif = comparar && !processando && rendaAnterior ? diferenca(l.total, rendaAnterior[l.categoria] ?? 0) : null
                     return (
                     <li key={l.categoria} className="py-1 first:pt-0 last:pb-0">
                       <LinhaCategoria href={`/contas/renda?categoria=${encodeURIComponent(l.categoria)}&mes=${mes}`} rotulo={`Ver as entradas de ${l.categoria}`} semToque={processando}>
@@ -175,9 +182,8 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                             {!processando && <span aria-hidden className="text-zinc-400">›</span>}
                           </span>
                         </span>
-                        <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                          <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-verde'}`} style={{ width: `${Math.max(3, (l.total / Math.max(1, ...renda.porCategoria.map((c) => c.total))) * 100)}%` }} />
-                        </span>
+                        <BarrasDoMes total={l.total} anterior={comparar && !processando ? (rendaAnterior?.[l.categoria] ?? 0) : null} escala={maiorRenda} cor="verde" apagada={processando} />
+                        {dif && <span className="mt-1 block text-sm text-zinc-600">{dif}</span>}
                       </LinhaCategoria>
                     </li>
                     )

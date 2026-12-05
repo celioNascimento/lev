@@ -107,6 +107,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
       proximoVencimento={proximoVencimento(hojeDia, config)}
       grupos={categorias.grupos}
       renda={resumoDeRenda(transacoes, mes, regras)}
+      rendaAnterior={Object.fromEntries(resumoDeRenda(transacoes, deslocarMes(mes, -1), regras).porCategoria.map((c) => [c.categoria, c.total]))}
       saldos={saldos}
       serie={serie}
       andamento={mes === hoje && cartoes.length > 0 ? cartaoEmAndamento(transacoes, hojeDia, config, regras) : null}
