@@ -39,7 +39,7 @@ export function FormAbastecimento({ veiculoId, eletrico, hoje, abastecimento, co
         <span>
           {eletrico ? 'Carregou até 100%' : 'Encheu o tanque'}
           <span className="block text-sm text-zinc-600">
-            {eletrico ? 'É assim que o Lev calcula o consumo: entre duas cargas completas.' : 'Marque quando completou o tanque até o topo. É assim que o Lev calcula o consumo: entre dois tanques cheios.'}
+            {eletrico ? 'É assim que o Levia calcula o consumo: entre duas cargas completas.' : 'Marque quando completou o tanque até o topo. É assim que o Levia calcula o consumo: entre dois tanques cheios.'}
           </span>
         </span>
       </label>

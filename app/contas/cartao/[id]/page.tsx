@@ -4,7 +4,7 @@ import { ContasDoCartao } from '@/components/ContasDoCartao'
 import type { PedidoContas } from '@/components/ContasDoMes'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Cartão | Lev' }
+export const metadata: Metadata = { title: 'Cartão' }
 
 export default function PaginaDoCartao({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: PedidoContas }) {
   return (

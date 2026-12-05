@@ -1,4 +1,4 @@
-// Tema do Lev: claro, escuro ou automático (segue o aparelho). Só regra pura, sem React.
+// Tema do Levia: claro, escuro ou automático (segue o aparelho). Só regra pura, sem React.
 // A escolha fica no aparelho (localStorage), sem tabela nova.
 
 export type Tema = 'auto' | 'claro' | 'escuro'

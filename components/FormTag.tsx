@@ -36,7 +36,7 @@ export function FormTag({ tag, acao }: { tag?: Tag; acao?: (d: Dados) => Promise
           <input type="date" value={d.fim} onChange={(e) => setD({ ...d, fim: e.target.value })} className={campo} />
         </label>
       </div>
-      <p className="mt-1 text-sm text-zinc-600">Opcional. Com as datas, o Lev sugere as compras do período e você confirma.</p>
+      <p className="mt-1 text-sm text-zinc-600">Opcional. Com as datas, o Levia sugere as compras do período e você confirma.</p>
       <label className="mt-3 flex min-h-11 items-start gap-3 text-base text-zinc-800">
         <input type="checkbox" checked={d.foraDaMedia} onChange={(e) => setD({ ...d, foraDaMedia: e.target.checked })} className="mt-1 size-5" />
         <span>

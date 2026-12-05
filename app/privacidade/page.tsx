@@ -3,7 +3,7 @@ import { DocumentoLegal } from '@/components/DocumentoLegal'
 import { CONTROLADOR } from '@/lib/legal/controlador'
 import { montarPolitica } from '@/lib/legal/politica-privacidade'
 
-export const metadata: Metadata = { title: 'Política de Privacidade | Lev' }
+export const metadata: Metadata = { title: 'Política de Privacidade' }
 
 // Abre sem login (lib/auth/rotas.ts): quem vai criar a conta precisa poder ler antes de aceitar.
 export default function PaginaPrivacidade() {

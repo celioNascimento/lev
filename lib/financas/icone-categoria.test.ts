@@ -3,7 +3,7 @@ import { GRUPOS } from './categorias'
 import { CORES_CATEGORIA, corDoGrupo, iconeDoGrupo } from './icone-categoria'
 
 describe('ícone e cor da categoria', () => {
-  it('toda categoria do Lev tem um ícone próprio (só as sem mapa caem em "outros")', () => {
+  it('toda categoria do Levia tem um ícone próprio (só as sem mapa caem em "outros")', () => {
     for (const g of GRUPOS) {
       const icone = iconeDoGrupo(g)
       if (g === 'Outros') expect(icone).toBe('outros')
@@ -15,7 +15,7 @@ describe('ícone e cor da categoria', () => {
     expect(iconeDoGrupo('Pets')).toBe('outros')
   })
 
-  it('as categorias do Lev (fora "Outros") têm cores diferentes entre si', () => {
+  it('as categorias do Levia (fora "Outros") têm cores diferentes entre si', () => {
     const cores = GRUPOS.filter((g) => g !== 'Outros').map(corDoGrupo)
     expect(new Set(cores).size).toBe(cores.length)
   })

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Cores tiradas do logo do Lev. Dois temas (claro e escuro): as cores que mudam de tema vêm de variáveis
+/* Cores tiradas do logo do Levia. Dois temas (claro e escuro): as cores que mudam de tema vêm de variáveis
    (--tema-*, definidas mais abaixo); as de marca (azul, ouro) ficam fixas. */
 @theme inline {
   --color-lev-azul: #1e1c6e;

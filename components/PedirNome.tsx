@@ -10,7 +10,7 @@ export function PedirNome() {
         <h2 id="pedir-nome-titulo" className="text-xl font-medium">
           Antes de começar
         </h2>
-        <p className="mb-4 mt-1 text-base text-zinc-600">Vamos nos conhecer: o Lev precisa do seu nome para mostrar o que é de cada pessoa da casa.</p>
+        <p className="mb-4 mt-1 text-base text-zinc-600">Vamos nos conhecer: o Levia precisa do seu nome para mostrar o que é de cada pessoa da casa.</p>
         <FormNome nomeAtual={null} rotuloBotao="Continuar" />
       </div>
     </div>

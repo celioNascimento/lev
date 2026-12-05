@@ -59,6 +59,6 @@ export function validarAceite(e: { nome: unknown; email: unknown; senha: unknown
 export const linkDoConvite = (origem: string, codigo: string) => `${origem.replace(/\/+$/, '')}/convite/${codigo}`
 
 export const textoParaWhatsapp = (nome: string, link: string) =>
-  `Oi, ${nome}! Te convidei para a nossa família no Lev. Abra o link, escolha a sua senha e siga os passos (o link vale 48 horas e só pode ser usado uma vez): ${link}`
+  `Oi, ${nome}! Te convidei para a nossa família no Levia. Abra o link, escolha a sua senha e siga os passos (o link vale 48 horas e só pode ser usado uma vez): ${link}`
 
 export { TAMANHO_MINIMO_SENHA }

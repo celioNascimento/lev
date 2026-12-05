@@ -15,7 +15,7 @@ function comoCompra(t: TransacaoBruta, regras: RegraUsuario[]): CompraDaTag | nu
   return { id: t.id, descricao: t.descricao, dia: diaLocal(t.data), valor: Math.round(-c.fluxo * 100) / 100, grupo: c.grupo }
 }
 
-// As compras do período da tag que ainda não têm a tag: o Lev sugere e a pessoa confirma.
+// As compras do período da tag que ainda não têm a tag: o Levia sugere e a pessoa confirma.
 export function sugestoesDoPeriodo(transacoes: TransacaoBruta[], tag: Tag, regras: RegraUsuario[] = []): CompraDaTag[] {
   if (!tag.inicio || !tag.fim) return []
   const { inicio, fim } = tag

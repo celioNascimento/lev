@@ -5,7 +5,7 @@ import { ContasAdicionarBanco } from '@/components/ContasAdicionarBanco'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { conexaoBancariaLigada } from '@/lib/recursos'
 
-export const metadata: Metadata = { title: 'Adicionar outro banco | Lev' }
+export const metadata: Metadata = { title: 'Adicionar outro banco' }
 
 // A primeira leitura de um banco novo (90 dias) roda em segundo plano depois de conectar; precisa de tempo.
 export const maxDuration = 300

@@ -1,4 +1,4 @@
-// Termos de Uso do Lev (rascunho para revisão de advogado).
+// Termos de Uso do Levia (rascunho para revisão de advogado).
 
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
 import type { TextoLegal } from './tipos'
@@ -11,16 +11,16 @@ export function montarTermos(controlador: Controlador): TextoLegal {
         id: 'aceitacao',
         titulo: '1. Aceitação',
         paragrafos: [
-          'Ao criar uma conta ou usar o Lev, você concorda com estes termos e com a Política de Privacidade. Se não concordar, não use o Lev.',
-          `O Lev é oferecido por ${nomeDoControlador(controlador)}.`,
+          'Ao criar uma conta ou usar o Levia, você concorda com estes termos e com a Política de Privacidade. Se não concordar, não use o Levia.',
+          `O Levia é oferecido por ${nomeDoControlador(controlador)}.`,
         ],
       },
       {
         id: 'o-que-e',
-        titulo: '2. O que é o Lev',
+        titulo: '2. O que é o Levia',
         paragrafos: [
-          'O Lev é uma ferramenta para a família organizar as finanças e a vida da casa: contas, cartões, projetos, veículos, senhas e o Quadro da Família.',
-          'O Lev não é banco, corretora nem consultoria financeira. Os números são informativos, dependem dos dados lidos do seu banco ou digitados por você, e não substituem o extrato oficial nem o conselho de um profissional.',
+          'O Levia é uma ferramenta para a família organizar as finanças e a vida da casa: contas, cartões, projetos, veículos, senhas e o Quadro da Família.',
+          'O Levia não é banco, corretora nem consultoria financeira. Os números são informativos, dependem dos dados lidos do seu banco ou digitados por você, e não substituem o extrato oficial nem o conselho de um profissional.',
         ],
       },
       {
@@ -53,39 +53,39 @@ export function montarTermos(controlador: Controlador): TextoLegal {
         id: 'open-finance',
         titulo: '6. Conexão com bancos (Open Finance)',
         paragrafos: [
-          'A conexão com o seu banco é feita por iniciativa sua, por meio do Pluggy e do Open Finance. Bancos e o Pluggy são terceiros: podem atrasar, falhar ou mudar as regras, e o Lev não controla isso. O Lev apenas lê os dados e não movimenta o seu dinheiro.',
+          'A conexão com o seu banco é feita por iniciativa sua, por meio do Pluggy e do Open Finance. Bancos e o Pluggy são terceiros: podem atrasar, falhar ou mudar as regras, e o Levia não controla isso. O Levia apenas lê os dados e não movimenta o seu dinheiro.',
         ],
       },
       {
         id: 'uso-adequado',
         titulo: '7. Uso adequado',
-        paragrafos: ['O Lev é para uso pessoal e familiar. Não é permitido:'],
+        paragrafos: ['O Levia é para uso pessoal e familiar. Não é permitido:'],
         itens: [
-          'usar o Lev para fins ilegais ou para prejudicar outras pessoas;',
+          'usar o Levia para fins ilegais ou para prejudicar outras pessoas;',
           'tentar acessar dados de outra casa ou contornar as regras de acesso;',
           'testar falhas de segurança sem autorização por escrito;',
-          'copiar, revender ou oferecer o Lev a terceiros como serviço.',
+          'copiar, revender ou oferecer o Levia a terceiros como serviço.',
         ],
       },
       {
         id: 'seus-dados',
         titulo: '8. Os seus dados',
         paragrafos: [
-          'Os dados que você registra continuam sendo seus. Você nos autoriza apenas a usá-los para operar o Lev para você e para a sua família, como explica a Política de Privacidade.',
+          'Os dados que você registra continuam sendo seus. Você nos autoriza apenas a usá-los para operar o Levia para você e para a sua família, como explica a Política de Privacidade.',
         ],
       },
       {
         id: 'disponibilidade',
-        titulo: '9. Disponibilidade e mudanças no Lev',
+        titulo: '9. Disponibilidade e mudanças no Levia',
         paragrafos: [
-          'Fazemos o possível para o Lev funcionar bem, mas ele pode ficar indisponível por manutenção ou por falha de terceiros. Podemos mudar ou encerrar funções; avisaremos quando a mudança for relevante.',
+          'Fazemos o possível para o Levia funcionar bem, mas ele pode ficar indisponível por manutenção ou por falha de terceiros. Podemos mudar ou encerrar funções; avisaremos quando a mudança for relevante.',
         ],
       },
       {
         id: 'responsabilidade',
         titulo: '10. Responsabilidade',
         paragrafos: [
-          'Dentro do que a lei permite, não respondemos por decisões financeiras tomadas com base nas informações do Lev, por falhas de bancos e de outros terceiros, nem pela perda da senha-mestra e da chave de recuperação do cofre. Nada nestes termos reduz os direitos que a lei garante a você, inclusive os do consumidor.',
+          'Dentro do que a lei permite, não respondemos por decisões financeiras tomadas com base nas informações do Levia, por falhas de bancos e de outros terceiros, nem pela perda da senha-mestra e da chave de recuperação do cofre. Nada nestes termos reduz os direitos que a lei garante a você, inclusive os do consumidor.',
         ],
       },
       {

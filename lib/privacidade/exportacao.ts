@@ -1,6 +1,6 @@
 // Regras puras de "Meus dados" (LGPD, PR 3): o que entra no resumo e no arquivo que a pessoa baixa, e o que fica de fora.
 //
-// O dado do Lev mora numa casa (`casa_id`), não na pessoa. Por isso o arquivo tem três partes:
+// O dado do Levia mora numa casa (`casa_id`), não na pessoa. Por isso o arquivo tem três partes:
 //  1. A CONTA da pessoa (perfil, participação nas casas, consentimentos, avisos no celular).
 //  2. O espaço MEU: a casa pessoal inteira (é só dela).
 //  3. A FAMÍLIA: só as linhas que apontam para a pessoa (o que ela criou, pediu ou respondeu). O resto da Família pertence à casa

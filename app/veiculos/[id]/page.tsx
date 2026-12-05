@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { VeiculoDetalhe } from '@/components/VeiculoDetalhe'
 
-export const metadata: Metadata = { title: 'Veículo | Lev' }
+export const metadata: Metadata = { title: 'Veículo' }
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ abastecer?: string; km?: string; gasto?: string; servico?: string }> }
 

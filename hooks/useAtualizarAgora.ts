@@ -7,7 +7,7 @@ export type AcaoAtualizar = () => Promise<{ ok: true } | { ok: false; erro: stri
 
 type Fase = 'parado' | 'atualizando' | 'pronto'
 
-// Segundos depois do pedido em que a tela se recarrega para mostrar o que o Lev já leu.
+// Segundos depois do pedido em que a tela se recarrega para mostrar o que o Levia já leu.
 const RECARGAS_S = [10, 30, 60]
 
 // Estado do botão "Atualizar agora": pede a leitura (que roda em segundo plano no servidor) e,

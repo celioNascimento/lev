@@ -20,7 +20,7 @@ export function FormFatura({ atual, contaId, acao }: Props) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); void enviar({ fechamento, vencimento, contar: 'vencimento' }) }}>
       <p className="text-base text-zinc-800">
-        O cartão conta no mês em que a fatura vence, nunca no mês da compra. É o que o Lev usa na aba Mês.
+        O cartão conta no mês em que a fatura vence, nunca no mês da compra. É o que o Levia usa na aba Mês.
       </p>
 
       <label className="mt-4 block text-base text-zinc-800">

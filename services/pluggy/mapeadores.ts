@@ -5,7 +5,7 @@ import type {
   TransacaoPluggy,
 } from './tipos'
 
-// Converte o formato do Pluggy para as colunas das tabelas do Lev. Funções puras, sem rede.
+// Converte o formato do Pluggy para as colunas das tabelas do Levia. Funções puras, sem rede.
 
 const soData = (v?: string | null) => (v ? v.slice(0, 10) : null)
 

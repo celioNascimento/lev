@@ -38,7 +38,7 @@ export function PainelContasAPagar({ mes, doMes, atrasadas, resumo, grupos, manu
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         <ListaContasAPagar doMes={doMes} atrasadas={atrasadas} grupos={grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} acoes={acoes} />
         <AvisoNoCelular />
-        <p className="px-1 text-sm text-zinc-600">O valor com ~ é o estimado; ao pagar, você informa o real. A fatura do cartão marca sozinha quando o Lev vê o pagamento.</p>
+        <p className="px-1 text-sm text-zinc-600">O valor com ~ é o estimado; ao pagar, você informa o real. A fatura do cartão marca sozinha quando o Levia vê o pagamento.</p>
       </main>
     </>
   )

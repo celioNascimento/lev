@@ -33,7 +33,7 @@ describe('ConferirComApp', () => {
   })
   it('mostra as compras lidas e o formulário do total; as compras ficam em cards à parte', () => {
     montar(base)
-    expect(screen.getByText('Compras lidas pelo Lev')).toBeTruthy()
+    expect(screen.getByText('Compras lidas pelo Levia')).toBeTruthy()
     expect(screen.getByLabelText('Total da fatura no app do cartão')).toBeTruthy()
     expect(screen.queryByText(/PERTO/)).toBeNull()
   })

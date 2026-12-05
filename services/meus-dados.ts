@@ -1,6 +1,6 @@
 import { AVISOS_DO_ARQUIVO, removerColunas, ROTULO_DO_GRUPO, type GrupoDeDados, type TabelaDaCasa, type TabelaDaPessoa, TABELAS_DA_CONTA, TABELAS_DA_PESSOA_NA_FAMILIA, TABELAS_DO_MEU } from '@/lib/privacidade/exportacao'
 
-// "Meus dados" (LGPD art. 18, II e V): reúne o que o Lev guarda sobre a pessoa, para ver e baixar.
+// "Meus dados" (LGPD art. 18, II e V): reúne o que o Levia guarda sobre a pessoa, para ver e baixar.
 // Só lê, e só com o id da sessão: o id nunca vem do pedido.
 
 export type Linhas = Record<string, unknown>[]

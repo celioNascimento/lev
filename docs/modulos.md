@@ -727,3 +727,11 @@ Regras:
 - **Chave `NEXT_PUBLIC_CONEXAO_BANCARIA=desligada`** (`lib/recursos.ts`, `conexaoBancariaLigada()`): esconde o atalho "Adicionar outro banco" (`lib/listas-contas.ts`, `lib/configuracoes.ts`), faz `/contas/configuracoes/adicionar-banco` responder 404, recusa `guardarItemIdAcao` e `atualizarAgoraAcao` e faz os crons `sincronizar` e `sincronizar-pendentes` pularem. Sem a variável, tudo como sempre.
 - **Primeiros passos** (`components/PrimeirosPassos.tsx`, dentro de `PainelMes`): conta sem contas, cartões e lançamentos vê o selo de versão de teste e os caminhos importar ou lançar à mão.
 - Decisões, fatos da Play Store e próximas PRs: `docs/passagem-mvp-publico.md`.
+
+## Nome do app: Levia (05/12/2026)
+- O app passou de **Lev** para **Levia**. O nome fica em `lib/marca.ts` (`NOME_DO_APP`): o manifesto, o `applicationName` e o modelo de título das abas (`%s | Levia`, em `app/layout.tsx`) leem dali; as telas dão só o próprio título ("Entrar").
+- Os textos das telas, a política e os termos foram trocados à mão. `tests/marca-sem-nome-antigo.test.ts` falha se a palavra solta "Lev" voltar a aparecer em código.
+- **Ficam como estão** (não aparecem para a pessoa): tokens de cor `lev-*`, `MenuLev`, `menu-lev`, o repositório `celioNascimento/lev`, o projeto do Supabase e as migrations antigas.
+- `VERSAO_DOCUMENTOS` não foi alterada: só o nome mudou nos textos. Decidir se a troca de nome exige novo aceite antes da versão pública.
+- Logos e ícones novos em `public/` (`logo.png`, `logo-nome.png`, `logo-nome-branco.png`, `icons/*`, `app/favicon.ico`). O ícone usa só a vela, em fundo branco; o maskable tem folga para o recorte.
+

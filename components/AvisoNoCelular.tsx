@@ -14,7 +14,7 @@ export function AvisoNoCelular({ chavePublica = process.env.NEXT_PUBLIC_VAPID_PU
     <section aria-label="Avisos no celular" className="rounded-2xl bg-lev-card px-4 py-3 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-base font-semibold text-zinc-900">Avisos no celular</h2>
       {a.estado === 'bloqueado' ? (
-        <p className="mt-1 text-base text-zinc-700">As notificações do Lev estão bloqueadas neste celular. Para ligar o aviso, libere-as nas configurações do navegador.</p>
+        <p className="mt-1 text-base text-zinc-700">As notificações do Levia estão bloqueadas neste celular. Para ligar o aviso, libere-as nas configurações do navegador.</p>
       ) : (
         <>
           <p className="mt-1 text-base text-zinc-700">

@@ -71,7 +71,7 @@ export function ConfirmarFatura({ contaId, mes, fechamento, somaFatura, itens, a
         )}
 
         <dl className="mt-3 flex items-baseline justify-between gap-3 border-t border-zinc-100 pt-3 text-base">
-          <dt className="text-zinc-700">Soma da fatura no Lev</dt>
+          <dt className="text-zinc-700">Soma da fatura no Levia</dt>
           <dd className="whitespace-nowrap font-semibold tabular-nums text-zinc-900">{formatarReais(soma)}</dd>
         </dl>
         <p role="status" className={`mt-1 text-base ${situacao === 'confere' ? 'font-medium text-lev-verde' : 'text-zinc-700'}`}>

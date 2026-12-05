@@ -32,7 +32,7 @@ export function CartaoManutencao({ veiculoId, hoje, manutencao, compras = [], in
 
       {planos.length === 0 && !itens.aberto ? (
         <div className="mt-2">
-          <p className="text-base text-zinc-600">Escolha os itens que o Lev deve acompanhar (óleo, pneus, freios...). Eu sugiro uma lista e você confirma.</p>
+          <p className="text-base text-zinc-600">Escolha os itens que o Levia deve acompanhar (óleo, pneus, freios...). Eu sugiro uma lista e você confirma.</p>
           <button type="button" onClick={itens.abrir} className={`${botaoCheio} mt-2`}>Escolher itens</button>
         </div>
       ) : (

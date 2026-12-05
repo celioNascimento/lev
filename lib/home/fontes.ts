@@ -39,7 +39,7 @@ export function itensDeContas(e: { contas: readonly ContaAPagar[]; pagamentos: r
     }))
 }
 
-// Fatura que fechou e cujo total o Lev ainda não recebeu: pede confirmação agora (por isso o dia é hoje).
+// Fatura que fechou e cujo total o Levia ainda não recebeu: pede confirmação agora (por isso o dia é hoje).
 export function itensDeFaturas(e: { pendentes: readonly FaturaPendente[]; nomes: Readonly<Record<string, string>>; hoje: string }): ItemAtencao[] {
   return e.pendentes.map((p) => ({
     id: `fatura:${p.contaId}:${p.mes}`,

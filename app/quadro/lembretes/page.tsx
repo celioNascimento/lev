@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { LembretesDoQuadro } from '@/components/LembretesDoQuadro'
 
-export const metadata: Metadata = { title: 'Lembretes | Lev' }
+export const metadata: Metadata = { title: 'Lembretes' }
 
 export default function PaginaLembretes() {
   return (

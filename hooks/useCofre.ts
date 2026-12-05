@@ -54,7 +54,7 @@ function mensagemDoErro(e: unknown): string {
   if (e instanceof ErroCofre) {
     if (e.codigo === 'mestra_errada') return 'Senha-mestra incorreta.'
     if (e.codigo === 'recuperacao_invalida') return 'Essa chave de recuperação não confere. Confira as letras e tente de novo.'
-    if (e.codigo === 'formato') return 'Este cofre foi criado por uma versão mais nova do Lev. Atualize o aplicativo.'
+    if (e.codigo === 'formato') return 'Este cofre foi criado por uma versão mais nova do Levia. Atualize o aplicativo.'
   }
   return 'Não foi possível abrir o cofre agora. Tente de novo.'
 }

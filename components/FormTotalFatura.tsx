@@ -61,7 +61,7 @@ export function FormTotalFatura({ contaId, mes, atual, sugestaoPluggy, acoes = A
           <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} className={campo} />
         </label>
       </div>
-      <p className="mt-1 text-sm text-zinc-600">As datas são opcionais. Sem elas, o Lev usa as de Configurações.</p>
+      <p className="mt-1 text-sm text-zinc-600">As datas são opcionais. Sem elas, o Levia usa as de Configurações.</p>
       <Mensagem erro={salvar.erro ?? apagar.erro} salvou={salvar.salvou} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="submit" disabled={salvar.enviando} className={botao}>{salvar.enviando ? 'Salvando…' : 'Salvar total'}</button>

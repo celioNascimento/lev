@@ -30,7 +30,7 @@ export interface PersonalizacaoRepo {
   // Datas de UM cartão. O cartão tem de existir (RLS).
   cartaoExiste(id: string): Promise<boolean>
   salvarConfigCartaoConta(casaId: string, contaId: string, config: ConfigFatura): Promise<void>
-  // Categorias que a pessoa criou (tabela própria + as que aparecem nas suas regras), sem as do Lev.
+  // Categorias que a pessoa criou (tabela própria + as que aparecem nas suas regras), sem as do Levia.
   listarCategoriasProprias(): Promise<string[]>
   // Nomes de contas e cartões como vêm do banco (para só aceitar apelido de algo que existe).
   listarNomesBancos(): Promise<string[]>

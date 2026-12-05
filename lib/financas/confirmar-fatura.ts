@@ -4,7 +4,7 @@ import { datasDaFatura } from './fatura-exata'
 import { deslocarMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
 
-// Confirmar a fatura que fechou: o Lev mostra as compras perto do fechamento, a pessoa tica as que estão
+// Confirmar a fatura que fechou: o Levia mostra as compras perto do fechamento, a pessoa tica as que estão
 // na fatura e informa o total do app. Funções puras: sem banco, sem rede, sem React.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -29,7 +29,7 @@ export type PedidoPendencia = {
 
 export type FaturaPendente = { contaId: string; mes: string; fechamento: string }
 
-// Fatura que já fechou, ainda não venceu, e cujo total o Lev não recebeu do app. Só a fatura aberta mais
+// Fatura que já fechou, ainda não venceu, e cujo total o Levia não recebeu do app. Só a fatura aberta mais
 // recente pode estar assim: depois do vencimento a pessoa já pagou e não adianta cobrar. Cartão sem saldo
 // (sem uso) não conta, para não cobrar confirmação de um cartão parado.
 export function faturasParaConfirmar({ cartoes, casa, porCartao, faturas, pagas, hoje }: PedidoPendencia): FaturaPendente[] {
@@ -56,7 +56,7 @@ export type ItemConfirmacao = {
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
   hora?: string | null // HH:MM; vazio em lançamento manual
-  atual: string // fatura (mês do vencimento) em que o Lev está contando hoje
+  atual: string // fatura (mês do vencimento) em que o Levia está contando hoje
   padrao: string // fatura em que a regra do fechamento colocaria a compra, sem escolha da pessoa
   ajustada: boolean // a pessoa já tinha escolhido a fatura desta compra
   estimativa?: { moeda: string; original: number; cotacao: number | null } | null // compra em moeda estrangeira ainda sem valor em reais do banco
@@ -85,7 +85,7 @@ export function itensDaConfirmacao(transacoes: TransacaoBruta[], mes: string, co
   return { fechamento, itens }
 }
 
-// Ponto de partida dos tiques: o que o Lev já conta nesta fatura.
+// Ponto de partida dos tiques: o que o Levia já conta nesta fatura.
 export function marcadasIniciais(itens: ItemConfirmacao[], mes: string): Set<string> {
   return new Set(itens.filter((i) => i.atual === mes).map((i) => i.id))
 }
@@ -98,7 +98,7 @@ export type SituacaoConfirmacao = 'sem_total' | 'confere' | 'falta' | 'sobra'
 
 export type ResumoConfirmacao = { soma: number; diferenca: number | null; situacao: SituacaoConfirmacao }
 
-// Soma da fatura com os tiques atuais. `somaFatura` é o que o Lev conta hoje na fatura toda (conferirFatura);
+// Soma da fatura com os tiques atuais. `somaFatura` é o que o Levia conta hoje na fatura toda (conferirFatura);
 // tira dela as compras da lista que hoje estão dentro e põe as que estão ticadas.
 export function resumirConfirmacao(p: { somaFatura: number; itens: ItemConfirmacao[]; mes: string; marcadas: ReadonlySet<string>; totalApp: number | null }): ResumoConfirmacao {
   const jaDentro = p.itens.filter((i) => i.atual === p.mes).reduce((s, i) => s + i.valor, 0)
@@ -113,7 +113,7 @@ export function resumirConfirmacao(p: { somaFatura: number; itens: ItemConfirmac
 // mes = null: voltar ao padrão (apaga a escolha da pessoa); senão, a fatura escolhida.
 export type Troca = { transacaoId: string; mes: string | null }
 
-// Só o que mudou em relação ao que o Lev já contava. Compra ticada fica nesta fatura; desticada vai para a próxima.
+// Só o que mudou em relação ao que o Levia já contava. Compra ticada fica nesta fatura; desticada vai para a próxima.
 // Se o destino é o que a regra já daria e havia uma escolha antiga, apaga a escolha (a regra volta a valer).
 export function trocasDaConfirmacao(itens: ItemConfirmacao[], marcadas: ReadonlySet<string>, mes: string): Troca[] {
   const proxima = deslocarMes(mes, 1)

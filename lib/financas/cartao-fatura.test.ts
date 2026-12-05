@@ -66,10 +66,10 @@ describe('valorDaFatura', () => {
   it('o total digitado do app manda', () => {
     expect(valorDaFatura({ ...lida, totalApp: 3472.86, diferenca: 759.53, situacao: 'falta' }, 3405.96)).toEqual({ valor: 3472.86, origem: 'app', diferenca: 759.53 })
   })
-  it('sem total digitado, vale o saldo do banco e a diferença é para as compras do Lev', () => {
+  it('sem total digitado, vale o saldo do banco e a diferença é para as compras do Levia', () => {
     expect(valorDaFatura(lida, 3405.96)).toEqual({ valor: 3405.96, origem: 'banco', diferenca: 692.63 })
   })
-  it('sem os dois (ou com saldo zerado), é a soma do Lev', () => {
+  it('sem os dois (ou com saldo zerado), é a soma do Levia', () => {
     expect(valorDaFatura(lida)).toEqual({ valor: 2713.33, origem: 'lev', diferenca: null })
     expect(valorDaFatura(lida, 0).origem).toBe('lev')
   })
@@ -86,7 +86,7 @@ describe('valor da fatura depois do fechamento', () => {
     expect(c.status).toBe('aberta')
     expect(valorDaFatura(c, 340)).toMatchObject({ valor: 340, origem: 'banco' })
   })
-  it('depois do fechamento, o saldo (que já tem a compra de 01/12) é ignorado: vale a soma do Lev', () => {
+  it('depois do fechamento, o saldo (que já tem a compra de 01/12) é ignorado: vale a soma do Levia', () => {
     const c = faturaDoCartao({ ...base, transacoes: t, hoje: '2026-12-03' })
     expect(c.status).toBe('fechada')
     expect(c.soma).toBe(300)
@@ -103,7 +103,7 @@ describe('proximaFatura', () => {
   it('é o limite usado menos a fatura fechada, no mês seguinte', () => {
     expect(proximaFatura(fechada, 3472.86)).toEqual({ mes: '2027-01', valor: 70 })
   })
-  it('sem o total confirmado, não calcula: a soma do Lev carregaria a diferença', () => {
+  it('sem o total confirmado, não calcula: a soma do Levia carregaria a diferença', () => {
     expect(proximaFatura({ ...fechada, totalApp: null, diferenca: null, situacao: 'sem_total' }, 3472.86)).toBeNull()
   })
   it('fatura ainda aberta ou já paga não tem "próxima"', () => {
@@ -127,7 +127,7 @@ describe('faturaEmAbertoDaCasa', () => {
   it('sem cartão, não há fatura', () => {
     expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [], hoje: '2026-12-03' })).toBeNull()
   })
-  it('depois do fechamento usa a soma do Lev, não o saldo que mistura a próxima fatura', () => {
+  it('depois do fechamento usa a soma do Levia, não o saldo que mistura a próxima fatura', () => {
     expect(faturaEmAbertoDaCasa({ ...pedido, cartoes: [{ id: 'nu', faturaAtual: 140 }], hoje: '2026-12-03' })).toBe(100)
   })
   it('antes do fechamento usa o saldo do banco', () => {

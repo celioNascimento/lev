@@ -190,7 +190,7 @@ describe('categorias próprias', () => {
     expect(await criarCategoria(r, { nome: '  Academia  ' })).toEqual({ ok: true })
     expect(r.criarCategoria).toHaveBeenCalledWith('casa-1', 'Academia')
   })
-  it('não cria nome que já existe (do Lev ou seu), sem diferenciar acento e maiúscula', async () => {
+  it('não cria nome que já existe (do Levia ou seu), sem diferenciar acento e maiúscula', async () => {
     const r = repoFalso()
     expect((await criarCategoria(r, { nome: 'mercado' })).ok).toBe(false)
     expect((await criarCategoria(r, { nome: 'PADARIA' })).ok).toBe(false)

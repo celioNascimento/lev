@@ -66,7 +66,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
         {!g && (
           <section aria-label="Renda" className={cartao}>
             <h2 className="text-xl font-medium text-zinc-900">Comece pela renda</h2>
-            <p className="mb-3 mt-1 text-base text-zinc-600">Com a renda da casa, o Lev mostra quanto ainda dá para gastar no mês e como estão a reserva e o cartão.</p>
+            <p className="mb-3 mt-1 text-base text-zinc-600">Com a renda da casa, o Levia mostra quanto ainda dá para gastar no mês e como estão a reserva e o cartão.</p>
             <FormRenda mesAtual={mesAtual} valorAtual={null} />
           </section>
         )}
@@ -81,7 +81,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
             )}
           </div>
           {orcamentos.length === 0 ? (
-            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Toque em ⋮ e em &quot;Orçamentos por categoria&quot;: o Lev sugere o teto pela média dos meses anteriores e avisa quando você chegar perto.</p>
+            <p className="mt-2 text-base text-zinc-600">Nenhum teto definido ainda. Toque em ⋮ e em &quot;Orçamentos por categoria&quot;: o Levia sugere o teto pela média dos meses anteriores e avisa quando você chegar perto.</p>
           ) : (
             <>
               <ul className="mt-3 divide-y divide-zinc-100">

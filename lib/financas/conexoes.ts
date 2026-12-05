@@ -12,7 +12,7 @@ export type ConexaoBruta = {
   ultimaLeituraEm: string | null
   autorizacaoExpiraEm: string | null
   contas: string[] // nomes das contas e cartões lidos desta conexão
-  pausada?: boolean // a pessoa retirou o consentimento do Open Finance: o Lev não lê mais esta conexão
+  pausada?: boolean // a pessoa retirou o consentimento do Open Finance: o Levia não lê mais esta conexão
 }
 
 export type EstadoConexao = 'carregando' | 'pronto' | 'reconectar' | 'vencida' | 'pausada'

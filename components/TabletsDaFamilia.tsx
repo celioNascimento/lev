@@ -91,7 +91,7 @@ export function TabletsDaFamilia({ tablets, acoes = ACOES_TABLETS }: Props) {
               <button
                 type="button"
                 disabled={c.ocupado}
-                onClick={() => window.confirm(`Desligar ${nomeDaPessoa(t)}? O tablet sai do Lev na hora e, para voltar, precisa de um código novo.`) && void c.desligar(t.userId)}
+                onClick={() => window.confirm(`Desligar ${nomeDaPessoa(t)}? O tablet sai do Levia na hora e, para voltar, precisa de um código novo.`) && void c.desligar(t.userId)}
                 className={botaoPerigo}
               >
                 Desligar

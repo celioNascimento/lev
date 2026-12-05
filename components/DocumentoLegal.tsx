@@ -31,7 +31,7 @@ export function DocumentoLegal({ texto, outro, revisado = REVISADO_POR_ADVOGADO 
 
       {!revisado && (
         <p role="note" className="rounded-2xl bg-amber-50 px-4 py-3 text-base text-amber-900">
-          Este texto ainda será revisado por um advogado antes do lançamento público do Lev.
+          Este texto ainda será revisado por um advogado antes do lançamento público do Levia.
         </p>
       )}
 

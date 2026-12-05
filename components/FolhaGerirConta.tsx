@@ -35,7 +35,7 @@ export function FolhaGerirConta({ conta, grupos, fechar, aoVincular, acoes = ACO
           <button type="button" disabled={enviando} onClick={() => void desmarcar(conta.contaId, conta.competencia)} className={botaoSecundario}>
             Desmarcar como paga
           </button>
-          {conta.pagamento.forma === 'dinheiro' && <p className="mt-1 px-1 text-sm text-zinc-600">O gasto em dinheiro que o Lev lançou também será apagado.</p>}
+          {conta.pagamento.forma === 'dinheiro' && <p className="mt-1 px-1 text-sm text-zinc-600">O gasto em dinheiro que o Levia lançou também será apagado.</p>}
         </div>
       )}
       <h3 className="mt-5 text-base font-medium text-zinc-900">Editar conta</h3>

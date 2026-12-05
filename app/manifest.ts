@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next'
+import { DESCRICAO_DO_APP, NOME_DO_APP } from '@/lib/marca'
 
 // Torna o site instalável no celular (PWA), sem passar por loja de apps.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Lev',
-    short_name: 'Lev',
-    description: 'Gestão da casa, de um jeito simples.',
+    name: NOME_DO_APP,
+    short_name: NOME_DO_APP,
+    description: DESCRICAO_DO_APP,
     lang: 'pt-BR',
     start_url: '/',
     display: 'standalone',

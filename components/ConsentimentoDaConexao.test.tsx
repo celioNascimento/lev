@@ -37,7 +37,7 @@ describe('ConsentimentoDaConexao', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar minha autorização' }))
     expect(screen.getByRole('alert').textContent).toMatch(/autoriza/)
     expect((a as { registrar: ReturnType<typeof vi.fn> }).registrar).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo o Lev/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo o Levia/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Registrar minha autorização' }))
     await waitFor(() => expect((a as { registrar: ReturnType<typeof vi.fn> }).registrar).toHaveBeenCalledWith({ conexaoId: 'c1', aceito: true }))
   })

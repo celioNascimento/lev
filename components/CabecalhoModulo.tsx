@@ -46,8 +46,8 @@ type Props = {
 
 const tons = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho' } as const
 
-// Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Lev).
-// ☰ menu do Lev (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
+// Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Levia).
+// ☰ menu do Levia (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
 // Números e gráfico, quando há, ficam num card logo abaixo da barra.
 export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, painel, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`

@@ -134,7 +134,7 @@ describe('resumirConfirmacao', () => {
   const ini = new Set(['A', 'B'])
   const resumo = (marcadas: Set<string>, totalApp: number | null) => resumirConfirmacao({ somaFatura: 1000, itens, mes: '2026-12', marcadas, totalApp })
 
-  it('sem mexer nos tiques, a soma é a que o Lev já contava', () => {
+  it('sem mexer nos tiques, a soma é a que o Levia já contava', () => {
     expect(resumo(ini, null)).toEqual({ soma: 1000, diferenca: null, situacao: 'sem_total' })
   })
   it('desmarcar tira a compra da soma; marcar põe', () => {

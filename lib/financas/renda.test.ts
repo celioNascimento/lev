@@ -51,7 +51,7 @@ describe('categorias de renda: listas', () => {
     expect(categoriasDeRendaProprias(regras)).toEqual(['Projeto PQF'])
   })
 
-  it('o Lev traduz só os rendimentos do banco', () => {
+  it('o Levia traduz só os rendimentos do banco', () => {
     expect(rendaDaCategoria('Proceeds interests and dividends')).toBe('Rendimentos')
     expect(rendaDaCategoria('Transfers')).toBeNull()
     expect(rendaDaCategoria(null)).toBeNull()

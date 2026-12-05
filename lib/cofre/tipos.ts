@@ -23,7 +23,7 @@ export type ConteudoItem = {
   atualizadoEm: string
 }
 
-// O que a pessoa preenche (sem o que o Lev controla sozinho).
+// O que a pessoa preenche (sem o que o Levia controla sozinho).
 export type EntradaItem = Pick<ConteudoItem, 'tipo' | 'titulo' | 'site' | 'usuario' | 'senha' | 'nota' | 'categoria' | 'favorito'>
 
 // Um item já aberto na tela: o conteúdo decifrado mais o que o banco informa em claro.

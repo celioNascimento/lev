@@ -11,6 +11,6 @@ describe('página /privacidade', () => {
   })
 
   it('tem o título da aba', () => {
-    expect(metadata.title).toBe('Política de Privacidade | Lev')
+    expect(metadata.title).toBe('Política de Privacidade')
   })
 })

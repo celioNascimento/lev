@@ -8,7 +8,7 @@ import { ERRO_RESPONSAVEL_SEM_MARCAR, marcouAceite } from '@/lib/legal/aceite'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoGestao } from './familia-gestao'
 
-// Cadastro do filho por um adulto autorizado: o Lev cria o login interno e uma senha provisória (mostrada UMA vez).
+// Cadastro do filho por um adulto autorizado: o Levia cria o login interno e uma senha provisória (mostrada UMA vez).
 // No primeiro acesso o filho escolhe a própria senha e cadastra o código de segurança no celular dele.
 // Também redefine o acesso (senha nova + 2º fator zerado). Fala com o banco só pela interface FilhoRepo.
 

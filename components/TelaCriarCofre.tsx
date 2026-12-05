@@ -31,7 +31,7 @@ export function TelaCriarCofre({ cofre }: { cofre: Pick<Cofre, 'preparar' | 'con
   return (
     <section className={cartao}>
       <h2 className="text-xl font-medium text-zinc-900">Crie seu cofre de senhas</h2>
-      <p className="mt-2 text-base text-zinc-900">As senhas ficam cifradas no seu aparelho. Nem o Lev nem o servidor conseguem ler: só quem sabe a senha-mestra.</p>
+      <p className="mt-2 text-base text-zinc-900">As senhas ficam cifradas no seu aparelho. Nem o Levia nem o servidor conseguem ler: só quem sabe a senha-mestra.</p>
       <p className={`${ajudaTexto} mt-2`}>Se esquecer a senha-mestra e perder a chave de recuperação, não há como recuperar nada.</p>
       <form
         className="mt-4 flex flex-col gap-4"

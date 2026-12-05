@@ -46,12 +46,12 @@ export function limiteDoCartao(c: { limite: number | null; limiteDisponivel: num
 export type ValorFatura = {
   valor: number
   origem: 'app' | 'banco' | 'lev' // de onde vem o número mostrado como "a fatura"
-  diferenca: number | null // valor mostrado − compras que o Lev leu (positivo = faltam compras no Lev)
+  diferenca: number | null // valor mostrado − compras que o Levia leu (positivo = faltam compras no Levia)
 }
 
 // Que número mostrar como a fatura: o total digitado do app manda; sem ele, o saldo que o banco informa, mas
 // SÓ enquanto a fatura está aberta (depois do fechamento o saldo mistura a fatura fechada com compras novas, que
-// já são da próxima); sem os dois, a soma das compras que o Lev leu.
+// já são da próxima); sem os dois, a soma das compras que o Levia leu.
 export function valorDaFatura(c: ConferenciaFatura, banco: number | null = null): ValorFatura {
   const centavos = (n: number) => Math.round(n * 100) / 100
   if (c.totalApp !== null) return { valor: c.totalApp, origem: 'app', diferenca: c.diferenca }
@@ -66,7 +66,7 @@ export type ProximaFatura = {
 
 // A fatura que já está aberta enquanto a anterior espera o pagamento: o limite usado no banco (que soma as duas)
 // menos a fatura fechada. Só vale quando o total da fechada foi confirmado (digitado do app); sem ele, a diferença
-// carregaria o erro da soma do Lev. Fatura aberta ou paga, sem limite ou sem sobra: null.
+// carregaria o erro da soma do Levia. Fatura aberta ou paga, sem limite ou sem sobra: null.
 export function proximaFatura(c: ConferenciaFatura, usado: number | null): ProximaFatura | null {
   if (usado === null || c.status !== 'fechada') return null
   const fechada = valorDaFatura(c)

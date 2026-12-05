@@ -3,7 +3,7 @@ import { diasNoMesDe, fechamentoDaFatura, mesDoCaixa, type ConfigFatura } from '
 import { deslocarMes } from './periodo'
 import type { TransacaoBruta } from './tipos'
 
-// Fatura exata: o total que o app do cartão mostra manda. O Lev soma as compras que leu, mostra a diferença
+// Fatura exata: o total que o app do cartão mostra manda. O Levia soma as compras que leu, mostra a diferença
 // e deixa a pessoa dizer em qual fatura cada compra entra. Funções puras.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -15,7 +15,7 @@ export type ItemFatura = {
   dia: string // AAAA-MM-DD
   hora?: string | null // HH:MM; vazio em lançamento manual
   estimada?: boolean // valor em reais estimado pela cotação do dia (compra em moeda estrangeira ainda sem valor do banco)
-  mesFatura: string // fatura (mês do vencimento) em que o Lev está contando
+  mesFatura: string // fatura (mês do vencimento) em que o Levia está contando
   ajustada: boolean // a pessoa escolheu a fatura
   fechaDiferenca: boolean // trocar esta compra de fatura zera a diferença
 }
@@ -32,7 +32,7 @@ export type ConferenciaFatura = {
   fechamento: string // AAAA-MM-DD (o digitado, ou calculado pela configuração)
   vencimento: string
   soma: number
-  diferenca: number | null // total do app − soma lida pelo Lev
+  diferenca: number | null // total do app − soma lida pelo Levia
   situacao: SituacaoFatura
   status: StatusFatura
   compras: ItemFatura[] // na fatura, da mais nova para a mais antiga
@@ -76,7 +76,7 @@ export function conferirFatura(
   const diferenca = totalApp === null ? null : centavos(totalApp - soma)
   const situacao: SituacaoFatura = diferenca === null ? 'sem_total' : Math.abs(diferenca) < 0.005 ? 'confere' : diferenca > 0 ? 'falta' : 'sobra'
 
-  // Falta dinheiro no Lev: procura uma compra de outra fatura com exatamente o valor que falta. Sobra: uma daqui que sobra.
+  // Falta dinheiro no Levia: procura uma compra de outra fatura com exatamente o valor que falta. Sobra: uma daqui que sobra.
   const marca = (i: ItemFatura, dentro: boolean): ItemFatura => ({
     ...i,
     fechaDiferenca: diferenca !== null && !(situacao === 'confere' || situacao === 'sem_total') && (dentro ? situacao === 'sobra' && Math.abs(i.valor + diferenca) < 0.005 : situacao === 'falta' && Math.abs(i.valor - diferenca) < 0.005),

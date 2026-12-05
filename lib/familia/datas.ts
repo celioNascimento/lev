@@ -1,5 +1,5 @@
 // Datas da família (aniversários e aniversário de casamento): só regras puras, sem banco, sem rede e sem React.
-// Dia e mês são sempre obrigatórios juntos; o ano é opcional (com ele o Lev mostra a idade). Dias são textos AAAA-MM-DD.
+// Dia e mês são sempre obrigatórios juntos; o ano é opcional (com ele o Levia mostra a idade). Dias são textos AAAA-MM-DD.
 // Plano e decisões em docs/passagem-datas-da-familia.md.
 
 export type DataDaFamilia = { dia: number; mes: number; ano: number | null }

@@ -2,7 +2,7 @@ import { CATEGORIA_PAGAMENTO_FATURA, CATEGORIA_TRANSFERENCIA_PROPRIA } from '../
 import { normalizarTexto } from '../classificar'
 import type { LinhaImportada } from './tipos'
 
-// Sugere, pelas palavras da descrição, a categoria do Pluggy (em inglês, a mesma que o Lev já entende).
+// Sugere, pelas palavras da descrição, a categoria do Pluggy (em inglês, a mesma que o Levia já entende).
 // Sem palavra conhecida, devolve null e a movimentação cai em "Para revisar". As regras da própria pessoa
 // (regras_categoria) continuam valendo por cima, porque a classificação normal roda depois.
 

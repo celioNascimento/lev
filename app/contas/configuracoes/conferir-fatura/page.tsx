@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasConferirFatura, type PedidoConferir } from '@/components/ContasConferirFatura'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Conferir fatura | Lev' }
+export const metadata: Metadata = { title: 'Conferir fatura' }
 
 export default function PaginaConferirFatura({ searchParams }: { searchParams: PedidoConferir }) {
   return (

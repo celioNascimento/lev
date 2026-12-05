@@ -1,4 +1,4 @@
-# Lev
+# Levia
 
 Gestão da casa, de um jeito simples. Hoje é de uso pessoal (duas pessoas). A visão e as regras do produto estão em [`docs/visao.md`](docs/visao.md).
 

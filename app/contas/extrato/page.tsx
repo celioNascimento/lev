@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ContasExtrato, type PedidoExtrato } from '@/components/ContasExtrato'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 
-export const metadata: Metadata = { title: 'Extrato | Lev' }
+export const metadata: Metadata = { title: 'Extrato' }
 
 export default function PaginaExtrato({ searchParams }: { searchParams: PedidoExtrato }) {
   return (

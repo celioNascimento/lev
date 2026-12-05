@@ -122,7 +122,7 @@ describe('removerConexaoVazia', () => {
 
   it.each([
     ['ja_carregou', /já carregou dados/],
-    ['protegida', /configurações do Lev/],
+    ['protegida', /configurações do Levia/],
     ['nao_encontrada', /não encontrada/],
   ] as const)('resultado %s vira mensagem própria', async (resultado, texto) => {
     const d = deps({ removerSeNuncaCarregou: vi.fn(async () => resultado) })

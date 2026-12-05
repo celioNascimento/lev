@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { ProjetoDetalhe } from '@/components/ProjetoDetalhe'
 
-export const metadata: Metadata = { title: 'Projeto | Lev' }
+export const metadata: Metadata = { title: 'Projeto' }
 
 export default function PaginaProjeto({ params }: { params: Promise<{ id: string }> }) {
   return (

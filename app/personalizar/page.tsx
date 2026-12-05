@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { EsqueletoContas } from '@/components/EsqueletoContas'
 import { PersonalizarInicio } from '@/components/PersonalizarInicio'
 
-export const metadata: Metadata = { title: 'Personalizar a tela inicial | Lev' }
+export const metadata: Metadata = { title: 'Personalizar a tela inicial' }
 
 export default function PaginaPersonalizar() {
   return (

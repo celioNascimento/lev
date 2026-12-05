@@ -25,7 +25,7 @@ export type LinhaExtrato = {
   interna: Interna | null
   saida: boolean
   pessoa: string | null
-  // Categoria de renda (a da pessoa, a que o Lev traduz do banco ou "Sem categoria"); só em entrada, nas demais é null.
+  // Categoria de renda (a da pessoa, a que o Levia traduz do banco ou "Sem categoria"); só em entrada, nas demais é null.
   categoriaRenda: string | null
   // Dá para escolher a categoria de renda: entrada de conta corrente, ou transferência da mesma pessoa (escolher a categoria a marca como renda).
   editavelRenda: boolean

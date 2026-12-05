@@ -4,7 +4,7 @@ import { ConfigurarAparelho } from '@/components/ConfigurarAparelho'
 import { EsqueletoCartaoUnico } from '@/components/EsqueletoContas'
 import { Logo } from '@/components/Logo'
 
-export const metadata: Metadata = { title: 'Proteger a conta | Lev' }
+export const metadata: Metadata = { title: 'Proteger a conta' }
 
 export default function PaginaConfigurarAparelho() {
   return (
@@ -12,11 +12,11 @@ export default function PaginaConfigurarAparelho() {
       <div className="flex w-full max-w-sm flex-col gap-8">
         <header className="flex flex-col items-center gap-4 text-center">
           <Logo largura={96} />
-          <h1 className="sr-only">Lev</h1>
+          <h1 className="sr-only">Levia</h1>
           <div>
             <p className="text-2xl font-semibold text-zinc-900">Proteja a sua conta</p>
             <p className="mt-1.5 text-base text-zinc-500">
-              Como o Lev guarda informações financeiras, pedimos um código do celular a cada entrada.
+              Como o Levia guarda informações financeiras, pedimos um código do celular a cada entrada.
             </p>
           </div>
         </header>

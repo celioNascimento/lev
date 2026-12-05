@@ -88,7 +88,7 @@ export type Classificada = {
   fluxo: number
   mes: string // YYYY-MM no fuso de São Paulo
   porRegra: boolean
-  // Só em entrada: a categoria de renda (a da pessoa, a que o Lev traduz do banco ou "Sem categoria"). Nas demais, null.
+  // Só em entrada: a categoria de renda (a da pessoa, a que o Levia traduz do banco ou "Sem categoria"). Nas demais, null.
   categoriaRenda: string | null
   // A categoria de renda veio de uma regra da pessoa (e não da tradução do banco).
   rendaPorRegra: boolean

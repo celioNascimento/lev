@@ -36,7 +36,7 @@ export function CartaoCnh({ cnh, acoes = ACOES_REAIS }: { cnh: VencimentoVisto |
         <Cadastro fechar={novo.fechar} acoes={acoes} />
       ) : (
         <div className="mt-2">
-          <p className="text-base text-zinc-600">Cadastre a validade da sua CNH para o Lev mostrar quando estiver perto de vencer. Só você vê.</p>
+          <p className="text-base text-zinc-600">Cadastre a validade da sua CNH para o Levia mostrar quando estiver perto de vencer. Só você vê.</p>
           <button type="button" onClick={novo.abrir} className="mt-2 min-h-11 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">Cadastrar CNH</button>
         </div>
       )}

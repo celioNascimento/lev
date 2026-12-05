@@ -202,7 +202,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
         {revisar.length > 0 && (
           <section aria-label="Para revisar" className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
             <h2 className="text-xl font-medium text-amber-950">Para revisar</h2>
-            <p className="mt-1 text-base text-amber-950">O Lev não soube em que categoria colocar estes gastos.</p>
+            <p className="mt-1 text-base text-amber-950">O Levia não soube em que categoria colocar estes gastos.</p>
             <ul className="mt-3 flex flex-col gap-2">
               {revisar.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 text-base text-amber-950">

@@ -1,4 +1,4 @@
-// Nome da pessoa no Lev (o que os outros da casa veem). Só regras, sem React nem banco.
+// Nome da pessoa no Levia (o que os outros da casa veem). Só regras, sem React nem banco.
 
 export const NOME_MAX = 30
 

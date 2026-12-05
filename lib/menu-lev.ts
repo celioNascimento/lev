@@ -2,7 +2,7 @@ import { ROTAS_CONFIG } from './configuracoes'
 import { FERRAMENTAS } from './ferramentas'
 
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
-// ☰ (esquerda) = menu do Lev: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
+// ☰ (esquerda) = menu do Levia: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
 export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
 
@@ -19,7 +19,7 @@ export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
 
 const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro' | 'veiculo') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
 
-// ☰: Início, os módulos do Lev e as configurações. O tema e o Sair ficam no fim da folha (componente).
+// ☰: Início, os módulos do Levia e as configurações. O tema e o Sair ficam no fim da folha (componente).
 export const MENU_LEV: SecaoMenu[] = [
   {
     titulo: null,

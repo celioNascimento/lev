@@ -9,7 +9,7 @@ vi.mock('@/app/contas/acoes', () => ({ guardarItemIdAcao: vi.fn() }))
 afterEach(() => { cleanup(); refresh.mockClear() })
 
 const campo = () => screen.getByLabelText('Já tem o Item ID?') as HTMLInputElement
-const marcar = () => fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo o Lev/ }))
+const marcar = () => fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo o Levia/ }))
 const guardar = () => fireEvent.click(screen.getByRole('button', { name: /Guardar/ }))
 
 describe('FormItemId', () => {

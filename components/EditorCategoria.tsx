@@ -15,7 +15,7 @@ import { subcategoriasDoGrupo } from '@/lib/financas/subcategorias'
 type Props = {
   transacao: { id: string; descricao: string; grupo: string; nota?: string | null; sub?: string | null; ocultaAte?: string | null }
   grupos: string[]
-  // Subcategorias que a pessoa já criou, por grupo (as sugeridas pelo Lev vêm de `lib/financas/subcategorias`).
+  // Subcategorias que a pessoa já criou, por grupo (as sugeridas pelo Levia vêm de `lib/financas/subcategorias`).
   subsCriadas?: { grupo: string; sub: string }[]
   rotulo?: string
   // 'renda' para uma entrada: escolhe entre as categorias de renda (sem subcategoria) e já a marca como renda. Sem isso, é um gasto.

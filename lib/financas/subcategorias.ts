@@ -1,5 +1,5 @@
 // Subcategorias: o detalhe dentro de cada grupo (Casa e contas > Energia, Internet, Condomínio...). Funções puras.
-// O Lev sugere algumas, preenche sozinho quando o banco informa a categoria, e a pessoa cria as suas ao corrigir uma compra.
+// O Levia sugere algumas, preenche sozinho quando o banco informa a categoria, e a pessoa cria as suas ao corrigir uma compra.
 
 // Categoria do Pluggy (inglês) -> subcategoria, dentro do grupo que `categorias.ts` já define para ela.
 const SUB_POR_CATEGORIA: Record<string, string> = {

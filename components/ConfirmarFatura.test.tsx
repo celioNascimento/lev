@@ -53,7 +53,7 @@ describe('ConfirmarFatura', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /Mercado Alfa/ }))
     expect(screen.getByRole('status').textContent).toMatch(/Faltam R\$\s*100,00/) // soma 930 contra 1.030 no app
   })
-  it('avisa quando o Lev contou compra a mais', async () => {
+  it('avisa quando o Levia contou compra a mais', async () => {
     montar()
     await userEvent.type(screen.getByLabelText('Total no app'), '900')
     expect(screen.getByRole('status').textContent).toMatch(/Sobram R\$\s*100,00/)
