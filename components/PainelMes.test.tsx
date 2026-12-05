@@ -168,3 +168,40 @@ describe('PainelMes: lista de baixo (modelo de Configurações)', () => {
     expect(dados.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
   })
 })
+
+describe('PainelMes: barras comparam este mês com o passado', () => {
+  const dados = [
+    tx({ valor: -777.77, data: '2026-10-10T15:00:00Z', descricao: 'POSTO ANTIGO' }),
+    tx({ valor: -15, descricao: 'POSTO NOVO' }),
+    tx({ descricao: 'EMPRESA X', valor: 3000, tipo: 'CREDIT', categoria: 'Transfers', data: '2026-10-05T15:00:00Z' }),
+    tx({ descricao: 'EMPRESA X', valor: 4000, tipo: 'CREDIT', categoria: 'Transfers' }),
+  ]
+  const regras = [{ grupo: 'Salário', contem: 'empresa x', natureza: 'renda' as const }]
+  const rendaAnterior = Object.fromEntries(resumoDeRenda(dados, '2026-10', regras).porCategoria.map((c) => [c.categoria, c.total]))
+
+  it('a barra de gasto não vem cheia quando o gasto caiu: as duas barras usam a mesma escala e há legenda', () => {
+    render(<PainelMes painel={montarPainel(dados, '2026-11', regras)} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" renda={resumoDeRenda(dados, '2026-11', regras)} rendaAnterior={rendaAnterior} />)
+    const card = screen.getByRole('region', { name: 'Gastos por categoria' })
+    expect(within(card).getByText('Mês passado')).toBeTruthy()
+    const larguras = [...card.querySelectorAll<HTMLElement>('[style]')].map((e) => e.style.width)
+    expect(parseFloat(larguras[0])).toBeLessThan(5) // este mês (R$ 15)
+    expect(larguras[1]).toBe('100%') // mês passado (R$ 777,77) é a referência
+    expect(within(card).getByText(/762,77 a menos que no mês passado/)).toBeTruthy()
+  })
+
+  it('a renda compara do mesmo jeito', () => {
+    render(<PainelMes painel={montarPainel(dados, '2026-11', regras)} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" renda={resumoDeRenda(dados, '2026-11', regras)} rendaAnterior={rendaAnterior} />)
+    const card = screen.getByRole('region', { name: 'Entradas por categoria' })
+    expect(within(card).getByText('Mês passado')).toBeTruthy()
+    expect(within(card).getByText(/1\.000,00 a mais que no mês passado/)).toBeTruthy()
+  })
+
+  it('sem dados do mês passado, não há legenda nem barra cinza', () => {
+    const so = [tx({ valor: -15, descricao: 'POSTO NOVO' })]
+    render(<PainelMes painel={montarPainel(so, '2026-11')} caixa={caixaDe(so)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const card = screen.getByRole('region', { name: 'Gastos por categoria' })
+    expect(within(card).queryByText('Mês passado')).toBeNull()
+    expect(card.querySelectorAll('[style]').length).toBe(1)
+  })
+})
+
