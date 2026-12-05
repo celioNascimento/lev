@@ -19,6 +19,11 @@ describe('SeletorEspaco', () => {
     expect(screen.getByRole('radio', { name: 'Meu' }).getAttribute('aria-checked')).toBe('false')
     expect(screen.getByRole('radio', { name: 'Tudo' }).getAttribute('aria-checked')).toBe('false')
   })
+  it('a aba marcada leva o azul das abas; as outras não', () => {
+    render(<SeletorEspaco inicial="familia" />)
+    expect(screen.getByRole('radio', { name: 'Família' }).className).toContain('bg-lev-aba-ativa')
+    expect(screen.getByRole('radio', { name: 'Meu' }).className).not.toContain('bg-lev-aba-ativa')
+  })
   it('ao escolher, grava o cookie, marca o novo e pede para refazer a tela', () => {
     render(<SeletorEspaco inicial="familia" />)
     fireEvent.click(screen.getByRole('radio', { name: 'Meu' }))

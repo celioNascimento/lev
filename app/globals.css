@@ -12,6 +12,10 @@
   --color-lev-destaque: var(--tema-destaque);
   --color-lev-verde: var(--tema-verde);
   --color-lev-vermelho: var(--tema-vermelho);
+  --color-lev-cabecalho: var(--tema-cabecalho);
+  --color-lev-aba: var(--tema-aba);
+  --color-lev-aba-ativa: var(--tema-aba-ativa);
+  --color-lev-aba-ativa-texto: var(--tema-aba-ativa-texto);
   /* Mesma fonte do PQF (Geist), carregada pelo layout. */
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -34,11 +38,21 @@
   --foreground: #18181b;
   color-scheme: light;
   /* Tema claro (padrão). */
-  --tema-fundo: #f5f5f9;
+  --tema-fundo: #e8e9f2;
   --tema-card: #ffffff;
   --tema-destaque: #1e1c6e;
   --tema-verde: #1b6b47;
   --tema-vermelho: #b42318;
+  /* Cabeçalho levemente tingido, abas em azul e o filete em degradê com as cores da logo (marinho, azul, ouro). */
+  --tema-cabecalho: #eceefb;
+  --tema-aba: #d8dbec;
+  --tema-aba-ativa: #1e1c6e;
+  --tema-aba-ativa-texto: #ffffff;
+  --filete-inicio: #14124d;
+  --filete-meio: #2a6fc4;
+  --filete-fim: #f2b83c;
+  /* Bordas e divisórias dos cards com um leve tom azulado (só no claro; o escuro remapeia o cinza logo abaixo). */
+  --color-zinc-200: #d3d6e7;
   /* Cores dos gráficos de proporção (roscas), na ordem de uso; validadas para daltonismo. "Outros" é cinza. */
   --tema-serie-1: #257de0;
   --tema-serie-2: #f47230;
@@ -59,6 +73,11 @@
   --tema-fundo: #0e0e13;
   --tema-card: #1a1a23;
   --tema-destaque: #a9a9ff;
+  --tema-cabecalho: #1a1a23;
+  --tema-aba: #272732;
+  --tema-aba-ativa: #1a1a23;
+  --tema-aba-ativa-texto: #f2f2f7;
+  --filete-inicio: #3a3aa8;
   --tema-verde: #4ec58f;
   --tema-vermelho: #ff8a80;
   --tema-serie-1: #338ced;
@@ -101,6 +120,13 @@
   --color-sky-800: #8fd3f2;
   --color-green-50: #11332a;
   --color-blue-50: #172840;
+}
+
+/* Cabeçalho de todas as telas: fundo tingido e, embaixo, um filete de 3 px em degradê como o da logo. */
+.cabecalho-lev {
+  background: var(--tema-cabecalho);
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--filete-inicio), var(--filete-meio) 50%, var(--filete-fim)) 1;
 }
 
 body {

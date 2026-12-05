@@ -10,4 +10,9 @@ describe('CabecalhoHome', () => {
     expect(screen.getByRole('heading', { name: 'Início' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
   })
+
+  it('usa o cabeçalho com o filete em degradê (classe compartilhada com as telas dos módulos)', () => {
+    render(<CabecalhoHome />)
+    expect(screen.getByRole('banner').className).toContain('cabecalho-lev')
+  })
 })
