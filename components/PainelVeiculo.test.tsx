@@ -52,7 +52,7 @@ describe('PainelVeiculo', () => {
     expect(screen.getAllByText('10,0 km/l')).toHaveLength(1)
     expect(screen.getAllByText('1.400 km').length).toBeGreaterThan(0)
     unmount()
-    render(<PainelVeiculo veiculo={{ ...base, combustivel: 'eletrico' }} {...vazio} abastecimentos={abastecimentos} />)
+    render(<PainelVeiculo veiculo={{ ...base, combustivel: 'eletrico' }} {...vazio} abastecimentos={abastecimentos} aba="uso" />)
     expect(screen.getAllByText('10,0 km/kWh')).toHaveLength(1)
     expect(screen.getByRole('button', { name: '+ Registrar carga' })).toBeTruthy()
   })
@@ -63,5 +63,33 @@ describe('PainelVeiculo', () => {
     unmount()
     render(<PainelVeiculo veiculo={base} {...vazio} abrir="km" />)
     expect(screen.getByRole('button', { name: 'Salvar km' })).toBeTruthy()
+  })
+
+  it('abre no Resumo; ?aba= e os formulários escolhem a aba', () => {
+    const { unmount } = render(<PainelVeiculo veiculo={base} {...vazio} />)
+    expect(screen.getByRole('tab', { name: 'Resumo' }).getAttribute('aria-selected')).toBe('true')
+    unmount()
+    const outra = render(<PainelVeiculo veiculo={base} {...vazio} aba="custos" />)
+    expect(screen.getByRole('tab', { name: 'Custos' }).getAttribute('aria-selected')).toBe('true')
+    outra.unmount()
+    render(<PainelVeiculo veiculo={base} {...vazio} aba="resumo" abrir="km" />)
+    expect(screen.getByRole('tab', { name: 'Uso' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('o Resumo mostra km atual e último abastecimento', () => {
+    const abastecimentos = [
+      { id: 'a1', data: '2026-11-01', quantidade: 40, km: 1000, tanqueCheio: true },
+      { id: 'a2', data: '2026-11-15', quantidade: 35.5, km: 1400, tanqueCheio: true },
+    ]
+    render(<PainelVeiculo veiculo={{ ...base, combustivel: 'flex' }} {...vazio} abastecimentos={abastecimentos} />)
+    expect(screen.getByText('1.400 km · 15/11/2026')).toBeTruthy()
+    expect(screen.getByText('15/11/2026 · 35,5 L')).toBeTruthy()
+  })
+
+  it('o ponto aparece em Manutenção quando há item pedindo atenção', () => {
+    const manutencao = { planos: [], servicos: [], sugestoes: [], atencao: 2 }
+    render(<PainelVeiculo veiculo={base} {...vazio} manutencao={manutencao} />)
+    expect(screen.getByRole('tab', { name: /Manutenção/ }).querySelector('[role="img"]')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Custos/ }).querySelector('[role="img"]')).toBeNull()
   })
 })
