@@ -16,6 +16,8 @@ const DIR = 10
 const TOPO = 16
 const BASE = 104 // fundo da área do gráfico; abaixo ficam as datas
 const FOLGA = 8 // recuo das pontas, para as bolinhas não encostarem no eixo
+// A escala nunca fica menor que esta fração do saldo: sem isso, R$ 6,80 de variação em R$ 4.900 ocupa o gráfico inteiro e parece uma queda enorme.
+const PISO_DA_ESCALA = 0.05
 
 // O saldo das contas no topo da tela do mês, como no app de referência: valores no eixo lateral, datas (dd/mm) embaixo, bolinhas e uma curva
 // suave com o preenchimento esmaecendo para baixo. Mês em andamento: os últimos 7 dias, uma bolinha por movimentação. Mês fechado: o mês todo, com o
@@ -29,8 +31,13 @@ export function GraficoSaldo({ serie, mes, rotulo = 'Saldo das contas', nota }: 
   const todos = [...pontos, ...previstos]
   if (todos.length < 2) return null
 
-  const menor = Math.min(...todos.map((p) => p.saldo))
-  const maior = Math.max(...todos.map((p) => p.saldo))
+  const minimo = Math.min(...todos.map((p) => p.saldo))
+  const maximo = Math.max(...todos.map((p) => p.saldo))
+  // Variação pequena perto do saldo: abre a escala igualmente para cima e para baixo, e a linha fica quase reta (o que ela realmente é).
+  const piso = Math.max(...todos.map((p) => Math.abs(p.saldo))) * PISO_DA_ESCALA
+  const folgaDaEscala = maximo - minimo < piso ? (piso - (maximo - minimo)) / 2 : 0
+  const menor = minimo - folgaDaEscala
+  const maior = maximo + folgaDaEscala
   const ticks = ticksDoEixo(menor, maior)
   const xMin = ESQ + FOLGA
   const xMax = L - DIR - FOLGA

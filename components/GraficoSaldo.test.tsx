@@ -123,4 +123,20 @@ describe('gráfico nas telas', () => {
     render(<PainelPrevisao previsao={previsao} mes="2026-12" mesAtual="2026-11" saldos={{ inicial: 1000, previsto: 2000 }} serie={{ diasNoMes: 31, reais: [], previstos: [{ dia: 0, saldo: 1000 }, { dia: 31, saldo: 2000 }] }} />)
     expect(screen.getByRole('img', { name: /dezembro de 2026/i })).toBeTruthy()
   })
+
+  it('variação pequena perto do saldo não vira um penhasco: a escala abre e a queda de R$ 6,80 fica quase reta', () => {
+    const quase: SerieSaldo = {
+      diasNoMes: 6.4,
+      reais: [{ dia: 0, saldo: 4940.14 }, { dia: 2, saldo: 4940.98 }, { dia: 2.42, saldo: 4934.18 }, { dia: 6.4, saldo: 4934.18 }],
+      previstos: [],
+      eixo: ['29/11', '30/11', '01/12'].map((texto, x) => ({ x, texto })),
+      marcar: 'todos',
+    }
+    const { container } = render(<GraficoSaldo serie={quase} mes="2026-12" />)
+    const ys = [...container.querySelectorAll('circle')].map((c) => Number(c.getAttribute('cy')))
+    // sem o piso, o pico e o fundo ficariam a ~88 de distância (a área toda); com ele, a diferença é pequena.
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(10)
+    const menorTick = Math.min(...[...container.querySelectorAll('text')].map((n) => Number((n.textContent ?? '').replace('.', '').replace(',', '.'))).filter((n) => n > 1000))
+    expect(menorTick).toBeLessThan(4900)
+  })
 })
