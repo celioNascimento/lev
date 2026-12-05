@@ -36,8 +36,9 @@ export async function listarMarcasVeiculo(db: SupabaseClient): Promise<MarcasDeV
 }
 
 // Veículos (não arquivados) que a pessoa enxerga no espaço, para escolher ao marcar uma compra.
+// A tabela guarda `arquivado_em` (data); não existe coluna `arquivado`.
 export async function listarOpcoesVeiculo(db: SupabaseClient): Promise<{ id: string; apelido: string }[]> {
-  const { data, error } = await db.from('veiculos').select('id, apelido').eq('arquivado', false).order('apelido')
+  const { data, error } = await db.from('veiculos').select('id, apelido').is('arquivado_em', null).order('apelido')
   if (error) {
     if (tabelaAusente(error)) return []
     falha('ler os veículos', error)
@@ -58,9 +59,9 @@ export function criarVeiculoGastosRepo(usuarioDb: SupabaseClient, servicoDb: Sup
     obterCasaId: () => pers.obterCasaId(),
 
     async veiculo(id) {
-      const { data, error } = await usuarioDb.from('veiculos').select('apelido, arquivado').eq('id', id).maybeSingle()
+      const { data, error } = await usuarioDb.from('veiculos').select('apelido, arquivado_em').eq('id', id).maybeSingle()
       if (error) falha('ler o veículo', error)
-      return data ? { apelido: String(data.apelido), arquivado: Boolean(data.arquivado) } : null
+      return data ? { apelido: String(data.apelido), arquivado: data.arquivado_em != null } : null
     },
     async transacao(id) {
       const { data, error } = await usuarioDb.from('transacoes_bancarias').select('descricao, valor, conta_id, parcela_atual, parcela_total, contas_bancarias(tipo)').eq('id', id).maybeSingle()
