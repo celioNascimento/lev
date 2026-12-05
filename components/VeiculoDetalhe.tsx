@@ -21,7 +21,7 @@ import { obterVeiculo } from '@/services/veiculos-repo'
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // A tela de UM veículo. Id que não existe (ou que não é da casa, ou de quem não é adulto) vira 404.
-export async function VeiculoDetalhe({ id, abrir }: { id: string; abrir?: Abrir }) {
+export async function VeiculoDetalhe({ id, abrir, aba }: { id: string; abrir?: Abrir; aba?: string }) {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
   if (!ID.test(id)) notFound()
@@ -51,5 +51,5 @@ export async function VeiculoDetalhe({ id, abrir }: { id: string; abrir?: Abrir 
   const valorPorGasto = new Map(gastosDoVeiculo(transacoes, id, categorias.regras, caixa ?? undefined).compras.map((c) => [c.gastoId, c.valor]))
   const atual = kmAtual(registrosDeKm(km.leituras, km.abastecimentos, servicosKm))
   const manutencao = montarManutencao({ planos: manut.planos, itens: manut.itens, tipo: veiculo.tipo, kmAtual: atual?.km ?? null, hoje, valorPorGasto })
-  return <PainelVeiculo veiculo={veiculo} leituras={km.leituras} abastecimentos={km.abastecimentos} hoje={hoje} abrir={abrir} dinheiro={dinheiro} manutencao={manutencao} vencimentos={montarVencimentos({ ...venc, hoje })} servicosKm={servicosKm} />
+  return <PainelVeiculo veiculo={veiculo} leituras={km.leituras} abastecimentos={km.abastecimentos} hoje={hoje} abrir={abrir} aba={aba} dinheiro={dinheiro} manutencao={manutencao} vencimentos={montarVencimentos({ ...venc, hoje })} servicosKm={servicosKm} />
 }
