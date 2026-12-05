@@ -153,7 +153,7 @@ describe('decidirRota: exclusão de conta pedida (carência)', () => {
   it('só a tela de exclusão, "Meus dados" e os textos legais abrem', () => {
     expect(decidirRota('/', suspensa)).toEqual({ tipo: 'redirecionar', para: '/excluir-conta' })
     expect(decidirRota('/contas', suspensa)).toEqual({ tipo: 'redirecionar', para: '/excluir-conta' })
-    for (const caminho of ['/excluir-conta', '/excluir-conta/', '/meus-dados', '/api/meus-dados', '/privacidade', '/termos']) {
+    for (const caminho of ['/excluir-conta', '/excluir-conta/', '/meus-dados', '/api/meus-dados', '/titular', '/titular/', '/privacidade', '/termos']) {
       expect(decidirRota(caminho, suspensa), caminho).toEqual({ tipo: 'seguir' })
     }
   })

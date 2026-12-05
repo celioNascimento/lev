@@ -91,4 +91,16 @@ describe('migrations', () => {
     expect(/revoke all on function public\.excluir_conta_executar\(uuid, boolean\) from public, anon, authenticated/i.test(texto)).toBe(true)
     expect(/grant execute on function public\.excluir_conta_executar\(uuid, boolean\) to service_role/i.test(texto)).toBe(true)
   })
+
+  it('pedidos do titular: tabela só do servidor, sem política e sem função nova', () => {
+    const texto = sql.find((x) => x.f === '20261207100000_lgpd_solicitacoes_titular.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    expect(/alter table public\.solicitacoes_titular enable row level security/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on public\.solicitacoes_titular from anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/create policy/i.test(semComentarios)).toBe(false)
+    expect(/create (?:or replace )?function/i.test(semComentarios)).toBe(false)
+    // Quem apaga o login não leva o pedido junto: a ligação com a pessoa vira nula.
+    expect((semComentarios.match(/on delete set null/gi) ?? []).length).toBe(3)
+    expect(/on delete cascade/i.test(semComentarios)).toBe(false)
+  })
 })
