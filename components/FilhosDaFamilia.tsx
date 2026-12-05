@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { ACOES_FILHOS, useFilhos, type AcoesFilhos } from '@/hooks/useFilhos'
 import type { MembroGestao } from '@/lib/familia/gestao'
 import { nomeDaPessoa } from '@/lib/familia/gestao'
@@ -51,6 +52,14 @@ export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS }: Props) {
             Nome do filho
           </label>
           <input id="nome-filho" value={c.nome} onChange={(e) => c.setNome(e.target.value)} maxLength={30} className={campo} autoComplete="off" />
+          <label className="flex items-start gap-3 text-sm text-zinc-900">
+            <input type="checkbox" checked={c.aceiteResponsavel} onChange={(e) => c.setAceiteResponsavel(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 rounded border-zinc-300" />
+            <span>
+              Sou o responsável por este filho e aceito, por ele, os{' '}
+              <Link href="/termos" target="_blank" className="text-lev-destaque underline">Termos de Uso</Link> e a{' '}
+              <Link href="/privacidade" target="_blank" className="text-lev-destaque underline">Política de Privacidade</Link>.
+            </span>
+          </label>
           {c.erro && (
             <p role="alert" className="text-sm text-lev-vermelho">
               {c.erro}

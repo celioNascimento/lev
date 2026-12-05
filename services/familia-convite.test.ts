@@ -9,7 +9,7 @@ const CODIGO = 'ABCDEFGHJKLMNPQRSTUV'
 const ID = '00000000-0000-4000-8000-000000000001'
 const GESTOR: ContextoGestao = { casaId: 'c', papel: 'adulto', podeGerir: true }
 
-function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; ativos?: number; reserva?: boolean; usuario?: Awaited<ReturnType<ConviteRepo['criarUsuario']>>; concluirFalha?: boolean } = {}): ConviteRepo {
+function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; ativos?: number; reserva?: boolean; usuario?: Awaited<ReturnType<ConviteRepo['criarUsuario']>>; concluirFalha?: boolean; aceiteFalha?: boolean } = {}): ConviteRepo {
   return {
     aberto: () => o.aberto ?? true,
     contexto: async () => (o.ctx === undefined ? GESTOR : o.ctx),
@@ -22,10 +22,11 @@ function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; ativos?: numbe
     liberar: vi.fn(async () => {}),
     criarUsuario: vi.fn(async () => o.usuario ?? { userId: 'novo' }),
     apagarUsuario: vi.fn(async () => {}),
+    registrarAceite: vi.fn(async () => { if (o.aceiteFalha) throw new Error('x') }),
     concluir: vi.fn(async () => { if (o.concluirFalha) throw new Error('x') }),
   }
 }
-const aceite = { codigo: CODIGO, nome: 'Ana', email: 'ana@exemplo.com', senha: 'senha-bem-longa', confirmacao: 'senha-bem-longa' }
+const aceite = { codigo: CODIGO, nome: 'Ana', email: 'ana@exemplo.com', senha: 'senha-bem-longa', confirmacao: 'senha-bem-longa', aceite: true }
 
 describe('criarConvite', () => {
   it('cria com o hash do código e prazo de 48 h, e devolve o código uma vez', async () => {
@@ -81,6 +82,34 @@ describe('consultarConvite', () => {
     const r = repo()
     r.consultar = async () => ({ id: ID, casaId: 'c', nome: 'Ana', expiraEm: '2026-12-06T12:00:00Z', usadoEm: '2026-12-04T10:00:00Z', revogadoEm: null })
     expect(await consultarConvite(r, CODIGO, AGORA)).toBeNull()
+  })
+})
+
+describe('aceitarConvite: aceite dos textos', () => {
+  it('sem marcar o aceite, não reserva o convite nem cria a conta', async () => {
+    for (const aceiteValor of [false, undefined, 'true', 1]) {
+      const r = repo()
+      const x = await aceitarConvite(r, { ...aceite, aceite: aceiteValor }, AGORA)
+      expect(x).toEqual({ ok: false, erro: expect.stringContaining('Termos de Uso') })
+      expect(r.reservar).not.toHaveBeenCalled()
+      expect(r.criarUsuario).not.toHaveBeenCalled()
+    }
+  })
+  it('registra o aceite antes de concluir a entrada na família', async () => {
+    const ordem: string[] = []
+    const r = repo()
+    ;(r.registrarAceite as ReturnType<typeof vi.fn>).mockImplementation(async () => { ordem.push('aceite') })
+    ;(r.concluir as ReturnType<typeof vi.fn>).mockImplementation(async () => { ordem.push('concluir') })
+    expect((await aceitarConvite(r, aceite, AGORA)).ok).toBe(true)
+    expect(r.registrarAceite).toHaveBeenCalledWith('novo')
+    expect(ordem).toEqual(['aceite', 'concluir'])
+  })
+  it('se o registro do aceite falhar, desfaz: apaga o login e devolve o convite', async () => {
+    const r = repo({ aceiteFalha: true })
+    expect((await aceitarConvite(r, aceite, AGORA)).ok).toBe(false)
+    expect(r.apagarUsuario).toHaveBeenCalledWith('novo')
+    expect(r.liberar).toHaveBeenCalled()
+    expect(r.concluir).not.toHaveBeenCalled()
   })
 })
 

@@ -7,7 +7,7 @@ import { criarConviteRepo } from '@/services/familia-convite-repo'
 
 // A pessoa convidada ainda não tem conta nem sessão: tudo aqui roda com a chave de serviço, depois de conferir o código (só o hash existe no banco).
 // Deu certo: já entra com a senha que acabou de escolher. O Lev então pede o segundo fator (cadastrar o aparelho dela).
-export async function aceitarConviteAcao(e: { codigo: unknown; nome: unknown; email: unknown; senha: unknown; confirmacao: unknown }): Promise<{ ok: true } | { ok: false; erro: string }> {
+export async function aceitarConviteAcao(e: { codigo: unknown; nome: unknown; email: unknown; senha: unknown; confirmacao: unknown; aceite: unknown }): Promise<{ ok: true } | { ok: false; erro: string }> {
   const r = await aceitarConvite(criarConviteRepo(null, criarClienteAdmin(), null), e, new Date())
   if (!r.ok) return r
   const db = await criarClienteServidor()

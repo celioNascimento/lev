@@ -1,7 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cadastroAberto } from '@/lib/familia/chave'
 import { AVISO_TROCAR_SENHA, precisaTrocarSenha } from '@/lib/familia/filho'
+import { MARCA_DO_ACEITE } from '@/lib/legal/aceite'
+import { VERSAO_DOCUMENTOS } from '@/lib/legal/versoes'
 import { lerConfigSupabase } from '@/lib/env'
+import { registrarAceiteNaTabela } from './aceite-repo'
 import type { FilhoRepo, PrimeiraSenhaRepo } from './familia-filho'
 import { contextoGestaoDaPessoa, criarGestaoRepo } from './familia-gestao-repo'
 
@@ -18,7 +21,7 @@ export function criarFilhoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
     contexto: () => contextoGestaoDaPessoa(usuarioDb, usuarioId),
     membros: (casaId) => gestao.membros(casaId),
     async criarLogin(email, senha) {
-      const { data, error } = await servicoDb.auth.admin.createUser({ email, password: senha, email_confirm: true, app_metadata: { [AVISO_TROCAR_SENHA]: true } })
+      const { data, error } = await servicoDb.auth.admin.createUser({ email, password: senha, email_confirm: true, app_metadata: { [AVISO_TROCAR_SENHA]: true, [MARCA_DO_ACEITE]: VERSAO_DOCUMENTOS } })
       if (error) return { erro: error.code === 'email_exists' || error.code === 'user_already_exists' ? 'login_em_uso' : 'falha' }
       return { userId: data.user.id }
     },
@@ -29,6 +32,9 @@ export function criarFilhoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
     async concluir(casaId, ator, userId, nome) {
       const { error } = await servicoDb.rpc('filho_cadastrar', { p_casa: casaId, p_ator: ator, p_user: userId, p_nome: nome })
       if (error) falha('cadastrar o filho', error)
+    },
+    async registrarAceiteDoResponsavel(userId, responsavelId) {
+      await registrarAceiteNaTabela(servicoDb, { userId, tipo: 'responsavel_menor', versao: VERSAO_DOCUMENTOS, origem: 'cadastro_filho', responsavelId })
     },
     async redefinirAcesso(userId, senha) {
       const { data, error } = await servicoDb.auth.admin.updateUserById(userId, { password: senha, app_metadata: { [AVISO_TROCAR_SENHA]: true } })

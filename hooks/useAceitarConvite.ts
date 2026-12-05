@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { aceitarConviteAcao } from '@/app/convite/acoes'
 import { comLimite, mensagemDeFalha } from '@/lib/com-limite'
 import { validarAceite } from '@/lib/familia/convite'
+import { ERRO_CONVITE_SEM_MARCAR } from '@/lib/legal/aceite'
 
 export type AcaoAceitar = typeof aceitarConviteAcao
 export const ACAO_ACEITAR: AcaoAceitar = aceitarConviteAcao
@@ -15,11 +16,15 @@ export function useAceitarConvite(codigo: string, acao: AcaoAceitar) {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  async function aceitar(dados: { nome: string; email: string; senha: string; confirmacao: string }) {
+  async function aceitar(dados: { nome: string; email: string; senha: string; confirmacao: string; aceite: boolean }) {
     if (enviando) return
     const v = validarAceite(dados)
     if (!v.ok) {
       setErro(v.erro)
+      return
+    }
+    if (!dados.aceite) {
+      setErro(ERRO_CONVITE_SEM_MARCAR)
       return
     }
     setErro(null)

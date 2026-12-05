@@ -637,3 +637,24 @@ Regras:
 - **CNPJ:** preencher `razaoSocial` e `cnpj`; os textos passam a mostrar a empresa.
 - O texto só afirma o que o Lev faz. Trechos que dependem de PR futuro (carência de 30 dias na exclusão, registro do consentimento do responsável) estão no texto como o comportamento de lançamento: **não publicar para o público antes dos PRs 2 e 4**.
 - Sem migration.
+
+## 24. Aceite dos textos legais (LGPD, PR 2a feat/lgpd-consentimento)
+Plano em [`passagem-lgpd.md`](passagem-lgpd.md). A pessoa aceita a versão atual dos Termos e da Política (`VERSAO_DOCUMENTOS`); o filho (menor) é aceito pelo adulto responsável. O consentimento do Open Finance é o PR 2b.
+
+| Camada | Arquivos |
+|---|---|
+| Banco | migration `20261205100000_lgpd_consentimentos.sql`: tabela `consentimentos` (titular, tipo, versão, origem, responsável, datas). RLS ligado e **sem política**: só o servidor (chave de serviço) lê e grava. Teste: `supabase/tests/rls_consentimentos.sql` |
+| Regras puras | `lib/legal/aceite.ts` (`MARCA_DO_ACEITE`, `aceiteEmDia`, `precisaAceitar`, `marcouAceite`, mensagens) |
+| Serviço | `services/aceite.ts` (`lerSituacaoDoAceite`, `aceitarTextos`) e `services/aceite-repo.ts` (banco, marca na conta) |
+| Cadastros | `services/familia-convite.ts` (adulto convidado: exige a caixa e registra o aceite; se falhar, desfaz o login) e `services/familia-filho.ts` (responsável confirma a caixa; registra quem aceitou pelo filho; se falhar, apaga o login) |
+| Tela | `app/aceite/page.tsx`, `app/aceite/acoes.ts`, `components/AceiteDosTextos.tsx`, `hooks/useAceiteDosTextos.ts`; caixas em `AceitarConvite` e `FilhosDaFamilia` |
+| Barreira | `lib/auth/rotas.ts` (`precisaAceitar` leva a `/aceite` depois do segundo fator) e `lib/supabase/proxy.ts` (lê a marca da conta, sem ir ao banco) |
+
+Como funciona:
+- **A tabela é a prova; a marca na conta é um atalho.** O servidor grava a linha em `consentimentos` e SÓ DEPOIS a marca `aceite_versao` no `app_metadata` (que só a chave de serviço altera). O proxy compara a marca com `VERSAO_DOCUMENTOS` sem consultar o banco.
+- **Mudou a versão:** todos voltam à tela de aceite no próximo acesso. O adulto que gere a família vê uma caixa extra para aceitar pelos filhos pendentes (o servidor lê quem está pendente; a tela só diz sim ou não). Filho sem aceite em dia vê a explicação e o Sair.
+- **Tablet (papel quadro)** não passa pelo aceite.
+- **Quem já existe** (sem marca) vê a tela de aceite uma vez, depois do segundo fator.
+- **Apagar a conta (PR 4):** `user_id` e `responsavel_id` são `on delete set null`; a linha fica sem identificar ninguém como prova do aceite. O prazo de guarda entra na retenção (PR 6).
+- Antes de mesclar: a migration precisa estar aplicada no banco, senão a tela de aceite falha ao gravar.
+

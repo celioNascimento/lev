@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { CampoSenha } from '@/components/CampoSenha'
 import { ACAO_ACEITAR, useAceitarConvite, type AcaoAceitar } from '@/hooks/useAceitarConvite'
@@ -18,10 +19,11 @@ export function AceitarConvite({ codigo, nomeConvidado, acao = ACAO_ACEITAR }: P
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
+  const [aceite, setAceite] = useState(false)
 
   function aoEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    void c.aceitar({ nome, email, senha, confirmacao })
+    void c.aceitar({ nome, email, senha, confirmacao, aceite })
   }
 
   return (
@@ -51,6 +53,14 @@ export function AceitarConvite({ codigo, nomeConvidado, acao = ACAO_ACEITAR }: P
         </label>
         <CampoSenha id="convite-confirmar" value={confirmacao} onChange={setConfirmacao} className={classeCampo} autoComplete="new-password" />
       </div>
+      <label className="flex items-start gap-3 text-base text-zinc-900">
+        <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 rounded border-zinc-300" />
+        <span>
+          Li e concordo com os{' '}
+          <Link href="/termos" target="_blank" className="font-medium text-lev-destaque underline">Termos de Uso</Link> e a{' '}
+          <Link href="/privacidade" target="_blank" className="font-medium text-lev-destaque underline">Política de Privacidade</Link>.
+        </span>
+      </label>
       {c.erro && (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-base text-red-800">
           {c.erro}

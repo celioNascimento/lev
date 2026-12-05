@@ -59,7 +59,7 @@ export async function cancelarConviteAcao(id: unknown): Promise<RespostaAcao> {
 
 // ---- filhos ----
 
-export async function cadastrarFilhoAcao(e: { nome: unknown }): Promise<f.AcessoDoFilho> {
+export async function cadastrarFilhoAcao(e: { nome: unknown; aceiteResponsavel: unknown }): Promise<f.AcessoDoFilho> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
   const r = await f.cadastrarFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e)
