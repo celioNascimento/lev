@@ -42,3 +42,10 @@ O ⋮ de Contas perdeu a navegação (categorias, nomes dos bancos, importar...)
 
 ## Fora desta entrega
 Home, Projetos, Veículos, Quadro da Família, Cofre de senhas, Tags, Orçamentos e telas de detalhe. Contador de Conferência na aba Mês (exigiria consulta extra).
+
+## Configurações por assunto (06/12/2026, feat/configuracoes-por-assunto)
+Decisão do Célio: a tela Configurações passa a ter seções por assunto, e a segurança vem para dentro dela.
+- **Seções** (`SECOES_CONFIG`, `lib/configuracoes.ts`): **Perfil e segurança** (Meu perfil, Trocar senha, Cadastrar outro aparelho), **Contas e cartões** (Cartão, Nomes dos bancos, Espaço de cada conta, Contas que aparecem, Adicionar outro banco quando a conexão bancária está ligada), **Categorias e tags** (Categorias, Tags), **Dados** (Conferir fatura com o app, Importar extratos) e **Privacidade** (como antes). A seção "Ajustes" deixou de existir.
+- **Rotas novas em `ROTAS_CONFIG`:** `tags`, `trocarSenha`, `outroAparelho` (o ☰ usa as mesmas, sem repetir caminho).
+- **Mantido:** o ☰ continua com "Cadastrar outro aparelho" (destacado enquanto falta o segundo) e "Trocar senha"; "Configurar tag" e "Configurar saúde financeira" continuam nas próprias telas **e** a opção está listada em Configurações; Avisos no celular (aba Pagar) e Personalizar tela inicial (☰ Ajustes) ficam onde estão.
+

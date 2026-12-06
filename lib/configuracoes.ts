@@ -13,6 +13,9 @@ export const ROTAS_CONFIG = {
   conferirFatura: '/contas/configuracoes/conferir-fatura',
   importar: '/contas/importar',
   categorias: '/contas/categorias',
+  tags: '/contas/tags',
+  trocarSenha: '/seguranca/senha',
+  outroAparelho: '/seguranca/configurar',
   privacidade: '/privacidade',
   termos: '/termos',
   meusDados: '/meus-dados',
@@ -34,26 +37,42 @@ export type IconeConfig =
   | 'termos'
   | 'dados'
   | 'excluir'
+  | 'tag'
+  | 'seguranca'
+  | 'senha'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
 
 export const SECOES_CONFIG: SecaoConfig[] = [
   {
-    titulo: 'Ajustes',
+    titulo: 'Perfil e segurança',
     itens: [
       { rotulo: 'Meu perfil', descricao: 'Seu nome e o seu aniversário, como a família vê você.', href: ROTAS_CONFIG.meuNome, icone: 'pessoa' },
+      { rotulo: 'Trocar senha', descricao: 'Mude a senha de entrada do Levia.', href: ROTAS_CONFIG.trocarSenha, icone: 'senha' },
+      { rotulo: 'Cadastrar outro aparelho', descricao: 'Cadastre um segundo aparelho para não ficar sem acesso se perder o primeiro.', href: ROTAS_CONFIG.outroAparelho, icone: 'seguranca' },
+    ],
+  },
+  {
+    titulo: 'Contas e cartões',
+    itens: [
       { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
       { rotulo: 'Nomes dos bancos', descricao: 'Um nome curto para suas contas e cartões.', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
       { rotulo: 'Espaço de cada conta', descricao: 'Defina o que é seu (Meu) e o que é da Família.', href: ROTAS_CONFIG.espacoDasContas, icone: 'espacos' },
       { rotulo: 'Contas que aparecem', descricao: 'Escolha quais contas aparecem na lista do card Contas.', href: ROTAS_CONFIG.contasQueAparecem, icone: 'contas-visiveis' },
+      ...(conexaoBancariaLigada() ? [{ rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' as const }] : []),
+    ],
+  },
+  {
+    titulo: 'Categorias e tags',
+    itens: [
       { rotulo: 'Categorias', descricao: 'Crie, renomeie ou apague as categorias dos gastos.', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
+      { rotulo: 'Tags', descricao: 'Junte as compras de uma viagem, festa ou fase e veja quanto somou.', href: ROTAS_CONFIG.tags, icone: 'tag' },
     ],
   },
   {
     titulo: 'Dados',
     itens: [
-      ...(conexaoBancariaLigada() ? [{ rotulo: 'Adicionar outro banco', descricao: 'Conecte um banco ou corretora e leia os dados de novo.', href: ROTAS_CONFIG.adicionarBanco, icone: 'adicionar' as const }] : []),
       { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' },
       { rotulo: 'Importar extratos', descricao: 'Traga extratos e faturas em arquivo (Nubank e XP).', href: ROTAS_CONFIG.importar, icone: 'importar' },
     ],
