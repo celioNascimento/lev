@@ -742,3 +742,11 @@ Regras:
 - `VERSAO_DOCUMENTOS` não foi alterada: só o nome mudou nos textos. Decidir se a troca de nome exige novo aceite antes da versão pública.
 - Logos e ícones novos em `public/` (`logo.png`, `logo-nome.png`, `logo-nome-branco.png`, `icons/*`, `app/favicon.ico`). O ícone usa só a vela, em fundo branco; o maskable tem folga para o recorte.
 
+## 30. Textos e exclusão pública para o MVP (PR 2 do MVP público, feat/mvp-textos-e-exclusao-publica)
+- **Página pública `/como-excluir-conta`** (abre sem login, em qualquer estágio do login; `PAGINAS_PUBLICAS` em `lib/auth/rotas.ts`). A Google Play exige, para app com cadastro, um endereço web onde a pessoa peça a exclusão da conta e dos dados; é o endereço a informar no formulário de segurança de dados. Texto em `lib/legal/exclusao-publica.ts` (`montarExclusaoPublica`), exibido por `DocumentoLegal`.
+- **Conteúdo:** pelo aplicativo (Configurações › Privacidade › Excluir minha conta, palavra EXCLUIR, só adulto); sem acesso, por e-mail ao canal de privacidade (prazo de resposta do controlador); carência de 30 dias; o que é apagado e o que pode ficar (registro mínimo sem identificar a pessoa, cópias de segurança). `DIAS_DE_CARENCIA` e `PALAVRA_DE_CONFIRMACAO` vêm de `lib/privacidade/exclusao.ts`, então o texto acompanha a regra. Com `NEXT_PUBLIC_CONEXAO_BANCARIA=desligada`, não fala de bancos conectados nem de Pluggy.
+- **Pedido por e-mail:** quem não consegue entrar (ou o adulto de um filho ou do tablet) escreve para o canal de privacidade; a exclusão é feita à mão pelo Célio, no mesmo prazo de 15 dias dos pedidos do titular, e segue a carência de 30 dias. Ainda não há função no banco nem tela para o encarregado executar isso; combinar o procedimento antes do lançamento.
+- **Política (seção 13) e Termos (seção 11)** passaram a apontar para a página; `VERSAO_DOCUMENTOS` = `2026-12-06` (todos voltam ao `/aceite` uma vez).
+- **E-mail do canal de privacidade e de suporte** continua `celio.gih@gmail.com` (provisório; aparece em público). Trocar por um endereço dedicado exige aumentar a versão de novo.
+- Testes: `lib/legal/legal.test.ts`, `app/como-excluir-conta/page.test.tsx`, `lib/auth/rotas.test.ts`.
+

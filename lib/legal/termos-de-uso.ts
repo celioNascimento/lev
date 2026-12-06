@@ -1,6 +1,7 @@
 // Termos de Uso do Levia (rascunho para revisão de advogado).
 
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
+import { CAMINHO_EXCLUSAO_PUBLICA } from './exclusao-publica'
 import type { TextoLegal } from './tipos'
 
 // `conexaoBancaria`: ver montarPolitica. Desligada, o texto descreve só a importação de extratos.
@@ -104,7 +105,7 @@ export function montarTermos(controlador: Controlador, conexaoBancaria = true): 
         id: 'encerramento',
         titulo: '11. Encerramento',
         paragrafos: [
-          'Você pode excluir a sua conta quando quiser. A exclusão tem um prazo de 30 dias para você desistir, como explica a Política de Privacidade.',
+          `Você pode excluir a sua conta quando quiser, no aplicativo ou pelo canal de privacidade, mesmo sem conseguir entrar. As instruções estão em ${CAMINHO_EXCLUSAO_PUBLICA}. A exclusão tem um prazo de 30 dias para você desistir, como explica a Política de Privacidade.`,
           'Podemos suspender ou encerrar uma conta em caso de uso contrário a estes termos, avisando você sempre que possível.',
         ],
       },

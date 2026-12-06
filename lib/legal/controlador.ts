@@ -2,8 +2,8 @@
 // Fonte única: a Política de Privacidade e os Termos leem daqui.
 //
 // QUANDO O LEV TIVER CNPJ: preencher `razaoSocial` e `cnpj`; os textos passam a exibir a empresa sozinhos.
-// O e-mail do canal de privacidade é provisório (05/12/2026): trocar por um endereço do domínio do Levia quando existir,
-// e aumentar VERSAO_DOCUMENTOS junto.
+// O e-mail do canal de privacidade e de suporte é provisório (05/12/2026; mantido em 06/12): trocar por um endereço dedicado ao Levia
+// (ou do domínio, quando existir) e aumentar VERSAO_DOCUMENTOS junto. Ele aparece em público na política, nos termos e em /como-excluir-conta.
 
 export type Controlador = {
   // Pessoa física responsável pelo Levia até a abertura da empresa.
