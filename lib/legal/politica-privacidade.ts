@@ -2,6 +2,7 @@
 // O texto só afirma o que o Levia faz. Itens que dependem de conferência do Célio estão em docs/lgpd-inventario.md.
 
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
+import { CAMINHO_EXCLUSAO_PUBLICA } from './exclusao-publica'
 import type { TextoLegal } from './tipos'
 
 // `conexaoBancaria` é o valor de conexaoBancariaLigada() (lib/recursos.ts): com a conexão com bancos desligada (versão pública de teste),
@@ -148,6 +149,7 @@ export function montarPolitica(controlador: Controlador, conexaoBancaria = true)
         titulo: '13. Como fazer um pedido',
         paragrafos: [
           fraseDoCanal(controlador),
+          `Para excluir a sua conta e os seus dados, siga as instruções em ${CAMINHO_EXCLUSAO_PUBLICA}, que abre sem login. Se você não consegue entrar no aplicativo, também pode pedir a exclusão pelo canal de privacidade.`,
           'Se não ficar satisfeito, você pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).',
         ],
       },

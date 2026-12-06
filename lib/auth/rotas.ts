@@ -50,9 +50,9 @@ function ir(para: string): DecisaoDeRota {
 // /quadro e o que vem depois dele (/quadro/compras...), mas não nomes parecidos (/quadrofalso).
 const dentroDoQuadro = (caminho: string): boolean => caminho === QUADRO || caminho.startsWith(`${QUADRO}/`)
 
-// Política de Privacidade e Termos de Uso (e /versao, que só diz qual commit está no ar): abrem para qualquer pessoa, em qualquer estágio do login (inclusive sem conta),
+// Política de Privacidade, Termos de Uso e "Como excluir a conta" (a loja de aplicativos exige esse endereço público), mais /versao, que só diz qual commit está no ar: abrem para qualquer pessoa, em qualquer estágio do login (inclusive sem conta),
 // porque é preciso poder ler antes de aceitar. Só os dois caminhos exatos (a barra no fim não conta).
-const PAGINAS_PUBLICAS = ['/privacidade', '/termos', '/versao']
+const PAGINAS_PUBLICAS = ['/privacidade', '/termos', '/versao', '/como-excluir-conta']
 
 export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeRota {
   if (PAGINAS_PUBLICAS.includes(caminho.replace(/\/$/, ''))) return seguir()

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CONTROLADOR, fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
+import { CAMINHO_EXCLUSAO_PUBLICA, montarExclusaoPublica } from './exclusao-publica'
 import { montarPolitica } from './politica-privacidade'
 import { montarTermos } from './termos-de-uso'
 import type { TextoLegal } from './tipos'
@@ -187,5 +188,48 @@ describe('versão com a conexão bancária ligada (padrão)', () => {
   it('continua falando do Pluggy e do Open Finance', () => {
     expect(textoTodo(montarPolitica(CONTROLADOR))).toContain('Pluggy')
     expect(textoTodo(montarTermos(CONTROLADOR))).toContain('Open Finance')
+  })
+})
+
+describe('página pública de exclusão da conta', () => {
+  const t = montarExclusaoPublica(comEmail)
+  const todo = textoTodo(t)
+
+  it('numera as seções em ordem, com âncoras únicas e sem frases repetidas', () => {
+    t.secoes.forEach((s, i) => expect(s.titulo.startsWith(`${i + 1}. `), s.titulo).toBe(true))
+    const ids = t.secoes.map((s) => s.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const s of t.secoes) {
+      const frases = [...s.paragrafos, ...(s.itens ?? [])]
+      expect(new Set(frases).size, s.id).toBe(frases.length)
+    }
+    expect(todo).not.toMatch(/TODO|FIXME|XXX|lorem|\[\s*preencher/i)
+  })
+
+  it('diz como excluir pelo app e por e-mail, o prazo de desistência e o que é apagado', () => {
+    for (const trecho of ['Excluir minha conta', 'EXCLUIR', 'privacidade@exemplo.com.br', '30 dias', 'Passado o prazo', 'espaço "Meu"', 'sem o seu nome']) {
+      expect(todo, trecho).toContain(trecho)
+    }
+  })
+
+  it('o prazo de resposta do e-mail vem do controlador', () => {
+    expect(textoTodo(montarExclusaoPublica({ ...comEmail, prazoRespostaDias: 10 }))).toContain('em até 10 dias')
+  })
+
+  it('sem e-mail definido, não promete um endereço que não existe', () => {
+    const sem = textoTodo(montarExclusaoPublica({ ...CONTROLADOR, emailPrivacidade: null }))
+    expect(sem).toContain('será publicado aqui antes do lançamento público')
+    expect(sem).not.toContain('Envie um e-mail')
+  })
+
+  it('com a conexão bancária desligada, não fala de bancos conectados', () => {
+    expect(textoTodo(montarExclusaoPublica(comEmail, false))).not.toMatch(/Pluggy|Open Finance|bancos que você conectou/)
+    expect(textoTodo(montarExclusaoPublica(comEmail, true))).toContain('bancos que você conectou')
+  })
+
+  it('a Política e os Termos apontam para a página pública, e o caminho é o da rota', () => {
+    expect(CAMINHO_EXCLUSAO_PUBLICA).toBe('/como-excluir-conta')
+    expect(textoTodo(montarPolitica(CONTROLADOR))).toContain(CAMINHO_EXCLUSAO_PUBLICA)
+    expect(textoTodo(montarTermos(CONTROLADOR))).toContain(CAMINHO_EXCLUSAO_PUBLICA)
   })
 })

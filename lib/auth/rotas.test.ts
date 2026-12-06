@@ -51,14 +51,14 @@ describe('decidirRota', () => {
   it('Política de Privacidade e Termos abrem para qualquer pessoa, em qualquer estágio do login', () => {
     const estados = [semLogin, soSenhaSemAparelho, soSenhaComAparelho, completo, tablet, { ...completo, precisaTrocarSenha: true }]
     for (const estado of estados) {
-      for (const caminho of ['/privacidade', '/termos', '/versao', '/privacidade/', '/termos/']) {
+      for (const caminho of ['/privacidade', '/termos', '/versao', '/como-excluir-conta', '/privacidade/', '/termos/', '/como-excluir-conta/']) {
         expect(decidirRota(caminho, estado), `${caminho} em ${JSON.stringify(estado)}`).toEqual({ tipo: 'seguir' })
       }
     }
   })
 
   it('só os dois caminhos exatos são públicos: nomes parecidos e subcaminhos seguem a regra normal', () => {
-    for (const caminho of ['/privacidade-falsa', '/termos-falsos', '/privacidade/x', '/termos/x', '/x/privacidade', '/contas/privacidade']) {
+    for (const caminho of ['/privacidade-falsa', '/termos-falsos', '/privacidade/x', '/termos/x', '/x/privacidade', '/contas/privacidade', '/como-excluir-conta/x', '/como-excluir-contas']) {
       expect(decidirRota(caminho, semLogin), caminho).toEqual({ tipo: 'redirecionar', para: '/entrar' })
     }
   })
