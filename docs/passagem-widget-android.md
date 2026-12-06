@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status: **PR 1 pronta localmente** (endpoint `/api/widget` + testes), aguardando o push autorizado pelo Célio. Nenhuma migration criada nem aplicada.
+Status: **PR 1 enviada** (`feat/widget-endpoint`, endpoint `/api/widget` + testes) e **PR 1b pronta localmente** (`feat/widget-resumo`, empilhada na PR 1: fichas do resumo), aguardando o push autorizado pelo Célio. Nenhuma migration criada nem aplicada.
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -16,7 +16,7 @@ Status: **PR 1 pronta localmente** (endpoint `/api/widget` + testes), aguardando
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
 
-## Estado do código (PR 1)
+## Estado do código (PR 1 e 1b)
 - `services/home-itens.ts` (novo): a leitura de "o que pede atenção" saiu de `components/AtencaoDaHome.tsx` e agora recebe os clientes do banco, o usuário, o espaço e o dia. A tela inicial e o widget usam a **mesma** leitura. O componente só escolhe os clientes pelo login dos cookies.
 - `lib/widget/payload.ts` (novo, puro): monta o JSON do widget (faixa, urgentes, próximos, rótulo do dia, tom, limite de 10 por lista) e esconde valores em reais ("R$ ••••").
 - `lib/widget/requisicao.ts` (novo, puro): lê `Authorization: Bearer`, o nível (aal) do token e as opções `?espaco=tudo|meu|familia` e `?valores=0`.
@@ -24,17 +24,21 @@ O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token
 - `app/api/widget/route.ts` (novo): `GET /api/widget`; 401 `sem-login`, 403 `acesso-bloqueado`, 500 `falha-interna`; sempre `Cache-Control: no-store`.
 - `lib/auth/rotas.ts`: `/api/widget` (caminho exato) passa pela barreira de login, porque o widget não tem cookies; a rota se protege sozinha.
 
+- **PR 1b:** `services/home-resumo.ts` (novo) concentra a leitura dos números do resumo (saldo, fatura em aberto, investimentos, falta pagar, falta nos projetos), que saiu de `components/ResumoDaHome.tsx`; a home e o widget usam a mesma leitura. `lib/home/fichas.ts` guarda os tipos das fichas; `lib/widget/fichas.ts` (puro) escolhe quais fichas e em que ordem (padrão do catálogo, só o que o papel vê) e as formata. Com valores escondidos, o número **nem sai do servidor** ("R$ ••••").
+
 ### Contrato (versão 1)
-`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, urgentes: Item[], proximos: Item[], escondidos }`, com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }`.
+`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, fichas: Ficha[], urgentes: Item[], proximos: Item[], escondidos }`, com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }` e `Ficha = { id, rotulo, valor, tom: 'ruim' | null, href }`.
+Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,...` (ordem das fichas; sem o parâmetro vale o padrão do catálogo).
 
 ## Limites desta PR (ficam para as próximas)
-- Só a atenção do dia. Os blocos de resumo (saldo, fatura em aberto, falta pagar, lista de compras...) entram na PR 1b, extraindo a leitura da `ResumoDaHome` do mesmo jeito.
+- Os blocos em formato de **cartão** (projetos ativos, lista de compras, veículos, cofre, próximo compromisso) ficam para a PR 1c, extraindo a leitura do mesmo jeito. "Como está o mês" (entrou/gastou/sobrou) também ainda não está no widget.
 - Espaço e "esconder valores" vêm por parâmetro da URL; a tela "Widget" em Configurações (PR 4) passa a guardá-los na conta.
 - O pareamento (login único do widget) ainda não existe: é o lado nativo (PR 2/3).
 
 ## PRs (um por vez, homologação antes de produção)
 1. **Endpoint `/api/widget` + testes** (feita localmente; sem migration).
-1b. Blocos de resumo no endpoint.
+1b. Fichas do resumo no endpoint (feita localmente).
+1c. Blocos em cartão no endpoint (projetos ativos, lista de compras, veículos, cofre, próximo compromisso) e, se o Célio quiser, "Como está o mês".
 2. Capacitor no repo (projeto `android/`, deep links, ícones/nome Levia, build de homologação com `applicationId` separado) no lugar do TWA.
 3. Widget nativo (Kotlin + Jetpack Glance) só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min).
 4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).

@@ -43,7 +43,13 @@ describe('GET /api/widget', () => {
     expect(r.status).toBe(200)
     expect(r.headers.get('cache-control')).toBe('no-store')
     expect(await r.json()).toEqual({ versao: 1 })
-    expect(ler).toHaveBeenCalledWith('t', { espaco: 'meu', esconderValores: true }, expect.anything())
+    expect(ler).toHaveBeenCalledWith('t', { espaco: 'meu', esconderValores: true, blocos: null }, expect.anything())
+  })
+
+  it('a lista de blocos da busca chega ao service', async () => {
+    ler.mockResolvedValue({ ok: true, payload: {} })
+    await GET(pedido('Bearer t', '?blocos=fatura,saldo'))
+    expect(ler).toHaveBeenCalledWith('t', expect.objectContaining({ blocos: ['fatura', 'saldo'] }), expect.anything())
   })
 
   it('falha interna: 500 sem vazar a mensagem nem o token', async () => {

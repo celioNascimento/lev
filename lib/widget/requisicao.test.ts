@@ -28,13 +28,21 @@ describe('nivelDoToken', () => {
 
 describe('lerOpcoes', () => {
   it('sem parâmetros: família e valores à mostra', () => {
-    expect(lerOpcoes(new URLSearchParams())).toEqual({ espaco: 'familia', esconderValores: false })
+    expect(lerOpcoes(new URLSearchParams())).toEqual({ espaco: 'familia', esconderValores: false, blocos: null })
   })
   it('lê o espaço e esconde valores com valores=0', () => {
-    expect(lerOpcoes(new URLSearchParams('espaco=meu&valores=0'))).toEqual({ espaco: 'meu', esconderValores: true })
-    expect(lerOpcoes(new URLSearchParams('espaco=tudo&valores=1'))).toEqual({ espaco: 'tudo', esconderValores: false })
+    expect(lerOpcoes(new URLSearchParams('espaco=meu&valores=0'))).toEqual({ espaco: 'meu', esconderValores: true, blocos: null })
+    expect(lerOpcoes(new URLSearchParams('espaco=tudo&valores=1'))).toEqual({ espaco: 'tudo', esconderValores: false, blocos: null })
   })
   it('valor estranho cai no padrão', () => {
-    expect(lerOpcoes(new URLSearchParams('espaco=casa-da-vizinha&valores=talvez'))).toEqual({ espaco: 'familia', esconderValores: false })
+    expect(lerOpcoes(new URLSearchParams('espaco=casa-da-vizinha&valores=talvez'))).toEqual({ espaco: 'familia', esconderValores: false, blocos: null })
+  })
+  it('lê a lista de blocos, limpando espaços e vazios', () => {
+    expect(lerOpcoes(new URLSearchParams('blocos=saldo, fatura,,')).blocos).toEqual(['saldo', 'fatura'])
+    expect(lerOpcoes(new URLSearchParams('blocos=')).blocos).toEqual([])
+  })
+  it('limita o tamanho da lista de blocos', () => {
+    const muitos = Array.from({ length: 50 }, (_, n) => `b${n}`).join(',')
+    expect(lerOpcoes(new URLSearchParams(`blocos=${muitos}`)).blocos).toHaveLength(20)
   })
 })
