@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escolherBlocos } from './escolha'
+import { blocosDisponiveis, escolherBlocos } from './escolha'
 
 describe('escolherBlocos', () => {
   it('sem pedido, vale o padrão do catálogo para adulto: fichas, projetos ativos e próximos dias', () => {
@@ -37,5 +37,25 @@ describe('escolherBlocos', () => {
   it('pedido sem nada válido volta ao padrão', () => {
     expect(escolherBlocos(['xyz'], 'adulto')).toEqual(escolherBlocos(null, 'adulto'))
     expect(escolherBlocos([], 'adulto')).toEqual(escolherBlocos(null, 'adulto'))
+  })
+})
+
+describe('blocosDisponiveis', () => {
+  it('adulto vê todos os blocos do catálogo, na ordem, com o que vem ligado no padrão', () => {
+    const d = blocosDisponiveis('adulto')
+    expect(d.map((b) => b.id)).toEqual(['proximos-dias', 'saldo', 'fatura', 'falta-pagar', 'investimentos', 'falta-projetos', 'projetos-ativos', 'lista-de-compras', 'veiculos', 'cofre', 'proximo-compromisso'])
+    expect(d.find((b) => b.id === 'saldo')).toEqual({ id: 'saldo', rotulo: 'Saldo das contas', padrao: true })
+    expect(d.find((b) => b.id === 'cofre')?.padrao).toBe(false)
+  })
+  it('filho e tablet só veem o que o papel permite (nada de finanças, veículos ou cofre)', () => {
+    expect(blocosDisponiveis('filho').map((b) => b.id)).toEqual(['proximos-dias', 'lista-de-compras', 'proximo-compromisso'])
+    expect(blocosDisponiveis('quadro').map((b) => b.id)).toEqual(['proximos-dias', 'lista-de-compras', 'proximo-compromisso'])
+  })
+  it('tudo o que é oferecido é aceito por escolherBlocos (e nada além disso)', () => {
+    for (const papel of ['adulto', 'filho', 'quadro'] as const) {
+      const ids = blocosDisponiveis(papel).map((b) => b.id)
+      const e = escolherBlocos(ids, papel)
+      expect([...e.fichas, ...e.cartoes, ...(e.proximosDias ? ['proximos-dias'] : [])].sort()).toEqual([...ids].sort())
+    }
   })
 })

@@ -29,3 +29,11 @@ export function escolherBlocos(pedidos: readonly string[] | null, papel: PapelQu
   const ids = (pedidos === null || validos.length === 0 ? padrao : validos) as string[]
   return { fichas: ids.filter(ehFicha), cartoes: ids.filter(ehCartao), proximosDias: ids.includes('proximos-dias') }
 }
+
+// O que a pessoa pode escolher para o widget (a tela "Personalizar" do app Android monta a lista com isto).
+// Sai do mesmo catálogo e do mesmo papel que `escolherBlocos`, então o que é oferecido é exatamente o que é aceito.
+export type BlocoDisponivel = { id: string; rotulo: string; padrao: boolean }
+
+export function blocosDisponiveis(papel: PapelQuadro): BlocoDisponivel[] {
+  return CATALOGO.filter((b) => b.papeis.includes(papel)).map((b) => ({ id: b.id, rotulo: b.titulo, padrao: b.padraoLigado }))
+}

@@ -46,7 +46,8 @@ public class LeviaWidgetProvider extends AppWidgetProvider {
                 } catch (ErroDeWidget e) {
                     leitura = Leitura.falhou(e.tipo, null);
                 }
-                for (int id : ids) RenderizadorDoWidget.desenhar(app, mgr, id, leitura);
+                PreferenciasDoWidget prefs = Servicos.preferencias(app);
+                for (int id : ids) RenderizadorDoWidget.desenhar(app, mgr, id, leitura, prefs);
             } finally {
                 pendente.finish();
             }

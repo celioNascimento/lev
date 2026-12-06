@@ -16,7 +16,7 @@ import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { montarPayloadDoWidget, type PayloadDoWidget } from '@/lib/widget/payload'
 import { nivelDoToken, type OpcoesDoWidget } from '@/lib/widget/requisicao'
 import { cartaoDeProjetos, cartaoDeSecoes, type CartaoDoWidget } from '@/lib/widget/cartoes'
-import { escolherBlocos, type CartaoId } from '@/lib/widget/escolha'
+import { blocosDisponiveis, escolherBlocos, type CartaoId } from '@/lib/widget/escolha'
 import { fichasDoWidget } from '@/lib/widget/fichas'
 import { listarCasas } from '@/services/casas-repo'
 import { lerItensDaHome, type ClientesDaHome } from '@/services/home-itens'
@@ -106,6 +106,6 @@ export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, 
 
   return {
     ok: true,
-    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString(), fichas, cartoes, proximosDias: escolha.proximosDias }),
+    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString(), fichas, cartoes, proximosDias: escolha.proximosDias, disponiveis: blocosDisponiveis(lido.papel) }),
   }
 }

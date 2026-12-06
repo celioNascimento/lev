@@ -35,7 +35,12 @@ describe('textoSemValores', () => {
 describe('montarPayloadDoWidget', () => {
   it('sem itens: faixa nula, listas vazias e a versão do formato', () => {
     const p = montarPayloadDoWidget({ ...base, itens: [] })
-    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, fichas: [], cartoes: [], urgentes: [], proximos: [], escondidos: 0 })
+    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, fichas: [], cartoes: [], urgentes: [], proximos: [], escondidos: 0, disponiveis: [] })
+  })
+
+  it('leva junto a lista de blocos que a pessoa pode escolher', () => {
+    const disponiveis = [{ id: 'saldo', rotulo: 'Saldo das contas', padrao: true }]
+    expect(montarPayloadDoWidget({ ...base, itens: [], disponiveis }).disponiveis).toEqual(disponiveis)
   })
 
   it('separa urgentes de próximos e descreve a faixa', () => {

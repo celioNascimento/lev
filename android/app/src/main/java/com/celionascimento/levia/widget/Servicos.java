@@ -35,4 +35,13 @@ public final class Servicos {
     public static FonteDoWidget fonte(Context contexto) throws ErroDeWidget {
         return new FonteDoWidget(cliente(contexto), gerente(contexto), new CofreKeystore(contexto, "payload"));
     }
+
+    /** As escolhas da pessoa (blocos, ordem, espaço, valores, tamanho). Só no aparelho, sem cifra (não são sigilosas). */
+    public static PreferenciasDoWidget preferencias(Context contexto) {
+        return PreferenciasDoWidget.ler(new CofreSimples(contexto, "preferencias"));
+    }
+
+    public static void guardarPreferencias(Context contexto, PreferenciasDoWidget prefs) {
+        prefs.salvar(new CofreSimples(contexto, "preferencias"));
+    }
 }

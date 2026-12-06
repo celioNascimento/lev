@@ -111,6 +111,13 @@ describe('lerPayloadDoWidget', () => {
     expect(lerFichas).not.toHaveBeenCalled()
   })
 
+  it('oferece só os blocos que o papel pode ter, mesmo quando a pessoa pediu poucos', async () => {
+    lerItens.mockResolvedValue({ itens: [], hoje: '2026-12-06', fora: [], papel: 'filho' })
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['lista-de-compras'] }, dep)
+    expect(r.ok && r.payload.disponiveis.map((b) => b.id)).toEqual(['proximos-dias', 'lista-de-compras', 'proximo-compromisso'])
+  })
+
   it('leva os cartões pedidos, na ordem, e só lê o que foi pedido', async () => {
     const { dep } = dependencias({ user: usuario() })
     const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['cofre', 'lista-de-compras'] }, dep)
