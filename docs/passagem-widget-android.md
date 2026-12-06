@@ -33,6 +33,31 @@ Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b
 - **Cobrança:** a Digital Goods API do TWA não existe aqui; o Play Billing passará por plugin nativo (afeta a futura PR de cobrança).
 - **Digital Asset Links** (`assetlinks.json`) deixam de ser necessários para o pacote; o link `levia://` não depende de domínio. Links `https://` do site abrindo o app (App Links) ficam para quando o domínio definitivo existir.
 
+## PR 3a: pareamento, sessão e leitura (feita localmente, 06/12)
+Decisões do Célio: **tela nativa** de pareamento (a senha nunca passa pelo JavaScript do site); **preferências só no aparelho** (a PR 4 não precisa de migration); **tamanhos**: pequeno = faixa + quantos itens pedem atenção; médio = faixa + 3 mais urgentes; grande = faixa + fichas + urgentes + cartões, os que couberem; sessão expirada/revogada mostra "Toque para reconectar".
+
+**Mudança de linguagem:** a lógica está em **Java puro** (pacote `com.celionascimento.levia.widget`), não em Kotlin. Motivo: o ambiente do Claude não baixa dependências (Maven/Google bloqueados) nem tem Android SDK; com Java dá para compilar e **rodar aqui** os testes JUnit da lógica (36 testes). O Kotlin/Compose entraria só se a 3b usar Jetpack Glance (decisão em aberto, abaixo).
+
+O que existe:
+- `AuthSupabase`: entrar com senha, desafio + verificação do código (TOTP), renovar, sair (`logout?scope=local`). Exige que a sessão final volte como **aal2**; ignora ids de fator estranhos; só `https`.
+- `GerenteDeSessao`: único dono da sessão. Uma trava para o processo todo; o token de renovação (uso único) novo é gravado **antes** de qualquer uso; só apaga a sessão quando o servidor diz que acabou (sem rede ou erro 5xx mantém); `renovarSeAindaForEste` evita gastar dois tokens quando duas leituras recebem 401 juntas; `desconectar` apaga o local primeiro e avisa o servidor em seguida.
+- `CofreKeystore`: sessão cifrada (AES-256-GCM, chave no Android Keystore, sem backup). Se a chave for invalidada o cofre se esvazia e a pessoa reconecta.
+- `ClienteWidget`: lê `/api/widget` (opções espaço/valores/blocos), renova uma vez em 401, trata 403 (conta bloqueada, ex.: tablet), 429, 5xx, rede e versão do contrato maior que a suportada (`VERSAO_SUPORTADA = 1`).
+- `PareamentoActivity`: e-mail + senha → código → "Widget conectado" com **Testar leitura** e **Desconectar**. `FLAG_SECURE` (sem captura de tela). No build de homologação aparece um segundo ícone **"Widget HML"** que abre essa tela, para testar antes de o widget existir.
+- Testes: `android/app/src/test/.../widget/*Test.java` (rede e cofre falsos). Rodam com `./gradlew testDebugUnitTest` (no Android Studio ou no terminal, dentro de `android/`).
+- **Não compilado aqui:** `CofreKeystore`, `Servicos`, `PareamentoActivity`, `build.gradle` e os manifestos dependem do Android SDK. O primeiro build no Android Studio pode apontar erros de compilação: cole-os para eu corrigir.
+
+### Configuração que o Célio faz no computador dele (nada disso vai para o chat nem para o Git)
+No arquivo `android/local.properties` (já ignorado pelo Git), duas linhas com os valores do **ambiente de homologação** (os mesmos do `.env.local` do site):
+```
+levia.supabaseUrl=<NEXT_PUBLIC_SUPABASE_URL>
+levia.supabasePublishableKey=<NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
+```
+(ou as variáveis de ambiente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). A chave é a **publicável**, feita para ir em app; mesmo assim fica fora do código. O endereço do site vem sozinho do `npx cap sync android`. Para produção, trocar pelos valores de produção antes de gerar o app de produção. Depois: `npx cap sync android`, abrir no Android Studio, rodar no celular, tocar no ícone **Widget HML**, entrar e usar **Testar leitura**. Pré-requisito: a rota `/api/widget` (PR 1) já estar na homologação.
+
+### Decisão em aberto para a 3b
+Jetpack Glance (Kotlin + Compose, mais bonito e já planejado) **ou** o widget clássico `AppWidgetProvider` + `RemoteViews` (Java, mais simples, menos dependências, e dá para testar mais coisa aqui). Como não consigo compilar Android, a escolha é entre beleza e risco de build.
+
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
 
@@ -63,7 +88,7 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 1c. Blocos em cartão no endpoint (feita localmente).
 1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
 2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
-3. Widget nativo (Kotlin + Jetpack Glance) só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min).
+3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, feita localmente em 06/12) e 3b (o widget visual).**
 4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).
 5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**) e esconder valores.
 6. Push FCM para atualizar o widget quando algo mudar.

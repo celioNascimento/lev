@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Levia HML</string>
     <string name="title_activity_main">Levia HML</string>
+    <string name="atalho_widget">Widget HML</string>
 </resources>
