@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b** (`feat/widget-resumo`, fichas do resumo) **enviadas**; **PR 1c** (`feat/widget-cartoes`, blocos em cartão) **enviada**; **PR 2 pronta localmente** (`feat/capacitor-android`, empilhada nas anteriores: Capacitor), aguardando o push autorizado pelo Célio. As PRs só viram PR no GitHub na ordem 1, 1b, 1c, 2. Nenhuma migration criada nem aplicada.
+Status (09/12): **PRs 1, 1b, 1c, 2, 3a, 3b e 4 já estão na `main`** (a última, #240, é a de personalizar). **PR 5** (`feat/widget-aparelhos`, aparelhos e revogação) **enviada ao GitHub, ainda sem PR aberta e sem merge**. **A migration da PR 5 foi criada e NÃO foi aplicada** (só com o "pode aplicar" do Célio, primeiro na homologação). Próximas: 1d ("Como está o mês", confirmado pelo Célio em 09/12, falta detalhar) e 6 (push FCM).
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -36,7 +36,7 @@ Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b
 ## PR 3a: pareamento, sessão e leitura (feita localmente, 06/12)
 Decisões do Célio: **tela nativa** de pareamento (a senha nunca passa pelo JavaScript do site); **preferências só no aparelho** (a PR 4 não precisa de migration); **tamanhos**: pequeno = faixa + quantos itens pedem atenção; médio = faixa + 3 mais urgentes; grande = faixa + fichas + urgentes + cartões, os que couberem; sessão expirada/revogada mostra "Toque para reconectar".
 
-**Mudança de linguagem:** a lógica está em **Java puro** (pacote `com.celionascimento.levia.widget`), não em Kotlin. Motivo: o ambiente do Claude não baixa dependências (Maven/Google bloqueados) nem tem Android SDK; com Java dá para compilar e **rodar aqui** os testes JUnit da lógica (36 testes). O Kotlin/Compose entraria só se a 3b usar Jetpack Glance (decisão em aberto, abaixo).
+**Mudança de linguagem:** a lógica está em **Java puro** (pacote `com.celionascimento.levia.widget`), não em Kotlin. Motivo: o ambiente do Claude não baixa dependências (Maven/Google bloqueados) nem tem Android SDK; com Java dá para compilar e **rodar aqui** os testes JUnit da lógica (36 testes). O Kotlin/Compose entraria só se a 3b usar Jetpack Glance (a 3b ficou no widget clássico; confirmado pelo Célio em 09/12).
 
 O que existe:
 - `AuthSupabase`: entrar com senha, desafio + verificação do código (TOTP), renovar, sair (`logout?scope=local`). Exige que a sessão final volte como **aal2**; ignora ids de fator estranhos; só `https`.
@@ -56,7 +56,7 @@ levia.supabasePublishableKey=<NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
 (ou as variáveis de ambiente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). A chave é a **publicável**, feita para ir em app; mesmo assim fica fora do código. O endereço do site vem sozinho do `npx cap sync android`. Para produção, trocar pelos valores de produção antes de gerar o app de produção. Depois: `npx cap sync android`, abrir no Android Studio, rodar no celular, tocar no ícone **Widget HML**, entrar e usar **Testar leitura**. Pré-requisito: a rota `/api/widget` (PR 1) já estar na homologação.
 
 ## PR 3b: o widget visual (feita localmente, 06/12)
-**Decisão (Claude, a confirmar com o Célio): widget clássico `AppWidgetProvider` + `RemoteViews`, em Java, no lugar do Jetpack Glance.** Motivo: sem Kotlin/Compose, o desenho de cada tamanho fica em `ModeloDoWidget` (Java puro, **54 testes JUnit rodados aqui**) e só a cópia para as RemoteViews fica sem compilar. Dá para migrar para Glance depois sem mexer na lógica (o modelo continua o mesmo).
+**Decisão (confirmada pelo Célio em 09/12): widget clássico `AppWidgetProvider` + `RemoteViews`, em Java, no lugar do Jetpack Glance.** Motivo: sem Kotlin/Compose, o desenho de cada tamanho fica em `ModeloDoWidget` (Java puro, **54 testes JUnit rodados aqui**) e só a cópia para as RemoteViews fica sem compilar. Dá para migrar para Glance depois sem mexer na lógica (o modelo continua o mesmo).
 
 - `ModeloDoWidget`: decide o que cada tamanho mostra. **Pequeno** = faixa + "N itens pedem atenção". **Médio** = faixa + 3 mais urgentes (sem urgente, os próximos dias). **Grande** = faixa + até 2 fichas + até 4 urgentes + cartões, no máximo 8 linhas. Caminho (`href`) que não começa com `/`, tem `//`, espaço ou barra invertida vira linha sem toque. Erros: sessão expirada = "Toque para conectar" (abre a tela de pareamento); conta bloqueada e versão nova = abre o app; sem rede = mostra o último dado com "Sem conexão · dados de HH:mm".
 - **Tamanho = o que o aparelho informa** (a pessoa redimensiona o widget). Ficou assim por ser o jeito natural do Android; a tela de configurações da PR 4 pode sobrepor.
