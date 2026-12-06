@@ -2,13 +2,14 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { FormContaManual, type ContaManual } from '@/components/FormContaManual'
 import { FormLancamento, type ContaParaLancar } from '@/components/FormLancamento'
 import { ListaLancamentos } from '@/components/ListaLancamentos'
+import type { DadosDaSaida } from '@/lib/financas/contas-a-pagar-da-saida'
 import type { LancamentoManual } from '@/services/financas-repo'
 
-type Props = { contasParaLancar: ContaParaLancar[]; contasManuais: ContaManual[]; lancamentos: LancamentoManual[]; grupos: string[]; hoje: string }
+type Props = { contasParaLancar: ContaParaLancar[]; contasManuais: ContaManual[]; lancamentos: LancamentoManual[]; grupos: string[]; hoje: string; contaDaSaida?: DadosDaSaida }
 
 const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
 
-export function PainelLancamento({ contasParaLancar, contasManuais, lancamentos, grupos, hoje }: Props) {
+export function PainelLancamento({ contasParaLancar, contasManuais, lancamentos, grupos, hoje, contaDaSaida }: Props) {
   return (
     <>
       <CabecalhoModulo rotulo="Lançar à mão" voltar={{ href: '/contas', rotulo: 'Mês' }} />
@@ -29,7 +30,7 @@ export function PainelLancamento({ contasParaLancar, contasManuais, lancamentos,
 
         <section aria-label="Lançados à mão" className={cartao}>
           <h2 className="mb-2 text-xl font-medium text-zinc-900">Lançados à mão</h2>
-          <ListaLancamentos lancamentos={lancamentos} contas={contasParaLancar} grupos={grupos} hoje={hoje} />
+          <ListaLancamentos lancamentos={lancamentos} contas={contasParaLancar} grupos={grupos} hoje={hoje} contaDaSaida={contaDaSaida} />
         </section>
       </main>
     </>

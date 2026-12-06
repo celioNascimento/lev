@@ -19,11 +19,16 @@ export type ContaAPagar = {
   valorEstimado: number
   inicio: string // AAAA-MM
   fim: string | null // AAAA-MM, inclusive
+  // Conta que o cartão já paga (ex.: assinatura): aparece na lista como lembrete, mas o valor já está na fatura,
+  // então não entra em "Falta pagar", "Já pago", avisos nem sugestões do extrato.
+  noCartao: boolean
+  // Saída do extrato (ou compra do cartão) que originou a conta, quando ela não virou pagamento. Some o botão "É uma conta a pagar?" dessa saída.
+  transacaoOrigemId: string | null
 }
 
 export type PagamentoConta = { contaId: string; competencia: string; valorReal: number; pagoEm: string; forma: 'banco' | 'dinheiro'; transacaoId: string | null }
 
-export type SituacaoConta = 'paga' | 'atrasada' | 'hoje' | 'em_breve' | 'a_vencer'
+export type SituacaoConta = 'paga' | 'atrasada' | 'hoje' | 'em_breve' | 'a_vencer' | 'no_cartao'
 
 export type OcorrenciaConta = {
   tipo: 'conta'
@@ -82,7 +87,7 @@ function ocorrencia(conta: ContaAPagar, competencia: string, pagamentos: Pagamen
     vencimento,
     valorEstimado: conta.valorEstimado,
     pagamento,
-    situacao: situacaoDa(vencimento, pagamento !== null, hoje),
+    situacao: conta.noCartao ? 'no_cartao' : situacaoDa(vencimento, pagamento !== null, hoje),
   }
 }
 
@@ -144,6 +149,7 @@ export function resumirContas(itens: { situacao: SituacaoConta; valorEstimado: n
   let pagas = 0
   let atrasadas = 0
   for (const i of itens) {
+    if (i.situacao === 'no_cartao') continue // o valor já está na fatura do cartão
     if (i.situacao === 'paga') {
       pagas++
       pago += i.pagamento?.valorReal ?? i.valorEstimado
@@ -192,7 +198,7 @@ export function validarNovaConta(e: { nome: unknown; grupo: unknown; sub?: unkno
   if (!rec.ok) return rec
   const valor = validarValor(e.valorEstimado)
   if (!valor.ok) return valor
-  const base = { nome: nome.valor, grupo: grupo.valor, sub: sub.valor, recorrencia: rec.valor, valorEstimado: valor.valor }
+  const base = { nome: nome.valor, grupo: grupo.valor, sub: sub.valor, recorrencia: rec.valor, valorEstimado: valor.valor, noCartao: false, transacaoOrigemId: null }
   const mesDeHoje = hoje.slice(0, 7)
   if (rec.valor === 'avulsa') {
     if (typeof e.data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.data) || new Date(`${e.data}T00:00:00Z`).toISOString().slice(0, 10) !== e.data) return falha('Escolha a data do vencimento.')
@@ -226,6 +232,8 @@ export function rotuloDaSituacao(l: { situacao: SituacaoConta; vencimento: strin
       return l.pagamento?.pagoEm ? `Paga em ${diaMes(l.pagamento.pagoEm)}` : 'Paga'
     case 'atrasada':
       return `Venceu ${diaMes(l.vencimento)}`
+    case 'no_cartao':
+      return `No cartão · dia ${diaMes(l.vencimento)}`
     case 'hoje':
       return 'Vence hoje'
     case 'em_breve': {

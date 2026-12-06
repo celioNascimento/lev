@@ -6,7 +6,7 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), confirmarFaturaAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ criarContaDaSaidaAcao: vi.fn(), vincularAoExtratoAcao: vi.fn(), dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), confirmarFaturaAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), salvarFaturaMesAcao: vi.fn(), apagarFaturaMesAcao: vi.fn(), colocarCompraNaFaturaAcao: vi.fn(), voltarCompraAoPadraoAcao: vi.fn(), marcarFaturaPagaAcao: vi.fn(), desmarcarFaturaPagaAcao: vi.fn(), escolherMesFaturaAcao: vi.fn() }))
 
 const compra = (o: Partial<TransacaoBruta>): TransacaoBruta => ({
   id: Math.random().toString(), descricao: 'LOJA', valor: 50, tipo: 'DEBIT',

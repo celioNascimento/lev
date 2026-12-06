@@ -40,10 +40,10 @@ describe('leituras tolerantes à migration ainda não aplicada', () => {
   })
   it('converte as colunas do banco', async () => {
     const { db } = cliente({
-      contas_a_pagar: { data: [{ id: 'a', casa_id: 'c', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'anual', dia: 10, mes: 3, data_avulsa: null, valor_estimado: '120.50', inicio: '2026-12', fim: null }], error: null },
+      contas_a_pagar: { data: [{ id: 'a', casa_id: 'c', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'anual', dia: 10, mes: 3, data_avulsa: null, valor_estimado: '120.50', inicio: '2026-12', fim: null, no_cartao: false, transacao_origem_id: null }], error: null },
       pagamentos_conta: { data: [{ conta_id: 'a', competencia: '2026-12', valor_real: '118.4', pago_em: '2026-12-09', forma: 'dinheiro', transacao_id: 't' }], error: null },
     })
-    expect(await listarContasAPagar(db)).toEqual([{ id: 'a', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'anual', dia: 10, mes: 3, dataAvulsa: null, valorEstimado: 120.5, inicio: '2026-12', fim: null }])
+    expect(await listarContasAPagar(db)).toEqual([{ id: 'a', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'anual', dia: 10, mes: 3, dataAvulsa: null, valorEstimado: 120.5, inicio: '2026-12', fim: null, noCartao: false, transacaoOrigemId: null }])
     expect(await listarPagamentosConta(db)).toEqual([{ contaId: 'a', competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-09', forma: 'dinheiro', transacaoId: 't' }])
   })
 })

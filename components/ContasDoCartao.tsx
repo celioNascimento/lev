@@ -8,9 +8,11 @@ import { montarPainelCartao } from '@/lib/financas/cartao'
 import { itensDaConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { faturaDoCartao, transacoesDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { contextoDoCartao } from '@/lib/financas/cartao-contexto'
+import { dadosDaSaida } from '@/lib/financas/contas-a-pagar-da-saida'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje } from '@/lib/financas/periodo'
 import { montarPrevisao } from '@/lib/financas/previsao'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
 import { listarOpcoesProjeto } from '@/services/projetos-repo'
@@ -40,10 +42,12 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     return <PainelCartaoPrevisto previsao={montarPrevisao(transacoesDoCartao(todas, id), mes, hoje, regras, null, config)} mes={mes} mesAtual={aberta} rota={rota} />
   }
 
-  const [todas, categorias, projetos] = await Promise.all([
+  const [todas, categorias, projetos, contasAPagar, pagamentosConta] = await Promise.all([
     listarTransacoes(db, inicioBusca(deslocarMes(mes < deslocarMes(aberta, -3) ? mes : deslocarMes(aberta, -3), -3))),
     carregarCategorias(db),
     listarOpcoesProjeto(db),
+    listarContasAPagar(db),
+    listarPagamentosConta(db),
   ])
   const { regras } = categorias
   const transacoes = transacoesDoCartao(todas, id)
@@ -87,6 +91,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
     <PainelCartao
       pagamentos={pagamentos}
       projetos={projetos}
+      contaDaSaida={dadosDaSaida(contasAPagar, pagamentosConta, hoje, hojeDia)}
       opcoesCartao={cartoes.flatMap((c) => (c.id ? [{ id: c.id, nome: c.nome }] : []))}
       painel={painel}
       cartoes={[cartao]}

@@ -371,6 +371,10 @@ export async function criarContaAPagarAcao(e: Parameters<typeof cp.criarContaAPa
   return executarContasAPagar((r) => cp.criarContaAPagar(r, e, diaDeHoje()))
 }
 
+export async function criarContaDaSaidaAcao(e: Parameters<typeof cp.criarContaDaSaida>[1]) {
+  return executarContasAPagar((r) => cp.criarContaDaSaida(r, e, diaDeHoje()))
+}
+
 export async function editarContaAPagarAcao(e: Parameters<typeof cp.editarContaAPagar>[1]) {
   return executarContasAPagar((r) => cp.editarContaAPagar(r, e))
 }

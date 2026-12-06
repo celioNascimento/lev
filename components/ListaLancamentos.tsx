@@ -3,18 +3,20 @@
 import { useState } from 'react'
 import { apagarLancamentoAcao } from '@/app/contas/acoes'
 import { FormLancamento, type ContaParaLancar } from '@/components/FormLancamento'
+import { MarcarContaAPagar } from '@/components/MarcarContaAPagar'
 import { useAlternar } from '@/hooks/useAlternar'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
+import type { DadosDaSaida } from '@/lib/financas/contas-a-pagar-da-saida'
 import { formatarReais } from '@/lib/financas/formatar'
 import type { AcoesLancamento } from '@/hooks/useFormLancamento'
 import type { LancamentoManual } from '@/services/financas-repo'
 
 type Apagar = (id: string) => Promise<{ ok: true } | { ok: false; erro: string }>
-type Props = { lancamentos: LancamentoManual[]; contas: ContaParaLancar[]; grupos: string[]; hoje: string; apagar?: Apagar; acoes?: AcoesLancamento }
+type Props = { lancamentos: LancamentoManual[]; contas: ContaParaLancar[]; grupos: string[]; hoje: string; apagar?: Apagar; acoes?: AcoesLancamento; contaDaSaida?: DadosDaSaida }
 
 const dataCurta = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`
 
-function Linha({ l, contas, grupos, hoje, apagar, acoes }: { l: LancamentoManual } & Omit<Props, 'lancamentos'> & { apagar: Apagar }) {
+function Linha({ l, contas, grupos, hoje, apagar, acoes, contaDaSaida }: { l: LancamentoManual } & Omit<Props, 'lancamentos'> & { apagar: Apagar }) {
   const edicao = useAlternar()
   const [confirmando, setConfirmando] = useState(false)
   const { enviando, erro, enviar } = useEnvioSaude(apagar)
@@ -40,6 +42,9 @@ function Linha({ l, contas, grupos, hoje, apagar, acoes }: { l: LancamentoManual
         ) : (
           <button type="button" onClick={() => setConfirmando(true)} aria-label={`Apagar ${l.descricao}`} className="min-h-11 rounded-full px-3 text-base font-semibold text-lev-vermelho">Apagar</button>
         )}
+        {l.tipo === 'gasto' && contaDaSaida && (
+          <MarcarContaAPagar lancamento={{ id: l.id, descricao: l.descricao, valor: l.valor, dia: l.dia, tipo: l.contaTipo === 'CREDIT' ? 'cartao' : 'manual', grupo: l.grupo }} dados={contaDaSaida} grupos={grupos} />
+        )}
       </div>
       {erro && <p role="alert" className="mt-1 rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{erro}</p>}
       {edicao.aberto && (
@@ -64,11 +69,11 @@ function Linha({ l, contas, grupos, hoje, apagar, acoes }: { l: LancamentoManual
   )
 }
 
-export function ListaLancamentos({ lancamentos, contas, grupos, hoje, apagar = apagarLancamentoAcao, acoes }: Props) {
+export function ListaLancamentos({ lancamentos, contas, grupos, hoje, apagar = apagarLancamentoAcao, acoes, contaDaSaida }: Props) {
   if (lancamentos.length === 0) return <p className="text-base text-zinc-600">Nada lançado à mão ainda.</p>
   return (
     <ul className="divide-y divide-zinc-100">
-      {lancamentos.map((l) => <Linha key={l.id} l={l} contas={contas} grupos={grupos} hoje={hoje} apagar={apagar} acoes={acoes} />)}
+      {lancamentos.map((l) => <Linha key={l.id} l={l} contas={contas} grupos={grupos} hoje={hoje} apagar={apagar} acoes={acoes} contaDaSaida={contaDaSaida} />)}
     </ul>
   )
 }

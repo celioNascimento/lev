@@ -1,6 +1,7 @@
 import { detectarParcela } from './cartao'
 import { podeMarcarProjeto, type MarcaProjeto } from '@/lib/projetos/gastos'
 import { classificar, diaLocal, horaDoLancamento } from './classificar'
+import type { TipoDoLancamento } from './contas-a-pagar-da-saida'
 import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
 import type { Natureza, ParteDividida, RegraUsuario, TransacaoBruta } from './tipos'
@@ -32,6 +33,10 @@ export type LinhaExtrato = {
   projetavel: boolean
   projeto: MarcaProjeto | null
   parcelada: boolean
+  // Subcategoria do lançamento (já com as regras da pessoa), se houver.
+  sub: string | null
+  // Gasto que pode virar uma conta a pagar ("É uma conta a pagar?") e de que tipo; null quando não dá (entrada, interna, escondida, oculta ou dividida).
+  contavel: TipoDoLancamento | null
   // As partes da divisão em categorias (lançamento dividido), ou null. O valor de cada parte já é o desta movimentação.
   divisao: ParteDividida[] | null
   // Dá para dividir em categorias: gasto, ou entrada em conta corrente (não interna). O que já está dividido também pode ser refeito.
@@ -103,6 +108,8 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           projetavel: !t.reservada && podeMarcarProjeto(c.natureza),
           projeto: t.projeto ?? null,
           parcelada: Boolean(t.parcela ?? detectarParcela(t.descricao)),
+          sub: c.sub ?? null,
+          contavel: !t.reservada && !t.ocultaAte && !t.interna && !(t.divisao && t.divisao.length > 1) && c.natureza === 'gasto' && c.fluxo < 0 ? (t.contaTipo === 'CREDIT' ? 'cartao' : t.manual ? 'manual' : 'corrente') : null,
           divisao: t.divisao && t.divisao.length > 1 ? t.divisao : null,
           dividivel: !t.reservada && !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),
           reservada: Boolean(t.reservada),

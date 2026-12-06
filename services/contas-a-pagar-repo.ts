@@ -15,11 +15,16 @@ function falha(acao: string, erro: { message: string }): never {
 // Enquanto a migration não foi aplicada as tabelas não existem: a tela abre vazia em vez de quebrar.
 export const TABELA_AUSENTE = new Set(['42P01', 'PGRST205'])
 
-export const COLUNAS = 'id, casa_id, nome, grupo, sub, recorrencia, dia, mes, data_avulsa, valor_estimado, inicio, fim'
+// Sem as colunas novas (no_cartao, transacao_origem_id): para ler enquanto a migration "da saída" ainda não foi aplicada.
+const COLUNAS_ANTIGAS = 'id, casa_id, nome, grupo, sub, recorrencia, dia, mes, data_avulsa, valor_estimado, inicio, fim'
+const COLUNA_AUSENTE = '42703'
+
+export const COLUNAS = 'id, casa_id, nome, grupo, sub, recorrencia, dia, mes, data_avulsa, valor_estimado, inicio, fim, no_cartao, transacao_origem_id'
 
 export type Linha = {
   id: unknown; casa_id: unknown; nome: unknown; grupo: unknown; sub: unknown; recorrencia: unknown
   dia: unknown; mes: unknown; data_avulsa: unknown; valor_estimado: unknown; inicio: unknown; fim: unknown
+  no_cartao: unknown; transacao_origem_id: unknown
 }
 
 export function paraConta(l: Linha): ContaAPagar & { casaId: string } {
@@ -36,6 +41,8 @@ export function paraConta(l: Linha): ContaAPagar & { casaId: string } {
     valorEstimado: Number(l.valor_estimado),
     inicio: String(l.inicio),
     fim: l.fim === null ? null : String(l.fim),
+    noCartao: l.no_cartao === true,
+    transacaoOrigemId: l.transacao_origem_id === null || l.transacao_origem_id === undefined ? null : String(l.transacao_origem_id),
   }
 }
 
@@ -51,7 +58,8 @@ export const paraPagamento = (l: LinhaPagamento): PagamentoConta => ({
 })
 
 export async function listarContasAPagar(db: SupabaseClient): Promise<ContaAPagar[]> {
-  const { data, error } = await db.from('contas_a_pagar').select(COLUNAS).limit(1000)
+  let { data, error } = await db.from('contas_a_pagar').select(COLUNAS).limit(1000)
+  if (error?.code === COLUNA_AUSENTE) ({ data, error } = await db.from('contas_a_pagar').select(COLUNAS_ANTIGAS).limit(1000) as unknown as { data: typeof data; error: typeof error })
   if (error) {
     if (error.code && TABELA_AUSENTE.has(error.code)) return []
     falha('ler as contas a pagar', error)
@@ -99,11 +107,16 @@ export function criarContasAPagarRepo(usuarioDb: SupabaseClient, servicoDb: Supa
       return data ? paraConta(data) : null
     },
     async criar(casaId, n) {
-      const { error } = await servicoDb.from('contas_a_pagar').insert({
-        casa_id: casaId, nome: n.nome, grupo: n.grupo, sub: n.sub, recorrencia: n.recorrencia, dia: n.dia, mes: n.mes,
-        data_avulsa: n.dataAvulsa, valor_estimado: n.valorEstimado, inicio: n.inicio,
-      })
+      const { data, error } = await servicoDb
+        .from('contas_a_pagar')
+        .insert({
+          casa_id: casaId, nome: n.nome, grupo: n.grupo, sub: n.sub, recorrencia: n.recorrencia, dia: n.dia, mes: n.mes,
+          data_avulsa: n.dataAvulsa, valor_estimado: n.valorEstimado, inicio: n.inicio, no_cartao: n.noCartao, transacao_origem_id: n.transacaoOrigemId,
+        })
+        .select('id')
+        .single()
       if (error) falha('criar a conta', error)
+      return String(data.id)
     },
     async editar(id, c) {
       const { error } = await servicoDb.from('contas_a_pagar').update({ nome: c.nome, grupo: c.grupo, sub: c.sub, valor_estimado: c.valorEstimado }).eq('id', id)
@@ -139,6 +152,20 @@ export function criarContasAPagarRepo(usuarioDb: SupabaseClient, servicoDb: Supa
       const conta = Array.isArray(data.contas_bancarias) ? data.contas_bancarias[0] : data.contas_bancarias
       if (conta?.tipo !== 'BANK') return null
       return { valor: Math.round(Math.abs(Number(data.valor)) * 100) / 100, dia: diaLocal(String(data.data)) }
+    },
+    async lancamentoDaSaida(transacaoId) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('id, valor, tipo, data, manual, contas_bancarias(tipo, casa_id)').eq('id', transacaoId).maybeSingle()
+      if (error) falha('ler a movimentação', error)
+      if (!data || data.tipo !== 'DEBIT') return null
+      const conta = Array.isArray(data.contas_bancarias) ? data.contas_bancarias[0] : data.contas_bancarias
+      if (conta?.tipo !== 'BANK' && conta?.tipo !== 'CREDIT') return null
+      const tipo = conta.tipo === 'CREDIT' ? 'cartao' : data.manual ? 'manual' : 'corrente'
+      return { id: String(data.id), tipo, valor: Math.round(Math.abs(Number(data.valor)) * 100) / 100, dia: diaLocal(String(data.data)), casaId: String(conta.casa_id) }
+    },
+    async origemJaUsada(transacaoId) {
+      const { count, error } = await usuarioDb.from('contas_a_pagar').select('id', { count: 'exact', head: true }).eq('transacao_origem_id', transacaoId)
+      if (error) falha('conferir a origem da conta', error)
+      return (count ?? 0) > 0
     },
     async transacaoJaLigada(transacaoId) {
       const { count, error } = await usuarioDb.from('pagamentos_conta').select('conta_id', { count: 'exact', head: true }).eq('transacao_id', transacaoId)
