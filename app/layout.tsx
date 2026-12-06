@@ -1,6 +1,7 @@
 import { GeistSans } from 'geist/font/sans'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { LinkNativo } from '@/components/LinkNativo'
 import { PerguntaEspaco } from '@/components/PerguntaEspaco'
 import { DESCRICAO_DO_APP, NOME_DO_APP } from '@/lib/marca'
 import { SCRIPT_TEMA } from '@/lib/tema'
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col bg-lev-card font-sans text-zinc-900">
         {children}
         <PerguntaEspaco />
+        <LinkNativo />
       </body>
     </html>
   )

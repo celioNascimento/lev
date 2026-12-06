@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b** (`feat/widget-resumo`, fichas do resumo) **enviadas**; **PR 1c pronta localmente** (`feat/widget-cartoes`, empilhada nas anteriores: blocos em cartão), aguardando o push autorizado pelo Célio. As três só viram PR no GitHub na ordem 1, 1b, 1c. Nenhuma migration criada nem aplicada.
+Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b** (`feat/widget-resumo`, fichas do resumo) **enviadas**; **PR 1c** (`feat/widget-cartoes`, blocos em cartão) **enviada**; **PR 2 pronta localmente** (`feat/capacitor-android`, empilhada nas anteriores: Capacitor), aguardando o push autorizado pelo Célio. As PRs só viram PR no GitHub na ordem 1, 1b, 1c, 2. Nenhuma migration criada nem aplicada.
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -12,6 +12,26 @@ Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b
 - Menores e tablet fixo: o widget **segue as mesmas regras do app** (filho não vê dinheiro; só adulto vê veículos/cofre; conta de tablet não abre o widget).
 - Ambiente: Célio tem **Android Studio e celular Android físico**. O ambiente do Claude tem rede restrita: o Claude escreve o código; **o build e o teste no aparelho são do Célio**.
 - **Autenticação (decidido em 06/12): opção C.** O widget tem a **sessão própria dele**, criada no pareamento com um login único (senha + código), separada da sessão do app. Mantém o RLS e o segundo fator, e pode ser revogada. **Plano B: opção A** (o lado nativo guarda a sessão do app e é o único a renová-la).
+
+## PR 2: Capacitor no repo (o que existe)
+- `capacitor.config.ts` + `capacitor/ambiente.ts` (puro, testado): o app é uma **casca nativa que abre o site** (`server.url`); o site continua sendo a única tela. Homologação (padrão) abre `lev-mocha.vercel.app`. Produção **exige** `LEVIA_AMBIENTE=producao` e `LEVIA_URL_PRODUCAO=https://...` (sem padrão de propósito: o comando falha em vez de sair um app apontando para o ambiente errado). Só o host do site navega dentro do app; qualquer outro endereço abre no navegador do aparelho.
+- `android/` (gerado pelo Capacitor 9.1): build **debug = homologação** (`applicationId` `.hml`, nome "Levia HML", versão `-hml`), **release = produção** (`com.celionascimento.levia`, "Levia"). `targetSdk` explícito (37), `minSdk` 26.
+- Ícones adaptativos e antigos e tela de abertura gerados da marca do Levia (`public/icons`, `public/logo.png`). Sem backup na nuvem nem transferência entre aparelhos (o app guarda dados financeiros e a sessão).
+- Link nativo `levia://app/<caminho do site>` (filtro de intenção no manifesto): é por onde o widget abre o módulo certo. `lib/native/link.ts` (puro, testado) só aceita caminho dentro do site (recusa outro esquema/host, `//`, `..` inclusive codificado, barra invertida, controle e `/api/`); `lib/native/app.ts` (ponte do Capacitor, carregada só dentro do app), `hooks/useLinkNativo.ts` e `components/LinkNativo.tsx` (montado no layout) navegam com o `router`. No navegador comum nada disso faz nada.
+- `android/.gitignore` ignora `app/google-services.json` (FCM): a configuração fica só na máquina de quem compila.
+- Testes automatizados: `capacitor/ambiente.test.ts`, `lib/native/link.test.ts`, `hooks/useLinkNativo.test.tsx`; o `next build` passa. **O app Android em si não foi compilado nem aberto**: o ambiente do Claude não tem Android SDK. Quem compila é o Célio (passo a passo abaixo).
+
+### Como compilar e testar (no computador do Célio)
+1. **Node 24 ou mais novo** (o CLI do Capacitor recusa versões menores) e `npm install`.
+2. `npx cap sync android` (homologação, padrão). Para produção: `LEVIA_AMBIENTE=producao LEVIA_URL_PRODUCAO=https://endereco-definitivo npx cap sync android`. **Rode o `sync` sempre antes de compilar**: ele copia a configuração para dentro do app (o arquivo copiado não vai para o Git).
+3. Abrir a pasta `android/` no Android Studio (ou `npx cap open android`), esperar o Gradle sincronizar e rodar no celular (variante debug = "Levia HML").
+4. Conferir: abre o login do Levia; o app não pisca branco/azul demais na abertura; links externos abrem no navegador; o ícone e o nome estão certos.
+
+### O que muda por sair do TWA (a conferir)
+- **Aviso (push):** o web push de hoje **não funciona dentro do app Capacitor** (WebView). Só volta com o FCM nativo (PR 6). Quem usa o PWA/navegador continua com o web push.
+- **Play Store:** app que é só um site embutido pode ser recusado por "funcionalidade mínima"; o widget e o FCM nativos são o que dá substância ao app. Vale mencionar no texto da loja.
+- **Cobrança:** a Digital Goods API do TWA não existe aqui; o Play Billing passará por plugin nativo (afeta a futura PR de cobrança).
+- **Digital Asset Links** (`assetlinks.json`) deixam de ser necessários para o pacote; o link `levia://` não depende de domínio. Links `https://` do site abrindo o app (App Links) ficam para quando o domínio definitivo existir.
 
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
@@ -42,15 +62,16 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 1b. Fichas do resumo no endpoint (feita localmente).
 1c. Blocos em cartão no endpoint (feita localmente).
 1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
-2. Capacitor no repo (projeto `android/`, deep links, ícones/nome Levia, build de homologação com `applicationId` separado) no lugar do TWA.
+2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
 3. Widget nativo (Kotlin + Jetpack Glance) só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min).
 4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).
 5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**) e esconder valores.
 6. Push FCM para atualizar o widget quando algo mudar.
 
 ## Em aberto
-- [ ] Atualizar o item 5 de `passagem-mvp-publico.md` quando o Célio aprovar a troca por Capacitor.
-- [ ] `google-services.json` (FCM): decidir onde guardar, sem segredos no chat nem no código.
+- [x] Troca do TWA por Capacitor aprovada (06/12). O `passagem-mvp-publico.md` do projeto já aponta para este documento; a cópia dele no repo só deve ser atualizada quando a PR 2 do MVP (textos e exclusão pública) for mesclada, para não gerar conflito.
+- [ ] `google-services.json` (FCM): já ignorado pelo Git (`android/.gitignore`); definir na PR 6 como o Célio o coloca em `android/app/` na máquina dele.
+- [ ] Conferir se o Node 24 no computador do Célio e na Vercel não atrapalha (a Vercel só roda o site; o Node 24 é para o CLI do Capacitor).
 - [ ] Revogar a sessão de um aparelho exige apagar a linha em `auth.sessions` (função no banco, via migration) ou usar o fim de sessão pelo servidor: conferir na PR 5.
 
 ## Regras (iguais)
