@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { desmarcarRenda, escolherMesFatura, marcarRenda, type CaixaRepo } from './caixa'
+import { desfazerMesGasto, desmarcarRenda, escolherMesFatura, escolherMesGasto, marcarRenda, type CaixaRepo } from './caixa'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 type Dados = { descricao: string; valor: number; dataISO: string; categoria: string | null; contaTipo: 'BANK' | 'CREDIT'; manual: boolean }
@@ -14,6 +14,9 @@ function repo(t: Partial<Dados> | null = {}, casa: string | null = 'casa'): Caix
     apagarRenda: vi.fn(async () => {}),
     gravarMesFatura: vi.fn(async () => {}),
     cartaoExiste: vi.fn(async () => true),
+    gravarMesGasto: vi.fn(async () => {}),
+    apagarMesGasto: vi.fn(async () => {}),
+    bloqueioDoMesDoGasto: vi.fn(async () => null),
   } as never
 }
 
@@ -79,5 +82,58 @@ describe('escolherMesFatura', () => {
     sem.cartaoExiste.mockResolvedValue(false)
     expect((await escolherMesFatura(sem, { transacaoId: ID, mes: '2026-10', cartaoId: CARTAO })).ok).toBe(false)
     expect((await escolherMesFatura(r, { transacaoId: ID, mes: '2026-10', cartaoId: 'xx' })).ok).toBe(false)
+  })
+})
+
+describe('escolherMesGasto', () => {
+  const pix = { descricao: 'Pix enviado | Agência de viagens', valor: -1500, categoria: 'Travel', dataISO: '2026-12-06T12:00:00-03:00' }
+  it('grava o mês escolhido de uma saída da conta corrente', async () => {
+    const r = repo(pix)
+    expect(await escolherMesGasto(r, { transacaoId: ID, mes: '2026-11' })).toEqual({ ok: true })
+    expect(r.gravarMesGasto).toHaveBeenCalledWith('casa', ID, '2026-11')
+  })
+  it('recusa mês fora da faixa, igual ao real ou mal escrito', async () => {
+    for (const mes of ['2026-12', '2025-11', '2026-13', 'novembro', 202611, undefined]) {
+      const r = repo(pix)
+      expect((await escolherMesGasto(r, { transacaoId: ID, mes })).ok).toBe(false)
+      expect(r.gravarMesGasto).not.toHaveBeenCalled()
+    }
+  })
+  it('recusa id inválido, sem acesso, lançamento inexistente, entrada, cartão e lançamento manual', async () => {
+    expect((await escolherMesGasto(repo(pix), { transacaoId: 'x', mes: '2026-11' })).ok).toBe(false)
+    expect((await escolherMesGasto(repo(pix, null), { transacaoId: ID, mes: '2026-11' })).ok).toBe(false)
+    expect((await escolherMesGasto(repo(null), { transacaoId: ID, mes: '2026-11' })).ok).toBe(false)
+    for (const t of [{ ...pix, valor: 1500 }, { ...pix, contaTipo: 'CREDIT' as const }, { ...pix, manual: true }, { ...pix, descricao: 'Pagamento de fatura', categoria: 'Credit card payment' }]) {
+      const r = repo(t)
+      expect((await escolherMesGasto(r, { transacaoId: ID, mes: '2026-11' })).ok).toBe(false)
+      expect(r.gravarMesGasto).not.toHaveBeenCalled()
+    }
+  })
+  it('recusa com aviso quando já está ligado a uma conta a pagar, dividido ou marcado como dinheiro da casa', async () => {
+    for (const bloqueio of ['conta', 'divisao', 'interna'] as const) {
+      const r = repo(pix)
+      r.bloqueioDoMesDoGasto.mockResolvedValue(bloqueio)
+      const res = await escolherMesGasto(r, { transacaoId: ID, mes: '2026-11' })
+      expect(res.ok).toBe(false)
+      expect(r.gravarMesGasto).not.toHaveBeenCalled()
+    }
+  })
+  it('falha do banco vira mensagem em português, sem vazar detalhe', async () => {
+    const r = repo(pix)
+    r.gravarMesGasto.mockRejectedValue(new Error('segredo'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await escolherMesGasto(r, { transacaoId: ID, mes: '2026-11' })
+    spy.mockRestore()
+    expect(res).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
+  })
+})
+
+describe('desfazerMesGasto', () => {
+  it('apaga a marca e exige acesso', async () => {
+    const r = repo()
+    expect(await desfazerMesGasto(r, { transacaoId: ID })).toEqual({ ok: true })
+    expect(r.apagarMesGasto).toHaveBeenCalledWith(ID)
+    expect((await desfazerMesGasto(repo({}, null), { transacaoId: ID })).ok).toBe(false)
+    expect((await desfazerMesGasto(repo(), { transacaoId: 'x' })).ok).toBe(false)
   })
 })

@@ -1,8 +1,9 @@
 import { detectarParcela } from './cartao'
 import { podeMarcarProjeto, type MarcaProjeto } from '@/lib/projetos/gastos'
 import { podeMarcarVeiculo, type MarcaVeiculo } from '@/lib/veiculos/gastos'
-import { classificar, diaLocal, horaDoLancamento } from './classificar'
+import { classificar, diaLocal, horaDoLancamento, mesLocal } from './classificar'
 import type { TipoDoLancamento } from './contas-a-pagar-da-saida'
+import { podeMoverMes } from './mes-do-gasto'
 import { rotuloOriginal } from './moeda'
 import { nomeDaPessoa, type Interna } from './interna'
 import type { Natureza, ParteDividida, RegraUsuario, TransacaoBruta } from './tipos'
@@ -49,6 +50,10 @@ export type LinhaExtrato = {
   reservada: boolean
   // Dia em que reaparece, se foi a própria pessoa que escondeu (selo "Oculta até dd/mm").
   ocultaAte: string | null
+  // Dá para dizer que este gasto é de outro mês (ou voltar ao mês real): saída da conta corrente que veio do banco.
+  moverMes: boolean
+  // Mês (AAAA-MM) escolhido pela pessoa, se movida; o dia continua o real.
+  mesGasto: string | null
 }
 
 export type DiaExtrato = {
@@ -82,7 +87,8 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
     return { t, c, dia: diaLocal(t.data) }
   })
 
-  const doMes = itens.filter((i) => i.c.mes === mes)
+  // Extrato e saldo seguem a data real; o mês escolhido em "Esse gasto é de outro mês" só vale para gráficos, categorias e orçamentos.
+  const doMes = itens.filter((i) => mesLocal(i.t.data) === mes)
   const porDia = new Map<string, typeof doMes>()
   for (const i of doMes) porDia.set(i.dia, [...(porDia.get(i.dia) ?? []), i])
 
@@ -120,6 +126,8 @@ export function montarExtrato(transacoes: TransacaoBruta[], mes: string, saldoAt
           dividivel: !t.reservada && !t.interna && !t.estimativa && (c.natureza === 'gasto' || (t.contaTipo === 'BANK' && c.fluxo > 0 && (c.natureza === 'entrada' || c.natureza === 'transferencia_propria'))),
           reservada: Boolean(t.reservada),
           ocultaAte: t.ocultaAte ?? null,
+          moverMes: podeMoverMes(t, c),
+          mesGasto: t.mesCompetencia ?? null,
         }))
         .sort((a, b) => Math.abs(b.fluxo) - Math.abs(a.fluxo))
       for (const l of linhas) {

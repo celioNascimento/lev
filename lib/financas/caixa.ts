@@ -63,7 +63,8 @@ export function resumoCaixa(
   for (const t of transacoes) {
     if (t.contaTipo !== 'BANK') continue
     const c = classificar(t, regras)
-    if (c.mes !== mes) continue
+    // O Caixa é o dinheiro que saiu da conta: vale a data real, mesmo que a pessoa tenha movido o gasto de mês.
+    if (mesLocal(t.data) !== mes) continue
     if (c.natureza === 'entrada') entrou += c.fluxo
     else if (c.natureza === 'gasto') saiu -= c.fluxo
   }

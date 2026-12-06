@@ -96,7 +96,7 @@ export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Cla
     sub,
     natureza,
     fluxo,
-    mes: mesLocal(t.data),
+    mes: t.mesCompetencia ?? mesLocal(t.data),
     porRegra: Boolean(regra),
     categoriaRenda: natureza === 'entrada' ? (regraRenda?.grupo ?? rendaDaCategoria(t.categoria) ?? SEM_CATEGORIA_RENDA) : null,
     rendaPorRegra: Boolean(regraRenda),
