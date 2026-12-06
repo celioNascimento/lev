@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // O app Android (Capacitor) e os arquivos gerados por ele não são código do site.
+    "android/**",
+    "capacitor/www/**",
   ]),
 ]);
 
