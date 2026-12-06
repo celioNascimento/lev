@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status (09/12): **PRs 1, 1b, 1c, 2, 3a, 3b e 4 já estão na `main`** (a última, #240, é a de personalizar). **PR 5** (`feat/widget-aparelhos`, aparelhos e revogação) e **PR 1d** (`feat/widget-mes`, "Como está o mês", empilhada na 5) **enviadas ao GitHub, ainda sem PR aberta e sem merge**. **A migration da PR 5 foi criada e NÃO foi aplicada** (só com o "pode aplicar" do Célio, primeiro na homologação); a PR 1d não tem migration. Próxima: 6 (push FCM).
+Status (09/12): **PRs 1, 1b, 1c, 1d, 2, 3a, 3b, 4 e 5 já estão na `main`** (a 5 e a 1d foram mescladas pelo Célio). **PR 6a** (`feat/widget-push`, servidor do push silencioso) **enviada ao GitHub, ainda sem PR aberta e sem merge**. **As migrations da PR 5 e da 6a foram criadas e NÃO foram aplicadas** (só com o "pode aplicar" do Célio, primeiro na homologação). Próxima: 6b (Android), quando houver projeto Firebase.
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -123,6 +123,27 @@ Decisões do Célio (09/12): os **quatro números** do caixa da aba Mês (Entrou
 3. **Esconder valores**: o cartão mostra "R$ ••••".
 4. Com uma conta de filho: o bloco não aparece na lista.
 
+## PR 6a: push silencioso do widget, lado do servidor (feita localmente, 09/12)
+Decisões do Célio (09/12): o push **só atualiza o widget, em silêncio** (nenhuma notificação, nenhum dado vai pelo Google); eventos: **mudou algo que o widget mostra**, **os avisos que o web push já manda** e **aparelho desconectado por outra pessoa**; token **na tabela `aparelhos_widget`**; cobertura **só pontos centrais** (depois, módulo por módulo, em PRs pequenas); trabalho **dividido: 6a servidor agora, 6b Android depois** (o Célio ainda não tem projeto Firebase).
+
+- **Migration (CRIADA, NÃO APLICADA): `20261209110000_aparelhos_widget_fcm.sql`.** Só duas colunas novas em `aparelhos_widget` (`fcm_token`, `fcm_token_em`, token de 20 a 4096 caracteres). Sem política nova: continua só do servidor. **Só aplicar com "pode aplicar", primeiro na homologação, e depois da migration da PR 5** (que já está na main).
+- **Registro:** `PATCH /api/widget/aparelho` com `{ "fcmToken": "<token>" }` (ou `null` para tirar). Bearer do widget; exige aparelho ativo; grava só no aparelho **desta sessão e desta pessoa** (nunca um id vindo do pedido). Token fora do formato é recusado (400).
+- **Envio:** `services/fcm-envio.ts` fala com o FCM HTTP v1 sem dependência nova (JWT RS256 com `node:crypto`, token de acesso guardado até perto de vencer). Mensagem só de **dados** (`{ tipo: 'atualizar-widget' }`), prioridade alta, validade de 1 h, `collapse_key` (pedidos repetidos viram um). Token morto (404/UNREGISTERED/INVALID_ARGUMENT) é apagado do banco; falha passageira não apaga. O log leva só o código HTTP, nunca o token.
+- **Credencial (SEGREDO, só na Vercel):** `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (do JSON da conta de serviço). **Sem elas o push fica desligado** e tudo segue como antes. Só algumas das três: erro de configuração dizendo quais faltam (sem valores) e o push fica desligado.
+- **Gatilhos (pontos centrais):** desconectar aparelho pelo site (o aparelho desconectado relê na hora e mostra "Toque para conectar"); crons `avisar-contas`, `avisar-aniversarios`, `sincronizar` e `sincronizar-pendentes` (esse só quando havia pendentes), depois de rodarem com sucesso, pedem a releitura de **todos** os widgets com token. É "melhor esforço": nada disso pode fazer a ação ou o cron falhar. **Fora desta PR:** ligar compras, contas pagas e outros módulos (PRs pequenas depois, usando `pedirAtualizacaoDosWidgets(userIds?)` em `services/widget-push.ts`).
+- **Privacidade:** o token sai da exportação "Meus dados" (como o `sessao_id`) e entra no `docs/lgpd-inventario.md`. A política de privacidade ainda não cita o aparelho do widget (pendente, junto com o advogado).
+- **Testes:** `lib/widget/push.test.ts`, `services/fcm-envio.test.ts` (inclui conferir a assinatura do JWT com a chave pública), `services/widget-push.test.ts`, casos novos em `app/api/widget/aparelho/route.test.ts`, dos dois crons de aviso e em `tests/migrations.test.ts`.
+
+### O que o Célio faz para ligar (quando quiser; nada disso vai para o chat nem para o Git)
+1. Criar um projeto no Firebase (console.firebase.google.com), um para homologação.
+2. Configurações do projeto > **Contas de serviço** > gerar chave privada (baixa um JSON).
+3. Na Vercel de **homologação** (Settings > Environment Variables): `FIREBASE_PROJECT_ID` = `project_id` do JSON; `FIREBASE_CLIENT_EMAIL` = `client_email`; `FIREBASE_PRIVATE_KEY` = `private_key`. Apagar o JSON do computador depois.
+4. Aplicar a migration na homologação (com o "pode aplicar").
+5. Para a 6b (Android): no mesmo projeto, adicionar o app Android (`com.celionascimento.levia.hml`) e baixar o `google-services.json` para `android/app/` (já ignorado pelo Git).
+
+### Próximo: PR 6b (Android)
+Plugin do Google Services e `firebase-messaging` no Gradle, serviço que recebe a mensagem de dados e dispara a atualização do widget, envio do token pelo `PATCH` depois do pareamento e a cada troca de token, e `DELETE`/`null` ao desconectar. Depende do projeto Firebase e de compilar no Android Studio.
+
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
 
@@ -156,7 +177,7 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, enviada) e 3b (o widget visual, feita localmente em 06/12).**
 4. **Personalizar o widget** (feita localmente, 06/12): tela nativa + item "Widget" nas Configurações do site, escolhas **só no aparelho** (**sem migration**: decidido em 06/12).
 5. **Lista e revogação de aparelhos do widget** (feita localmente, 09/12; **migration criada e NÃO aplicada**: só com "pode aplicar").
-6. Push FCM para atualizar o widget quando algo mudar.
+6. Push FCM para atualizar o widget quando algo mudar. **Dividida em 6a (servidor, feita localmente em 09/12; migration criada e NÃO aplicada) e 6b (Android, depende do projeto Firebase).**
 
 ## Em aberto
 - [x] Troca do TWA por Capacitor aprovada (06/12). O `passagem-mvp-publico.md` do projeto já aponta para este documento; a cópia dele no repo só deve ser atualizada quando a PR 2 do MVP (textos e exclusão pública) for mesclada, para não gerar conflito.

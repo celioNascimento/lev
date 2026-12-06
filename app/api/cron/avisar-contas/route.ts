@@ -1,4 +1,5 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
+import { pedirAtualizacaoDosWidgets } from '@/services/widget-push'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { enviarAvisosDeContas } from '@/services/push'
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
   try {
     const enviar = criarEnviador(lerConfigPush())
     const relatorio = await enviarAvisosDeContas(criarAvisosRepo(criarClienteAdmin()), enviar, diaDeHoje())
+    // As contas do dia mudam o que o widget mostra: pede a releitura (melhor esforço, nunca falha a rota).
+    await pedirAtualizacaoDosWidgets()
     return Response.json({ ok: true, ...relatorio })
   } catch (e) {
     // Mensagens dos nossos services não contêm segredos; mesmo assim, só o texto vai para o log.

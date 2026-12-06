@@ -10,11 +10,13 @@ vi.mock('@/services/aparelhos-widget', () => ({
   aparelhoEstaAtivo: async () => true,
 }))
 vi.mock('@/services/aparelhos-widget-repo', () => ({ criarAparelhosRepo: () => ({}) }))
+const registrarPush = vi.fn()
+vi.mock('@/services/widget-push', () => ({ registrarTokenDoPush: (...a: unknown[]) => registrarPush(...a), criarPushWidgetRepo: () => ({}) }))
 vi.mock('@/lib/supabase/admin', () => ({ criarClienteAdmin: () => ({}) }))
 
-import { DELETE, POST } from './route'
+import { DELETE, PATCH, POST } from './route'
 
-const pedido = (metodo: 'POST' | 'DELETE', auth?: string, corpo?: string) =>
+const pedido = (metodo: 'POST' | 'DELETE' | 'PATCH', auth?: string, corpo?: string) =>
   new Request('http://localhost/api/widget/aparelho', { method: metodo, headers: auth ? { authorization: auth } : {}, body: corpo })
 const LOGIN = { ok: true, usuario: { id: 'u1' }, sessaoId: 'sessao-1' }
 
@@ -22,6 +24,7 @@ beforeEach(() => {
   conferir.mockReset().mockResolvedValue(LOGIN)
   registrar.mockReset().mockResolvedValue({ ok: true, avisos: [] })
   desconectar.mockReset().mockResolvedValue(undefined)
+  registrarPush.mockReset().mockResolvedValue({ ok: true })
 })
 
 describe('POST /api/widget/aparelho', () => {
@@ -100,5 +103,38 @@ describe('DELETE /api/widget/aparelho', () => {
     conferir.mockResolvedValue({ ok: false, erro: 'sem-login' })
     expect((await DELETE(pedido('DELETE', 'Bearer t'))).status).toBe(401)
     expect(desconectar).not.toHaveBeenCalled()
+  })
+})
+
+describe('PATCH /api/widget/aparelho (token do push)', () => {
+  it('sem token: 401', async () => {
+    expect((await PATCH(pedido('PATCH'))).status).toBe(401)
+    expect(registrarPush).not.toHaveBeenCalled()
+  })
+
+  it('exige aparelho ativo (login conferido com o padrão) e guarda o token com o id da sessão do token do widget', async () => {
+    const r = await PATCH(pedido('PATCH', 'Bearer t', JSON.stringify({ fcmToken: 'x'.repeat(40) })))
+    expect(r.status).toBe(200)
+    expect(r.headers.get('cache-control')).toBe('no-store')
+    expect(conferir).toHaveBeenCalledWith('t', expect.anything())
+    expect(registrarPush).toHaveBeenCalledWith(expect.anything(), 'u1', 'sessao-1', 'x'.repeat(40), expect.any(Date))
+  })
+
+  it('null tira o token; corpo sem o campo chega como indefinido (o serviço recusa)', async () => {
+    await PATCH(pedido('PATCH', 'Bearer t', '{"fcmToken":null}'))
+    expect(registrarPush.mock.calls[0][3]).toBeNull()
+    registrarPush.mockResolvedValue({ ok: false, erro: 'ruim' })
+    const r = await PATCH(pedido('PATCH', 'Bearer t', '{}'))
+    expect(registrarPush.mock.calls[1][3]).toBeUndefined()
+    expect(r.status).toBe(400)
+  })
+
+  it.each([
+    ['sem-login', 401],
+    ['aparelho-desconectado', 403],
+  ])('login recusado (%s): %i e nada é gravado', async (erro, status) => {
+    conferir.mockResolvedValue({ ok: false, erro })
+    expect((await PATCH(pedido('PATCH', 'Bearer t', '{"fcmToken":null}'))).status).toBe(status)
+    expect(registrarPush).not.toHaveBeenCalled()
   })
 })

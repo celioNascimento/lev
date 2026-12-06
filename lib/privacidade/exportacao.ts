@@ -124,7 +124,7 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   // Só o fato de haver aviso ligado e quando; o endereço e as chaves do aparelho ficam de fora.
   P('assinaturas_push', 'Avisos no celular', 'conta', ['user_id'], ['id'], ['endpoint', 'p256dh', 'auth']),
   // Nome, modelo e datas do aparelho; o id da sessão fica de fora (é material de segurança).
-  P('aparelhos_widget', 'Aparelhos do widget', 'conta', ['user_id'], ['id'], ['sessao_id']),
+  P('aparelhos_widget', 'Aparelhos do widget', 'conta', ['user_id'], ['id'], ['sessao_id', 'fcm_token']),
 ]
 
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.

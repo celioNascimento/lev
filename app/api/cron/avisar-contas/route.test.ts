@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const enviarAvisosDeContas = vi.fn()
 vi.mock('@/services/push', () => ({ enviarAvisosDeContas: (...a: unknown[]) => enviarAvisosDeContas(...a) }))
 vi.mock('@/lib/supabase/admin', () => ({ criarClienteAdmin: () => ({}) }))
+const pedirWidgets = vi.fn()
+vi.mock('@/services/widget-push', () => ({ pedirAtualizacaoDosWidgets: (...a: unknown[]) => pedirWidgets(...a) }))
 vi.mock('@/services/push-repo', () => ({ criarAvisosRepo: () => ({}) }))
 
 import { GET } from './route'
@@ -18,6 +20,7 @@ const configurar = () => {
 afterEach(() => {
   vi.unstubAllEnvs()
   enviarAvisosDeContas.mockReset()
+  pedirWidgets.mockReset().mockResolvedValue({ enviados: 0, expirados: 0, falhas: 0 })
 })
 
 describe('GET /api/cron/avisar-contas', () => {
@@ -55,6 +58,18 @@ describe('GET /api/cron/avisar-contas', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ ok: true, itens: 2, pessoas: 1, enviados: 1, expiradas: 0, falhas: 0 })
     expect(enviarAvisosDeContas.mock.calls[0][2]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('depois do aviso, pede a releitura dos widgets; se o aviso falhar, não pede', async () => {
+    configurar()
+    enviarAvisosDeContas.mockResolvedValue({ itens: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 })
+    await GET(pedido('Bearer segredo-certo'))
+    expect(pedirWidgets).toHaveBeenCalledTimes(1)
+    pedirWidgets.mockClear()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    enviarAvisosDeContas.mockRejectedValue(new Error('falhou'))
+    await GET(pedido('Bearer segredo-certo'))
+    expect(pedirWidgets).not.toHaveBeenCalled()
   })
 
   it('erro no meio do envio vira 500 genérico, sem vazar a chave privada', async () => {

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const enviar = vi.fn()
 vi.mock('@/services/aniversarios-avisos', () => ({ enviarAvisosDeAniversarios: (...a: unknown[]) => enviar(...a) }))
+const pedirWidgets = vi.fn()
+vi.mock('@/services/widget-push', () => ({ pedirAtualizacaoDosWidgets: (...a: unknown[]) => pedirWidgets(...a) }))
 vi.mock('@/lib/supabase/admin', () => ({ criarClienteAdmin: () => ({}) }))
 vi.mock('@/services/aniversarios-avisos-repo', () => ({ criarAniversariosAvisosRepo: () => ({}) }))
 vi.mock('@/services/quadro-avisos-repo', () => ({ criarAvisadorDoServidor: () => async () => {} }))
@@ -13,6 +15,7 @@ const pedido = (auth?: string) => new Request('http://localhost/api/cron/avisar-
 afterEach(() => {
   vi.unstubAllEnvs()
   enviar.mockReset()
+  pedirWidgets.mockReset().mockResolvedValue({ enviados: 0, expirados: 0, falhas: 0 })
 })
 
 describe('GET /api/cron/avisar-aniversarios', () => {
@@ -35,6 +38,13 @@ describe('GET /api/cron/avisar-aniversarios', () => {
     const r = await GET(pedido('Bearer segredo-certo'))
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ ok: true, casas: 1, avisos: 2 })
+  })
+
+  it('depois do aviso, pede a releitura dos widgets', async () => {
+    vi.stubEnv('CRON_SECRET', 'segredo-certo')
+    enviar.mockResolvedValue({ aniversarios: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 })
+    await GET(pedido('Bearer segredo-certo'))
+    expect(pedirWidgets).toHaveBeenCalledTimes(1)
   })
 
   it('falha interna: 500 sem vazar a mensagem', async () => {

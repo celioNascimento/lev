@@ -125,6 +125,14 @@ describe('migrations', () => {
     expect(/security definer/i.test(semComentarios) && /set search_path = ''/i.test(semComentarios)).toBe(true)
   })
 
+  it('push do widget (PR 6a): só duas colunas novas na tabela do servidor, sem política nova nem comando destrutivo', () => {
+    const texto = sql.find((x) => x.f === '20261209110000_aparelhos_widget_fcm.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    expect(/alter table public\.aparelhos_widget\s+add column if not exists fcm_token text,\s+add column if not exists fcm_token_em timestamptz/i.test(semComentarios)).toBe(true)
+    expect(/create policy|grant\s|drop\s/i.test(semComentarios)).toBe(false)
+    expect(/char_length\(fcm_token\) between 20 and 4096/i.test(semComentarios)).toBe(true)
+  })
+
   it('aparelhos do widget: tabela só do servidor, sem IP, e a função que encerra a sessão só roda com a chave de serviço', () => {
     const texto = sql.find((x) => x.f === '20261209100000_aparelhos_widget.sql')?.texto ?? ''
     const semComentarios = texto.replace(/--.*$/gm, '')

@@ -1,4 +1,5 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
+import { pedirAtualizacaoDosWidgets } from '@/services/widget-push'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { enviarAvisosDeAniversarios } from '@/services/aniversarios-avisos'
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
   try {
     const admin = criarClienteAdmin()
     const relatorio = await enviarAvisosDeAniversarios(criarAniversariosAvisosRepo(admin), criarAvisadorDoServidor(admin), diaDeHoje())
+    await pedirAtualizacaoDosWidgets()
     return Response.json({ ok: true, ...relatorio })
   } catch (e) {
     console.error('Falha no aviso dos aniversários:', e instanceof Error ? e.message : 'erro desconhecido')
