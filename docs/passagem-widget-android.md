@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status: **PR 1 enviada** (`feat/widget-endpoint`, endpoint `/api/widget` + testes) e **PR 1b pronta localmente** (`feat/widget-resumo`, empilhada na PR 1: fichas do resumo), aguardando o push autorizado pelo Célio. Nenhuma migration criada nem aplicada.
+Status: **PR 1** (`feat/widget-endpoint`, endpoint + atenção do dia) e **PR 1b** (`feat/widget-resumo`, fichas do resumo) **enviadas**; **PR 1c pronta localmente** (`feat/widget-cartoes`, empilhada nas anteriores: blocos em cartão), aguardando o push autorizado pelo Célio. As três só viram PR no GitHub na ordem 1, 1b, 1c. Nenhuma migration criada nem aplicada.
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -26,19 +26,22 @@ O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token
 
 - **PR 1b:** `services/home-resumo.ts` (novo) concentra a leitura dos números do resumo (saldo, fatura em aberto, investimentos, falta pagar, falta nos projetos), que saiu de `components/ResumoDaHome.tsx`; a home e o widget usam a mesma leitura. `lib/home/fichas.ts` guarda os tipos das fichas; `lib/widget/fichas.ts` (puro) escolhe quais fichas e em que ordem (padrão do catálogo, só o que o papel vê) e as formata. Com valores escondidos, o número **nem sai do servidor** ("R$ ••••").
 
+- **PR 1c:** `services/home-modulos.ts` (novo) concentra a leitura dos blocos de módulos (lista de compras, veículos, cofre, próximo compromisso), que saiu de `components/ModulosDaHome.tsx`; `horaDeAgora` foi para `lib/home/modulos.ts`. `lib/widget/escolha.ts` (puro) decide os blocos do widget a partir do catálogo da home (padrão = os que vêm ligados; pedido = lista dada, só o que o papel vê); `lib/widget/cartoes.ts` (puro) converte as seções da home e os projetos ativos em cartões. Cada cartão falha sozinho. "Próximos dias" só vai se estiver na escolha; a faixa de urgência vai sempre.
+
 ### Contrato (versão 1)
-`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, fichas: Ficha[], urgentes: Item[], proximos: Item[], escondidos }`, com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }` e `Ficha = { id, rotulo, valor, tom: 'ruim' | null, href }`.
-Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,...` (ordem das fichas; sem o parâmetro vale o padrão do catálogo).
+`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, fichas: Ficha[], cartoes: Cartao[], urgentes: Item[], proximos: Item[], escondidos }`, com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }` `Ficha = { id, rotulo, valor, tom: 'ruim' | null, href }` e `Cartao = { id, titulo, linhas: { rotulo, descricao | null, valor | null, aviso | null, href | null }[] }` (`id`: `projetos-ativos`, `lista-de-compras`, `veiculos`, `cofre`, `proximo-compromisso`).
+Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,veiculos,proximos-dias,...` (blocos e ordem, os mesmos ids da home; sem o parâmetro vale o padrão do catálogo: fichas, projetos ativos e próximos dias; os módulos vêm desligados, como na home).
 
 ## Limites desta PR (ficam para as próximas)
-- Os blocos em formato de **cartão** (projetos ativos, lista de compras, veículos, cofre, próximo compromisso) ficam para a PR 1c, extraindo a leitura do mesmo jeito. "Como está o mês" (entrou/gastou/sobrou) também ainda não está no widget.
+- "Como está o mês" (entrou/gastou/sobrou) ainda não está no widget: não é um bloco da home dinâmica (é da aba Mês). **Pergunta para o Célio:** quer no widget? Se sim, vira a PR 1d.
 - Espaço e "esconder valores" vêm por parâmetro da URL; a tela "Widget" em Configurações (PR 4) passa a guardá-los na conta.
 - O pareamento (login único do widget) ainda não existe: é o lado nativo (PR 2/3).
 
 ## PRs (um por vez, homologação antes de produção)
 1. **Endpoint `/api/widget` + testes** (feita localmente; sem migration).
 1b. Fichas do resumo no endpoint (feita localmente).
-1c. Blocos em cartão no endpoint (projetos ativos, lista de compras, veículos, cofre, próximo compromisso) e, se o Célio quiser, "Como está o mês".
+1c. Blocos em cartão no endpoint (feita localmente).
+1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
 2. Capacitor no repo (projeto `android/`, deep links, ícones/nome Levia, build de homologação com `applicationId` separado) no lugar do TWA.
 3. Widget nativo (Kotlin + Jetpack Glance) só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min).
 4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).

@@ -9,15 +9,19 @@ import { casaIdsDoEspaco } from '@/lib/espaco/espaco'
 import { precisaTrocarSenha } from '@/lib/familia/filho'
 import { ehContaDeTablet } from '@/lib/familia/tablet'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import { horaDeAgora } from '@/lib/home/modulos'
 import { precisaAceitar } from '@/lib/legal/aceite'
 import { exclusaoAgendada } from '@/lib/privacidade/exclusao'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { montarPayloadDoWidget, type PayloadDoWidget } from '@/lib/widget/payload'
 import { nivelDoToken, type OpcoesDoWidget } from '@/lib/widget/requisicao'
-import { fichasDoWidget, ordemDasFichas } from '@/lib/widget/fichas'
+import { cartaoDeProjetos, cartaoDeSecoes, type CartaoDoWidget } from '@/lib/widget/cartoes'
+import { escolherBlocos, type CartaoId } from '@/lib/widget/escolha'
+import { fichasDoWidget } from '@/lib/widget/fichas'
 import { listarCasas } from '@/services/casas-repo'
 import { lerItensDaHome, type ClientesDaHome } from '@/services/home-itens'
-import { lerDadosDasFichas } from '@/services/home-resumo'
+import { secoesDaListaDeCompras, secoesDoCofreDaHome, secoesDoProximoCompromissoDaHome, secoesDosVeiculosDaHome } from '@/services/home-modulos'
+import { lerDadosDasFichas, lerResumoDosProjetos } from '@/services/home-resumo'
 
 export type ResultadoDoWidget =
   | { ok: true; payload: PayloadDoWidget }
@@ -54,6 +58,32 @@ export function estadoDoUsuario(usuario: User, nivel: 'aal1' | 'aal2' | null): E
   }
 }
 
+// Cada cartão falha sozinho: se a leitura der erro, ele some e o resto do widget segue (como na tela inicial).
+async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: string, esconder: boolean): Promise<CartaoDoWidget | null> {
+  try {
+    switch (id) {
+      case 'projetos-ativos':
+        return cartaoDeProjetos(await lerResumoDosProjetos(c.db), esconder)
+      case 'lista-de-compras':
+        return cartaoDeSecoes(id, await secoesDaListaDeCompras(c.dbSemFiltro), esconder)
+      case 'veiculos':
+        return cartaoDeSecoes(id, await secoesDosVeiculosDaHome(c.db, hoje), esconder)
+      case 'cofre':
+        return cartaoDeSecoes(id, await secoesDoCofreDaHome(c.db), esconder)
+      case 'proximo-compromisso':
+        return cartaoDeSecoes(id, await secoesDoProximoCompromissoDaHome(c.dbSemFiltro, hoje, agora), esconder)
+    }
+  } catch (e) {
+    console.error(`falha ao ler o cartão "${id}" para o widget:`, e instanceof Error ? e.message : 'erro desconhecido')
+    return null
+  }
+}
+
+async function lerCartoes(ids: readonly CartaoId[], c: ClientesDaHome, hoje: string, agora: string, esconder: boolean): Promise<CartaoDoWidget[]> {
+  const lidos = await Promise.all(ids.map((id) => lerCartao(id, c, hoje, agora, esconder)))
+  return lidos.flatMap((l) => (l ? [l] : []))
+}
+
 export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, dep: DependenciasDoWidget): Promise<ResultadoDoWidget> {
   const cliente = dep.criarClienteDoToken(token)
   // getUser confere o token com o servidor do Supabase (não confia só na assinatura).
@@ -67,12 +97,15 @@ export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, 
   const clientes: ClientesDaHome = { db: comFiltroDeEspaco(cliente, casaIdsDoEspaco(casas, opcoes.espaco)), dbSemFiltro: cliente, admin: dep.criarAdmin() }
   const agora = dep.agora()
   const lido = await lerItensDaHome({ clientes, usuarioId: data.user.id, espaco: opcoes.espaco, hoje: diaDeHoje() })
-  // As fichas só existem para quem pode ver finanças (o catálogo diz por papel); as leituras já vêm protegidas contra falha.
-  const ordem = ordemDasFichas(opcoes.blocos, lido.papel)
-  const fichas = ordem.length > 0 ? fichasDoWidget(ordem, await lerDadosDasFichas(clientes.db, ordem), opcoes.esconderValores) : []
+  // Os blocos que o widget mostra (o catálogo diz o que cada papel pode ter). As leituras já vêm protegidas contra falha.
+  const escolha = escolherBlocos(opcoes.blocos, lido.papel)
+  const [fichas, cartoes] = await Promise.all([
+    escolha.fichas.length > 0 ? lerDadosDasFichas(clientes.db, escolha.fichas).then((d) => fichasDoWidget(escolha.fichas, d, opcoes.esconderValores)) : [],
+    lerCartoes(escolha.cartoes, clientes, lido.hoje, horaDeAgora(agora), opcoes.esconderValores),
+  ])
 
   return {
     ok: true,
-    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString(), fichas }),
+    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString(), fichas, cartoes, proximosDias: escolha.proximosDias }),
   }
 }

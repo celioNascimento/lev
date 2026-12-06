@@ -1,30 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { DadosDasFichas } from '@/lib/home/fichas'
 import type { ResumoProjetosHome } from '@/lib/projetos/resumo-home'
-import { fichasDoWidget, ordemDasFichas, VALOR_ESCONDIDO } from './fichas'
+import { fichasDoWidget, VALOR_ESCONDIDO } from './fichas'
 
 const projetos: ResumoProjetosHome = { projetos: [{ id: 'p1', nome: 'Reforma', previsto: 10000, gasto: 6000, falta: 4000 }], faltaNoMes: 2300 }
 const tudo: DadosDasFichas = { saldoContas: 3402.86, fatura: 1250, investimentos: 15000, projetos, contasAPagar: { falta: 860, atrasadas: 0 } }
 const sem: DadosDasFichas = { saldoContas: null, fatura: null, investimentos: null, projetos: null, contasAPagar: null }
 const ORDEM = ['saldo', 'fatura', 'falta-pagar', 'investimentos', 'falta-projetos'] as const
-
-describe('ordemDasFichas', () => {
-  it('sem pedido, vale o padrão do catálogo para adulto', () => {
-    expect(ordemDasFichas(null, 'adulto')).toEqual([...ORDEM])
-  })
-  it('filho e tablet não veem finanças', () => {
-    expect(ordemDasFichas(null, 'filho')).toEqual([])
-    expect(ordemDasFichas(['saldo'], 'filho')).toEqual([])
-    expect(ordemDasFichas(null, 'quadro')).toEqual([])
-  })
-  it('respeita a ordem pedida, sem repetir e ignorando o que não existe', () => {
-    expect(ordemDasFichas(['investimentos', 'saldo', 'saldo', 'cofre', 'xyz'], 'adulto')).toEqual(['investimentos', 'saldo'])
-  })
-  it('pedido sem nada válido volta ao padrão', () => {
-    expect(ordemDasFichas(['xyz', 'proximos-dias'], 'adulto')).toEqual([...ORDEM])
-    expect(ordemDasFichas([], 'adulto')).toEqual([...ORDEM])
-  })
-})
 
 describe('fichasDoWidget', () => {
   it('formata valor, rótulo e destino de cada ficha, na ordem pedida', () => {

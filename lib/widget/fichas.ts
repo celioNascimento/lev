@@ -2,9 +2,7 @@
 // O widget recebe o texto pronto; com os valores escondidos, o número nem sai do servidor.
 
 import { formatarReais } from '@/lib/financas/formatar'
-import { ehFicha, FICHAS, type DadosDasFichas, type FichaId } from '@/lib/home/fichas'
-import { defDoBloco } from '@/lib/home/blocos'
-import type { PapelQuadro } from '@/lib/quadro/compras'
+import type { DadosDasFichas, FichaId } from '@/lib/home/fichas'
 
 export type FichaDoWidget = {
   id: FichaId
@@ -17,16 +15,6 @@ export type FichaDoWidget = {
 }
 
 export const VALOR_ESCONDIDO = 'R$ ••••'
-
-// Quais fichas o widget mostra e em que ordem. Sem pedido (nulo), vale o padrão do catálogo: as fichas que vêm ligadas, na ordem dele.
-// Com pedido, vale a lista dada, sem repetir e só com o que existe e o papel pode ver. Se nada do pedido servir, volta ao padrão.
-export function ordemDasFichas(pedidas: readonly string[] | null, papel: PapelQuadro): FichaId[] {
-  const doPapel = FICHAS.filter((id) => defDoBloco(id)?.papeis.includes(papel))
-  const padrao = doPapel.filter((id) => defDoBloco(id)?.padraoLigado)
-  if (pedidas === null) return padrao
-  const validas = [...new Set(pedidas)].filter(ehFicha).filter((id) => doPapel.includes(id))
-  return validas.length > 0 ? validas : padrao
-}
 
 // Ficha sem dado (sem conta, sem cartão, sem projeto ativo) não aparece, como na tela inicial.
 export function fichasDoWidget(ordem: readonly FichaId[], dados: DadosDasFichas, esconderValores: boolean): FichaDoWidget[] {

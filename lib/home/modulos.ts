@@ -16,6 +16,9 @@ export const ROTA_VEICULOS = '/veiculos'
 export const ROTA_COFRE = '/cofre'
 export const ROTA_AGENDA = '/quadro'
 
+// Hora de agora ("HH:MM") no fuso de São Paulo, para o compromisso de hoje que já passou não aparecer como "próximo".
+export const horaDeAgora = (agora: Date = new Date()): string => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(agora)
+
 // Lista de compras: o que falta comprar, o mais antigo primeiro (como na própria lista). Sempre devolve o card: lista vazia diz isso e leva à tela.
 export function secoesDeCompras(itens: readonly ItemCompra[], limite = LIMITE_DO_MODULO): SecaoLista[] {
   const abertos = itens.filter((i) => !i.comprado).sort((a, b) => a.criadaEm.localeCompare(b.criadaEm))

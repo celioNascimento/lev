@@ -1,11 +1,12 @@
 // O que o widget do Android recebe: regras puras (sem banco, sem rede, sem React).
 // O widget é "burro": só desenha este JSON. Quem decide o que entra, a ordem e o que fica escondido é o servidor.
 // Cobre a atenção do dia (a faixa de urgência e os "próximos dias") e as fichas do resumo (saldo, fatura, falta pagar...).
-// Os blocos em formato de cartão (projetos ativos, lista de compras, veículos...) entram numa próxima etapa.
+// E os cartões (projetos ativos, lista de compras, veículos, cofre, próximo compromisso).
 
 import type { Espaco } from '@/lib/espaco/espaco'
 import { descreverFaixa, ordenarPorUrgencia, rotuloDoDiaAtencao, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
 import { separarComFaixa } from '@/lib/home/faixa'
+import type { CartaoDoWidget } from './cartoes'
 import type { FichaDoWidget } from './fichas'
 
 // Muda só quando o formato quebra o que o widget instalado entende (o widget antigo continua lendo a versão que conhece).
@@ -37,6 +38,8 @@ export type PayloadDoWidget = {
   faixa: { titulo: string; detalhe: string } | null
   // O resumo, na ordem pedida. Vazio quando a pessoa não vê finanças (filho) ou não há dado.
   fichas: FichaDoWidget[]
+  // Os cartões, na ordem pedida. Vazio quando não há o que mostrar.
+  cartoes: CartaoDoWidget[]
   urgentes: ItemDoWidget[]
   proximos: ItemDoWidget[]
   // Quantos itens ficaram de fora do limite, nas duas listas somadas.
@@ -55,6 +58,9 @@ export type EntradaDoPayload = {
   esconderValores: boolean
   geradoEm: string
   fichas?: readonly FichaDoWidget[]
+  cartoes?: readonly CartaoDoWidget[]
+  // O bloco "Próximos dias" está ligado? (padrão: sim). A faixa de urgência vai sempre.
+  proximosDias?: boolean
 }
 
 function paraWidget(i: ItemAtencao, hoje: string, esconder: boolean): ItemDoWidget {
@@ -75,6 +81,7 @@ export function montarPayloadDoWidget(e: EntradaDoPayload): PayloadDoWidget {
   const { urgentes, proximos } = separarComFaixa(e.itens, e.hoje, e.fora)
   const urgentesOrdenados = ordenarPorUrgencia(urgentes)
   const proximosOrdenados = ordenarPorUrgencia(proximos)
+  const mostrarProximos = e.proximosDias ?? true
   return {
     versao: VERSAO_DO_WIDGET,
     geradoEm: e.geradoEm,
@@ -83,8 +90,9 @@ export function montarPayloadDoWidget(e: EntradaDoPayload): PayloadDoWidget {
     valoresEscondidos: e.esconderValores,
     faixa: descreverFaixa(urgentesOrdenados, e.hoje),
     fichas: [...(e.fichas ?? [])],
+    cartoes: [...(e.cartoes ?? [])],
     urgentes: urgentesOrdenados.slice(0, LIMITE_URGENTES).map((i) => paraWidget(i, e.hoje, e.esconderValores)),
-    proximos: proximosOrdenados.slice(0, LIMITE_PROXIMOS).map((i) => paraWidget(i, e.hoje, e.esconderValores)),
-    escondidos: Math.max(0, urgentesOrdenados.length - LIMITE_URGENTES) + Math.max(0, proximosOrdenados.length - LIMITE_PROXIMOS),
+    proximos: mostrarProximos ? proximosOrdenados.slice(0, LIMITE_PROXIMOS).map((i) => paraWidget(i, e.hoje, e.esconderValores)) : [],
+    escondidos: Math.max(0, urgentesOrdenados.length - LIMITE_URGENTES) + (mostrarProximos ? Math.max(0, proximosOrdenados.length - LIMITE_PROXIMOS) : 0),
   }
 }
