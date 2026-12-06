@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Só no build de homologação (debug): um segundo ícone "Widget HML" abre a tela de pareamento, para testar antes de o widget existir (PR 3b). -->
+        <activity-alias
+            android:name=".AtalhoDoPareamento"
+            android:targetActivity=".widget.PareamentoActivity"
+            android:label="@string/atalho_widget"
+            android:icon="@mipmap/ic_launcher"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

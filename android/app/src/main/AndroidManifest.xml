@@ -34,6 +34,12 @@
 
         </activity>
 
+        <!-- Tela nativa de pareamento do widget (login único + 2FA). Não é aberta de fora: a PR 3b liga o widget a ela. -->
+        <activity
+            android:name=".widget.PareamentoActivity"
+            android:label="Widget do Levia"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

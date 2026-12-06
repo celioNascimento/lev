@@ -7,15 +7,39 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// ---- Configuração do widget (PR 3a) ----
+// Os três endereços entram no app em tempo de build, nunca no código. Nenhum é segredo (a chave é a "publicável", feita para ir em app),
+// mas ficam fora do Git: o Supabase vem de android/local.properties (levia.supabaseUrl, levia.supabasePublishableKey) ou das variáveis de
+// ambiente NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; o site vem do `npx cap sync` (capacitor.config.json).
+// Faltando algum, o app compila e a tela do widget avisa o que falta.
+def propriedadeLocal = { String chave, String ambiente ->
+    def props = new Properties()
+    def arquivo = rootProject.file('local.properties')
+    if (arquivo.exists()) arquivo.withInputStream { props.load(it) }
+    return (props.getProperty(chave) ?: System.getenv(ambiente) ?: '').trim()
+}
+def enderecoDoSite = {
+    def arquivo = file('src/main/assets/capacitor.config.json')
+    if (!arquivo.exists()) return ''
+    return (new groovy.json.JsonSlurper().parse(arquivo)?.server?.url ?: '').toString().trim()
+}
+def paraBuildConfig = { String valor -> '"' + valor.replaceAll('["\\\\\\s]', '') + '"' }
+
 android {
     namespace = "com.celionascimento.levia"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "com.celionascimento.levia"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        buildConfigField "String", "SUPABASE_URL", paraBuildConfig(propriedadeLocal('levia.supabaseUrl', 'NEXT_PUBLIC_SUPABASE_URL'))
+        buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", paraBuildConfig(propriedadeLocal('levia.supabasePublishableKey', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'))
+        buildConfigField "String", "SITE_URL", paraBuildConfig(enderecoDoSite())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -43,6 +67,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Só a API de árvore (JsonParser/JsonObject), sem reflexão: segura com o R8 do build de release.
+    implementation "com.google.code.gson:gson:2.11.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
