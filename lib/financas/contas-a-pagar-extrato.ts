@@ -56,6 +56,14 @@ export function categoriaCombina(conta: { grupo: string; sub: string | null }, s
   return igual(conta.sub, saida.sub) ? 'exata' : null
 }
 
+// A saída serve a esta conta? Cada saída tem a sua folga: larga se a categoria combina, a de sempre se não.
+export function saidaServeConta(o: { grupo: string; sub: string | null; vencimento: string; valorEstimado: number }, s: SaidaDoExtrato): boolean {
+  const categoria = categoriaCombina(o, s)
+  const tolerancia = categoria === 'exata' ? TOLERANCIA_MESMA_CATEGORIA : categoria === 'grupo' ? TOLERANCIA_SO_GRUPO : TOLERANCIA_DO_ESTIMADO
+  const janela = categoria ? JANELA_DIAS_MESMA_CATEGORIA : JANELA_DIAS_EXTRATO
+  return Math.abs(s.valor - o.valorEstimado) <= o.valorEstimado * tolerancia + 0.005 && diasEntre(s.dia, o.vencimento) <= janela
+}
+
 type Pedido = {
   ocorrencias: OcorrenciaConta[]
   saidas: SaidaDoExtrato[]
@@ -85,14 +93,8 @@ export function acharCorrespondencias({ ocorrencias, saidas, vinculadas, recusad
   }
 
   for (const o of [...ocorrencias].sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1))) {
-    if (o.pagamento) continue
-    // Cada saída tem a sua folga: larga se a categoria combina, a de sempre se não.
-    const serve = (s: SaidaDoExtrato) => {
-      const categoria = categoriaCombina(o, s)
-      const tolerancia = categoria === 'exata' ? TOLERANCIA_MESMA_CATEGORIA : categoria === 'grupo' ? TOLERANCIA_SO_GRUPO : TOLERANCIA_DO_ESTIMADO
-      const janela = categoria ? JANELA_DIAS_MESMA_CATEGORIA : JANELA_DIAS_EXTRATO
-      return Math.abs(s.valor - o.valorEstimado) <= o.valorEstimado * tolerancia + 0.005 && diasEntre(s.dia, o.vencimento) <= janela
-    }
+    if (o.pagamento || o.situacao === 'no_cartao') continue
+    const serve = (s: SaidaDoExtrato) => saidaServeConta(o, s)
     // Entre as que servem, a de mesma categoria vem primeiro; depois o valor mais próximo e o dia mais próximo.
     const peso = (s: SaidaDoExtrato) => (categoriaCombina(o, s) ? 0 : 1)
     const achada = saidas

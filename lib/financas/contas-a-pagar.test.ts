@@ -4,7 +4,7 @@ import {
   type ContaAPagar, type PagamentoConta,
 } from './contas-a-pagar'
 
-const base: Omit<ContaAPagar, 'id' | 'nome' | 'recorrencia' | 'dia' | 'mes' | 'dataAvulsa'> = { grupo: 'Moradia', sub: null, valorEstimado: 100, inicio: '2026-10', fim: null }
+const base: Omit<ContaAPagar, 'id' | 'nome' | 'recorrencia' | 'dia' | 'mes' | 'dataAvulsa'> = { grupo: 'Moradia', sub: null, valorEstimado: 100, inicio: '2026-10', fim: null, noCartao: false, transacaoOrigemId: null }
 const luz: ContaAPagar = { ...base, id: 'a', nome: 'Luz', recorrencia: 'mensal', dia: 10, mes: null, dataAvulsa: null }
 const ipva: ContaAPagar = { ...base, id: 'b', nome: 'IPVA', recorrencia: 'anual', dia: 20, mes: 12, dataAvulsa: null, valorEstimado: 1500 }
 const conserto: ContaAPagar = { ...base, id: 'c', nome: 'Conserto', recorrencia: 'avulsa', dia: null, mes: null, dataAvulsa: '2026-12-05', valorEstimado: 300, inicio: '2026-12' }
@@ -65,7 +65,7 @@ describe('validarNovaConta', () => {
   const ok = { nome: 'Internet', grupo: 'Moradia', recorrencia: 'mensal', dia: '15', valorEstimado: '99,90' }
   it('aceita mensal e começa no mês de hoje', () => {
     const r = validarNovaConta(ok, '2026-12-04')
-    expect(r).toEqual({ ok: true, valor: { nome: 'Internet', grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia: 15, mes: null, dataAvulsa: null, valorEstimado: 99.9, inicio: '2026-12' } })
+    expect(r).toEqual({ ok: true, valor: { nome: 'Internet', grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia: 15, mes: null, dataAvulsa: null, valorEstimado: 99.9, inicio: '2026-12', noCartao: false, transacaoOrigemId: null } })
   })
   it('anual exige mês; avulsa exige data e pode ser de mês passado', () => {
     expect(validarNovaConta({ ...ok, recorrencia: 'anual' }, '2026-12-04')).toMatchObject({ ok: false })

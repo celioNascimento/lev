@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { ListaLancamentos } from './ListaLancamentos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
-vi.mock('@/app/contas/acoes', () => ({ apagarLancamentoAcao: vi.fn(), criarLancamentoAcao: vi.fn(), atualizarLancamentoAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ criarContaDaSaidaAcao: vi.fn(), vincularAoExtratoAcao: vi.fn(), apagarLancamentoAcao: vi.fn(), criarLancamentoAcao: vi.fn(), atualizarLancamentoAcao: vi.fn() }))
 
-const l = { id: 'l1', contaId: 'c1', conta: 'Dinheiro', descricao: 'Padaria', valor: 12.5, tipo: 'gasto' as const, dia: '2026-11-27', grupo: 'Alimentação', nota: 'pão e leite' }
+const l = { id: 'l1', contaId: 'c1', conta: 'Dinheiro', contaTipo: 'BANK' as const, descricao: 'Padaria', valor: 12.5, tipo: 'gasto' as const, dia: '2026-11-27', grupo: 'Alimentação', nota: 'pão e leite' }
 const props = { contas: [{ id: 'c1', nome: 'Dinheiro' }], grupos: ['Alimentação', 'Outros'], hoje: '2026-11-28' }
 
 describe('ListaLancamentos', () => {
@@ -44,5 +44,19 @@ describe('ListaLancamentos', () => {
     expect(screen.getByRole('dialog', { name: 'Editar lançamento' })).toBeTruthy()
     expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('12,5')
     expect((screen.getByLabelText('Descrição') as HTMLInputElement).value).toBe('Padaria')
+  })
+
+  it('gasto lançado à mão ganha "É uma conta a pagar?" quando há dados; entrada e lista sem dados, não', () => {
+    const dados = { hoje: '2026-11-28', ligadas: [], abertas: [] }
+    const { rerender } = render(<ListaLancamentos lancamentos={[l]} {...props} contaDaSaida={dados} />)
+    expect(screen.getByRole('button', { name: /É uma conta a pagar\?/ })).toBeTruthy()
+    rerender(<ListaLancamentos lancamentos={[{ ...l, tipo: 'entrada' as const }]} {...props} contaDaSaida={dados} />)
+    expect(screen.queryByRole('button', { name: /É uma conta a pagar\?/ })).toBeNull()
+    rerender(<ListaLancamentos lancamentos={[l]} {...props} />)
+    expect(screen.queryByRole('button', { name: /É uma conta a pagar\?/ })).toBeNull()
+  })
+  it('gasto já ligado a uma conta não mostra o botão', () => {
+    render(<ListaLancamentos lancamentos={[l]} {...props} contaDaSaida={{ hoje: '2026-11-28', ligadas: ['l1'], abertas: [] }} />)
+    expect(screen.queryByRole('button', { name: /É uma conta a pagar\?/ })).toBeNull()
   })
 })
