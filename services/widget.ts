@@ -14,6 +14,7 @@ import { precisaAceitar } from '@/lib/legal/aceite'
 import { exclusaoAgendada } from '@/lib/privacidade/exclusao'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { montarPayloadDoWidget, type PayloadDoWidget } from '@/lib/widget/payload'
+import { sessaoIdDoToken } from '@/lib/widget/aparelhos'
 import { nivelDoToken, type OpcoesDoWidget } from '@/lib/widget/requisicao'
 import { cartaoDeProjetos, cartaoDeSecoes, type CartaoDoWidget } from '@/lib/widget/cartoes'
 import { blocosDisponiveis, escolherBlocos, type CartaoId } from '@/lib/widget/escolha'
@@ -27,13 +28,16 @@ export type ResultadoDoWidget =
   | { ok: true; payload: PayloadDoWidget }
   // sem-login: token ausente, vencido ou inválido (o widget deve renovar a sessão ou pedir o pareamento).
   // acesso-bloqueado: a conta existe, mas o app também não abriria a tela inicial (falta o código, aceitar os termos, exclusão pedida, tablet...).
-  | { ok: false; erro: 'sem-login' | 'acesso-bloqueado' }
+  // aparelho-desconectado: o aparelho foi revogado ou não está registrado (PR 5); o widget deve apagar a sessão e pedir para conectar de novo.
+  | { ok: false; erro: 'sem-login' | 'acesso-bloqueado' | 'aparelho-desconectado' }
 
 export type DependenciasDoWidget = {
   // Cliente com o token da pessoa (RLS) e a chave de serviço. Trocáveis nos testes.
   criarClienteDoToken: (token: string) => SupabaseClient
   criarAdmin: () => SupabaseClient
   agora: () => Date
+  // Este aparelho (a sessão do token) está registrado e não foi revogado? Trocável nos testes.
+  aparelhoAtivo: (sessaoId: string | null, agora: Date) => Promise<boolean>
 }
 
 export function criarClienteDoToken(token: string): SupabaseClient {
@@ -84,7 +88,13 @@ async function lerCartoes(ids: readonly CartaoId[], c: ClientesDaHome, hoje: str
   return lidos.flatMap((l) => (l ? [l] : []))
 }
 
-export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, dep: DependenciasDoWidget): Promise<ResultadoDoWidget> {
+// Confere o token do widget: o Supabase reconhece, a conta abriria a tela inicial do app e (PR 5) o aparelho não foi revogado.
+// Serve à leitura do widget e ao registro do aparelho (o registro passa `exigirAparelho: false`, porque ainda não existe).
+export async function conferirLoginDoWidget(
+  token: string,
+  dep: Pick<DependenciasDoWidget, 'criarClienteDoToken' | 'aparelhoAtivo' | 'agora'>,
+  exigirAparelho = true,
+): Promise<{ ok: true; cliente: SupabaseClient; usuario: User; sessaoId: string | null } | { ok: false; erro: 'sem-login' | 'acesso-bloqueado' | 'aparelho-desconectado' }> {
   const cliente = dep.criarClienteDoToken(token)
   // getUser confere o token com o servidor do Supabase (não confia só na assinatura).
   const { data, error } = await cliente.auth.getUser(token)
@@ -93,10 +103,20 @@ export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, 
   const estado = estadoDoUsuario(data.user, nivelDoToken(token))
   if (decidirRota('/', estado).tipo !== 'seguir') return { ok: false, erro: 'acesso-bloqueado' }
 
+  const sessaoId = sessaoIdDoToken(token)
+  if (exigirAparelho && !(await dep.aparelhoAtivo(sessaoId, dep.agora()))) return { ok: false, erro: 'aparelho-desconectado' }
+  return { ok: true, cliente, usuario: data.user, sessaoId }
+}
+
+export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, dep: DependenciasDoWidget): Promise<ResultadoDoWidget> {
+  const login = await conferirLoginDoWidget(token, dep)
+  if (!login.ok) return login
+  const { cliente, usuario } = login
+
   const casas = await listarCasas(cliente)
   const clientes: ClientesDaHome = { db: comFiltroDeEspaco(cliente, casaIdsDoEspaco(casas, opcoes.espaco)), dbSemFiltro: cliente, admin: dep.criarAdmin() }
   const agora = dep.agora()
-  const lido = await lerItensDaHome({ clientes, usuarioId: data.user.id, espaco: opcoes.espaco, hoje: diaDeHoje() })
+  const lido = await lerItensDaHome({ clientes, usuarioId: usuario.id, espaco: opcoes.espaco, hoje: diaDeHoje() })
   // Os blocos que o widget mostra (o catálogo diz o que cada papel pode ter). As leituras já vêm protegidas contra falha.
   const escolha = escolherBlocos(opcoes.blocos, lido.papel)
   const [fichas, cartoes] = await Promise.all([

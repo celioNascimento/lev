@@ -71,4 +71,16 @@ public class FonteDoWidgetTest {
         assertNull(l.payload);
         assertNull(cache.ler());
     }
+
+    @Test
+    public void aparelhoDesconectadoPeloSiteLimpaOCacheENaoMostraDadoAntigo() {
+        conectado();
+        http.responde(200, "{\"versao\":1}").responde(403, "{\"erro\":\"aparelho-desconectado\"}");
+        fonte.atualizar(ClienteWidget.Opcoes.padrao());
+        assertNotNull(cache.ler());
+        Leitura l = fonte.atualizar(ClienteWidget.Opcoes.padrao());
+        assertEquals(ErroDeWidget.Tipo.APARELHO_DESCONECTADO, l.erro);
+        assertNull(l.payload);
+        assertNull(cache.ler());
+    }
 }

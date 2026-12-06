@@ -1,5 +1,7 @@
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { extrairBearer, lerOpcoes } from '@/lib/widget/requisicao'
+import { aparelhoEstaAtivo } from '@/services/aparelhos-widget'
+import { criarAparelhosRepo } from '@/services/aparelhos-widget-repo'
 import { criarClienteDoToken, lerPayloadDoWidget } from '@/services/widget'
 
 // O que o widget do Android lê: a atenção do dia (faixa de urgência e próximos dias) já montada para a pessoa.
@@ -20,6 +22,7 @@ export async function GET(request: Request) {
       criarClienteDoToken,
       criarAdmin: criarClienteAdmin,
       agora: () => new Date(),
+      aparelhoAtivo: (sessaoId, agora) => aparelhoEstaAtivo(criarAparelhosRepo(criarClienteAdmin()), sessaoId, agora),
     })
     if (resultado.ok) return Response.json(resultado.payload, { headers: SEM_CACHE })
     return Response.json({ erro: resultado.erro }, { status: resultado.erro === 'sem-login' ? 401 : 403, headers: SEM_CACHE })

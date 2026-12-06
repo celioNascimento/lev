@@ -141,4 +141,11 @@ public class ModeloDoWidgetTest {
         assertTrue(m.linhas.isEmpty());
         assertEquals("", m.rodape);
     }
+
+    @Test
+    public void aparelhoDesconectadoPeloSitePedeParaConectar() {
+        ModeloDoWidget m = ModeloDoWidget.montar(Leitura.falhou(ErroDeWidget.Tipo.APARELHO_DESCONECTADO, null), Tamanho.MEDIO, SP);
+        assertEquals("Widget desconectado", m.titulo);
+        assertEquals(Acao.RECONECTAR, m.acao);
+    }
 }

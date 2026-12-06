@@ -84,8 +84,8 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
 
 // Rotas que se protegem sozinhas e por isso NÃO passam pela barreira de login: quem chama não tem cookies.
 //  - /api/cron/: o agendador da Vercel (sem sessão). Toda rota nova ali precisa conferir o CRON_SECRET por conta própria.
-//  - /api/widget: o widget do Android, que manda o token da sessão própria dele em "Authorization: Bearer".
+//  - /api/widget e /api/widget/aparelho: o widget do Android, que manda o token da sessão própria dele em "Authorization: Bearer".
 //    A rota confere o token com o Supabase e aplica a mesma decisão de acesso do app (decidirRota) antes de ler qualquer dado.
 export function rotaComSegredoProprio(caminho: string): boolean {
-  return caminho.startsWith('/api/cron/') || caminho === '/api/widget'
+  return caminho.startsWith('/api/cron/') || caminho === '/api/widget' || caminho === '/api/widget/aparelho'
 }

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const ler = vi.fn()
 vi.mock('@/services/widget', () => ({ lerPayloadDoWidget: (...a: unknown[]) => ler(...a), criarClienteDoToken: () => ({}) }))
 vi.mock('@/lib/supabase/admin', () => ({ criarClienteAdmin: () => ({}) }))
+vi.mock('@/services/aparelhos-widget-repo', () => ({ criarAparelhosRepo: () => ({}) }))
+vi.mock('@/services/aparelhos-widget', () => ({ aparelhoEstaAtivo: async () => true }))
 
 import { GET } from './route'
 
@@ -35,6 +37,13 @@ describe('GET /api/widget', () => {
     const r = await GET(pedido('Bearer t'))
     expect(r.status).toBe(403)
     expect(await r.json()).toEqual({ erro: 'acesso-bloqueado' })
+  })
+
+  it('aparelho revogado ou sem registro: 403 com o motivo certo', async () => {
+    ler.mockResolvedValue({ ok: false, erro: 'aparelho-desconectado' })
+    const r = await GET(pedido('Bearer t'))
+    expect(r.status).toBe(403)
+    expect(await r.json()).toEqual({ erro: 'aparelho-desconectado' })
   })
 
   it('tudo certo: 200, sem cache, e as opções da busca chegam ao service', async () => {

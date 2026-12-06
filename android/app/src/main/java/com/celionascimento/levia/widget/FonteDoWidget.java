@@ -30,8 +30,8 @@ public final class FonteDoWidget {
             return Leitura.nova(payload);
         } catch (ErroDeWidget e) {
             // Sessão encerrada pelo servidor ou conta bloqueada: dado antigo não deve continuar na tela.
-            if (e.tipo == ErroDeWidget.Tipo.SESSAO_EXPIRADA || e.tipo == ErroDeWidget.Tipo.ACESSO_BLOQUEADO) limpar();
-            return Leitura.falhou(e.tipo, e.tipo == ErroDeWidget.Tipo.SESSAO_EXPIRADA || e.tipo == ErroDeWidget.Tipo.ACESSO_BLOQUEADO ? null : lerCache());
+            if (e.tipo.encerraConexao()) limpar();
+            return Leitura.falhou(e.tipo, e.tipo.encerraConexao() ? null : lerCache());
         }
     }
 
