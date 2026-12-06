@@ -40,6 +40,9 @@ type Props = {
   acoes?: SecaoMenu[]
   // Uma linha no fim do ⋮ que abre uma folha com este conteúdo (ex.: as configurações do projeto).
   painel?: PainelDoMenu
+  // O chip do espaço (Tudo/Meu/Família), ao lado do ⋮: passe `<EspacoNaBarra />`. Só nas telas que leem os dados pelo espaço; some sozinho quando a pessoa tem uma casa só.
+  // É um encaixe (e não um import aqui) porque o chip é de servidor e este cabeçalho também roda dentro de telas de cliente.
+  espaco?: ReactNode
   // Dentro do card, depois dos números (atalhos, avisos).
   children?: ReactNode
 }
@@ -49,7 +52,7 @@ const tons = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho' } as const
 // Cabeçalho das telas dos módulos: uma barra limpa, sem a marca (quem está aqui já sabe que é o Levia).
 // ☰ menu do Levia (+ seta de voltar nas telas internas) · título ou troca de mês · ⋮ ações da tela.
 // Números e gráfico, quando há, ficam num card logo abaixo da barra.
-export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, painel, children }: Props) {
+export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false, modulo = 'contas', valor, detalhes = [], colunas, mes, grafico, voltar, acoes, painel, espaco, children }: Props) {
   const link = (m: string) => `${mes?.rota}?mes=${m}${mes?.consulta ? `&${mes.consulta}` : ''}`
   const temNumero = valor !== undefined || Boolean(colunas)
   const titulo = tituloDado ?? (temNumero ? NOME_DO_MODULO[modulo] : rotulo)
@@ -83,7 +86,8 @@ export function CabecalhoModulo({ rotulo, titulo: tituloDado, mesAbaixo = false,
               <h1 className="max-w-56 truncate text-center text-xl font-medium sm:max-w-sm">{titulo}</h1>
             )}
 
-            <div className="flex items-center justify-end">
+            <div className="flex items-center justify-end gap-1">
+              {espaco}
               <MenuAcoes modulo={modulo} acoes={acoes} painel={painel} />
             </div>
           </div>

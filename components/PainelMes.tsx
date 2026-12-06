@@ -1,5 +1,6 @@
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
+import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { VisaoGeral } from '@/components/VisaoGeral'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
@@ -72,6 +73,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
           saldos={saldos}
           serie={serie}
+          espaco={<EspacoNaBarra />}
         />
       ) : (
         <CabecalhoModulo
@@ -79,6 +81,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
           colunas={saldos ? colunasDe(saldos) : undefined}
           mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
+          espaco={<EspacoNaBarra />}
         />
       )}
 

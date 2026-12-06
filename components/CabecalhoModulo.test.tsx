@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CabecalhoModulo } from './CabecalhoModulo'
 
+// O chip de verdade é um componente de servidor assíncrono; aqui entra um botão no encaixe, só para ver onde ele aparece.
+const chipDeTeste = <button type="button">Chip do espaço</button>
+
 describe('CabecalhoModulo: troca de mês', () => {
   it('em outro mês, o atalho "Hoje" volta ao mês atual e mantém o resto da consulta', () => {
     render(<CabecalhoModulo rotulo="Cartão" mes={{ atual: '2026-10', hoje: '2026-11', rota: '/contas/cartao', consulta: 'grupo=Mercado' }} />)
@@ -97,5 +100,25 @@ describe('CabecalhoModulo: card dos números', () => {
   it('sem número, gráfico nem conteúdo, não há card', () => {
     render(<CabecalhoModulo rotulo="Categorias" />)
     expect(screen.queryByRole('region')).toBeNull()
+  })
+})
+
+describe('CabecalhoModulo: chip do espaço', () => {
+  it('com o encaixe `espaco`, o chip aparece na barra, antes do ⋮', () => {
+    render(<CabecalhoModulo rotulo="Investimentos" espaco={chipDeTeste} />)
+    const chip = screen.getByRole('button', { name: 'Chip do espaço' })
+    const mais = screen.getByRole('button', { name: 'Mais ações' })
+    expect(chip.compareDocumentPosition(mais) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sem o encaixe `espaco`, não há chip (telas de configuração e de detalhe ficam como estavam)', () => {
+    render(<CabecalhoModulo rotulo="Investimentos" />)
+    expect(screen.queryByRole('button', { name: 'Chip do espaço' })).toBeNull()
+  })
+
+  it('o chip convive com a troca de mês, sem tirar as setas', () => {
+    render(<CabecalhoModulo rotulo="Mês" espaco={chipDeTeste} mes={{ atual: '2026-12', hoje: '2026-12', rota: '/contas' }} />)
+    expect(screen.getByRole('button', { name: 'Chip do espaço' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
   })
 })

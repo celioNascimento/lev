@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { TrioDeValores } from '@/components/TrioDeValores'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { LISTA_CARTAO } from '@/lib/listas-contas'
 import { ResumoCartao, type LimiteCartao } from '@/components/ResumoCartao'
@@ -54,6 +55,7 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
         mesAbaixo
         valor={formatarReais(topo.valor)}
         mes={mes ? { atual: mes.atual, hoje: mes.hoje, rota: '/contas/cartao', limite: mes.limite } : undefined}
+        espaco={<EspacoNaBarra />}
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {cartoes.length === 0 ? (

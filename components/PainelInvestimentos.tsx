@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { NotaAplicado } from '@/components/NotaAplicado'
 import { corDaPosicao, RoscaProporcoes } from '@/components/RoscaProporcoes'
@@ -27,6 +28,7 @@ export function PainelInvestimentos({ painel }: { painel: Dados }) {
           { rotulo: 'Total investido', valor: formatarReais(painel.total) },
           { rotulo: 'Lucro', valor: comSinal(painel.lucro), tom: painel.lucro >= 0 ? 'bom' : 'ruim' },
         ]}
+        espaco={<EspacoNaBarra />}
       >
         <NotaAplicado painel={painel} />
       </CabecalhoModulo>
