@@ -764,3 +764,8 @@ Regras:
 - **E-mail do canal de privacidade e de suporte** continua `celio.gih@gmail.com` (provisório; aparece em público). Trocar por um endereço dedicado exige aumentar a versão de novo.
 - Testes: `lib/legal/legal.test.ts`, `app/como-excluir-conta/page.test.tsx`, `lib/auth/rotas.test.ts`.
 
+## 31. Investimentos sai da barra de abas e vai para o ☰ (feat/investimentos-no-menu, 06/12/2026)
+- A barra de baixo de Contas (`components/BarraAbas.tsx`) passou de cinco para **quatro abas**: Mês, Pagar, Cartão e Saúde. A tela `/contas/investimentos` (e `/contas/investimentos/[instituicao]`) **continua existindo**; ela é aberta pela linha **Investimentos** do menu ☰ (`MENU_LEV` em `lib/menu-lev.ts`, logo abaixo de Contas, ícone de evolução). O bloco de Investimentos da tela Início também segue levando a ela.
+- Efeito colateral: o botão redondo "+" de lançar à mão só aparece nas telas das abas, então deixou de aparecer em `/contas/investimentos`.
+- Testes: `BarraAbas.test.tsx`, `menu-lev.test.ts`.
+

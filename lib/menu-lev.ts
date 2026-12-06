@@ -14,6 +14,8 @@ export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 export const ROTA_OUTRO_APARELHO = ROTAS_CONFIG.outroAparelho
 // Onde cada pessoa liga, desliga e move os blocos da tela inicial.
 export const ROTA_PERSONALIZAR_INICIO = '/personalizar'
+// Investimentos saiu da barra de abas de Contas (06/12/2026) e passou a ser aberto pelo ☰.
+export const ROTA_INVESTIMENTOS = '/contas/investimentos'
 
 export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
 
@@ -26,6 +28,7 @@ export const MENU_LEV: SecaoMenu[] = [
     itens: [
       { rotulo: 'Início', href: '/', icone: 'inicio' },
       { rotulo: 'Contas', href: rotaDe('banco'), icone: 'contas' },
+      { rotulo: 'Investimentos', href: ROTA_INVESTIMENTOS, icone: 'evolucao' },
       { rotulo: 'Projetos', href: rotaDe('planejamento'), icone: 'projetos' },
       { rotulo: 'Veículos', href: rotaDe('veiculo'), icone: 'veiculo' },
       { rotulo: 'Cofre de senhas', href: rotaDe('cofre'), icone: 'cofre' },
