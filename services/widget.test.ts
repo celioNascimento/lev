@@ -6,8 +6,19 @@ import { VERSAO_DOCUMENTOS } from '@/lib/legal/versoes'
 const lerItens = vi.fn()
 const listarCasas = vi.fn()
 const lerFichas = vi.fn()
+const lerProjetos = vi.fn()
+const compras = vi.fn()
+const veiculos = vi.fn()
+const cofre = vi.fn()
+const proximo = vi.fn()
 vi.mock('@/services/home-itens', () => ({ lerItensDaHome: (...a: unknown[]) => lerItens(...a) }))
-vi.mock('@/services/home-resumo', () => ({ lerDadosDasFichas: (...a: unknown[]) => lerFichas(...a) }))
+vi.mock('@/services/home-resumo', () => ({ lerDadosDasFichas: (...a: unknown[]) => lerFichas(...a), lerResumoDosProjetos: (...a: unknown[]) => lerProjetos(...a) }))
+vi.mock('@/services/home-modulos', () => ({
+  secoesDaListaDeCompras: (...a: unknown[]) => compras(...a),
+  secoesDosVeiculosDaHome: (...a: unknown[]) => veiculos(...a),
+  secoesDoCofreDaHome: (...a: unknown[]) => cofre(...a),
+  secoesDoProximoCompromissoDaHome: (...a: unknown[]) => proximo(...a),
+}))
 vi.mock('@/services/casas-repo', () => ({ listarCasas: (...a: unknown[]) => listarCasas(...a) }))
 
 import { lerPayloadDoWidget, type DependenciasDoWidget } from './widget'
@@ -23,12 +34,17 @@ function dependencias(retorno: { user: User | null; error?: unknown }): { dep: D
   const cliente = { auth: { getUser } } as unknown as SupabaseClient
   return { getUser, dep: { criarClienteDoToken: () => cliente, criarAdmin: () => ({}) as SupabaseClient, agora: () => new Date('2026-12-06T18:00:00.000Z') } }
 }
-const opcoes = { espaco: 'familia' as const, esconderValores: false, blocos: null }
+const opcoes = { espaco: 'familia' as const, esconderValores: false, blocos: null as string[] | null }
 
 beforeEach(() => {
   lerItens.mockReset().mockResolvedValue({ itens: [item], hoje: '2026-12-06', fora: [], papel: 'adulto' })
   listarCasas.mockReset().mockResolvedValue([{ id: 'c1', tipo: 'familia' }])
   lerFichas.mockReset().mockResolvedValue({ saldoContas: 3402.86, fatura: null, investimentos: null, projetos: null, contasAPagar: null })
+  lerProjetos.mockReset().mockResolvedValue(null)
+  compras.mockReset().mockResolvedValue([{ titulo: 'Lista de compras · 1 item', itens: [{ rotulo: 'Leite', href: '/quadro/compras', icone: 'lista' }] }])
+  veiculos.mockReset().mockResolvedValue([{ titulo: 'Veículos', itens: [{ rotulo: 'Onix', href: '/veiculos/v1', icone: 'veiculo' }] }])
+  cofre.mockReset().mockResolvedValue([{ titulo: null, itens: [{ rotulo: 'Cofre de senhas', descricao: '3 itens guardados', href: '/cofre', icone: 'cofre' }] }])
+  proximo.mockReset().mockResolvedValue(null)
 })
 
 describe('lerPayloadDoWidget', () => {
@@ -93,5 +109,51 @@ describe('lerPayloadDoWidget', () => {
     const r = await lerPayloadDoWidget(jwt('aal2'), opcoes, dep)
     expect(r.ok && r.payload.fichas).toEqual([])
     expect(lerFichas).not.toHaveBeenCalled()
+  })
+
+  it('leva os cartões pedidos, na ordem, e só lê o que foi pedido', async () => {
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['cofre', 'lista-de-compras'] }, dep)
+    expect(r.ok && r.payload.cartoes.map((c) => c.id)).toEqual(['cofre', 'lista-de-compras'])
+    expect(veiculos).not.toHaveBeenCalled()
+    expect(lerProjetos).not.toHaveBeenCalled()
+    expect(lerFichas).not.toHaveBeenCalled()
+  })
+
+  it('o cartão de projetos ativos vem no padrão do adulto', async () => {
+    lerProjetos.mockResolvedValue({ projetos: [{ id: 'p1', nome: 'Reforma', previsto: 1000, gasto: 400, falta: 600 }], faltaNoMes: 100 })
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), opcoes, dep)
+    expect(r.ok && r.payload.cartoes.map((c) => c.id)).toEqual(['projetos-ativos'])
+  })
+
+  it('um cartão que falha some sozinho, sem derrubar o resto', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    veiculos.mockRejectedValue(new Error('tabela não existe'))
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['veiculos', 'cofre'] }, dep)
+    expect(r.ok && r.payload.cartoes.map((c) => c.id)).toEqual(['cofre'])
+  })
+
+  it('cartão sem nada para mostrar (próximo compromisso sem casa de família) não aparece', async () => {
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['proximo-compromisso'] }, dep)
+    expect(r.ok && r.payload.cartoes).toEqual([])
+  })
+
+  it('"Próximos dias" fora do pedido: lista vazia', async () => {
+    lerItens.mockResolvedValue({ itens: [{ ...item, dia: '2026-12-08' }], hoje: '2026-12-06', fora: [], papel: 'adulto' })
+    const { dep } = dependencias({ user: usuario() })
+    const com = await lerPayloadDoWidget(jwt('aal2'), opcoes, dep)
+    const sem = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['saldo'] }, dep)
+    expect(com.ok && com.payload.proximos).toHaveLength(1)
+    expect(sem.ok && sem.payload.proximos).toEqual([])
+  })
+
+  it('valores escondidos chegam também aos cartões', async () => {
+    lerProjetos.mockResolvedValue({ projetos: [{ id: 'p1', nome: 'Reforma', previsto: 1000, gasto: 400, falta: 600 }], faltaNoMes: 100 })
+    const { dep } = dependencias({ user: usuario() })
+    const r = await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, esconderValores: true }, dep)
+    expect(JSON.stringify(r)).not.toMatch(/\d,\d{2}/)
   })
 })

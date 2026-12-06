@@ -23,6 +23,10 @@ describe('textoSemValores', () => {
     expect(textoSemValores('Fatura de R$ 1.250,00 e R$ 3,5')).toBe('Fatura de R$ •••• e R$ ••••')
     expect(textoSemValores('Total R$12')).toBe('Total R$ ••••')
   })
+  it('cobre o espaço sem quebra que o formatador usa e valores negativos', () => {
+    expect(textoSemValores('Falta R$\u00a01.250,00')).toBe('Falta R$ ••••')
+    expect(textoSemValores('Saldo -R$ 50,00')).toBe('Saldo -R$ ••••')
+  })
   it('não mexe no que não é dinheiro', () => {
     expect(textoSemValores('Dentista · 09:00')).toBe('Dentista · 09:00')
   })
@@ -31,7 +35,7 @@ describe('textoSemValores', () => {
 describe('montarPayloadDoWidget', () => {
   it('sem itens: faixa nula, listas vazias e a versão do formato', () => {
     const p = montarPayloadDoWidget({ ...base, itens: [] })
-    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, fichas: [], urgentes: [], proximos: [], escondidos: 0 })
+    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, fichas: [], cartoes: [], urgentes: [], proximos: [], escondidos: 0 })
   })
 
   it('separa urgentes de próximos e descreve a faixa', () => {
@@ -77,6 +81,19 @@ describe('montarPayloadDoWidget', () => {
   it('leva as fichas do resumo, na ordem recebida', () => {
     const fichas = [{ id: 'saldo' as const, rotulo: 'Contas', valor: 'R$ 10,00', tom: null, href: '/contas' }]
     expect(montarPayloadDoWidget({ ...base, itens: [], fichas }).fichas).toEqual(fichas)
+  })
+
+  it('leva os cartões na ordem recebida', () => {
+    const cartoes = [{ id: 'cofre' as const, titulo: 'Cofre de senhas', linhas: [] }]
+    expect(montarPayloadDoWidget({ ...base, itens: [], cartoes }).cartoes).toEqual(cartoes)
+  })
+
+  it('com "Próximos dias" desligado, a lista vai vazia, mas a faixa de urgência continua', () => {
+    const itens = [item({ id: 'a' }), item({ id: 'c', dia: '2026-12-08', fonte: 'agenda', titulo: 'Dentista', detalhe: 'Compromisso', href: '/quadro' })]
+    const p = montarPayloadDoWidget({ ...base, itens, proximosDias: false })
+    expect(p.proximos).toEqual([])
+    expect(p.urgentes.map((i) => i.id)).toEqual(['a'])
+    expect(p.faixa?.titulo).toBe('1 coisa pede atenção')
   })
 
   it('não vaza campos internos do item', () => {

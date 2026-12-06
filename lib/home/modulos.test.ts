@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Compromisso, Ocorrencia } from '@/lib/quadro/agenda'
 import type { ItemCompra } from '@/lib/quadro/compras'
 import type { Veiculo } from '@/lib/veiculos/tipos'
-import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos, secoesDoProximoCompromisso } from './modulos'
+import { horaDeAgora, secoesDeCofre, secoesDeCompras, secoesDeVeiculos, secoesDoProximoCompromisso } from './modulos'
 
 const compra = (n: number, o: Partial<ItemCompra> = {}): ItemCompra => ({ id: `c${n}`, nome: `Item ${n}`, loja: null, quantidade: null, comprado: false, compradoPor: null, criadaEm: `2026-12-0${n}T10:00:00Z`, ...o })
 const veic = (id: string, o: Partial<Veiculo> = {}): Veiculo => ({ id, tipo: 'carro', apelido: id, marca: null, modelo: null, ano: null, placa: null, combustivel: null, valorCompra: null, dataCompra: null, arquivado: false, ...o })
@@ -104,5 +104,12 @@ describe('secoesDoProximoCompromisso', () => {
   it('ordena por dia e hora e avisa quantos vêm depois', () => {
     const [s] = secoesDoProximoCompromisso([comp('C', '2026-12-06'), comp('B', '2026-12-05', { horaInicio: '15:00' }), comp('A', '2026-12-05', { horaInicio: '08:00' })], hoje, '10:00')
     expect(s.itens.map((i) => i.rotulo)).toEqual(['A', 'Ver a agenda (mais 2)'])
+  })
+})
+
+describe('horaDeAgora', () => {
+  it('devolve HH:MM no fuso de São Paulo (UTC-3)', () => {
+    expect(horaDeAgora(new Date('2026-12-06T18:05:00.000Z'))).toBe('15:05')
+    expect(horaDeAgora(new Date('2026-12-06T02:30:00.000Z'))).toBe('23:30')
   })
 })
