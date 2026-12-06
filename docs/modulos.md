@@ -92,6 +92,20 @@ Regra: pelo caixa, a compra no cartão conta no mês em que a fatura vence. Prio
 | Regras | Só o que é manual pode ser editado ou apagado; conta manual só some se estiver sem lançamentos; a sincronização do Pluggy nunca toca nelas |
 | Testes | `lib/financas/manual.test.ts`, `services/manual.test.ts`, `components/FormLancamento.test.tsx`, `ListaLancamentos.test.tsx`, `FormContaManual.test.tsx`, `NomeBanco.test.tsx`; `supabase/tests/rls_lancamentos_manuais.sql` |
 
+### 3h. "Esse gasto é de outro mês" (feat/mes-do-gasto)
+Saída da conta corrente que veio do banco (Pix, débito, boleto) pode ser levada para outro mês de **competência** (ex.: viagem de novembro paga em dezembro). O dinheiro continua saindo na data real.
+- **Vale para:** gráficos, categorias (e a lista da categoria), orçamentos, previsão, projetos e veículos, porque todos usam `classificar(...).mes`. **Não vale para:** extrato, saldo do fim do dia (`saldos.ts`) e o card Caixa (`resumoCaixa`), que seguem a data real.
+- **Não aparece em:** entrada, cartão (já tem o mês da fatura), lançamento manual, pagamento de fatura, dinheiro entre contas suas, escondido (reservado ou oculto), dividido e já ligado a conta a pagar (o servidor confere os três últimos).
+- **Mês escolhido:** de 6 meses antes a 2 depois do mês real, sem o próprio mês real (`opcoesDeMesDoGasto`). Só o mês, não o dia. Tem "Voltar para o mês real".
+- **Banco:** `ajustes_caixa` ganhou o tipo `mes_gasto` (migration `20261208110000_mes_do_gasto.sql`; troca duas restrições `check`, sem apagar dado). Lido em `listarAjustesCaixa` e preenchido em `TransacaoBruta.mesCompetencia`.
+| Camada | Arquivos |
+|---|---|
+| Lib | `lib/financas/mes-do-gasto.ts` (`podeMoverMes`, `opcoesDeMesDoGasto`, `mesDoGastoValido`); `classificar.ts` (`mes: t.mesCompetencia ?? mesLocal(t.data)`); `extrato.ts` e `caixa.ts` (data real) |
+| Serviço / repo | `services/caixa.ts` (`escolherMesGasto`, `desfazerMesGasto`), `services/caixa-repo.ts` (`gravarMesGasto`, `apagarMesGasto`, `bloqueioDoMesDoGasto`) |
+| Ações | `escolherMesGastoAcao`, `desfazerMesGastoAcao` (`acoes-servidor.ts`; a primeira recusa compra oculta) |
+| Tela | `components/MoverMesDoGasto.tsx`, ligado em `PainelExtrato` (`LinhaExtrato.moverMes` e `mesGasto`) |
+| Testes | `lib/financas/mes-do-gasto.test.ts`, `services/caixa.test.ts`, `components/MoverMesDoGasto.test.tsx`, `components/PainelExtrato.test.tsx` |
+
 ### 3d. Dinheiro que não saiu da casa (Pix para a casa e saque), no extrato da conta
 
 | Camada | Arquivos |

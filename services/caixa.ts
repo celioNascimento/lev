@@ -1,9 +1,10 @@
 import { classificar } from '@/lib/financas/classificar'
 import { opcoesDoMes } from '@/lib/financas/caixa'
 import { mesLocal } from '@/lib/financas/classificar'
+import { mesDoGastoValido } from '@/lib/financas/mes-do-gasto'
 import type { RespostaAcao } from './personalizacao'
 
-// Escolhas da pessoa sobre o caixa: marcar uma entrada como renda e dizer de que mês é um pagamento de fatura.
+// Escolhas da pessoa sobre o caixa: marcar uma entrada como renda, dizer de que mês é um pagamento de fatura e de que mês é um gasto.
 // Nada aqui altera a movimentação do banco; só grava a escolha.
 
 export type CaixaRepo = {
@@ -15,6 +16,10 @@ export type CaixaRepo = {
   gravarMesFatura(casaId: string, transacaoId: string, mes: string, contaId: string | null): Promise<void>
   // O cartão existe e é da casa (RLS)?
   cartaoExiste(id: string): Promise<boolean>
+  gravarMesGasto(casaId: string, transacaoId: string, mes: string): Promise<void>
+  apagarMesGasto(transacaoId: string): Promise<void>
+  // O que impede de mover o gasto de mês, além do tipo dele: já é pagamento ou origem de uma conta a pagar, está dividido ou foi marcado como dinheiro da casa.
+  bloqueioDoMesDoGasto(transacaoId: string): Promise<'conta' | 'divisao' | 'interna' | null>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -71,6 +76,40 @@ export function escolherMesFatura(repo: CaixaRepo, e: { transacaoId: unknown; me
       contaId = e.cartaoId
     }
     await repo.gravarMesFatura(casaId, e.transacaoId, e.mes, contaId)
+    return { ok: true }
+  })
+}
+
+const AVISO_BLOQUEIO = {
+  conta: 'Esse lançamento está ligado a uma conta a pagar. Desfaça a ligação antes de mudar o mês.',
+  divisao: 'Esse lançamento está dividido em categorias. Desfaça a divisão antes de mudar o mês.',
+  interna: 'Esse lançamento foi marcado como dinheiro da casa e não conta como gasto.',
+} as const
+
+// "Esse gasto é de outro mês": só saída de conta corrente que veio do banco; o mês fica perto do dia real (ver `opcoesDeMesDoGasto`).
+export function escolherMesGasto(repo: CaixaRepo, e: { transacaoId: unknown; mes: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const t = await repo.transacao(e.transacaoId)
+    if (!t) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const bruta = { id: e.transacaoId, descricao: t.descricao, valor: t.valor, tipo: t.valor < 0 ? ('DEBIT' as const) : ('CREDIT' as const), data: t.dataISO, categoria: t.categoria, contaTipo: t.contaTipo, manual: t.manual }
+    const c = classificar(bruta)
+    if (t.contaTipo !== 'BANK' || t.manual || c.natureza !== 'gasto' || c.fluxo >= 0) return { ok: false, erro: 'Só dá para mudar o mês de uma saída da conta corrente que veio do banco.' }
+    if (!mesDoGastoValido(t.dataISO, e.mes)) return { ok: false, erro: 'Escolha um mês perto do dia do gasto.' }
+    const bloqueio = await repo.bloqueioDoMesDoGasto(e.transacaoId)
+    if (bloqueio) return { ok: false, erro: AVISO_BLOQUEIO[bloqueio] }
+    await repo.gravarMesGasto(casaId, e.transacaoId, e.mes)
+    return { ok: true }
+  })
+}
+
+export function desfazerMesGasto(repo: CaixaRepo, e: { transacaoId: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    if (!(await repo.obterCasaId())) return NAO_AUTORIZADO
+    await repo.apagarMesGasto(e.transacaoId)
     return { ok: true }
   })
 }

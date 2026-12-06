@@ -27,6 +27,9 @@ export type TransacaoBruta = {
   renda?: boolean
   // Só em pagamento de fatura: mês (AAAA-MM) da fatura que a pessoa escolheu para este pagamento.
   mesFatura?: string | null
+  // Mês (AAAA-MM) a que a pessoa disse que esta saída da conta corrente pertence ("Esse gasto é de outro mês"). Gráficos, categorias,
+  // orçamentos e previsão usam este mês; saldo, extrato e Caixa seguem a data real. Ausente = vale o mês da data.
+  mesCompetencia?: string | null
   // Compra do cartão que a pessoa colocou à mão em outra fatura (faturaMes já traz o mês escolhido).
   faturaAjustada?: boolean
   // Moeda do valor quando não é reais (ex.: 'USD'); ausente = reais. Compra internacional pendente chega no valor original.

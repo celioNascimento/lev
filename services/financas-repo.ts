@@ -145,7 +145,7 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     // A divisão própria do lançamento vence a da compra parcelada. Compra em moeda estrangeira não se divide (o valor ainda é estimado).
     const salva = divisoes.porTransacao[l.id] ?? (chave ? divisoes.porChave[chave] : undefined)
     const divisao = salva && (!l.moeda || l.moeda === 'BRL') ? (resolverDivisao(Number(l.valor), salva) ?? undefined) : undefined
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto) || Boolean(veiculo?.foraDaMedia), projeto, veiculo, divisao, ocultaAte: l.oculta_id ? ocultacoes[String(l.oculta_id)] : undefined }]
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, mesCompetencia: manual ? undefined : ajustes.mesGasto[l.id], contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto) || Boolean(veiculo?.foraDaMedia), projeto, veiculo, divisao, ocultaAte: l.oculta_id ? ocultacoes[String(l.oculta_id)] : undefined }]
   })
   // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
   const todas = await comEstimativas([...lidas, ...reservadas])
@@ -194,7 +194,7 @@ export async function listarFaturasPagas(db: SupabaseClient): Promise<FaturaPaga
 }
 
 // Escolhas da pessoa sobre o caixa: entradas marcadas como renda e o mês de cada pagamento de fatura.
-export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string>; cartaoPago: Record<string, string> }> {
+export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: Set<string>; mesFatura: Record<string, string>; cartaoPago: Record<string, string>; mesGasto: Record<string, string> }> {
   const { data, error } = await db.from('ajustes_caixa').select('transacao_id, tipo, mes, conta_id').limit(5000)
   if (error) falha('ler as escolhas do caixa', error)
   const linhas = data ?? []
@@ -202,6 +202,8 @@ export async function listarAjustesCaixa(db: SupabaseClient): Promise<{ renda: S
     renda: new Set(linhas.filter((l) => l.tipo === 'renda').map((l) => String(l.transacao_id))),
     mesFatura: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_fatura' && l.mes).map((l) => [String(l.transacao_id), String(l.mes)])),
     cartaoPago: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_fatura' && l.conta_id).map((l) => [String(l.transacao_id), String(l.conta_id)])),
+    // "Esse gasto é de outro mês": { idDoLançamento: AAAA-MM }.
+    mesGasto: Object.fromEntries(linhas.filter((l) => l.tipo === 'mes_gasto' && l.mes).map((l) => [String(l.transacao_id), String(l.mes)])),
   }
 }
 

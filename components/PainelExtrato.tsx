@@ -3,6 +3,7 @@ import { DividirLancamento } from '@/components/DividirLancamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { MarcarInterna } from '@/components/MarcarInterna'
 import { MarcarContaAPagar } from '@/components/MarcarContaAPagar'
+import { MoverMesDoGasto } from '@/components/MoverMesDoGasto'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { MarcarVeiculo, type OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { SeloOculta } from '@/components/SeloOculta'
@@ -78,6 +79,7 @@ export function PainelExtrato({ conta, extrato, mes, mesAtual, grupos, gruposRen
                           {l.marcavel && <MarcarInterna linha={{ id: l.id, descricao: l.descricao, interna: l.interna, saida: l.saida, pessoa: l.pessoa }} destinos={destinos} />}
                           {l.projetavel && !l.veiculo && (l.ocultaAte ? <span className="block text-sm text-zinc-600">Compra oculta não entra em projeto</span> : <MarcarProjeto linha={{ id: l.id, descricao: l.descricao, projeto: l.projeto, parcelada: l.parcelada }} opcoes={projetos} />)}
                           {l.veiculavel && !l.projeto && !l.ocultaAte && <MarcarVeiculo linha={{ id: l.id, descricao: l.descricao, veiculo: l.veiculo, parcelada: l.parcelada }} opcoes={veiculos} />}
+                          {l.moverMes && <MoverMesDoGasto linha={{ id: l.id, descricao: l.descricao, dia: d.dia, mesGasto: l.mesGasto }} />}
                           {l.contavel && contaDaSaida && (
                             <span className="block">
                               <MarcarContaAPagar lancamento={{ id: l.id, descricao: l.descricao, valor: -l.fluxo, dia: d.dia, tipo: l.contavel, grupo: l.grupo, sub: l.sub }} dados={contaDaSaida} grupos={grupos} />

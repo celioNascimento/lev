@@ -34,6 +34,29 @@ export function criarCaixaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
       const { error } = await servicoDb.from('ajustes_caixa').upsert({ casa_id: casaId, transacao_id: transacaoId, tipo: 'mes_fatura', mes, conta_id: contaId }, { onConflict: 'transacao_id,tipo' })
       if (error) falha('guardar o mês da fatura', error)
     },
+    async gravarMesGasto(casaId, transacaoId, mes) {
+      const { error } = await servicoDb.from('ajustes_caixa').upsert({ casa_id: casaId, transacao_id: transacaoId, tipo: 'mes_gasto', mes }, { onConflict: 'transacao_id,tipo' })
+      if (error) falha('guardar o mês do gasto', error)
+    },
+    async apagarMesGasto(transacaoId) {
+      const { error } = await servicoDb.from('ajustes_caixa').delete().eq('transacao_id', transacaoId).eq('tipo', 'mes_gasto')
+      if (error) falha('voltar o gasto ao mês real', error)
+    },
+    async bloqueioDoMesDoGasto(transacaoId) {
+      // Tabela ou coluna ainda ausente (migration não aplicada) = sem vínculo; as telas seguem.
+      const ausente = (e: { code?: string }) => e.code === '42P01' || e.code === 'PGRST205' || e.code === '42703'
+      const pagamento = await usuarioDb.from('pagamentos_conta').select('conta_id', { count: 'exact', head: true }).eq('transacao_id', transacaoId)
+      if (pagamento.error && !ausente(pagamento.error)) falha('conferir o vínculo da movimentação', pagamento.error)
+      const origem = await usuarioDb.from('contas_a_pagar').select('id', { count: 'exact', head: true }).eq('transacao_origem_id', transacaoId)
+      if (origem.error && !ausente(origem.error)) falha('conferir a origem da conta', origem.error)
+      if ((pagamento.count ?? 0) > 0 || (origem.count ?? 0) > 0) return 'conta'
+      const divisao = await usuarioDb.from('divisoes_transacao').select('id', { count: 'exact', head: true }).eq('transacao_id', transacaoId)
+      if (divisao.error && !ausente(divisao.error)) falha('conferir a divisão', divisao.error)
+      if ((divisao.count ?? 0) > 0) return 'divisao'
+      const interna = await usuarioDb.from('transferencias_internas').select('id', { count: 'exact', head: true }).eq('transacao_id', transacaoId)
+      if (interna.error && !ausente(interna.error)) falha('conferir a marca de dinheiro da casa', interna.error)
+      return (interna.count ?? 0) > 0 ? 'interna' : null
+    },
     async cartaoExiste(id) {
       const { data, error } = await usuarioDb.from('contas_bancarias').select('id').eq('id', id).eq('tipo', 'CREDIT').maybeSingle()
       if (error) falha('ler o cartão', error)

@@ -289,6 +289,17 @@ export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unkn
   return executarCaixa((r) => caixa.escolherMesFatura(r, e))
 }
 
+// "Esse gasto é de outro mês": compra que a própria pessoa escondeu (presente oculto) não pode ser movida; o servidor recusa também.
+export async function escolherMesGastoAcao(e: { transacaoId: unknown; mes: unknown }) {
+  const recusa = await recusarOculta(e.transacaoId)
+  if (recusa) return recusa
+  return executarCaixa((r) => caixa.escolherMesGasto(r, e))
+}
+
+export async function desfazerMesGastoAcao(e: { transacaoId: unknown }) {
+  return executarCaixa((r) => caixa.desfazerMesGasto(r, e))
+}
+
 // Fatura exata: total digitado do app por mês e a fatura de cada compra do cartão.
 async function executarFatura(f: (r: fe.FaturaExataRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()

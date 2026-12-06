@@ -117,7 +117,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
 | `notas_transacao` | Observação livre por compra (chave: `transacao_id`) | Ações do servidor |
 | `apelidos_banco` | Nome curto de cada conta/cartão (chave: nome original do banco) | Ações do servidor |
-| `ajustes_caixa` | Escolhas sobre o caixa: entrada marcada como renda, e mês (AAAA-MM) de cada pagamento de fatura, com o cartão pago (`conta_id`, opcional). Única por (transação, tipo) | Ações do servidor |
+| `ajustes_caixa` | Escolhas sobre o caixa: entrada marcada como renda, mês (AAAA-MM) de cada pagamento de fatura, com o cartão pago (`conta_id`, opcional), e mês de competência de um gasto (`mes_gasto`, "Esse gasto é de outro mês"). Única por (transação, tipo) | Ações do servidor |
 | `faturas_mes` | Total da fatura como o app do cartão mostra, por cartão e mês de vencimento, com fechamento e vencimento opcionais. Única por (conta, mês) | Ações do servidor |
 | `compras_fatura` | Fatura (mês de vencimento) escolhida pelo usuário para uma compra de cartão. Única por transação | Ações do servidor |
 | `config_cartao_conta` | Fechamento e vencimento de cada cartão. Única por cartão; sem linha, vale `config_cartao` (da casa) | Ações do servidor |
