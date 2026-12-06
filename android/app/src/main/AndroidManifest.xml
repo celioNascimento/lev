@@ -40,6 +40,20 @@
             android:label="Widget do Levia"
             android:exported="false" />
 
+        <!-- Personalizar o widget. Abre pelo botão da tela do widget e pelo item "Widget" das Configurações do site (levia://widget).
+             Sem BROWSABLE: nenhum link de página da internet abre esta tela; só o próprio app (a WebView do Levia) a chama.
+             Não recebe nenhum parâmetro: abre sempre a mesma tela. -->
+        <activity
+            android:name=".widget.PersonalizarWidgetActivity"
+            android:label="Personalizar widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="levia" android:host="widget" />
+            </intent-filter>
+        </activity>
+
         <!-- Widget da tela inicial (só leitura). O toque abre o app pelo link levia://app/... -->
         <receiver
             android:name=".widget.LeviaWidgetProvider"

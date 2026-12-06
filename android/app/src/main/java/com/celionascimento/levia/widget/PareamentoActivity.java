@@ -139,6 +139,7 @@ public class PareamentoActivity extends AppCompatActivity {
                 texto(resumo);
             });
         }));
+        botao("Personalizar", () -> startActivity(new android.content.Intent(this, PersonalizarWidgetActivity.class)));
         botao("Desconectar", () -> trabalhar("Desconectando...", () -> {
             Servicos.gerente(this).desconectar();
             AtualizarWidgetWorker.agora(getApplicationContext());

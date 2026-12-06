@@ -63,13 +63,29 @@ levia.supabasePublishableKey=<NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
 - `FonteDoWidget`: lê o servidor e guarda a última leitura boa **cifrada** (mesmo Keystore, campo `payload`), porque são dados da casa. Sessão encerrada ou conta bloqueada apagam o cache.
 - `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`: desenho, receiver e atualização a cada ~15 min (mínimo do Android; pode atrasar em economia de bateria) mais atualização imediata ao conectar/desconectar/adicionar. Toque na linha abre `levia://app/<href>`; toque no resto abre o app.
 - Layout `widget_levia.xml` (8 linhas fixas, fundo claro), `levia_widget_info.xml` (4x2 padrão, redimensionável), dependência `androidx.work:work-runtime:2.10.0`.
-- Ainda **não** existe: escolher blocos/ordem/espaço/esconder valores (PR 4; hoje usa o padrão do servidor, valores visíveis) e a lista de aparelhos com revogação (PR 5).
+- Ainda **não** existe a lista de aparelhos com revogação (PR 5). Escolher blocos/ordem/espaço/valores entrou na PR 4 (abaixo).
 - **Não compilado aqui:** `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`, layouts, manifesto e `build.gradle`. O primeiro build pode apontar erros; cole-os para eu corrigir.
 
 ### Como testar a 3b
 1. Faça os passos da 3a (local.properties, `npx cap sync android`, rodar no celular) e conecte pelo ícone **Widget HML**.
 2. Segure na tela inicial, **Widgets**, procure **Levia HML** e arraste. Estique e encolha para ver os três tamanhos.
 3. Conferir: faixa e itens batem com o "O que pede atenção" do app; tocar numa linha abre o módulo certo; modo avião mostra o último dado com "Sem conexão"; **Desconectar** na tela do pareamento troca o widget por "Toque para conectar".
+
+## PR 4: personalizar o widget (feita localmente, 06/12)
+Decisões do Célio: **uma configuração só para todos os widgets do aparelho**; acesso pela **tela do widget (botão "Personalizar") e pelo item "Widget" das Configurações do site** (só aparece dentro do app Android); a **lista de blocos vem do servidor**. As escolhas ficam **só no aparelho** (nenhuma migration, nenhuma tabela nova).
+
+- **Servidor:** `blocosDisponiveis(papel)` (em `lib/widget/escolha.ts`) sai do mesmo catálogo e do mesmo papel que `escolherBlocos`, então tudo o que é oferecido é aceito (teste cobre isso para adulto, filho e tablet). Entra no payload como `disponiveis`, sempre completo (não depende do que a pessoa escolheu). Filho e tablet só recebem Próximos dias, Lista de compras e Próximo compromisso.
+- **Site:** `components/WidgetNasConfiguracoes.tsx` (item "Widget da tela inicial", com `hooks/useNoAppAndroid.ts`, que só dá verdadeiro dentro do app) leva a `levia://widget`. Fora do app o item nem aparece.
+- **Nativo (Java, 70 testes JUnit rodados aqui):** `PreferenciasDoWidget` (espaço, esconder valores, blocos em ordem, tamanho automático/pequeno/médio/grande; ids e espaço validados; armazenamento estragado vira padrão), `ListaDeBlocos` (ligar/desligar e mover; a escolha **igual ao padrão do catálogo é gravada como "padrão"**, para bloco novo do servidor continuar aparecendo para quem nunca mexeu), `PersonalizarWidgetActivity` (a tela), `CofreSimples` (as preferências não são sigilosas, então sem cifra; a sessão e o cache continuam cifrados).
+- **O que muda no widget:** o worker lê o servidor com as escolhas; o tamanho fixado vence o tamanho em que a pessoa esticou o widget. Salvar dispara uma atualização na hora (offline, o widget já redesenha com o novo tamanho usando o último dado).
+- **Regras:** pelo menos um bloco precisa ficar ligado (o servidor trata lista vazia como padrão). `levia://widget` não tem BROWSABLE e não recebe parâmetro: página da internet não abre a tela; ela só abre pelo próprio app.
+- **Não compilado aqui (Android):** `PersonalizarWidgetActivity`, `CofreSimples`, manifesto. **Também não verificado:** a WebView do Capacitor abrir `levia://widget` ao tocar no link (comportamento esperado: endereço fora do site vira intent). Se não abrir, a alternativa é um plugin do Capacitor; testar no aparelho (Configurações > Widget da tela inicial).
+
+### Como testar a PR 4
+1. Com a PR 3b funcionando, rode a homologação com esta PR (o `/api/widget` precisa devolver `disponiveis`).
+2. Na tela do widget (ícone **Widget HML**) toque em **Personalizar**; ou, no app, **Configurações > Widget da tela inicial**.
+3. Desligue um bloco, mude a ordem, marque **Esconder valores**, escolha **Grande** e salve: o widget deve refletir em instantes. **Voltar ao padrão** limpa tudo.
+4. Para conferir o papel: com uma conta de filho (se tiver), a lista só deve ter 3 blocos.
 
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
@@ -87,7 +103,7 @@ O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token
 - **PR 1c:** `services/home-modulos.ts` (novo) concentra a leitura dos blocos de módulos (lista de compras, veículos, cofre, próximo compromisso), que saiu de `components/ModulosDaHome.tsx`; `horaDeAgora` foi para `lib/home/modulos.ts`. `lib/widget/escolha.ts` (puro) decide os blocos do widget a partir do catálogo da home (padrão = os que vêm ligados; pedido = lista dada, só o que o papel vê); `lib/widget/cartoes.ts` (puro) converte as seções da home e os projetos ativos em cartões. Cada cartão falha sozinho. "Próximos dias" só vai se estiver na escolha; a faixa de urgência vai sempre.
 
 ### Contrato (versão 1)
-`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, fichas: Ficha[], cartoes: Cartao[], urgentes: Item[], proximos: Item[], escondidos }`, com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }` `Ficha = { id, rotulo, valor, tom: 'ruim' | null, href }` e `Cartao = { id, titulo, linhas: { rotulo, descricao | null, valor | null, aviso | null, href | null }[] }` (`id`: `projetos-ativos`, `lista-de-compras`, `veiculos`, `cofre`, `proximo-compromisso`).
+`{ versao, geradoEm, hoje, espaco, valoresEscondidos, faixa: {titulo, detalhe} | null, fichas: Ficha[], cartoes: Cartao[], urgentes: Item[], proximos: Item[], escondidos, disponiveis: { id, rotulo, padrao }[] }` (`disponiveis` entrou na PR 4, sem mudar a versão: são os blocos que a pessoa pode escolher, pelo papel dela), com `Item = { id, fonte, titulo, detalhe, quando, tom: 'ruim' | 'atencao' | null, href, dependeDela }` `Ficha = { id, rotulo, valor, tom: 'ruim' | null, href }` e `Cartao = { id, titulo, linhas: { rotulo, descricao | null, valor | null, aviso | null, href | null }[] }` (`id`: `projetos-ativos`, `lista-de-compras`, `veiculos`, `cofre`, `proximo-compromisso`).
 Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,veiculos,proximos-dias,...` (blocos e ordem, os mesmos ids da home; sem o parâmetro vale o padrão do catálogo: fichas, projetos ativos e próximos dias; os módulos vêm desligados, como na home).
 
 ## Limites desta PR (ficam para as próximas)
@@ -102,8 +118,8 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
 2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
 3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, enviada) e 3b (o widget visual, feita localmente em 06/12).**
-4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).
-5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**) e esconder valores.
+4. **Personalizar o widget** (feita localmente, 06/12): tela nativa + item "Widget" nas Configurações do site, escolhas **só no aparelho** (**sem migration**: decidido em 06/12).
+5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**).
 6. Push FCM para atualizar o widget quando algo mudar.
 
 ## Em aberto

@@ -28,7 +28,7 @@ public class AtualizarWidgetWorker extends Worker {
     public Result doWork() {
         Context contexto = getApplicationContext();
         try {
-            Leitura leitura = Servicos.fonte(contexto).atualizar(ClienteWidget.Opcoes.padrao());
+            Leitura leitura = Servicos.fonte(contexto).atualizar(Servicos.preferencias(contexto).paraOpcoes());
             RenderizadorDoWidget.desenharTodos(contexto, leitura);
         } catch (ErroDeWidget e) {
             RenderizadorDoWidget.desenharTodos(contexto, Leitura.falhou(e.tipo, null));

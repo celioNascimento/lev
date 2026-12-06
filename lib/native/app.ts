@@ -15,3 +15,12 @@ export async function ouvirLinksDoApp(aoAbrir: (link: string) => void): Promise<
     void ouvinte.remove()
   }
 }
+
+// Estamos dentro do app Android (e não no navegador)? Só lá existe a tela nativa de personalizar o widget.
+export async function estaNoAppAndroid(): Promise<boolean> {
+  const { Capacitor } = await import('@capacitor/core')
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+}
+
+// Abre a tela nativa "Personalizar widget" (o app registra este endereço; fora do app ele não leva a lugar nenhum, por isso só aparece lá dentro).
+export const LINK_PERSONALIZAR_WIDGET = 'levia://widget'

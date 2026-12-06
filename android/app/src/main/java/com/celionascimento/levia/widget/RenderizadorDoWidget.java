@@ -32,13 +32,15 @@ public final class RenderizadorDoWidget {
     public static void desenharTodos(Context contexto, Leitura leitura) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(contexto);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(contexto, LeviaWidgetProvider.class));
-        for (int id : ids) desenhar(contexto, mgr, id, leitura);
+        PreferenciasDoWidget prefs = Servicos.preferencias(contexto);
+        for (int id : ids) desenhar(contexto, mgr, id, leitura, prefs);
     }
 
-    public static void desenhar(Context contexto, AppWidgetManager mgr, int id, Leitura leitura) {
+    public static void desenhar(Context contexto, AppWidgetManager mgr, int id, Leitura leitura, PreferenciasDoWidget prefs) {
         Bundle opcoes = mgr.getAppWidgetOptions(id);
-        ModeloDoWidget.Tamanho tamanho = ModeloDoWidget.Tamanho.deMinimosDp(
-                opcoes.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), opcoes.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110));
+        // O tamanho que a pessoa fixou na tela "Personalizar" vence; em automático vale o tamanho em que ela esticou o widget.
+        ModeloDoWidget.Tamanho tamanho = prefs.tamanhoFinal(ModeloDoWidget.Tamanho.deMinimosDp(
+                opcoes.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), opcoes.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)));
         mgr.updateAppWidget(id, montar(contexto, id, ModeloDoWidget.montar(leitura, tamanho, ZoneId.systemDefault())));
     }
 

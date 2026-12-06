@@ -7,6 +7,7 @@ import type { Espaco } from '@/lib/espaco/espaco'
 import { descreverFaixa, ordenarPorUrgencia, rotuloDoDiaAtencao, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
 import { separarComFaixa } from '@/lib/home/faixa'
 import type { CartaoDoWidget } from './cartoes'
+import type { BlocoDisponivel } from './escolha'
 import type { FichaDoWidget } from './fichas'
 
 // Muda só quando o formato quebra o que o widget instalado entende (o widget antigo continua lendo a versão que conhece).
@@ -44,6 +45,8 @@ export type PayloadDoWidget = {
   proximos: ItemDoWidget[]
   // Quantos itens ficaram de fora do limite, nas duas listas somadas.
   escondidos: number
+  // Os blocos que esta pessoa pode escolher (na ordem do catálogo) e quais vêm ligados no padrão. Não depende do que ela escolheu agora.
+  disponiveis: BlocoDisponivel[]
 }
 
 // "R$ 1.250,00", "R$ 120,5", "R$ 3" -> "R$ ••••". Cobre o jeito como o Levia escreve dinheiro nos avisos.
@@ -59,6 +62,7 @@ export type EntradaDoPayload = {
   geradoEm: string
   fichas?: readonly FichaDoWidget[]
   cartoes?: readonly CartaoDoWidget[]
+  disponiveis?: readonly BlocoDisponivel[]
   // O bloco "Próximos dias" está ligado? (padrão: sim). A faixa de urgência vai sempre.
   proximosDias?: boolean
 }
@@ -94,5 +98,6 @@ export function montarPayloadDoWidget(e: EntradaDoPayload): PayloadDoWidget {
     urgentes: urgentesOrdenados.slice(0, LIMITE_URGENTES).map((i) => paraWidget(i, e.hoje, e.esconderValores)),
     proximos: mostrarProximos ? proximosOrdenados.slice(0, LIMITE_PROXIMOS).map((i) => paraWidget(i, e.hoje, e.esconderValores)) : [],
     escondidos: Math.max(0, urgentesOrdenados.length - LIMITE_URGENTES) + (mostrarProximos ? Math.max(0, proximosOrdenados.length - LIMITE_PROXIMOS) : 0),
+    disponiveis: [...(e.disponiveis ?? [])],
   }
 }
