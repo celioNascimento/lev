@@ -8,7 +8,7 @@ import { lerConfigSupabase } from '@/lib/env'
 import { casaIdsDoEspaco } from '@/lib/espaco/espaco'
 import { precisaTrocarSenha } from '@/lib/familia/filho'
 import { ehContaDeTablet } from '@/lib/familia/tablet'
-import { diaDeHoje } from '@/lib/financas/periodo'
+import { diaDeHoje, mesDeHoje } from '@/lib/financas/periodo'
 import { horaDeAgora } from '@/lib/home/modulos'
 import { precisaAceitar } from '@/lib/legal/aceite'
 import { exclusaoAgendada } from '@/lib/privacidade/exclusao'
@@ -17,11 +17,13 @@ import { montarPayloadDoWidget, type PayloadDoWidget } from '@/lib/widget/payloa
 import { sessaoIdDoToken } from '@/lib/widget/aparelhos'
 import { nivelDoToken, type OpcoesDoWidget } from '@/lib/widget/requisicao'
 import { cartaoDeProjetos, cartaoDeSecoes, type CartaoDoWidget } from '@/lib/widget/cartoes'
+import { cartaoDoMes } from '@/lib/widget/mes'
 import { blocosDisponiveis, escolherBlocos, type CartaoId } from '@/lib/widget/escolha'
 import { fichasDoWidget } from '@/lib/widget/fichas'
 import { listarCasas } from '@/services/casas-repo'
 import { lerItensDaHome, type ClientesDaHome } from '@/services/home-itens'
 import { secoesDaListaDeCompras, secoesDoCofreDaHome, secoesDoProximoCompromissoDaHome, secoesDosVeiculosDaHome } from '@/services/home-modulos'
+import { lerCaixaDoMes } from '@/services/home-mes'
 import { lerDadosDasFichas, lerResumoDosProjetos } from '@/services/home-resumo'
 
 export type ResultadoDoWidget =
@@ -76,6 +78,8 @@ async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: s
         return cartaoDeSecoes(id, await secoesDoCofreDaHome(c.db), esconder)
       case 'proximo-compromisso':
         return cartaoDeSecoes(id, await secoesDoProximoCompromissoDaHome(c.dbSemFiltro, hoje, agora), esconder)
+      case 'como-esta-o-mes':
+        return cartaoDoMes(await lerCaixaDoMes(c.db, mesDeHoje(), hoje), esconder)
     }
   } catch (e) {
     console.error(`falha ao ler o cartão "${id}" para o widget:`, e instanceof Error ? e.message : 'erro desconhecido')
