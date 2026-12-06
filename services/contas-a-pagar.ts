@@ -2,6 +2,7 @@ import {
   ocorreEm, validarDiaDoPagamento, validarMesDeEncerramento, validarNovaConta,
   type ContaAPagar, type NovaConta, type PagamentoConta,
 } from '@/lib/financas/contas-a-pagar'
+import { modoDaConta, type TipoDoLancamento } from '@/lib/financas/contas-a-pagar-da-saida'
 import { dataParaISO, validarNomeConta, valorGravado } from '@/lib/financas/manual'
 import { mesValido } from '@/lib/financas/periodo'
 import { validarGrupo, validarSub, validarValor } from '@/lib/financas/validar'
@@ -19,7 +20,8 @@ export interface ContasAPagarRepo {
   obterCasaId(): Promise<string | null>
   // Conta visível para a pessoa (RLS); vazio se não existe.
   conta(id: string): Promise<ContaDoBanco | null>
-  criar(casaId: string, nova: NovaConta): Promise<void>
+  // Devolve o id da conta criada.
+  criar(casaId: string, nova: NovaConta): Promise<string>
   editar(id: string, campos: { nome: string; grupo: string; sub: string | null; valorEstimado: number }): Promise<void>
   // Último mês (inclusive) em que a conta vale.
   encerrar(id: string, fim: string): Promise<void>
@@ -36,6 +38,10 @@ export interface ContasAPagarRepo {
   transacaoJaLigada(transacaoId: string): Promise<boolean>
   // Troca um pagamento em dinheiro pelo do extrato: passa a "banco", com o valor e o dia da saída e o vínculo com ela.
   trocarPorExtrato(contaId: string, competencia: string, p: { valorReal: number; pagoEm: string; transacaoId: string }): Promise<void>
+  // Saída de conta corrente, gasto manual ou compra do cartão, visível para a pessoa (RLS); vazio se for entrada ou não existir.
+  lancamentoDaSaida(transacaoId: string): Promise<{ id: string; tipo: TipoDoLancamento; valor: number; dia: string; casaId: string } | null>
+  // Esse lançamento já originou uma conta a pagar (modelo ou "No cartão")?
+  origemJaUsada(transacaoId: string): Promise<boolean>
   // Guarda que a pessoa disse "não é essa" para a sugestão (não pergunta de novo).
   recusar(casaId: string, contaId: string, competencia: string, transacaoId: string): Promise<void>
 }
@@ -74,6 +80,46 @@ export function criarContaAPagar(repo: ContasAPagarRepo, e: Parameters<typeof va
     const casaId = await repo.obterCasaId()
     if (!casaId) return NAO_AUTORIZADO
     await repo.criar(casaId, v.valor)
+    return { ok: true }
+  })
+}
+
+type EntradaDaSaida = Parameters<typeof validarNovaConta>[0] & { transacaoId: unknown }
+
+// "É uma conta a pagar?": cria a conta a partir de uma saída do extrato, de uma compra do cartão ou de um gasto manual.
+// O tipo, o valor e o dia vêm do banco, nunca do navegador. O que acontece depende do lançamento (ver lib contas-a-pagar-da-saida):
+//  - corrente ou manual do mês atual: a conta nasce já paga, ligada ao lançamento (forma 'banco': o lançamento está no extrato; o gasto manual NÃO é apagado ao desmarcar);
+//  - corrente ou manual de mês anterior: só modelo, a conta começa no mês atual e o lançamento fica guardado como origem;
+//  - cartão: a conta nasce "No cartão" (fora das somas e dos avisos).
+export function criarContaDaSaida(repo: ContasAPagarRepo, e: EntradaDaSaida, hoje: string): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!idValido(e.transacaoId)) return { ok: false, erro: 'Movimentação não encontrada.' }
+    const casaId = await repo.obterCasaId()
+    if (!casaId) return NAO_AUTORIZADO
+    const l = await repo.lancamentoDaSaida(e.transacaoId)
+    if (!l) return { ok: false, erro: 'Movimentação não encontrada.' }
+    if (l.casaId !== casaId) return { ok: false, erro: 'Esta movimentação é de outro espaço. Escolha o espaço dela (Meu ou Família) e tente de novo.' }
+    if ((await repo.transacaoJaLigada(l.id)) || (await repo.origemJaUsada(l.id))) return { ok: false, erro: 'Esta movimentação já virou uma conta a pagar.' }
+
+    const modo = modoDaConta(l, hoje)
+    if (modo !== 'paga' && e.recorrencia === 'avulsa') return { ok: false, erro: 'Para uma saída de outro mês ou do cartão, escolha mensal ou anual.' }
+    const v = validarNovaConta(e, hoje)
+    if (!v.ok) return v
+    const competencia = l.dia.slice(0, 7)
+    const nova: NovaConta = { ...v.valor, noCartao: modo === 'no_cartao', transacaoOrigemId: modo === 'paga' ? null : l.id }
+    // Para virar o pagamento de um mês, a conta tem de vencer nesse mês (ex.: anual em outro mês não serve).
+    if (modo === 'paga' && !ocorreEm({ id: '', ...nova, fim: null }, competencia)) return { ok: false, erro: 'Para a conta já nascer paga, o vencimento tem de ser no mês deste lançamento.' }
+
+    const id = await repo.criar(casaId, nova)
+    if (modo === 'paga') {
+      try {
+        await repo.salvarPagamento(casaId, { contaId: id, competencia, valorReal: l.valor, pagoEm: l.dia, forma: 'banco', transacaoId: l.id })
+      } catch (erro) {
+        // Não deixa uma conta solta, sem o pagamento que a pessoa pediu.
+        await repo.excluir(id).catch(() => undefined)
+        throw erro
+      }
+    }
     return { ok: true }
   })
 }
@@ -170,7 +216,8 @@ export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e
     const pagamento = await repo.pagamento(achada.conta.id, e.competencia)
     if (!pagamento) return { ok: true }
     await repo.apagarPagamento(achada.conta.id, e.competencia)
-    if (pagamento.transacaoId && (await manual.lancamentoManual(pagamento.transacaoId))) {
+    // Só o gasto que o Lev criou ao pagar em dinheiro é apagado. Um gasto manual que a pessoa já tinha e ligou à conta (forma 'banco') fica.
+    if (pagamento.forma === 'dinheiro' && pagamento.transacaoId && (await manual.lancamentoManual(pagamento.transacaoId))) {
       await manual.apagarRegraTransacao(pagamento.transacaoId)
       await manual.apagarLancamento(pagamento.transacaoId)
     }

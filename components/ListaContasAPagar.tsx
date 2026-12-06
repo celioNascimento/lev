@@ -34,6 +34,7 @@ const COR: Record<SituacaoConta, string> = {
   hoje: 'font-semibold text-lev-vermelho',
   em_breve: 'font-medium text-amber-700',
   a_vencer: 'text-zinc-600',
+  no_cartao: 'text-zinc-600',
 }
 
 function Linha({ l, hoje, abrir, aviso, acoes }: { l: LinhaPagar; hoje: string; abrir: (tipo: 'pagar' | 'gerir', conta: OcorrenciaConta) => void; aviso?: Correspondencia; acoes?: AcoesContasAPagar }) {
@@ -62,6 +63,8 @@ function Linha({ l, hoje, abrir, aviso, acoes }: { l: LinhaPagar; hoje: string; 
         </button>
         {l.pagamento ? (
           <span aria-label="Paga" className="flex size-11 shrink-0 items-center justify-center text-lg text-lev-verde">✓</span>
+        ) : l.situacao === 'no_cartao' ? (
+          <span className="shrink-0 rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">No cartão</span>
         ) : (
           <button type="button" aria-label={`Pagar ${l.nome}`} onClick={() => abrir('pagar', l)} className="min-h-11 shrink-0 rounded-full bg-lev-azul px-4 text-base font-semibold text-white">
             Pagar

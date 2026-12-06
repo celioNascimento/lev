@@ -1,9 +1,11 @@
 import { redirect } from 'next/navigation'
 import { PainelExtrato } from '@/components/PainelExtrato'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { dadosDaSaida } from '@/lib/financas/contas-a-pagar-da-saida'
 import { montarExtrato } from '@/lib/financas/extrato'
-import { inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
+import { diaDeHoje, inicioBusca, mesDeHoje, resolverMes } from '@/lib/financas/periodo'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarContas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias } from '@/services/personalizacao-repo'
 import { listarOpcoesProjeto } from '@/services/projetos-repo'
@@ -24,7 +26,7 @@ export async function ContasExtrato({ searchParams }: { searchParams: PedidoExtr
   const conta = contas.find((c) => c.id === pedido.conta)
   if (!conta) redirect(`/contas?mes=${mes}`)
 
-  const [transacoes, categorias, projetos] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id, { inteiras: true }), carregarCategorias(db), listarOpcoesProjeto(db)])
+  const [transacoes, categorias, projetos, contasAPagar, pagamentos] = await Promise.all([listarTransacoes(db, inicioBusca(mes), conta.id, { inteiras: true }), carregarCategorias(db), listarOpcoesProjeto(db), listarContasAPagar(db), listarPagamentosConta(db)])
   const extrato = montarExtrato(transacoes, mes, conta.saldo, categorias.regras)
-  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} gruposRenda={categorias.gruposRenda} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} projetos={projetos} />
+  return <PainelExtrato conta={conta} extrato={extrato} mes={mes} mesAtual={hoje} grupos={categorias.grupos} gruposRenda={categorias.gruposRenda} destinos={contas.filter((c) => c.manual).map((c) => ({ id: c.id, nome: c.nome }))} projetos={projetos} contaDaSaida={dadosDaSaida(contasAPagar, pagamentos, mes, diaDeHoje())} />
 }

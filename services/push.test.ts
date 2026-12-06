@@ -3,7 +3,7 @@ import type { ContaComCasa } from '@/lib/financas/contas-a-pagar-push'
 import { desligarAviso, enviarAvisosDeContas, ligarAviso, validarAssinatura, type Assinatura, type AssinaturasRepo, type AvisosRepo, type Enviar } from './push'
 
 const conta = (id: string, nome: string, casaId: string, dia: number): ContaComCasa => ({
-  id, nome, casaId, grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia, mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-12', fim: null,
+  id, nome, casaId, grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia, mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-12', fim: null, noCartao: false, transacaoOrigemId: null,
 })
 const cel = (id: string, userId: string): Assinatura => ({ id, userId, endpoint: `https://push.exemplo/${id}`, p256dh: 'p', auth: 'a' })
 

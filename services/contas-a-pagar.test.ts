@@ -1,19 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { confirmarPagamentoExtrato, vincularAoExtrato, criarContaAPagar, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
+import { confirmarPagamentoExtrato, vincularAoExtrato, criarContaAPagar, criarContaDaSaida, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const LANC = '22222222-2222-4222-8222-222222222222'
 const MANUAL = '33333333-3333-4333-8333-333333333333'
+const NOVA = '44444444-4444-4444-8444-444444444444'
+const SAIDA = '55555555-5555-4555-8555-555555555555'
 
-const luz: ContaDoBanco = { id: ID, casaId: 'casa-1', nome: 'Luz', grupo: 'Moradia', sub: 'Energia', recorrencia: 'mensal', dia: 10, mes: null, dataAvulsa: null, valorEstimado: 120, inicio: '2026-10', fim: null }
+const luz: ContaDoBanco = { id: ID, casaId: 'casa-1', nome: 'Luz', grupo: 'Moradia', sub: 'Energia', recorrencia: 'mensal', dia: 10, mes: null, dataAvulsa: null, valorEstimado: 120, inicio: '2026-10', fim: null, noCartao: false, transacaoOrigemId: null }
 
 function repoFalso(sobre: Partial<ContasAPagarRepo> = {}): ContasAPagarRepo {
   return {
     obterCasaId: vi.fn().mockResolvedValue('casa-1'),
     conta: vi.fn().mockResolvedValue(luz),
-    criar: vi.fn().mockResolvedValue(undefined),
+    criar: vi.fn().mockResolvedValue(NOVA),
     editar: vi.fn().mockResolvedValue(undefined),
     encerrar: vi.fn().mockResolvedValue(undefined),
     excluir: vi.fn().mockResolvedValue(undefined),
@@ -23,6 +25,8 @@ function repoFalso(sobre: Partial<ContasAPagarRepo> = {}): ContasAPagarRepo {
     contaDinheiro: vi.fn().mockResolvedValue(MANUAL),
     saidaDoExtrato: vi.fn().mockResolvedValue({ valor: 118.4, dia: '2026-12-09' }),
     transacaoJaLigada: vi.fn().mockResolvedValue(false),
+    lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'corrente', valor: 118.4, dia: '2026-12-03', casaId: 'casa-1' }),
+    origemJaUsada: vi.fn().mockResolvedValue(false),
     trocarPorExtrato: vi.fn().mockResolvedValue(undefined),
     recusar: vi.fn().mockResolvedValue(undefined),
     ...sobre,
@@ -136,6 +140,15 @@ describe('desmarcarContaPaga', () => {
     await desmarcarContaPaga(repo, manual, { contaId: ID, competencia: '2026-12' })
     expect(repo.apagarPagamento).toHaveBeenCalled()
     expect(manual.apagarLancamento).not.toHaveBeenCalled()
+  })
+  it('gasto manual que a pessoa já tinha e ligou à conta (forma banco) não é apagado', async () => {
+    const paga: PagamentoConta = { contaId: ID, competencia: '2026-12', valorReal: 100, pagoEm: HOJE, forma: 'banco', transacaoId: LANC }
+    const repo = repoFalso({ pagamento: vi.fn().mockResolvedValue(paga) })
+    const manual = manualFalso()
+    await desmarcarContaPaga(repo, manual, { contaId: ID, competencia: '2026-12' })
+    expect(repo.apagarPagamento).toHaveBeenCalled()
+    expect(manual.apagarLancamento).not.toHaveBeenCalled()
+    expect(manual.apagarRegraTransacao).not.toHaveBeenCalled()
   })
   it('sem marca, não faz nada e responde ok', async () => {
     const repo = repoFalso()
@@ -285,5 +298,84 @@ describe('vincularAoExtrato', () => {
   it('recusa conta de outra casa ou mês em que ela não vence', async () => {
     expect((await vincularAoExtrato(repoFalso({ conta: vi.fn().mockResolvedValue({ ...luz, casaId: 'outra' }) }), entrada)).ok).toBe(false)
     expect((await vincularAoExtrato(repoFalso(), { ...entrada, competencia: '2026-09' })).ok).toBe(false)
+  })
+})
+
+describe('criarContaDaSaida', () => {
+  const pedido = { transacaoId: SAIDA, nome: 'Luz', grupo: 'Moradia', sub: 'Energia', recorrencia: 'mensal', dia: 3, valorEstimado: '120' }
+
+  it('saída do mês atual: cria a conta e já a marca como paga, ligada ao lançamento', async () => {
+    const repo = repoFalso()
+    expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: true })
+    expect(repo.criar).toHaveBeenCalledWith('casa-1', expect.objectContaining({ nome: 'Luz', noCartao: false, transacaoOrigemId: null, inicio: '2026-12', valorEstimado: 120 }))
+    // O valor real e o dia são os do lançamento (do banco), não os digitados.
+    expect(repo.salvarPagamento).toHaveBeenCalledWith('casa-1', { contaId: NOVA, competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-03', forma: 'banco', transacaoId: SAIDA })
+  })
+  it('gasto manual: liga ao gasto que já existe, sem criar outro', async () => {
+    const repo = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'manual', valor: 40, dia: '2026-12-02', casaId: 'casa-1' }) })
+    const manual = manualFalso()
+    expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: true })
+    expect(repo.salvarPagamento).toHaveBeenCalledWith('casa-1', expect.objectContaining({ forma: 'banco', transacaoId: SAIDA, valorReal: 40 }))
+    expect(manual.criarLancamento).not.toHaveBeenCalled()
+  })
+  it('saída de mês anterior: só modelo, sem pagamento, e guarda a origem', async () => {
+    const repo = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'corrente', valor: 118.4, dia: '2026-11-28', casaId: 'casa-1' }) })
+    expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: true })
+    expect(repo.criar).toHaveBeenCalledWith('casa-1', expect.objectContaining({ noCartao: false, transacaoOrigemId: SAIDA, inicio: '2026-12' }))
+    expect(repo.salvarPagamento).not.toHaveBeenCalled()
+  })
+  it('compra do cartão: nasce "No cartão", sem pagamento, e guarda a origem', async () => {
+    const repo = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'cartao', valor: 45, dia: '2026-12-03', casaId: 'casa-1' }) })
+    expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: true })
+    expect(repo.criar).toHaveBeenCalledWith('casa-1', expect.objectContaining({ noCartao: true, transacaoOrigemId: SAIDA }))
+    expect(repo.salvarPagamento).not.toHaveBeenCalled()
+  })
+  it('"uma vez" só vale quando a saída vira o pagamento do mês', async () => {
+    const avulsa = { ...pedido, recorrencia: 'avulsa', dia: undefined, data: '2026-12-03' }
+    const cartao = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'cartao', valor: 45, dia: '2026-12-03', casaId: 'casa-1' }) })
+    expect(await criarContaDaSaida(cartao, avulsa, HOJE)).toMatchObject({ ok: false })
+    expect(cartao.criar).not.toHaveBeenCalled()
+    const corrente = repoFalso()
+    expect(await criarContaDaSaida(corrente, avulsa, HOJE)).toEqual({ ok: true })
+    expect(corrente.salvarPagamento).toHaveBeenCalledWith('casa-1', expect.objectContaining({ competencia: '2026-12' }))
+  })
+  it('para nascer paga, o vencimento tem de cair no mês do lançamento', async () => {
+    const repo = repoFalso()
+    const anualEmOutroMes = { ...pedido, recorrencia: 'anual', mes: 5 }
+    expect(await criarContaDaSaida(repo, anualEmOutroMes, HOJE)).toMatchObject({ ok: false })
+    expect(repo.criar).not.toHaveBeenCalled()
+    expect(await criarContaDaSaida(repo, { ...pedido, recorrencia: 'anual', mes: 12 }, HOJE)).toEqual({ ok: true })
+  })
+  it('recusa lançamento que já virou conta ou já está ligado a um pagamento', async () => {
+    const ligado = repoFalso({ transacaoJaLigada: vi.fn().mockResolvedValue(true) })
+    expect(await criarContaDaSaida(ligado, pedido, HOJE)).toMatchObject({ ok: false })
+    const origem = repoFalso({ origemJaUsada: vi.fn().mockResolvedValue(true) })
+    expect(await criarContaDaSaida(origem, pedido, HOJE)).toMatchObject({ ok: false })
+    expect(ligado.criar).not.toHaveBeenCalled()
+    expect(origem.criar).not.toHaveBeenCalled()
+  })
+  it('recusa lançamento de outro espaço, inexistente, entrada ou id inválido', async () => {
+    const outro = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue({ id: SAIDA, tipo: 'corrente', valor: 10, dia: '2026-12-03', casaId: 'casa-2' }) })
+    expect(await criarContaDaSaida(outro, pedido, HOJE)).toMatchObject({ ok: false, erro: expect.stringMatching(/outro espaço/) })
+    const nenhum = repoFalso({ lancamentoDaSaida: vi.fn().mockResolvedValue(null) })
+    expect(await criarContaDaSaida(nenhum, pedido, HOJE)).toMatchObject({ ok: false })
+    expect(await criarContaDaSaida(repoFalso(), { ...pedido, transacaoId: 'x' }, HOJE)).toMatchObject({ ok: false })
+    expect(outro.criar).not.toHaveBeenCalled()
+    expect(nenhum.criar).not.toHaveBeenCalled()
+  })
+  it('sem acesso ou com dado ruim, não grava', async () => {
+    const sem = repoFalso({ obterCasaId: vi.fn().mockResolvedValue(null) })
+    expect(await criarContaDaSaida(sem, pedido, HOJE)).toMatchObject({ ok: false })
+    const repo = repoFalso()
+    expect(await criarContaDaSaida(repo, { ...pedido, grupo: '' }, HOJE)).toMatchObject({ ok: false })
+    expect(sem.criar).not.toHaveBeenCalled()
+    expect(repo.criar).not.toHaveBeenCalled()
+  })
+  it('se o pagamento falhar, desfaz a conta (nada fica pela metade)', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const repo = repoFalso({ salvarPagamento: vi.fn().mockRejectedValue(new Error('boom')) })
+    expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
+    expect(repo.excluir).toHaveBeenCalledWith(NOVA)
+    erro.mockRestore()
   })
 })

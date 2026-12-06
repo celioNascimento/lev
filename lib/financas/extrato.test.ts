@@ -140,3 +140,20 @@ describe('extrato: lançamento dividido', () => {
     expect(montarExtrato([pag], '2026-11', null).dias[0].linhas[0].dividivel).toBe(false)
   })
 })
+
+describe('extrato: gasto que pode virar conta a pagar', () => {
+  const base = { id: 'x', descricao: 'ENEL', valor: -118.4, tipo: 'DEBIT' as const, data: '2026-11-14T15:00:00Z', categoria: 'Electricity', contaTipo: 'BANK' as const }
+  const linha = (t: Partial<TransacaoBruta>) => montarExtrato([{ ...base, ...t }], '2026-11', 0).dias[0].linhas[0]
+  it('diz o tipo do lançamento e a subcategoria', () => {
+    expect(linha({})).toMatchObject({ contavel: 'corrente', sub: 'Energia' })
+    expect(linha({ manual: true })).toMatchObject({ contavel: 'manual' })
+    expect(linha({ contaTipo: 'CREDIT', valor: 118.4 })).toMatchObject({ contavel: 'cartao' })
+  })
+  it('entrada, interna, escondida, oculta e dividida não viram conta', () => {
+    expect(linha({ valor: 500, tipo: 'CREDIT', categoria: 'Salary' }).contavel).toBeNull()
+    expect(linha({ interna: 'marca' }).contavel).toBeNull()
+    expect(linha({ reservada: true }).contavel).toBeNull()
+    expect(linha({ ocultaAte: '2026-12-25' }).contavel).toBeNull()
+    expect(linha({ divisao: [{ grupo: 'Moradia', sub: null, valor: 60 }, { grupo: 'Outros', sub: null, valor: 58.4 }] as never }).contavel).toBeNull()
+  })
+})
