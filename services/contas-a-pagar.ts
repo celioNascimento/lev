@@ -216,7 +216,7 @@ export function desmarcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e
     const pagamento = await repo.pagamento(achada.conta.id, e.competencia)
     if (!pagamento) return { ok: true }
     await repo.apagarPagamento(achada.conta.id, e.competencia)
-    // Só o gasto que o Lev criou ao pagar em dinheiro é apagado. Um gasto manual que a pessoa já tinha e ligou à conta (forma 'banco') fica.
+    // Só o gasto que o Levia criou ao pagar em dinheiro é apagado. Um gasto manual que a pessoa já tinha e ligou à conta (forma 'banco') fica.
     if (pagamento.forma === 'dinheiro' && pagamento.transacaoId && (await manual.lancamentoManual(pagamento.transacaoId))) {
       await manual.apagarRegraTransacao(pagamento.transacaoId)
       await manual.apagarLancamento(pagamento.transacaoId)
