@@ -1,5 +1,6 @@
 import { AvisoNoCelular } from '@/components/AvisoNoCelular'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { ListaContasAPagar } from '@/components/ListaContasAPagar'
 import type { AcoesContasAPagar } from '@/hooks/useContasAPagar'
 import type { Candidata, Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
@@ -34,6 +35,7 @@ export function PainelContasAPagar({ mes, doMes, atrasadas, resumo, grupos, manu
           { rotulo: 'Já pago', valor: formatarReais(resumo.pago), tom: resumo.pagas > 0 ? 'bom' : undefined },
         ]}
         mes={{ atual: mes.atual, hoje: mes.hoje, rota: '/contas/pagar', limite: mes.limite }}
+        espaco={<EspacoNaBarra />}
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         <ListaContasAPagar doMes={doMes} atrasadas={atrasadas} grupos={grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} acoes={acoes} />

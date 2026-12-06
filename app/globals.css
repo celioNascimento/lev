@@ -156,8 +156,62 @@ body {
   animation: aparecer 600ms ease-out both;
 }
 
+/* Chip do espaço (Tudo/Meu/Família): a lista desce, o ícone gira ao trocar e o nome aparece e some em 2 segundos. */
+@keyframes lev-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lev-icone-troca {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lev-aviso {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.lev-pop {
+  transform-origin: top right;
+  animation: lev-pop 180ms ease-out both;
+}
+
+.lev-icone-troca {
+  animation: lev-icone-troca 220ms ease-out both;
+}
+
+.lev-aviso {
+  animation: lev-aviso 2s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .aparecer {
+  .aparecer,
+  .lev-pop,
+  .lev-icone-troca,
+  .lev-aviso {
     animation: none;
   }
 }

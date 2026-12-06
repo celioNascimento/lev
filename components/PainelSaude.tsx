@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
+import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { ListaDeCards } from '@/components/ListaDeCards'
 import { ConfiguracaoSaude } from '@/components/ConfiguracaoSaude'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
@@ -45,6 +46,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
       <CabecalhoModulo
         rotulo="Saúde financeira"
         titulo="Saúde financeira"
+        espaco={<EspacoNaBarra />}
         painel={{
           rotulo: 'Configurar saúde financeira',
           titulo: 'Configurar saúde financeira',

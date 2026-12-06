@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { GraficoSaldo } from '@/components/GraficoSaldo'
 import { colunasDe } from '@/lib/financas/colunas-saldos'
@@ -9,9 +10,11 @@ type Props = {
   mes: { atual: string; hoje: string; rota: string; consulta?: string; limite?: string }
   saldos: SaldosDoMes
   serie: SerieSaldo
+  // O chip do espaço (Tudo/Meu/Família) na barra: passe `<EspacoNaBarra />`.
+  espaco?: ReactNode
 }
 
 // O cabeçalho da aba Mês com saldos: a barra limpa e, logo abaixo, um card com o gráfico do saldo das contas e os três números.
-export function CabecalhoSaldos({ rotulo, mes, saldos, serie }: Props) {
-  return <CabecalhoModulo rotulo={rotulo} colunas={colunasDe(saldos)} grafico={<GraficoSaldo serie={serie} mes={mes.atual} />} mes={mes} />
+export function CabecalhoSaldos({ rotulo, mes, saldos, serie, espaco }: Props) {
+  return <CabecalhoModulo rotulo={rotulo} colunas={colunasDe(saldos)} grafico={<GraficoSaldo serie={serie} mes={mes.atual} />} mes={mes} espaco={espaco} />
 }

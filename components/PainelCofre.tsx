@@ -34,13 +34,13 @@ type Props = {
   linhas: LinhaItemCofre[]
   // O cofre da Família (opcional). Nulo se a pessoa não tem casa de família ou a atualização do banco ainda não foi aplicada.
   familia: DadosFamilia | null
-  // Quando informado, aparece logo abaixo do título (o seletor Tudo/Meu/Família, que é um componente de servidor).
-  seletor?: React.ReactNode
+  // O chip do espaço (Tudo/Meu/Família), que é de servidor: chega pronto de quem monta a tela.
+  espaco?: React.ReactNode
 }
 
 // A tela do cofre (Meu e Família). Tudo o que é decifrado vive só nesta tela, na memória; sair da tela ou travar apaga.
 // Os dados chegam já cifrados (props serializáveis) e são abertos aqui, no aparelho, com a chave que a senha-mestra libera.
-export function PainelCofre({ situacao, casas, perfil, linhas, familia, seletor }: Props) {
+export function PainelCofre({ situacao, casas, perfil, linhas, familia, espaco }: Props) {
   const cofre = useCofre({ casas, perfil, linhas, familia })
   const { copiar, copiado, erro: erroCopia, limparAgora } = useCopiar()
   const [aba, setAba] = useState<Aba>('itens')
@@ -62,8 +62,7 @@ export function PainelCofre({ situacao, casas, perfil, linhas, familia, seletor 
 
   return (
     <>
-      <CabecalhoModulo rotulo="Cofre de senhas" modulo="cofre" />
-      {seletor}
+      <CabecalhoModulo rotulo="Cofre de senhas" modulo="cofre" espaco={espaco} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-24">
         {situacao === 'sem_tabela' && <p className={cartao}>O cofre ainda não está disponível neste ambiente (falta aplicar a atualização do banco).</p>}
         {situacao === 'sem_casa' && <p className={cartao}>Não encontrei o seu espaço pessoal. Entre de novo com o código do aplicativo e tente outra vez.</p>}
