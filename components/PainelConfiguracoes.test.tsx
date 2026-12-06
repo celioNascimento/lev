@@ -4,14 +4,17 @@ import { PainelConfiguracoes } from './PainelConfiguracoes'
 import { ROTAS_CONFIG, SECOES_CONFIG } from '@/lib/configuracoes'
 
 describe('PainelConfiguracoes (lista)', () => {
-  it('mostra só a lista, em três seções, com o caminho de cada assunto', () => {
+  it('mostra só a lista, em cinco seções, com o caminho de cada assunto', () => {
     render(<PainelConfiguracoes />)
     expect(screen.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Ajustes' })).toBeTruthy()
+    for (const nome of ['Perfil e segurança', 'Contas e cartões', 'Categorias e tags']) expect(screen.getByRole('region', { name: nome })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Dados' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Privacidade' })).toBeTruthy()
     const caminhos: Record<string, string> = {
       'Meu perfil': '/contas/configuracoes/meu-nome',
+      'Trocar senha': '/seguranca/senha',
+      'Cadastrar outro aparelho': '/seguranca/configurar',
+      Tags: '/contas/tags',
       'Cartão: fechamento e vencimento': '/contas/configuracoes/cartao',
       'Nomes dos bancos': '/contas/configuracoes/nomes-dos-bancos',
       'Espaço de cada conta': '/contas/configuracoes/espaco-das-contas',
@@ -29,7 +32,7 @@ describe('PainelConfiguracoes (lista)', () => {
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(14)
+    expect(screen.getAllByRole('listitem')).toHaveLength(17)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

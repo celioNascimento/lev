@@ -11,7 +11,7 @@ export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; 
 export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
 // Onde se cadastra o segundo aparelho (o menu ☰ destaca esta linha enquanto falta o segundo).
-export const ROTA_OUTRO_APARELHO = '/seguranca/configurar'
+export const ROTA_OUTRO_APARELHO = ROTAS_CONFIG.outroAparelho
 // Onde cada pessoa liga, desliga e move os blocos da tela inicial.
 export const ROTA_PERSONALIZAR_INICIO = '/personalizar'
 
@@ -38,7 +38,7 @@ export const MENU_LEV: SecaoMenu[] = [
       { rotulo: 'Personalizar tela inicial', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' },
       { rotulo: 'Configurações', href: ROTAS_CONFIG.inicio, icone: 'configuracoes' },
       { rotulo: 'Cadastrar outro aparelho', href: ROTA_OUTRO_APARELHO, icone: 'seguranca' },
-      { rotulo: 'Trocar senha', href: '/seguranca/senha', icone: 'senha' },
+      { rotulo: 'Trocar senha', href: ROTAS_CONFIG.trocarSenha, icone: 'senha' },
     ],
   },
 ]
