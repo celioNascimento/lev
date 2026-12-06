@@ -3,7 +3,8 @@
 import { fraseDoCanal, nomeDoControlador, type Controlador } from './controlador'
 import type { TextoLegal } from './tipos'
 
-export function montarTermos(controlador: Controlador): TextoLegal {
+// `conexaoBancaria`: ver montarPolitica. Desligada, o texto descreve só a importação de extratos.
+export function montarTermos(controlador: Controlador, conexaoBancaria = true): TextoLegal {
   return {
     titulo: 'Termos de Uso',
     secoes: [
@@ -20,7 +21,9 @@ export function montarTermos(controlador: Controlador): TextoLegal {
         titulo: '2. O que é o Levia',
         paragrafos: [
           'O Levia é uma ferramenta para a família organizar as finanças e a vida da casa: contas, cartões, projetos, veículos, senhas e o Quadro da Família.',
-          'O Levia não é banco, corretora nem consultoria financeira. Os números são informativos, dependem dos dados lidos do seu banco ou digitados por você, e não substituem o extrato oficial nem o conselho de um profissional.',
+          conexaoBancaria
+            ? 'O Levia não é banco, corretora nem consultoria financeira. Os números são informativos, dependem dos dados lidos do seu banco ou digitados por você, e não substituem o extrato oficial nem o conselho de um profissional.'
+            : 'O Levia não é banco, corretora nem consultoria financeira. Os números são informativos, dependem dos extratos que você importa ou dos dados digitados por você, e não substituem o extrato oficial nem o conselho de um profissional.',
         ],
       },
       {
@@ -49,13 +52,22 @@ export function montarTermos(controlador: Controlador): TextoLegal {
           'Quem convida alguém para a Família responde pelo convite. Quando uma pessoa sai da Família, o que é da Família continua com a casa.',
         ],
       },
-      {
-        id: 'open-finance',
-        titulo: '6. Conexão com bancos (Open Finance)',
-        paragrafos: [
-          'A conexão com o seu banco é feita por iniciativa sua, por meio do Pluggy e do Open Finance. Bancos e o Pluggy são terceiros: podem atrasar, falhar ou mudar as regras, e o Levia não controla isso. O Levia apenas lê os dados e não movimenta o seu dinheiro.',
-        ],
-      },
+      conexaoBancaria
+        ? {
+            id: 'open-finance',
+            titulo: '6. Conexão com bancos (Open Finance)',
+            paragrafos: [
+              'A conexão com o seu banco é feita por iniciativa sua, por meio do Pluggy e do Open Finance. Bancos e o Pluggy são terceiros: podem atrasar, falhar ou mudar as regras, e o Levia não controla isso. O Levia apenas lê os dados e não movimenta o seu dinheiro.',
+            ],
+          }
+        : {
+            id: 'importacao',
+            titulo: '6. Importação de extratos',
+            paragrafos: [
+              'Nesta versão de teste, o Levia não se conecta a bancos. Você importa arquivos de extrato, hoje os do Nubank e da XP, ou lança à mão. O Levia apenas lê o arquivo que você envia e não movimenta o seu dinheiro.',
+              'Os bancos podem mudar o formato dos arquivos sem avisar, e isso pode impedir a importação até o Levia ser ajustado. Confira sempre os valores importados com o extrato oficial.',
+            ],
+          },
       {
         id: 'uso-adequado',
         titulo: '7. Uso adequado',
@@ -78,7 +90,7 @@ export function montarTermos(controlador: Controlador): TextoLegal {
         id: 'disponibilidade',
         titulo: '9. Disponibilidade e mudanças no Levia',
         paragrafos: [
-          'Fazemos o possível para o Levia funcionar bem, mas ele pode ficar indisponível por manutenção ou por falha de terceiros. Podemos mudar ou encerrar funções; avisaremos quando a mudança for relevante.',
+          'O Levia está em versão de teste (MVP): pode ter erros, e as funções podem mudar ou ser retiradas. Fazemos o possível para ele funcionar bem, mas ele pode ficar indisponível por manutenção ou por falha de terceiros. Avisaremos quando uma mudança for relevante.',
         ],
       },
       {

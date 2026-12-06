@@ -2,7 +2,8 @@
 // Fonte única: a Política de Privacidade e os Termos leem daqui.
 //
 // QUANDO O LEV TIVER CNPJ: preencher `razaoSocial` e `cnpj`; os textos passam a exibir a empresa sozinhos.
-// QUANDO O E-MAIL DO CANAL DE PRIVACIDADE ESTIVER DEFINIDO: preencher `emailPrivacidade`.
+// O e-mail do canal de privacidade é provisório (05/12/2026): trocar por um endereço do domínio do Levia quando existir,
+// e aumentar VERSAO_DOCUMENTOS junto.
 
 export type Controlador = {
   // Pessoa física responsável pelo Levia até a abertura da empresa.
@@ -19,7 +20,7 @@ export const CONTROLADOR: Controlador = {
   nome: 'Célio Roberto Ramos do Nascimento',
   razaoSocial: null,
   cnpj: null,
-  emailPrivacidade: null,
+  emailPrivacidade: 'celio.gih@gmail.com',
   prazoRespostaDias: 15,
 }
 
