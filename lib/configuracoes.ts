@@ -16,6 +16,7 @@ export const ROTAS_CONFIG = {
   tags: '/contas/tags',
   trocarSenha: '/seguranca/senha',
   outroAparelho: '/seguranca/configurar',
+  aparelhosDoWidget: '/seguranca/widget',
   privacidade: '/privacidade',
   termos: '/termos',
   meusDados: '/meus-dados',
@@ -51,6 +52,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
       { rotulo: 'Meu perfil', descricao: 'Seu nome e o seu aniversário, como a família vê você.', href: ROTAS_CONFIG.meuNome, icone: 'pessoa' },
       { rotulo: 'Trocar senha', descricao: 'Mude a senha de entrada do Levia.', href: ROTAS_CONFIG.trocarSenha, icone: 'senha' },
       { rotulo: 'Cadastrar outro aparelho', descricao: 'Cadastre um segundo aparelho para não ficar sem acesso se perder o primeiro.', href: ROTAS_CONFIG.outroAparelho, icone: 'seguranca' },
+      { rotulo: 'Aparelhos do widget', descricao: 'Veja onde o widget do Levia está conectado e desconecte o que não usa mais.', href: ROTAS_CONFIG.aparelhosDoWidget, icone: 'seguranca' },
     ],
   },
   {

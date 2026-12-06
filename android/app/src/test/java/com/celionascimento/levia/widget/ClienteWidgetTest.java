@@ -121,4 +121,97 @@ public class ClienteWidgetTest {
             assertTrue(true);
         }
     }
+
+    @Test
+    public void aparelhoDesconectadoPeloSiteEsqueceASessaoEPedeParaConectar() {
+        conectado();
+        http.responde(403, "{\"erro\":\"aparelho-desconectado\"}");
+        falhaCom(ErroDeWidget.Tipo.APARELHO_DESCONECTADO);
+        assertNull(cofre.ler());
+    }
+
+    @Test
+    public void contaBloqueadaComOCorpoEstranhoTambemNaoApagaASessao() {
+        conectado();
+        http.responde(403, "{\"erro\":\"acesso-bloqueado\"}");
+        falhaCom(ErroDeWidget.Tipo.ACESSO_BLOQUEADO);
+        assertNotNull(cofre.ler());
+        http.responde(403, "não é json");
+        falhaCom(ErroDeWidget.Tipo.ACESSO_BLOQUEADO);
+    }
+
+    @Test
+    public void registraOAparelhoComONomeEOModeloEDevolveOsAvisos() throws Exception {
+        http.responde(200, "{\"ok\":true,\"avisos\":[\"O aparelho \\\"A\\\" foi desconectado por Ana.\"]}");
+        java.util.List<String> avisos = cliente.registrarAparelho("tok", "Celular", "Pixel 8");
+        assertEquals(1, avisos.size());
+        assertEquals("O aparelho \"A\" foi desconectado por Ana.", avisos.get(0));
+        Falsos.Chamada c = http.chamadas.get(0);
+        assertEquals("POST", c.metodo);
+        assertEquals("https://levia.exemplo.com/api/widget/aparelho", c.url);
+        assertEquals("Bearer tok", c.cabecalhos.get("Authorization"));
+        assertEquals("{\"nome\":\"Celular\",\"modelo\":\"Pixel 8\"}", c.corpo);
+    }
+
+    @Test
+    public void registroSemAvisosOuComRespostaEstranhaDaListaVazia() throws Exception {
+        http.responde(200, "{\"ok\":true,\"avisos\":[]}");
+        assertTrue(cliente.registrarAparelho("tok", "A", null).isEmpty());
+        assertEquals("{\"nome\":\"A\"}", http.chamadas.get(0).corpo);
+        http.responde(200, "lixo");
+        assertTrue(cliente.registrarAparelho("tok", "A", "").isEmpty());
+    }
+
+    private void registroFalhaCom(int status, String corpo, ErroDeWidget.Tipo esperado) {
+        http.responde(status, corpo);
+        try {
+            cliente.registrarAparelho("tok", "A", null);
+            fail("deveria falhar com " + esperado);
+        } catch (ErroDeWidget e) {
+            assertEquals(esperado, e.tipo);
+        }
+    }
+
+    @Test
+    public void registroRecusadoViraOErroCerto() {
+        registroFalhaCom(409, "{}", ErroDeWidget.Tipo.LIMITE_DE_APARELHOS);
+        registroFalhaCom(400, "{}", ErroDeWidget.Tipo.NOME_DO_APARELHO);
+        registroFalhaCom(401, "{}", ErroDeWidget.Tipo.SESSAO_EXPIRADA);
+        registroFalhaCom(403, "{\"erro\":\"aparelho-desconectado\"}", ErroDeWidget.Tipo.SESSAO_EXPIRADA);
+        registroFalhaCom(403, "{\"erro\":\"acesso-bloqueado\"}", ErroDeWidget.Tipo.ACESSO_BLOQUEADO);
+        registroFalhaCom(429, "{}", ErroDeWidget.Tipo.LIMITE);
+        registroFalhaCom(500, "{}", ErroDeWidget.Tipo.SERVIDOR);
+    }
+
+    @Test
+    public void registroSemRedeViraErroDeRede() {
+        http.cai();
+        try {
+            cliente.registrarAparelho("tok", "A", null);
+            fail();
+        } catch (ErroDeWidget e) {
+            assertEquals(ErroDeWidget.Tipo.REDE, e.tipo);
+        }
+    }
+
+    @Test
+    public void removerEsteAparelhoUsaODeleteComOTokenDaSessao() throws Exception {
+        conectado();
+        http.responde(200, "{\"ok\":true}");
+        cliente.removerEsteAparelho();
+        Falsos.Chamada c = http.chamadas.get(0);
+        assertEquals("DELETE", c.metodo);
+        assertEquals("https://levia.exemplo.com/api/widget/aparelho", c.url);
+        assertEquals("Bearer a1", c.cabecalhos.get("Authorization"));
+        assertNull(c.corpo);
+    }
+
+    @Test
+    public void removerQuandoOServidorJaEncerrouNaoEErro() throws Exception {
+        conectado();
+        http.responde(401, "{}");
+        cliente.removerEsteAparelho();
+        http.responde(403, "{}");
+        cliente.removerEsteAparelho();
+    }
 }

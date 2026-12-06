@@ -29,14 +29,17 @@ const usuario = (extra: Partial<User> = {}): User => ({ id: 'u1', app_metadata: 
 
 const item: ItemAtencao = { id: 'conta:1', fonte: 'conta', titulo: 'Luz', detalhe: 'Vence hoje · R$ 120,00', dia: '2026-12-06', hora: null, dependeDela: true, agora: false, href: '/contas/pagar', icone: 'contas' }
 
+const aparelhoAtivo = vi.fn()
+
 function dependencias(retorno: { user: User | null; error?: unknown }): { dep: DependenciasDoWidget; getUser: ReturnType<typeof vi.fn> } {
   const getUser = vi.fn().mockResolvedValue({ data: { user: retorno.user }, error: retorno.error ?? null })
   const cliente = { auth: { getUser } } as unknown as SupabaseClient
-  return { getUser, dep: { criarClienteDoToken: () => cliente, criarAdmin: () => ({}) as SupabaseClient, agora: () => new Date('2026-12-06T18:00:00.000Z') } }
+  return { getUser, dep: { criarClienteDoToken: () => cliente, criarAdmin: () => ({}) as SupabaseClient, agora: () => new Date('2026-12-06T18:00:00.000Z'), aparelhoAtivo } }
 }
 const opcoes = { espaco: 'familia' as const, esconderValores: false, blocos: null as string[] | null }
 
 beforeEach(() => {
+  aparelhoAtivo.mockReset().mockResolvedValue(true)
   lerItens.mockReset().mockResolvedValue({ itens: [item], hoje: '2026-12-06', fora: [], papel: 'adulto' })
   listarCasas.mockReset().mockResolvedValue([{ id: 'c1', tipo: 'familia' }])
   lerFichas.mockReset().mockResolvedValue({ saldoContas: 3402.86, fatura: null, investimentos: null, projetos: null, contasAPagar: null })
@@ -52,6 +55,15 @@ describe('lerPayloadDoWidget', () => {
     const { dep, getUser } = dependencias({ user: null, error: new Error('jwt expired') })
     expect(await lerPayloadDoWidget(jwt('aal2'), opcoes, dep)).toEqual({ ok: false, erro: 'sem-login' })
     expect(getUser).toHaveBeenCalledWith(jwt('aal2'))
+    expect(lerItens).not.toHaveBeenCalled()
+  })
+
+  it('aparelho revogado ou sem registro: aparelho-desconectado, sem ler dados', async () => {
+    aparelhoAtivo.mockResolvedValue(false)
+    const { dep } = dependencias({ user: usuario() })
+    const token = `h.${Buffer.from(JSON.stringify({ aal: 'aal2', session_id: '3f2b8c1e-9d4a-4b6e-8a21-5c7d9e0f1a2b' })).toString('base64url')}.s`
+    expect(await lerPayloadDoWidget(token, opcoes, dep)).toEqual({ ok: false, erro: 'aparelho-desconectado' })
+    expect(aparelhoAtivo).toHaveBeenCalledWith('3f2b8c1e-9d4a-4b6e-8a21-5c7d9e0f1a2b', expect.any(Date))
     expect(lerItens).not.toHaveBeenCalled()
   })
 

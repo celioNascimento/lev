@@ -87,6 +87,11 @@ describe('migrations', () => {
       if (f === '20261208100000_lgpd_retencao.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casa_convites|casa_tablet_codigos|cofre_itens|quadro_tarefas|quadro_pedidos|exclusoes_conta|consentimentos|solicitacoes_titular)\b/gi, '')
       }
+      // Aparelhos do widget (PR 5): o único delete apaga UMA sessão do Supabase (auth.sessions), dentro da função encerrar_sessao_widget, que só a
+      // chave de serviço executa e que confere que a sessão é da pessoa informada. É como se revoga o acesso de um aparelho perdido.
+      if (f === '20261209100000_aparelhos_widget.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+auth\.sessions\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })
@@ -118,5 +123,21 @@ describe('migrations', () => {
     expect(/revoke all on public\.retencao_execucoes from anon, authenticated/i.test(semComentarios)).toBe(true)
     expect(/create policy/i.test(semComentarios)).toBe(false)
     expect(/security definer/i.test(semComentarios) && /set search_path = ''/i.test(semComentarios)).toBe(true)
+  })
+
+  it('aparelhos do widget: tabela só do servidor, sem IP, e a função que encerra a sessão só roda com a chave de serviço', () => {
+    const texto = sql.find((x) => x.f === '20261209100000_aparelhos_widget.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    expect(/alter table public\.aparelhos_widget enable row level security/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on public\.aparelhos_widget from anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/create policy/i.test(semComentarios)).toBe(false)
+    // Decisão de 06/12: o IP não é guardado.
+    expect(/\bip\b|inet|endereco_ip/i.test(semComentarios)).toBe(false)
+    expect(/revoke all on function public\.encerrar_sessao_widget\(uuid, uuid\) from public, anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/grant execute on function public\.encerrar_sessao_widget\(uuid, uuid\) to service_role/i.test(semComentarios)).toBe(true)
+    expect(/security definer/i.test(semComentarios) && /set search_path = ''/i.test(semComentarios)).toBe(true)
+    // Só apaga a sessão da pessoa informada (e nada além de auth.sessions).
+    expect(/delete from auth\.sessions where id = p_sessao and user_id = p_user/i.test(semComentarios)).toBe(true)
+    expect((semComentarios.match(/delete\s+from/gi) ?? []).length).toBe(1)
   })
 })

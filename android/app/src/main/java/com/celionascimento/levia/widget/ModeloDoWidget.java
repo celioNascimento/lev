@@ -73,7 +73,7 @@ public final class ModeloDoWidget {
 
     public static ModeloDoWidget montar(Leitura leitura, Tamanho tamanho, ZoneId zona) {
         ErroDeWidget.Tipo erro = leitura.erro;
-        if (erro == ErroDeWidget.Tipo.SESSAO_EXPIRADA) return aviso("Widget desconectado", "Toque para conectar", Acao.RECONECTAR);
+        if (erro == ErroDeWidget.Tipo.SESSAO_EXPIRADA || erro == ErroDeWidget.Tipo.APARELHO_DESCONECTADO) return aviso("Widget desconectado", "Toque para conectar", Acao.RECONECTAR);
         if (erro == ErroDeWidget.Tipo.NAO_CONFIGURADO) return aviso("Widget sem configuração", "Toque para ver o que falta", Acao.RECONECTAR);
         if (erro == ErroDeWidget.Tipo.ACESSO_BLOQUEADO) return aviso("Widget indisponível", erro.mensagem, Acao.ABRIR_APP);
         if (erro == ErroDeWidget.Tipo.VERSAO_NOVA) return aviso("Atualize o Levia", erro.mensagem, Acao.ABRIR_APP);

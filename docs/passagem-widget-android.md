@@ -63,7 +63,7 @@ levia.supabasePublishableKey=<NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
 - `FonteDoWidget`: lê o servidor e guarda a última leitura boa **cifrada** (mesmo Keystore, campo `payload`), porque são dados da casa. Sessão encerrada ou conta bloqueada apagam o cache.
 - `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`: desenho, receiver e atualização a cada ~15 min (mínimo do Android; pode atrasar em economia de bateria) mais atualização imediata ao conectar/desconectar/adicionar. Toque na linha abre `levia://app/<href>`; toque no resto abre o app.
 - Layout `widget_levia.xml` (8 linhas fixas, fundo claro), `levia_widget_info.xml` (4x2 padrão, redimensionável), dependência `androidx.work:work-runtime:2.10.0`.
-- Ainda **não** existe a lista de aparelhos com revogação (PR 5). Escolher blocos/ordem/espaço/valores entrou na PR 4 (abaixo).
+- A lista de aparelhos com revogação entrou na PR 5 (abaixo). Escolher blocos/ordem/espaço/valores entrou na PR 4 (abaixo).
 - **Não compilado aqui:** `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`, layouts, manifesto e `build.gradle`. O primeiro build pode apontar erros; cole-os para eu corrigir.
 
 ### Como testar a 3b
@@ -86,6 +86,27 @@ Decisões do Célio: **uma configuração só para todos os widgets do aparelho*
 2. Na tela do widget (ícone **Widget HML**) toque em **Personalizar**; ou, no app, **Configurações > Widget da tela inicial**.
 3. Desligue um bloco, mude a ordem, marque **Esconder valores**, escolha **Grande** e salve: o widget deve refletir em instantes. **Voltar ao padrão** limpa tudo.
 4. Para conferir o papel: com uma conta de filho (se tiver), a lista só deve ter 3 blocos.
+
+## PR 5: aparelhos do widget e revogação (feita localmente, 09/12)
+Decisões do Célio (09/12): **revogar marca e mata a sessão** (a chave de serviço só é usada para apagar essa sessão); lista **só nas Configurações do site**; nome do aparelho **digitado no pareamento** (sugestão: o modelo); **adulto revoga os aparelhos de filho e de outro adulto da família, com aviso**; **limite de 5 por pessoa**; **Desconectar no próprio aparelho remove da lista**; a lista mostra nome, modelo, "conectado em" e "último acesso". **IP: não é guardado nem mostrado** (o Célio topou seguir a recomendação).
+
+- **Migration (CRIADA, NÃO APLICADA): `20261209100000_aparelhos_widget.sql`.** Tabela `aparelhos_widget` (RLS ligado, sem política, só o servidor com a chave de serviço) e função `encerrar_sessao_widget(p_user, p_sessao)` (`security definer`, só `service_role`; apaga uma linha de `auth.sessions` da pessoa informada, o que derruba os tokens de renovação dela em cascata). Não altera nenhuma tabela existente. **Só aplicar com o "pode aplicar" do Célio, primeiro na homologação.** `tests/migrations.test.ts` ganhou a exceção para esse único `delete` e um teste que confere: RLS, sem política, sem IP, função só do servidor.
+- **Como funciona:** o token do widget traz o `session_id`, que não muda quando o token é renovado. O pareamento termina com **registrar o aparelho** (`POST /api/widget/aparelho`, antes de guardar a sessão no cofre). Toda leitura do `/api/widget` confere se a sessão está registrada e não revogada; senão responde **403 `aparelho-desconectado`**, o app esquece a sessão e o widget mostra "Toque para conectar". **Sessão criada antes da PR 5 (sem registro) também cai aí: é preciso reconectar uma vez.**
+- **Servidor:** `lib/widget/aparelhos.ts` (regras puras: nome, limite, quem revoga, aviso, datas), `services/aparelhos-widget.ts` (+ `-repo.ts`), `app/api/widget/aparelho/route.ts` (`POST` registra, `DELETE` desconecta este aparelho; `/api/widget/aparelho` passa pela barreira de login como o `/api/widget`), `services/widget.ts` (`conferirLoginDoWidget`, usado pela leitura e pelo registro). "Último acesso" só é regravado depois de 10 min.
+- **Site:** item **"Aparelhos do widget"** em Configurações > Perfil e segurança (`/seguranca/widget`). Mostra os meus aparelhos e, para adulto, os da família; desconectar pede confirmação ("Sim, desconectar"). Filho e tablet só veem os próprios.
+- **Aviso:** quando outra pessoa desconecta o seu aparelho, o aviso ("O aparelho X foi desconectado por Ana") vem na resposta do **próximo registro** e aparece na tela "Widget conectado". Visto uma vez, não repete. Quem desconecta o próprio aparelho não gera aviso e o registro some.
+- **Retenção:** aparelho desconectado por outra pessoa fica **30 dias** e é apagado no próprio registro seguinte daquela pessoa (sem cron). Entra na exportação "Meus dados" (sem o id da sessão) e no `docs/lgpd-inventario.md`. A conta apagada leva os aparelhos junto (`on delete cascade`).
+- **Nativo (Java):** `PareamentoActivity` ganhou o passo **"Nome deste aparelho"** depois do código; **Desconectar** avisa o servidor antes de apagar o local (sem rede, desconecta só aqui e o aparelho fica na lista do site). `ClienteWidget` (`registrarAparelho`, `removerEsteAparelho`, 403 `aparelho-desconectado`), `GerenteDeSessao.descartar`, erros novos em `ErroDeWidget`. **81 testes JUnit rodados aqui (OK).** **Não compilado aqui:** `PareamentoActivity` (Android SDK).
+- **Texto legal (pendente do Célio):** a política de privacidade ainda não cita o "nome e modelo do aparelho do widget". Mudar o texto muda a versão dos documentos (reaceite). Não mexi: decidir junto com a revisão do advogado.
+
+### Como testar a PR 5 (depois de aplicar a migration na homologação)
+1. Rode a homologação com esta PR e o app `Widget HML` com o `npx cap sync android`. Se o widget já estava conectado, ele pedirá para conectar de novo (sessão sem registro).
+2. Conecte: e-mail, senha, código, **nome do aparelho** (sugestão: modelo). Deve aparecer "Widget conectado".
+3. No site (de qualquer navegador): Configurações > **Aparelhos do widget**. O aparelho aparece com nome, modelo e datas.
+4. **Desconectar** no site, confirmar. Em até ~15 min (ou ao tocar no widget) ele mostra "Toque para conectar". A conexão antiga não renova mais.
+5. Com um adulto e um filho: o adulto vê e desconecta o aparelho do filho; o filho, ao conectar de novo, vê o aviso.
+6. Conecte 5 aparelhos (ou crie 5 linhas): o sexto é recusado com a frase do limite.
+7. **Desconectar** na tela do widget: o aparelho some da lista do site.
 
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
@@ -119,14 +140,16 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
 3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, enviada) e 3b (o widget visual, feita localmente em 06/12).**
 4. **Personalizar o widget** (feita localmente, 06/12): tela nativa + item "Widget" nas Configurações do site, escolhas **só no aparelho** (**sem migration**: decidido em 06/12).
-5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**).
+5. **Lista e revogação de aparelhos do widget** (feita localmente, 09/12; **migration criada e NÃO aplicada**: só com "pode aplicar").
 6. Push FCM para atualizar o widget quando algo mudar.
 
 ## Em aberto
 - [x] Troca do TWA por Capacitor aprovada (06/12). O `passagem-mvp-publico.md` do projeto já aponta para este documento; a cópia dele no repo só deve ser atualizada quando a PR 2 do MVP (textos e exclusão pública) for mesclada, para não gerar conflito.
 - [ ] `google-services.json` (FCM): já ignorado pelo Git (`android/.gitignore`); definir na PR 6 como o Célio o coloca em `android/app/` na máquina dele.
 - [ ] Conferir se o Node 24 no computador do Célio e na Vercel não atrapalha (a Vercel só roda o site; o Node 24 é para o CLI do Capacitor).
-- [ ] Revogar a sessão de um aparelho exige apagar a linha em `auth.sessions` (função no banco, via migration) ou usar o fim de sessão pelo servidor: conferir na PR 5.
+- [x] Revogar a sessão exige apagar a linha em `auth.sessions`: feito pela função `encerrar_sessao_widget` (PR 5). **Conferir na homologação** que apagar a sessão derruba mesmo o token de renovação (esperado: sim, `auth.refresh_tokens` apaga em cascata).
+- [ ] Texto da política de privacidade sobre o aparelho do widget (muda a versão dos documentos): decidir com o advogado.
+- [ ] Célio: testar no aparelho as PRs 3a, 3b, 4 e 5 (passos acima) e colar os erros de compilação, se houver.
 
 ## Regras (iguais)
 Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; commits com `Co-Authored-By` e `Claude-Session`.

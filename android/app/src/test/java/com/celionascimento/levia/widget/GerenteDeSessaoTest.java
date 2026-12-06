@@ -115,4 +115,13 @@ public class GerenteDeSessaoTest {
         assertFalse(gerente.temSessao());
         assertNull(cofre.ler());
     }
+
+    @Test
+    public void descartarApagaSoLocalSemChamarOServidor() {
+        guarda("a1", "r1", AGORA + 600_000);
+        gerente.descartar();
+        assertNull(cofre.ler());
+        assertFalse(gerente.temSessao());
+        assertTrue(http.chamadas.isEmpty());
+    }
 }

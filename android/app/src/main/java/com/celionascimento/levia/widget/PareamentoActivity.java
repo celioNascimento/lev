@@ -1,5 +1,6 @@
 package com.celionascimento.levia.widget;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,9 +29,11 @@ public class PareamentoActivity extends AppCompatActivity {
     private final Handler principal = new Handler(Looper.getMainLooper());
 
     private LinearLayout tela;
-    // Só em memória, só entre o passo da senha e o do código.
+    // Só em memória: entre o passo da senha e o do código (semCodigo) e entre o código e o nome do aparelho (comCodigo).
+    // A sessão só é guardada no cofre depois que o servidor registra o aparelho.
     private Sessao semCodigo;
     private String fatorId;
+    private Sessao comCodigo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,6 +79,7 @@ public class PareamentoActivity extends AppCompatActivity {
     private void mostrarSenha(String aviso) {
         semCodigo = null;
         fatorId = null;
+        comCodigo = null;
         montar("Conectar o widget", "Entre com o mesmo e-mail e senha do Levia. Isso cria uma conexão só do widget, separada do app, que você pode encerrar quando quiser.");
         if (aviso != null) texto(aviso);
         EditText email = campo("E-mail", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -118,14 +122,63 @@ public class PareamentoActivity extends AppCompatActivity {
             String f = fatorId;
             trabalhar("Confirmando...", () -> {
                 Sessao com = Servicos.auth().confirmarCodigo(s, f, c);
-                Servicos.gerente(this).salvar(com);
-                AtualizarWidgetWorker.agora(getApplicationContext());
                 semCodigo = null;
                 fatorId = null;
-                principal.post(() -> mostrarConectado("Widget conectado."));
+                comCodigo = com;
+                principal.post(() -> mostrarNome(null));
             });
         });
         botao("Voltar", () -> mostrarSenha(null));
+    }
+
+    /** Último passo: dar um nome ao aparelho (para achar na lista do site) e registrá-lo no servidor. */
+    private void mostrarNome(String aviso) {
+        montar("Nome deste aparelho", "Escolha um nome para reconhecer este aparelho na lista de aparelhos do widget (Configurações, no site do Levia).");
+        if (aviso != null) texto(aviso);
+        EditText nome = campo("Nome", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        nome.setFilters(new InputFilter[] {new InputFilter.LengthFilter(40)});
+        nome.setText(sugestaoDeNome());
+        botao("Conectar", () -> {
+            String n = nome.getText().toString().trim();
+            Sessao s = comCodigo;
+            if (s == null) {
+                mostrarSenha(null);
+                return;
+            }
+            if (n.isEmpty()) {
+                mostrarNome(ErroDeWidget.Tipo.NOME_DO_APARELHO.mensagem);
+                return;
+            }
+            trabalhar("Conectando...", () -> {
+                java.util.List<String> avisos = Servicos.cliente(this).registrarAparelho(s.tokenDeAcesso, n, Build.MODEL);
+                Servicos.gerente(this).salvar(s);
+                comCodigo = null;
+                AtualizarWidgetWorker.agora(getApplicationContext());
+                principal.post(() -> mostrarConectado(avisos.isEmpty() ? "Widget conectado." : "Widget conectado.\n\n" + String.join("\n", avisos)));
+            });
+        });
+        botao("Cancelar", () -> encerrarSemRegistrar(null));
+    }
+
+    private static String sugestaoDeNome() {
+        String modelo = Build.MODEL == null ? "" : Build.MODEL.trim();
+        return modelo.isEmpty() ? "Meu celular" : modelo;
+    }
+
+    /** A sessão feita no pareamento ainda não foi guardada nem registrada: encerra no servidor e volta ao começo. */
+    private void encerrarSemRegistrar(String aviso) {
+        Sessao s = comCodigo;
+        comCodigo = null;
+        if (s != null) {
+            fundo.execute(() -> {
+                try {
+                    Servicos.auth().sair(s.tokenDeAcesso);
+                } catch (ErroDeWidget ignorado) {
+                    // sem configuração não há sessão a encerrar
+                }
+            });
+        }
+        mostrarSenha(aviso);
     }
 
     private void mostrarConectado(String aviso) {
@@ -141,6 +194,13 @@ public class PareamentoActivity extends AppCompatActivity {
         }));
         botao("Personalizar", () -> startActivity(new android.content.Intent(this, PersonalizarWidgetActivity.class)));
         botao("Desconectar", () -> trabalhar("Desconectando...", () -> {
+            try {
+                // Avisa o servidor primeiro (apaga o aparelho da lista e encerra a sessão). Sem rede, desconecta só aqui:
+                // o aparelho continua na lista do site e pode ser desconectado de lá.
+                Servicos.cliente(this).removerEsteAparelho();
+            } catch (ErroDeWidget ignorado) {
+                // segue para a desconexão local
+            }
             Servicos.gerente(this).desconectar();
             AtualizarWidgetWorker.agora(getApplicationContext());
             principal.post(() -> mostrarSenha("Widget desconectado."));
@@ -169,6 +229,15 @@ public class PareamentoActivity extends AppCompatActivity {
         String frase = e.tipo.mensagem;
         if (e.tipo == ErroDeWidget.Tipo.CODIGO_INVALIDO && semCodigo != null) {
             mostrarCodigo(frase);
+            return;
+        }
+        if (comCodigo != null) {
+            // Falha no passo do nome: nome ruim ou falta de rede pedem para tentar de novo; o resto encerra a sessão ainda não guardada.
+            if (e.tipo == ErroDeWidget.Tipo.NOME_DO_APARELHO || e.tipo == ErroDeWidget.Tipo.REDE || e.tipo == ErroDeWidget.Tipo.SERVIDOR || e.tipo == ErroDeWidget.Tipo.LIMITE) {
+                mostrarNome(frase);
+            } else {
+                encerrarSemRegistrar(frase);
+            }
             return;
         }
         boolean conectado;

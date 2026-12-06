@@ -59,6 +59,13 @@ public final class GerenteDeSessao {
         }
     }
 
+    /** Esquece a sessão só aqui (o servidor já a encerrou, por exemplo quando o aparelho foi desconectado pelo site). */
+    public void descartar() {
+        synchronized (TRAVA) {
+            cofre.apagar();
+        }
+    }
+
     /** Apaga a sessão local primeiro (vale mesmo sem rede) e avisa o servidor em seguida, se der. */
     public void desconectar() {
         String acesso;

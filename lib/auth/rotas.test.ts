@@ -104,12 +104,15 @@ describe('rotaComSegredoProprio', () => {
     expect(rotaComSegredoProprio('/api/cron/sincronizar')).toBe(true)
     expect(rotaComSegredoProprio('/api/cron/outra-coisa')).toBe(true)
     expect(rotaComSegredoProprio('/api/widget')).toBe(true)
+    expect(rotaComSegredoProprio('/api/widget/aparelho')).toBe(true)
   })
 
   it('não libera telas, outras APIs nem nomes parecidos', () => {
     expect(rotaComSegredoProprio('/')).toBe(false)
     expect(rotaComSegredoProprio('/entrar')).toBe(false)
     expect(rotaComSegredoProprio('/api/outra')).toBe(false)
+    expect(rotaComSegredoProprio('/api/widget/aparelhos')).toBe(false)
+    expect(rotaComSegredoProprio('/api/widget/outra')).toBe(false)
     expect(rotaComSegredoProprio('/api/cron')).toBe(false)
     expect(rotaComSegredoProprio('/api/cronos/x')).toBe(false)
     expect(rotaComSegredoProprio('/x/api/cron/y')).toBe(false)
