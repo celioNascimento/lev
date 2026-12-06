@@ -1,4 +1,5 @@
 import { recusarSeNaoForCron } from '@/lib/auth/cron'
+import { pedirAtualizacaoDosWidgets } from '@/services/widget-push'
 import { conexaoBancariaLigada } from '@/lib/recursos'
 import { sincronizarTudo } from '@/services/sincronizar-tudo'
 
@@ -14,6 +15,8 @@ export async function GET(request: Request) {
 
   try {
     const resultado = await sincronizarTudo()
+    // Saldo, fatura e o resto mudam depois da leitura dos bancos.
+    await pedirAtualizacaoDosWidgets()
     return Response.json(resultado)
   } catch (e) {
     // Mensagens dos nossos services não contêm segredos; mesmo assim, só o texto vai para o log.

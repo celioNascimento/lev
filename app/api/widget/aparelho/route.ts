@@ -3,9 +3,11 @@ import { ERRO_APARELHO_FALHA } from '@/lib/widget/aparelhos'
 import { extrairBearer } from '@/lib/widget/requisicao'
 import { aparelhoEstaAtivo, desconectarEsteAparelho, registrarAparelho } from '@/services/aparelhos-widget'
 import { criarAparelhosRepo } from '@/services/aparelhos-widget-repo'
+import { criarPushWidgetRepo, registrarTokenDoPush } from '@/services/widget-push'
 import { conferirLoginDoWidget, criarClienteDoToken } from '@/services/widget'
 
-// O aparelho do widget se apresenta aqui: POST registra (nome + modelo) logo depois do pareamento; DELETE desconecta este aparelho.
+// O aparelho do widget se apresenta aqui: POST registra (nome + modelo) logo depois do pareamento; PATCH guarda (ou tira, com null) o
+// token do push silencioso (FCM); DELETE desconecta este aparelho.
 // Não usa cookies: o widget manda o token da sessão própria dele em "Authorization: Bearer <token>". Esta rota passa direto pela
 // barreira de login do app (ver rotaComSegredoProprio) e confere tudo por conta própria, como o /api/widget.
 
@@ -63,6 +65,23 @@ export async function DELETE(request: Request) {
     return Response.json({ ok: true }, { headers: SEM_CACHE })
   } catch (e) {
     console.error('Falha ao desconectar o aparelho do widget:', e instanceof Error ? e.message : 'erro desconhecido')
+    return Response.json({ ok: false, erro: ERRO_APARELHO_FALHA }, { status: 500, headers: SEM_CACHE })
+  }
+}
+
+export async function PATCH(request: Request) {
+  const token = extrairBearer(request.headers.get('authorization'))
+  if (!token) return Response.json({ erro: 'sem-login' }, { status: 401, headers: SEM_CACHE })
+  try {
+    const { dep } = dependencias()
+    // O aparelho precisa estar registrado e ativo (é ele que recebe o push).
+    const login = await conferirLoginDoWidget(token, dep)
+    if (!login.ok) return recusar(login.erro)
+    const corpo = (await lerCorpo(request)) as { fcmToken?: unknown }
+    const r = await registrarTokenDoPush(criarPushWidgetRepo(criarClienteAdmin()), login.usuario.id, login.sessaoId, corpo.fcmToken === undefined ? undefined : corpo.fcmToken, new Date())
+    return r.ok ? Response.json({ ok: true }, { headers: SEM_CACHE }) : Response.json({ ok: false, erro: r.erro }, { status: 400, headers: SEM_CACHE })
+  } catch (e) {
+    console.error('Falha ao guardar o push do widget:', e instanceof Error ? e.message : 'erro desconhecido')
     return Response.json({ ok: false, erro: ERRO_APARELHO_FALHA }, { status: 500, headers: SEM_CACHE })
   }
 }
