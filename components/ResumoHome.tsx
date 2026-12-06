@@ -3,22 +3,14 @@ import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Bloco } from '@/components/VisaoGeral'
 import { formatarReais } from '@/lib/financas/formatar'
+import type { DadosDasFichas, FichaId } from '@/lib/home/fichas'
 import type { ResumoProjetosHome } from '@/lib/projetos/resumo-home'
 
 // Os blocos do resumo da tela inicial. Cada um é uma peça que a pessoa liga, desliga e move (ver `lib/home/blocos.ts`):
 //  - `FichasDoResumo`: os quadradinhos (contas, fatura, falta pagar, investimentos, falta nos projetos), na ordem pedida;
 //  - `ProjetosAtivos`: a lista dos projetos ativos.
 // Só apresentam o que já foi calculado. Quem não tem o dado (sem conta, sem cartão, sem projeto) não vê o card.
-export type FichaId = 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos'
-
-type DadosDasFichas = {
-  saldoContas: number | null
-  fatura: number | null // fatura em aberto; null = sem cartão
-  investimentos: number | null
-  projetos: ResumoProjetosHome | null
-  // Contas a pagar cadastradas: quanto falta pagar (neste mês e o que ficou atrasado) e quantas estão atrasadas. Sem conta cadastrada: null.
-  contasAPagar?: { falta: number; atrasadas: number } | null
-}
+export type { FichaId }
 
 export function FichasDoResumo({ ordem, saldoContas, fatura, investimentos, projetos, contasAPagar = null }: DadosDasFichas & { ordem: readonly FichaId[] }) {
   const temProjetos = projetos !== null && projetos.projetos.length > 0

@@ -22,11 +22,21 @@ export function nivelDoToken(token: string): 'aal1' | 'aal2' | null {
   }
 }
 
-export type OpcoesDoWidget = { espaco: Espaco; esconderValores: boolean }
+export type OpcoesDoWidget = {
+  espaco: Espaco
+  esconderValores: boolean
+  // As fichas do resumo que a pessoa quer, na ordem (?blocos=saldo,fatura). Nulo = o padrão do catálogo. Quem confere o que vale é `ordemDasFichas`.
+  blocos: string[] | null
+}
 
-// ?espaco=tudo|meu|familia (padrão: família) e ?valores=0 para esconder os valores (padrão: mostrar).
+// ?espaco=tudo|meu|familia (padrão: família), ?valores=0 para esconder os valores (padrão: mostrar) e ?blocos=saldo,fatura para escolher as fichas e a ordem.
 // Valor estranho cai no padrão, nunca em erro: o widget não deve quebrar por causa de um parâmetro.
 // (Quando a tela "Widget" das Configurações existir, estas opções passam a vir da conta da pessoa.)
 export function lerOpcoes(busca: URLSearchParams): OpcoesDoWidget {
-  return { espaco: espacoValido(busca.get('espaco')), esconderValores: busca.get('valores') === '0' }
+  const blocos = busca.get('blocos')
+  return {
+    espaco: espacoValido(busca.get('espaco')),
+    esconderValores: busca.get('valores') === '0',
+    blocos: blocos === null ? null : blocos.split(',').map((b) => b.trim()).filter(Boolean).slice(0, 20),
+  }
 }

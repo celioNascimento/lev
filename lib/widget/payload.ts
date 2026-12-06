@@ -1,10 +1,12 @@
 // O que o widget do Android recebe: regras puras (sem banco, sem rede, sem React).
 // O widget é "burro": só desenha este JSON. Quem decide o que entra, a ordem e o que fica escondido é o servidor.
-// Hoje cobre a atenção do dia (a faixa de urgência e os "próximos dias"); os blocos de resumo entram numa próxima etapa.
+// Cobre a atenção do dia (a faixa de urgência e os "próximos dias") e as fichas do resumo (saldo, fatura, falta pagar...).
+// Os blocos em formato de cartão (projetos ativos, lista de compras, veículos...) entram numa próxima etapa.
 
 import type { Espaco } from '@/lib/espaco/espaco'
 import { descreverFaixa, ordenarPorUrgencia, rotuloDoDiaAtencao, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
 import { separarComFaixa } from '@/lib/home/faixa'
+import type { FichaDoWidget } from './fichas'
 
 // Muda só quando o formato quebra o que o widget instalado entende (o widget antigo continua lendo a versão que conhece).
 export const VERSAO_DO_WIDGET = 1
@@ -33,6 +35,8 @@ export type PayloadDoWidget = {
   espaco: Espaco
   valoresEscondidos: boolean
   faixa: { titulo: string; detalhe: string } | null
+  // O resumo, na ordem pedida. Vazio quando a pessoa não vê finanças (filho) ou não há dado.
+  fichas: FichaDoWidget[]
   urgentes: ItemDoWidget[]
   proximos: ItemDoWidget[]
   // Quantos itens ficaram de fora do limite, nas duas listas somadas.
@@ -50,6 +54,7 @@ export type EntradaDoPayload = {
   espaco: Espaco
   esconderValores: boolean
   geradoEm: string
+  fichas?: readonly FichaDoWidget[]
 }
 
 function paraWidget(i: ItemAtencao, hoje: string, esconder: boolean): ItemDoWidget {
@@ -77,6 +82,7 @@ export function montarPayloadDoWidget(e: EntradaDoPayload): PayloadDoWidget {
     espaco: e.espaco,
     valoresEscondidos: e.esconderValores,
     faixa: descreverFaixa(urgentesOrdenados, e.hoje),
+    fichas: [...(e.fichas ?? [])],
     urgentes: urgentesOrdenados.slice(0, LIMITE_URGENTES).map((i) => paraWidget(i, e.hoje, e.esconderValores)),
     proximos: proximosOrdenados.slice(0, LIMITE_PROXIMOS).map((i) => paraWidget(i, e.hoje, e.esconderValores)),
     escondidos: Math.max(0, urgentesOrdenados.length - LIMITE_URGENTES) + Math.max(0, proximosOrdenados.length - LIMITE_PROXIMOS),

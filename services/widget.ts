@@ -14,8 +14,10 @@ import { exclusaoAgendada } from '@/lib/privacidade/exclusao'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { montarPayloadDoWidget, type PayloadDoWidget } from '@/lib/widget/payload'
 import { nivelDoToken, type OpcoesDoWidget } from '@/lib/widget/requisicao'
+import { fichasDoWidget, ordemDasFichas } from '@/lib/widget/fichas'
 import { listarCasas } from '@/services/casas-repo'
 import { lerItensDaHome, type ClientesDaHome } from '@/services/home-itens'
+import { lerDadosDasFichas } from '@/services/home-resumo'
 
 export type ResultadoDoWidget =
   | { ok: true; payload: PayloadDoWidget }
@@ -65,9 +67,12 @@ export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, 
   const clientes: ClientesDaHome = { db: comFiltroDeEspaco(cliente, casaIdsDoEspaco(casas, opcoes.espaco)), dbSemFiltro: cliente, admin: dep.criarAdmin() }
   const agora = dep.agora()
   const lido = await lerItensDaHome({ clientes, usuarioId: data.user.id, espaco: opcoes.espaco, hoje: diaDeHoje() })
+  // As fichas só existem para quem pode ver finanças (o catálogo diz por papel); as leituras já vêm protegidas contra falha.
+  const ordem = ordemDasFichas(opcoes.blocos, lido.papel)
+  const fichas = ordem.length > 0 ? fichasDoWidget(ordem, await lerDadosDasFichas(clientes.db, ordem), opcoes.esconderValores) : []
 
   return {
     ok: true,
-    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString() }),
+    payload: montarPayloadDoWidget({ itens: lido.itens, hoje: lido.hoje, fora: lido.fora, espaco: opcoes.espaco, esconderValores: opcoes.esconderValores, geradoEm: agora.toISOString(), fichas }),
   }
 }

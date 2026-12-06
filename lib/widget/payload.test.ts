@@ -31,7 +31,7 @@ describe('textoSemValores', () => {
 describe('montarPayloadDoWidget', () => {
   it('sem itens: faixa nula, listas vazias e a versão do formato', () => {
     const p = montarPayloadDoWidget({ ...base, itens: [] })
-    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, urgentes: [], proximos: [], escondidos: 0 })
+    expect(p).toEqual({ versao: VERSAO_DO_WIDGET, geradoEm: base.geradoEm, hoje: HOJE, espaco: 'familia', valoresEscondidos: false, faixa: null, fichas: [], urgentes: [], proximos: [], escondidos: 0 })
   })
 
   it('separa urgentes de próximos e descreve a faixa', () => {
@@ -72,6 +72,11 @@ describe('montarPayloadDoWidget', () => {
     expect(p.urgentes).toHaveLength(LIMITE_URGENTES)
     expect(p.escondidos).toBe(3)
     expect(p.faixa?.titulo).toBe(`${LIMITE_URGENTES + 3} coisas pedem atenção`)
+  })
+
+  it('leva as fichas do resumo, na ordem recebida', () => {
+    const fichas = [{ id: 'saldo' as const, rotulo: 'Contas', valor: 'R$ 10,00', tom: null, href: '/contas' }]
+    expect(montarPayloadDoWidget({ ...base, itens: [], fichas }).fichas).toEqual(fichas)
   })
 
   it('não vaza campos internos do item', () => {
