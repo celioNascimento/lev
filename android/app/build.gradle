@@ -69,6 +69,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Só a API de árvore (JsonParser/JsonObject), sem reflexão: segura com o R8 do build de release.
     implementation "com.google.code.gson:gson:2.11.0"
+    // Atualização do widget em segundo plano (a cada ~15 min, só com internet).
+    implementation "androidx.work:work-runtime:2.10.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

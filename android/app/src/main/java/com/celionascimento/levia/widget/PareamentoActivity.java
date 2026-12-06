@@ -119,6 +119,7 @@ public class PareamentoActivity extends AppCompatActivity {
             trabalhar("Confirmando...", () -> {
                 Sessao com = Servicos.auth().confirmarCodigo(s, f, c);
                 Servicos.gerente(this).salvar(com);
+                AtualizarWidgetWorker.agora(getApplicationContext());
                 semCodigo = null;
                 fatorId = null;
                 principal.post(() -> mostrarConectado("Widget conectado."));
@@ -140,6 +141,7 @@ public class PareamentoActivity extends AppCompatActivity {
         }));
         botao("Desconectar", () -> trabalhar("Desconectando...", () -> {
             Servicos.gerente(this).desconectar();
+            AtualizarWidgetWorker.agora(getApplicationContext());
             principal.post(() -> mostrarSenha("Widget desconectado."));
         }));
     }

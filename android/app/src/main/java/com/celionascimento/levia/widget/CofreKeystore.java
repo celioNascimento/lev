@@ -22,18 +22,20 @@ public final class CofreKeystore implements Cofre {
 
     private static final String ALIAS = "levia_widget_v1";
     private static final String ARQUIVO = "levia_widget";
-    private static final String CAMPO = "sessao";
     private static final int TAMANHO_DO_IV = 12;
 
     private final SharedPreferences prefs;
+    private final String campo;
 
-    public CofreKeystore(Context contexto) {
+    /** {@code campo} separa o que se guarda ("sessao", "payload"...): a mesma chave do Keystore cifra todos. */
+    public CofreKeystore(Context contexto, String campo) {
         this.prefs = contexto.getApplicationContext().getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE);
+        this.campo = campo;
     }
 
     @Override
     public String ler() {
-        String guardado = prefs.getString(CAMPO, null);
+        String guardado = prefs.getString(campo, null);
         if (guardado == null) return null;
         try {
             byte[] tudo = Base64.decode(guardado, Base64.NO_WRAP);
@@ -58,7 +60,7 @@ public final class CofreKeystore implements Cofre {
             System.arraycopy(iv, 0, tudo, 0, iv.length);
             System.arraycopy(cifrado, 0, tudo, iv.length, cifrado.length);
             // commit (não apply): o token de renovação novo precisa estar no disco antes de qualquer outro uso.
-            prefs.edit().putString(CAMPO, Base64.encodeToString(tudo, Base64.NO_WRAP)).commit();
+            prefs.edit().putString(campo, Base64.encodeToString(tudo, Base64.NO_WRAP)).commit();
         } catch (GeneralSecurityException e) {
             // Sem como cifrar: melhor não guardar nada do que guardar em claro.
             apagar();
@@ -67,7 +69,7 @@ public final class CofreKeystore implements Cofre {
 
     @Override
     public void apagar() {
-        prefs.edit().remove(CAMPO).commit();
+        prefs.edit().remove(campo).commit();
     }
 
     private static SecretKey chave() throws GeneralSecurityException {
