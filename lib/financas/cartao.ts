@@ -11,6 +11,7 @@ export type CompraCartao = {
   descricao: string
   nota?: string | null
   grupo: string
+  sub?: string | null
   valor: number // positivo = compra, negativo = estorno
   dia: string // AAAA-MM-DD
   hora?: string | null // HH:MM; vazio em lançamento manual
@@ -65,7 +66,7 @@ export function montarPainelCartao(
     if (c.natureza !== 'gasto' && c.natureza !== 'estorno') continue
     const parcela = t.parcela ?? detectarParcela(t.descricao)
     if ((fatura ? mesDoCaixa(t.data, fatura, t.faturaMes) : c.mes) === mes) {
-      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela, projeto: t.projeto ?? null, veiculo: t.veiculo ?? null, reservada: Boolean(t.reservada), ocultaAte: t.ocultaAte ?? null })
+      todas.push({ id: t.id, descricao: t.descricao, nota: t.nota ?? null, grupo: c.grupo, sub: c.sub ?? null, valor: -c.fluxo, dia: diaLocal(t.data), hora: horaDoLancamento(t), estimada: t.estimativa ? rotuloOriginal(t.estimativa) : undefined, parcela, projeto: t.projeto ?? null, veiculo: t.veiculo ?? null, reservada: Boolean(t.reservada), ocultaAte: t.ocultaAte ?? null })
       if (parcela && c.natureza === 'gasto') parcelasFuturas += (parcela.total - parcela.atual) * -c.fluxo
     }
   }

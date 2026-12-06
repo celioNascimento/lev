@@ -5,7 +5,7 @@ import { montarExtrato } from '@/lib/financas/extrato'
 import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
-vi.mock('@/app/contas/acoes', () => ({ dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn() }))
+vi.mock('@/app/contas/acoes', () => ({ criarContaDaSaidaAcao: vi.fn(), vincularAoExtratoAcao: vi.fn(), dividirLancamentoAcao: vi.fn(), abrirOcultacaoAcao: vi.fn(), ocultarLancamentoAcao: vi.fn(), mostrarLancamentoAcao: vi.fn(), desfazerDivisaoAcao: vi.fn(), lerDivisaoAcao: vi.fn(), corrigirCategoriaAcao: vi.fn(), contarSemelhantesAcao: vi.fn(), salvarNotaAcao: vi.fn(), marcarSaqueAcao: vi.fn(), marcarPessoaDaCasaAcao: vi.fn(), desfazerInternaAcao: vi.fn() }))
 
 const tx = (o: Partial<TransacaoBruta>): TransacaoBruta => ({ id: 'x', descricao: 'X', valor: -10, tipo: 'DEBIT', data: '2026-11-05T15:00:00Z', categoria: 'Groceries', contaTipo: 'BANK', ...o })
 const dados = [
@@ -85,5 +85,31 @@ describe('PainelExtrato: categoria de renda', () => {
     expect(within(linha).getByRole('button', { name: /Dar categoria de renda/ })).toBeTruthy()
     expect(within(linha).getByText(/Entre contas suas/)).toBeTruthy()
     expect(within(linha).queryByRole('button', { name: /É renda/ })).toBeNull()
+  })
+
+  describe('É uma conta a pagar?', () => {
+    const dadosConta = { hoje: '2026-11-10', ligadas: [], abertas: [] }
+    const render1 = (ligadas: string[] = [], lista = dados) =>
+      render(<PainelExtrato conta={conta} extrato={montarExtrato(lista, '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={['Mercado', 'Outros']} contaDaSaida={{ ...dadosConta, ligadas }} />)
+
+    it('só os gastos ganham o botão (não a entrada nem o pagamento de fatura)', () => {
+      render1()
+      expect(screen.getAllByRole('button', { name: /É uma conta a pagar\?/ })).toHaveLength(2)
+      expect(screen.getByRole('button', { name: /É uma conta a pagar\? em MERCADO CENTRAL/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /É uma conta a pagar\? em SALARIO/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /É uma conta a pagar\? em PGTO FATURA/ })).toBeNull()
+    })
+    it('gasto já ligado a uma conta não mostra o botão', () => {
+      render1(['a'])
+      expect(screen.queryByRole('button', { name: /É uma conta a pagar\? em MERCADO CENTRAL/ })).toBeNull()
+    })
+    it('sem os dados das contas (tela antiga), não aparece', () => {
+      render(<PainelExtrato conta={conta} extrato={montarExtrato(dados, '2026-11', 600)} mes="2026-11" mesAtual="2026-11" grupos={['Mercado', 'Outros']} />)
+      expect(screen.queryByRole('button', { name: /É uma conta a pagar\?/ })).toBeNull()
+    })
+    it('gasto escondido ou oculto por mim não vira conta', () => {
+      render1([], [tx({ id: 'r', descricao: 'SURPRESA', valor: -80, reservada: true }), tx({ id: 'o', descricao: 'PRESENTE', valor: -90, ocultaAte: '2026-12-25' })])
+      expect(screen.queryByRole('button', { name: /É uma conta a pagar\?/ })).toBeNull()
+    })
   })
 })

@@ -13,6 +13,8 @@ const conta = (o: Partial<ContaComCasa> & { id: string; nome: string }): ContaCo
   valorEstimado: 100,
   inicio: '2026-12',
   fim: null,
+  noCartao: false,
+  transacaoOrigemId: null,
   ...o,
 })
 const paga = (contaId: string, competencia: string): PagamentoConta => ({ contaId, competencia, valorReal: 100, pagoEm: `${competencia}-05`, forma: 'banco', transacaoId: null })

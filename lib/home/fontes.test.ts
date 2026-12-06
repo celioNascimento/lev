@@ -16,7 +16,7 @@ const membros: Membro[] = [
 ]
 
 describe('itensDeContas', () => {
-  const conta = (o: Partial<ContaAPagar> & { id: string; dia: number }): ContaAPagar => ({ nome: o.id, grupo: 'Casa', sub: null, recorrencia: 'mensal', mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-01', fim: null, ...o })
+  const conta = (o: Partial<ContaAPagar> & { id: string; dia: number }): ContaAPagar => ({ nome: o.id, grupo: 'Casa', sub: null, recorrencia: 'mensal', mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-01', fim: null, noCartao: false, transacaoOrigemId: null, ...o })
 
   it('traz atrasada, de hoje e que vence em breve, e ignora paga e distante', () => {
     const e = { inicio: '2026-12' }

@@ -290,6 +290,8 @@ export type LancamentoManual = {
   id: string
   contaId: string
   conta: string
+  // Conta manual corrente (BANK) ou cartão manual (CREDIT).
+  contaTipo: 'BANK' | 'CREDIT'
   descricao: string
   // Sempre positivo; o sentido está em `tipo`.
   valor: number
@@ -314,7 +316,7 @@ export async function listarLancamentosManuais(db: SupabaseClient): Promise<Lanc
     if (!conta) return []
     const fluxo = fluxoNormalizado({ valor: Number(l.valor), contaTipo: conta.tipo })
     const id = String(l.id)
-    return [{ id, contaId: String(l.conta_id), conta: String(conta.nome), descricao: String(l.descricao), valor: Math.abs(Number(l.valor)), tipo: fluxo < 0 ? 'gasto' : 'entrada', dia: diaLocal(String(l.data)), grupo: regras[id] ?? GRUPO_OUTROS, nota: notas[id] ?? '' } satisfies LancamentoManual]
+    return [{ id, contaId: String(l.conta_id), conta: String(conta.nome), contaTipo: conta.tipo === 'CREDIT' ? 'CREDIT' : 'BANK', descricao: String(l.descricao), valor: Math.abs(Number(l.valor)), tipo: fluxo < 0 ? 'gasto' : 'entrada', dia: diaLocal(String(l.data)), grupo: regras[id] ?? GRUPO_OUTROS, nota: notas[id] ?? '' } satisfies LancamentoManual]
   })
 }
 

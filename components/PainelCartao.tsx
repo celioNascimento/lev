@@ -9,12 +9,14 @@ import { CardCartao } from '@/components/CardCartao'
 import { ConfirmarFatura } from '@/components/ConfirmarFatura'
 import { IconeCategoria } from '@/components/IconeCategoria'
 import { EditorCategoria } from '@/components/EditorCategoria'
+import { MarcarContaAPagar } from '@/components/MarcarContaAPagar'
 import { MarcarProjeto } from '@/components/MarcarProjeto'
 import { MarcarVeiculo, type OpcaoVeiculo } from '@/components/MarcarVeiculo'
 import { SeloOculta } from '@/components/SeloOculta'
 import { MenuCategorias } from '@/components/MenuCategorias'
 import type { PainelCartao as Dados } from '@/lib/financas/cartao'
 import { ehEmProcessamento } from '@/lib/financas/categorias'
+import type { DadosDaSaida } from '@/lib/financas/contas-a-pagar-da-saida'
 import type { ItemConfirmacao } from '@/lib/financas/confirmar-fatura'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura, ResumoFatura } from '@/lib/financas/fatura-exata'
@@ -36,9 +38,9 @@ export type FaturaDoMes = {
   // Fatura que fechou e ainda não teve o total confirmado: mostra o card "Confirme a fatura" no topo.
   confirmacao?: { fechamento: string; somaFatura: number; itens: ItemConfirmacao[] } | null
 }
-type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[]; projetos?: OpcaoProjeto[]; veiculos?: OpcaoVeiculo[] }
+type Props = { painel: Dados; cartoes: Cartao[]; mes: string; mesAtual: string; grupo: string | null; grupos?: string[]; fatura?: FaturaDoMes | null; faturas?: ResumoFatura[]; rota?: string; pagamentos?: PagamentoFatura[]; opcoesCartao?: CartaoOpcao[]; projetos?: OpcaoProjeto[]; veiculos?: OpcaoVeiculo[]; contaDaSaida?: DadosDaSaida }
 
-export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [], projetos = [], veiculos = [] }: Props) {
+export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [], fatura: faturaDoMes = null, faturas = [], rota = '/contas/cartao', pagamentos = [], opcoesCartao = [], projetos = [], veiculos = [], contaDaSaida }: Props) {
   const conf = faturaDoMes?.conferencia ?? null
   const nomeDoMes = rotuloMes(mes).split(' de ')[0]
   const vf = conf ? valorDaFatura(conf, faturaDoMes?.sugestaoPluggy ?? null) : null
@@ -208,6 +210,9 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                               {!c.veiculo && <MarcarProjeto linha={{ id: c.id, descricao: c.descricao, projeto: c.projeto ?? null, parcelada: Boolean(c.parcela) }} opcoes={projetos} />}
                               {!c.projeto && <MarcarVeiculo linha={{ id: c.id, descricao: c.descricao, veiculo: c.veiculo ?? null, parcelada: Boolean(c.parcela) }} opcoes={veiculos} />}
                             </>)}
+                            {contaDaSaida && c.valor > 0 && !c.parcela && !c.ocultaAte && (
+                              <MarcarContaAPagar lancamento={{ id: c.id, descricao: c.descricao, valor: c.valor, dia: c.dia, tipo: 'cartao', grupo: c.grupo, sub: c.sub ?? null }} dados={contaDaSaida} grupos={grupos} />
+                            )}
                             {c.estimada && <span>{c.estimada}, valor estimado</span>}
                             <SeloOculta ate={c.ocultaAte} />
                           </span>
