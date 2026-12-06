@@ -1,6 +1,6 @@
 # Levia – passagem: widget Android na tela inicial (06/12/2026)
 
-Status (09/12): **PRs 1, 1b, 1c, 2, 3a, 3b e 4 já estão na `main`** (a última, #240, é a de personalizar). **PR 5** (`feat/widget-aparelhos`, aparelhos e revogação) **enviada ao GitHub, ainda sem PR aberta e sem merge**. **A migration da PR 5 foi criada e NÃO foi aplicada** (só com o "pode aplicar" do Célio, primeiro na homologação). Próximas: 1d ("Como está o mês", confirmado pelo Célio em 09/12, falta detalhar) e 6 (push FCM).
+Status (09/12): **PRs 1, 1b, 1c, 2, 3a, 3b e 4 já estão na `main`** (a última, #240, é a de personalizar). **PR 5** (`feat/widget-aparelhos`, aparelhos e revogação) e **PR 1d** (`feat/widget-mes`, "Como está o mês", empilhada na 5) **enviadas ao GitHub, ainda sem PR aberta e sem merge**. **A migration da PR 5 foi criada e NÃO foi aplicada** (só com o "pode aplicar" do Célio, primeiro na homologação); a PR 1d não tem migration. Próxima: 6 (push FCM).
 
 ## Decisões do Célio (06/12)
 - Tipo: **widget na tela inicial do Android** (fora do app).
@@ -108,6 +108,21 @@ Decisões do Célio (09/12): **revogar marca e mata a sessão** (a chave de serv
 6. Conecte 5 aparelhos (ou crie 5 linhas): o sexto é recusado com a frase do limite.
 7. **Desconectar** na tela do widget: o aparelho some da lista do site.
 
+## PR 1d: "Como está o mês" no widget (feita localmente, 09/12; sem migration)
+Decisões do Célio (09/12): os **quatro números** do caixa da aba Mês (Entrou, Saiu da conta, Fatura, Sobrou/Faltou); formato de **cartão "Como está o mês · dezembro"**; **desligado** no padrão (a pessoa liga em Personalizar); **mês atual**, no **espaço do widget** (Meu/Família/Tudo).
+
+- **Bloco só do widget:** `BLOCOS_SO_DO_WIDGET` em `lib/widget/escolha.ts` (id `como-esta-o-mes`, só adulto, desligado). **Não entrou no catálogo da tela inicial** (`lib/home/blocos.ts`): a home não ganha bloco novo nem muda a personalização dela. Aparece em `disponiveis`, então a tela Personalizar do app Android já o lista sozinha. Filho e tablet nunca recebem (nem pedindo), e o caixa nem é lido.
+- **Leitura:** `services/home-mes.ts` (`lerCaixaDoMes`) faz a mesma conta da aba Mês (`resumoCaixa`, em `components/ContasDoMes.tsx`) com o cliente já filtrado pelo espaço. **A leitura de `ContasDoMes` não foi alterada** (a conta está repetida nos dois lugares; unificar fica para uma limpeza futura, com cuidado por causa da previsão).
+- **Cartão:** `lib/widget/mes.ts` (puro). Linhas: Entrou, Saiu da conta, Fatura (com "em aberto" ou "paga"), Sobrou (vira "Faltou", sem sinal, se o mês for negativo). Toque leva a `/contas`. Mês sem nenhum movimento: cartão não aparece. Com valores escondidos o número não sai do servidor ("R$ ••••").
+- **Nativo:** nada mudou (o cartão usa o mesmo formato de linhas dos outros).
+- **Testes:** `lib/widget/mes.test.ts`, `services/home-mes.test.ts`, e casos novos em `escolha.test.ts` e `services/widget.test.ts`.
+
+### Como testar a PR 1d
+1. Na tela Personalizar do widget, ligue **Como está o mês** (grande ou médio) e salve.
+2. Confira os quatro valores com o card do caixa na aba Mês (mesmo espaço: Meu/Família/Tudo).
+3. **Esconder valores**: o cartão mostra "R$ ••••".
+4. Com uma conta de filho: o bloco não aparece na lista.
+
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
 
@@ -128,7 +143,7 @@ O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token
 Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,veiculos,proximos-dias,...` (blocos e ordem, os mesmos ids da home; sem o parâmetro vale o padrão do catálogo: fichas, projetos ativos e próximos dias; os módulos vêm desligados, como na home).
 
 ## Limites desta PR (ficam para as próximas)
-- "Como está o mês" (entrou/gastou/sobrou) ainda não está no widget: não é um bloco da home dinâmica (é da aba Mês). **Pergunta para o Célio:** quer no widget? Se sim, vira a PR 1d.
+- "Como está o mês": entrou na PR 1d (acima).
 - Espaço e "esconder valores" vêm por parâmetro da URL; a tela "Widget" em Configurações (PR 4) passa a guardá-los na conta.
 - O pareamento (login único do widget) ainda não existe: é o lado nativo (PR 2/3).
 
@@ -136,7 +151,7 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 1. **Endpoint `/api/widget` + testes** (feita localmente; sem migration).
 1b. Fichas do resumo no endpoint (feita localmente).
 1c. Blocos em cartão no endpoint (feita localmente).
-1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
+1d. **"Como está o mês" no endpoint** (feita localmente, 09/12; sem migration; empilhada na PR 5).
 2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
 3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, enviada) e 3b (o widget visual, feita localmente em 06/12).**
 4. **Personalizar o widget** (feita localmente, 06/12): tela nativa + item "Widget" nas Configurações do site, escolhas **só no aparelho** (**sem migration**: decidido em 06/12).
