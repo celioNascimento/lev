@@ -43,12 +43,6 @@ const ABAS = [
     icone: icone("M3 7h18v10H3zM3 11h18M7 15h3"),
   },
   {
-    href: "/contas/investimentos",
-    rotulo: "Investimentos",
-    mantemMes: false,
-    icone: icone("M3 17l6-6 4 4 8-8M15 7h6v6"),
-  },
-  {
     href: "/contas/saude",
     rotulo: "Saúde",
     mantemMes: false,

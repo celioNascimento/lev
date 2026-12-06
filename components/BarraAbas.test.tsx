@@ -24,9 +24,9 @@ describe('BarraAbas', () => {
     expect(screen.getByRole('link', { name: /Cartão/ }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('aria-current')).toBeNull()
   })
-  it('tem cinco abas, incluindo Pagar e Saúde', () => {
+  it('tem quatro abas (Mês, Pagar, Cartão e Saúde), sem Investimentos', () => {
     render(<BarraAbas />)
-    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(5)
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(4)
     expect(screen.getByRole('link', { name: /Pagar/ }).getAttribute('href')).toBe('/contas/pagar')
     expect(screen.getByRole('link', { name: /Saúde/ }).getAttribute('href')).toBe('/contas/saude')
   })
@@ -53,16 +53,16 @@ describe('BarraAbas', () => {
     expect(pontos).toHaveLength(1)
     expect(screen.getByRole('link', { name: /Saúde/ }).contains(pontos[0])).toBe(true)
   })
-  it('leva o mês escolhido para Mês, mas não para Cartão (que abre a lista de cartões) nem Investimentos', () => {
+  it('leva o mês escolhido para Mês, mas não para Cartão (que abre a lista de cartões)', () => {
     estado.consulta = 'mes=2026-10'
     render(<BarraAbas />)
     expect(screen.getByRole('link', { name: /Mês/ }).getAttribute('href')).toBe('/contas?mes=2026-10')
     expect(screen.getByRole('link', { name: /Cartão/ }).getAttribute('href')).toBe('/contas/cartao')
-    expect(screen.getByRole('link', { name: /Investimentos/ }).getAttribute('href')).toBe('/contas/investimentos')
+    expect(screen.queryByRole('link', { name: /Investimentos/ })).toBeNull()
   })
 
-  it('o botão + de lançar aparece nas cinco abas e não nas telas de dentro', () => {
-    for (const caminho of ['/contas', '/contas/pagar', '/contas/cartao', '/contas/investimentos', '/contas/saude']) {
+  it('o botão + de lançar aparece nas quatro abas e não nas telas de dentro', () => {
+    for (const caminho of ['/contas', '/contas/pagar', '/contas/cartao', '/contas/saude']) {
       estado.caminho = caminho
       const { unmount } = render(<BarraAbas />)
       expect(screen.getByRole('link', { name: /Lançar gasto ou entrada à mão/ }).getAttribute('href')).toBe('/contas/lancamento')
