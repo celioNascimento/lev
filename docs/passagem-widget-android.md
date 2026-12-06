@@ -55,8 +55,21 @@ levia.supabasePublishableKey=<NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY>
 ```
 (ou as variáveis de ambiente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). A chave é a **publicável**, feita para ir em app; mesmo assim fica fora do código. O endereço do site vem sozinho do `npx cap sync android`. Para produção, trocar pelos valores de produção antes de gerar o app de produção. Depois: `npx cap sync android`, abrir no Android Studio, rodar no celular, tocar no ícone **Widget HML**, entrar e usar **Testar leitura**. Pré-requisito: a rota `/api/widget` (PR 1) já estar na homologação.
 
-### Decisão em aberto para a 3b
-Jetpack Glance (Kotlin + Compose, mais bonito e já planejado) **ou** o widget clássico `AppWidgetProvider` + `RemoteViews` (Java, mais simples, menos dependências, e dá para testar mais coisa aqui). Como não consigo compilar Android, a escolha é entre beleza e risco de build.
+## PR 3b: o widget visual (feita localmente, 06/12)
+**Decisão (Claude, a confirmar com o Célio): widget clássico `AppWidgetProvider` + `RemoteViews`, em Java, no lugar do Jetpack Glance.** Motivo: sem Kotlin/Compose, o desenho de cada tamanho fica em `ModeloDoWidget` (Java puro, **54 testes JUnit rodados aqui**) e só a cópia para as RemoteViews fica sem compilar. Dá para migrar para Glance depois sem mexer na lógica (o modelo continua o mesmo).
+
+- `ModeloDoWidget`: decide o que cada tamanho mostra. **Pequeno** = faixa + "N itens pedem atenção". **Médio** = faixa + 3 mais urgentes (sem urgente, os próximos dias). **Grande** = faixa + até 2 fichas + até 4 urgentes + cartões, no máximo 8 linhas. Caminho (`href`) que não começa com `/`, tem `//`, espaço ou barra invertida vira linha sem toque. Erros: sessão expirada = "Toque para conectar" (abre a tela de pareamento); conta bloqueada e versão nova = abre o app; sem rede = mostra o último dado com "Sem conexão · dados de HH:mm".
+- **Tamanho = o que o aparelho informa** (a pessoa redimensiona o widget). Ficou assim por ser o jeito natural do Android; a tela de configurações da PR 4 pode sobrepor.
+- `FonteDoWidget`: lê o servidor e guarda a última leitura boa **cifrada** (mesmo Keystore, campo `payload`), porque são dados da casa. Sessão encerrada ou conta bloqueada apagam o cache.
+- `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`: desenho, receiver e atualização a cada ~15 min (mínimo do Android; pode atrasar em economia de bateria) mais atualização imediata ao conectar/desconectar/adicionar. Toque na linha abre `levia://app/<href>`; toque no resto abre o app.
+- Layout `widget_levia.xml` (8 linhas fixas, fundo claro), `levia_widget_info.xml` (4x2 padrão, redimensionável), dependência `androidx.work:work-runtime:2.10.0`.
+- Ainda **não** existe: escolher blocos/ordem/espaço/esconder valores (PR 4; hoje usa o padrão do servidor, valores visíveis) e a lista de aparelhos com revogação (PR 5).
+- **Não compilado aqui:** `RenderizadorDoWidget`, `LeviaWidgetProvider`, `AtualizarWidgetWorker`, layouts, manifesto e `build.gradle`. O primeiro build pode apontar erros; cole-os para eu corrigir.
+
+### Como testar a 3b
+1. Faça os passos da 3a (local.properties, `npx cap sync android`, rodar no celular) e conecte pelo ícone **Widget HML**.
+2. Segure na tela inicial, **Widgets**, procure **Levia HML** e arraste. Estique e encolha para ver os três tamanhos.
+3. Conferir: faixa e itens batem com o "O que pede atenção" do app; tocar numa linha abre o módulo certo; modo avião mostra o último dado com "Sem conexão"; **Desconectar** na tela do pareamento troca o widget por "Toque para conectar".
 
 ## Por que não "token de dispositivo com chave de serviço"
 O banco (RLS) só libera dados para sessão com senha + código (aal2). Um token sem código só leria pela chave de serviço, que ignora o RLS: as regras de quem vê o quê (papel, Meu/Família, presente oculto) teriam de ser refeitas à mão e um erro viraria vazamento. Conferido na documentação do Supabase: cada login cria uma sessão independente (o usuário pode ter várias, em vários aparelhos), cada uma com o próprio token de renovação, de uso único. Por isso o widget com sessão própria não derruba a do app.
@@ -88,7 +101,7 @@ Parâmetros: `?espaco=tudo|meu|familia`, `?valores=0` e `?blocos=saldo,fatura,ve
 1c. Blocos em cartão no endpoint (feita localmente).
 1d. (opcional, se o Célio quiser) "Como está o mês" no endpoint.
 2. **Capacitor no repo** (feita localmente: projeto `android/`, link nativo, ícones/nome Levia, homologação com `applicationId` `.hml`) no lugar do TWA.
-3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, feita localmente em 06/12) e 3b (o widget visual).**
+3. Widget nativo só leitura, com o pareamento (login único senha + código) e WorkManager (~15 min). **Dividida em 3a (pareamento + sessão + leitura, enviada) e 3b (o widget visual, feita localmente em 06/12).**
 4. Tela "Widget" em Configurações + preferências na conta (**migration só com "pode aplicar"**).
 5. Lista e revogação de aparelhos do widget (**migration só com "pode aplicar"**) e esconder valores.
 6. Push FCM para atualizar o widget quando algo mudar.

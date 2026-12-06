@@ -4,4 +4,5 @@
     <string name="title_activity_main">Levia</string>
     <string name="package_name">com.celionascimento.levia</string>
     <string name="custom_url_scheme">com.celionascimento.levia</string>
+    <string name="widget_descricao">O que pede atenção hoje no Levia</string>
 </resources>

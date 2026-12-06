@@ -18,7 +18,7 @@ public final class Servicos {
 
     public static synchronized GerenteDeSessao gerente(Context contexto) throws ErroDeWidget {
         if (!configurado()) throw new ErroDeWidget(ErroDeWidget.Tipo.NAO_CONFIGURADO);
-        if (gerente == null) gerente = new GerenteDeSessao(new CofreKeystore(contexto), auth(), System::currentTimeMillis);
+        if (gerente == null) gerente = new GerenteDeSessao(new CofreKeystore(contexto, "sessao"), auth(), System::currentTimeMillis);
         return gerente;
     }
 
@@ -29,5 +29,10 @@ public final class Servicos {
 
     public static ClienteWidget cliente(Context contexto) throws ErroDeWidget {
         return new ClienteWidget(new HttpUrlConnectionHttp(), gerente(contexto), BuildConfig.SITE_URL);
+    }
+
+    /** O que o widget lê: servidor + cache cifrado da última leitura boa. */
+    public static FonteDoWidget fonte(Context contexto) throws ErroDeWidget {
+        return new FonteDoWidget(cliente(contexto), gerente(contexto), new CofreKeystore(contexto, "payload"));
     }
 }
