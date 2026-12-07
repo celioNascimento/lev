@@ -79,6 +79,14 @@ describe('cliente Pluggy', () => {
     expect(chamadas[2].url).toContain('page=2')
   })
 
+  it('pede a atualização do Item com PATCH e devolve o status novo', async () => {
+    const { fn, chamadas } = fetchFalso([auth, { corpo: { id: 'item-1', status: 'UPDATING' } }])
+    const c = criarClientePluggy({ config, fetchFn: fn })
+    expect((await c.pedirAtualizacao()).status).toBe('UPDATING')
+    expect(chamadas[1].url).toBe('https://api.pluggy.ai/items/item-1')
+    expect(chamadas[1].init.method).toBe('PATCH')
+  })
+
   it('lista investimentos e faturas pelas rotas certas', async () => {
     const { fn, chamadas } = fetchFalso([
       auth,

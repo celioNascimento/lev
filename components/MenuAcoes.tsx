@@ -12,8 +12,9 @@ import { ACOES_POR_MODULO, type ModuloId, type SecaoMenu } from '@/lib/menu-lev'
 export type PainelDoMenu = { rotulo: string; titulo: string; conteudo: ReactNode }
 
 // O ⋮ do canto direito: as ações das telas do módulo. `acoes` troca as do módulo quando a tela tem as suas; `painel` acrescenta uma linha que abre uma folha com o conteúdo.
+// `extra` é um encaixe de servidor no fim da folha (ex.: a linha "Atualizar saldos", que só adulto vê); quando vem nulo, não ocupa nada.
 // Sem ações nem painel, nem aparece.
-export function MenuAcoes({ modulo, acoes, painel }: { modulo: ModuloId; acoes?: SecaoMenu[]; painel?: PainelDoMenu }) {
+export function MenuAcoes({ modulo, acoes, painel, extra }: { modulo: ModuloId; acoes?: SecaoMenu[]; painel?: PainelDoMenu; extra?: ReactNode }) {
   const menu = useAlternar()
   const folha = useAlternar()
   const secoes = acoes ?? ACOES_POR_MODULO[modulo]
@@ -37,11 +38,14 @@ export function MenuAcoes({ modulo, acoes, painel }: { modulo: ModuloId; acoes?:
           secoes={secoes}
           fechar={menu.fechar}
           rodape={
-            painel && (
-              <CartaoDaLista titulo={null} variante="folha">
-                <LinhaBotao item={{ rotulo: painel.rotulo, icone: 'configuracoes', href: null }} aoTocar={() => { menu.fechar(); folha.abrir() }} />
-              </CartaoDaLista>
-            )
+            <>
+              {extra}
+              {painel && (
+                <CartaoDaLista titulo={null} variante="folha">
+                  <LinhaBotao item={{ rotulo: painel.rotulo, icone: 'configuracoes', href: null }} aoTocar={() => { menu.fechar(); folha.abrir() }} />
+                </CartaoDaLista>
+              )}
+            </>
           }
         />
       )}

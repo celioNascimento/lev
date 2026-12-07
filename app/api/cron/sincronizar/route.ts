@@ -6,7 +6,7 @@ import { sincronizarTudo } from '@/services/sincronizar-tudo'
 // Chamada 1x por dia pelo cron da Vercel (vercel.json). A Vercel manda
 // "Authorization: Bearer <CRON_SECRET>"; sem esse segredo configurado, a rota recusa tudo.
 
-export const maxDuration = 60
+export const maxDuration = 120
 
 export async function GET(request: Request) {
   const recusa = recusarSeNaoForCron(request)
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   if (!conexaoBancariaLigada()) return Response.json({ ok: true, pulado: 'conexão bancária desligada' })
 
   try {
-    const resultado = await sincronizarTudo()
+    const resultado = await sincronizarTudo({ atualizarAntes: true })
     // Saldo, fatura e o resto mudam depois da leitura dos bancos.
     await pedirAtualizacaoDosWidgets()
     return Response.json(resultado)

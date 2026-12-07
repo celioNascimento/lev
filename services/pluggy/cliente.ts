@@ -9,7 +9,7 @@ import type {
 } from './tipos'
 
 // Cliente da API do Pluggy. Só roda no servidor.
-// Não grava nada: apenas lê. A gravação no Supabase fica em outro service.
+// Só lê, com uma exceção: `pedirAtualizacao` manda o Pluggy buscar dados novos no banco (PATCH no Item). A gravação no Supabase fica em outro service.
 
 const URL_BASE = 'https://api.pluggy.ai'
 const TEMPO_LIMITE_MS = 15_000
@@ -113,7 +113,7 @@ export function criarClientePluggy({
     return autenticar()
   }
 
-  async function pedir<T>(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown): Promise<T> {
+  async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'DELETE', caminho: string, corpo?: unknown): Promise<T> {
     const tentar = async () =>
       chamar(caminho, {
         method: metodo,
@@ -153,6 +153,9 @@ export function criarClientePluggy({
 
   return {
     buscarItem: async () => get<ItemPluggy>(`/items/${itemDaConexao()}`),
+
+    // Pede ao Pluggy que leia o banco de novo (o Item passa a UPDATING). Sem isso, o Pluggy só devolve o que já tinha guardado.
+    pedirAtualizacao: async () => pedir<ItemPluggy>('PATCH', `/items/${itemDaConexao()}`, {}),
 
     // Remove um Item (conexão) no Pluggy, a pedido do titular (exclusão de conta). Já removido (404) conta como feito.
     async removerItem(itemId: string): Promise<void> {
