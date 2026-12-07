@@ -13,6 +13,7 @@ import { AVISO_SEM_CONEXAO, conexaoBancariaLigada } from '@/lib/recursos'
 import * as caixa from '@/services/caixa'
 import { sincronizarTudo } from '@/services/sincronizar-tudo'
 import { criarBancoRepo } from '@/services/banco-repo'
+import { contextoDoQuadro } from '@/services/quadro-repo'
 import * as cb from '@/services/consentimento-bancario'
 import { criarConsentimentoBancarioDeps, gravarConsentimentoDaConexao } from '@/services/consentimento-bancario-repo'
 import * as im from '@/services/item-manual'
@@ -484,6 +485,9 @@ export async function atualizarAgoraAcao(): Promise<p.RespostaAcao> {
   try {
     const usuario = await obterUsuarioAtual()
     if (!usuario) return NEGADO
+    // Só adulto pede a leitura: filho e tablet não veem o dinheiro (quem não tem família segue como antes).
+    const contexto = await contextoDoQuadro(await criarClienteServidor()).catch(() => null)
+    if (contexto && contexto.papel !== 'adulto') return { ok: false, erro: 'Só adultos da família podem atualizar os saldos.' }
     await criarPersonalizacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()).obterCasaId()
     lerBancosEmSegundoPlano()
     revalidatePath('/contas', 'layout')

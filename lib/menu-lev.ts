@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Levia: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'atualizar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }

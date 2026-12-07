@@ -12,9 +12,11 @@ type Props = {
   serie: SerieSaldo
   // O chip do espaço (Tudo/Meu/Família) na barra: passe `<EspacoNaBarra />`.
   espaco?: ReactNode
+  // A linha "Atualizar saldos" do ⋮: passe `<AtualizarSaldosNaBarra />`.
+  atualizar?: ReactNode
 }
 
 // O cabeçalho da aba Mês com saldos: a barra limpa e, logo abaixo, um card com o gráfico do saldo das contas e os três números.
-export function CabecalhoSaldos({ rotulo, mes, saldos, serie, espaco }: Props) {
-  return <CabecalhoModulo rotulo={rotulo} colunas={colunasDe(saldos)} grafico={<GraficoSaldo serie={serie} mes={mes.atual} />} mes={mes} espaco={espaco} />
+export function CabecalhoSaldos({ rotulo, mes, saldos, serie, espaco, atualizar }: Props) {
+  return <CabecalhoModulo rotulo={rotulo} colunas={colunasDe(saldos)} grafico={<GraficoSaldo serie={serie} mes={mes.atual} />} mes={mes} espaco={espaco} atualizar={atualizar} />
 }
