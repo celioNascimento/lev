@@ -1,5 +1,5 @@
 import type { ConfigPluggy } from '@/lib/pluggy-config'
-import { diasParaVencerAutorizacao, type ClientePluggy } from './pluggy/cliente'
+import { diasParaVencerAutorizacao, ErroPluggy, type ClientePluggy } from './pluggy/cliente'
 import { mapearConta, mapearFatura, mapearInvestimento, mapearTransacao } from './pluggy/mapeadores'
 import { diaLocal } from '@/lib/financas/classificar'
 import type { BancoRepo } from './banco-repo'
@@ -21,14 +21,40 @@ const JANELA_PRIMEIRA_LEITURA_DIAS = 90
 // Nas leituras seguintes, relê alguns dias para pegar lançamentos que mudam de pendente para efetivado.
 const JANELA_REPASSE_DIAS = 15
 
+// Depois de pedir ao Pluggy que leia o banco, espera até 8 x 3 s (24 s) ele terminar; passado isso, lê o que houver.
+const ESPERAS_APOS_PEDIR = 8
+const PAUSA_ENTRE_ESPERAS_MS = 3000
+const esperarDeVerdade = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
+
 type Dependencias = {
   cliente: ClientePluggy
   repo: BancoRepo
   config: ConfigPluggy
   agora?: () => number
+  // Antes de ler, pede ao Pluggy que busque dados novos no banco e espera um pouco. Nunca derruba a leitura.
+  atualizarAntes?: boolean
+  // Troca a pausa real por outra função (usado nos testes).
+  esperar?: (ms: number) => Promise<void>
 }
 
-export async function sincronizar({ cliente, repo, config, agora = Date.now }: Dependencias): Promise<ResultadoSync> {
+// Melhor esforço: se o Pluggy recusar (plano da demo, autorização, banco fora do ar), a leitura segue com o que ele já tem.
+// Só o status do erro vai para o log, nunca a mensagem nem o id da conexão.
+async function pedirAtualizacaoAoPluggy(cliente: ClientePluggy, esperar: (ms: number) => Promise<void>): Promise<void> {
+  try {
+    const antes = await cliente.buscarItem()
+    const item = STATUS_LENDO.has(antes.status) ? antes : await cliente.pedirAtualizacao()
+    if (!STATUS_LENDO.has(item.status)) return
+    for (let i = 0; i < ESPERAS_APOS_PEDIR; i++) {
+      await esperar(PAUSA_ENTRE_ESPERAS_MS)
+      if (!STATUS_LENDO.has((await cliente.buscarItem()).status)) return
+    }
+  } catch (e) {
+    console.error('O Pluggy não aceitou o pedido de atualização:', e instanceof ErroPluggy ? `erro ${e.status}` : 'erro desconhecido')
+  }
+}
+
+export async function sincronizar({ cliente, repo, config, agora = Date.now, atualizarAntes = false, esperar = esperarDeVerdade }: Dependencias): Promise<ResultadoSync> {
+  if (atualizarAntes) await pedirAtualizacaoAoPluggy(cliente, esperar)
   const inicio = agora()
   const stamp = new Date(inicio).toISOString()
 

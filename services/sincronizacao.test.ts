@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BancoRepo, Linha } from './banco-repo'
-import type { ClientePluggy } from './pluggy/cliente'
+import { ErroPluggy, type ClientePluggy } from './pluggy/cliente'
 import { sincronizar, sincronizarTodas } from './sincronizacao'
 
 const config = { clientId: 'c', clientSecret: 's', itemId: 'item-1', itemIds: ['item-1'] }
@@ -153,5 +153,58 @@ describe('sincronizar', () => {
     expect(r.ok).toBe(true)
     expect(a.repo.salvarConexao).toHaveBeenCalledWith('casa-1', expect.objectContaining({ apelido: 'Banco X', pluggyItemId: 'item-1' }))
     expect(b.repo.salvarConexao).toHaveBeenCalledWith('casa-1', expect.objectContaining({ apelido: 'Meu Pluggy', pluggyItemId: 'item-2' }))
+  })
+})
+
+describe('sincronizar com atualizarAntes', () => {
+  const sem = async () => {}
+
+  it('pede ao Pluggy que busque dados novos, espera ele terminar e só então lê', async () => {
+    const { repo, cliente } = montar({ leituraAnterior: '2026-11-27T09:00:00Z' })
+    const itens = ['UPDATED', 'UPDATING', 'UPDATING', 'UPDATED', 'UPDATED']
+    cliente.buscarItem = vi.fn(async () => ({ id: 'item-1', status: itens.shift() ?? 'UPDATED' }))
+    cliente.pedirAtualizacao = vi.fn(async () => ({ id: 'item-1', status: 'UPDATING' }))
+    const esperar = vi.fn(sem)
+
+    const r = await sincronizar({ cliente, repo, config, agora: () => AGORA, atualizarAntes: true, esperar })
+
+    expect(cliente.pedirAtualizacao).toHaveBeenCalledTimes(1)
+    expect(esperar).toHaveBeenCalledTimes(3)
+    expect(r.ok).toBe(true)
+    expect(repo.marcarLeitura).toHaveBeenCalled()
+  })
+
+  it('se o Pluggy recusar o pedido, a leitura segue com o que ele já tem', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { repo, cliente } = montar({ leituraAnterior: '2026-11-27T09:00:00Z' })
+    cliente.pedirAtualizacao = vi.fn(async () => { throw new ErroPluggy('segredo-que-nao-pode-vazar', 403) })
+
+    const r = await sincronizar({ cliente, repo, config, agora: () => AGORA, atualizarAntes: true, esperar: sem })
+
+    expect(r.ok).toBe(true)
+    expect(repo.marcarLeitura).toHaveBeenCalled()
+    expect(erro).toHaveBeenCalledWith('O Pluggy não aceitou o pedido de atualização:', 'erro 403')
+    erro.mockRestore()
+  })
+
+  it('não espera para sempre: depois de 8 pausas lê o que houver', async () => {
+    const { repo, cliente } = montar({ leituraAnterior: '2026-11-27T09:00:00Z', status: 'UPDATING' })
+    cliente.pedirAtualizacao = vi.fn(async () => ({ id: 'item-1', status: 'UPDATING' }))
+    const esperar = vi.fn(sem)
+
+    const r = await sincronizar({ cliente, repo, config, agora: () => AGORA, atualizarAntes: true, esperar })
+
+    expect(cliente.pedirAtualizacao).not.toHaveBeenCalled() // já estava atualizando: só espera
+    expect(esperar).toHaveBeenCalledTimes(8)
+    expect(r.ok).toBe(true)
+  })
+
+  it('sem o pedido (padrão), nunca chama o PATCH nem espera', async () => {
+    const { repo, cliente } = montar()
+    cliente.pedirAtualizacao = vi.fn(async () => ({ id: 'item-1', status: 'UPDATING' }))
+    const esperar = vi.fn(sem)
+    await sincronizar({ cliente, repo, config, agora: () => AGORA, esperar })
+    expect(cliente.pedirAtualizacao).not.toHaveBeenCalled()
+    expect(esperar).not.toHaveBeenCalled()
   })
 })

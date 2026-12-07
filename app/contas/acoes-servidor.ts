@@ -469,10 +469,10 @@ export async function tirarDaTagAcao(e: { tagId: unknown; transacaoIds: unknown 
 }
 
 // Lê os bancos conectados em segundo plano (a pessoa não espera). Repetir é seguro: só grava e atualiza.
-function lerBancosEmSegundoPlano() {
+function lerBancosEmSegundoPlano({ atualizarAntes = false }: { atualizarAntes?: boolean } = {}) {
   after(async () => {
     try {
-      await sincronizarTudo()
+      await sincronizarTudo({ atualizarAntes })
     } catch (e) {
       console.error('falha na leitura em segundo plano:', e instanceof Error ? e.message : 'erro desconhecido')
     }
@@ -489,7 +489,7 @@ export async function atualizarAgoraAcao(): Promise<p.RespostaAcao> {
     const contexto = await contextoDoQuadro(await criarClienteServidor()).catch(() => null)
     if (contexto && contexto.papel !== 'adulto') return { ok: false, erro: 'Só adultos da família podem atualizar os saldos.' }
     await criarPersonalizacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()).obterCasaId()
-    lerBancosEmSegundoPlano()
+    lerBancosEmSegundoPlano({ atualizarAntes: true })
     revalidatePath('/contas', 'layout')
     return { ok: true }
   } catch (e) {
