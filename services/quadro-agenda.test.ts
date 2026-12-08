@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Membro } from '@/lib/quadro/agenda'
-import { apagarCompromisso, criarCompromisso, responderConvite, type AgendaRepo } from './quadro-agenda'
+import type { Compromisso, Membro } from '@/lib/quadro/agenda'
+import { apagarCompromisso, criarCompromisso, editarCompromisso, responderConvite, type AgendaRepo } from './quadro-agenda'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const MEMBROS: Membro[] = [
@@ -10,6 +10,8 @@ const MEMBROS: Membro[] = [
   { userId: 'tab', nome: null, papel: 'quadro' },
 ]
 
+const ATUAL: Compromisso = { id: ID, titulo: 'Jantar', dia: '2026-12-08', horaInicio: '19:00', horaFim: null, local: null, repete: 'nao', repeteAte: null, soAdultos: false, paraTodos: true, criadoPor: 'ana' }
+
 function repo(o: Partial<AgendaRepo> = {}): AgendaRepo {
   return {
     contexto: async () => ({ casaId: 'casa', papel: 'adulto' }),
@@ -18,6 +20,8 @@ function repo(o: Partial<AgendaRepo> = {}): AgendaRepo {
     responder: vi.fn(async () => true),
     compromissoDaCasa: async () => true,
     apagar: vi.fn(async () => {}),
+    compromisso: async () => ({ compromisso: ATUAL, convidados: ['ana', 'beto'] }),
+    editar: vi.fn(async () => {}),
     ...o,
   }
 }
@@ -103,5 +107,54 @@ describe('apagarCompromisso', () => {
     expect((await apagarCompromisso(repo(), 'x')).ok).toBe(false)
     expect(f.apagar).not.toHaveBeenCalled()
     expect(fora.apagar).not.toHaveBeenCalled()
+  })
+})
+
+describe('editarCompromisso', () => {
+  const edicao = { id: ID, titulo: 'Jantar', dia: '2026-12-08', horaInicio: '19:00' }
+  it('qualquer adulto edita; mudar só o nome não zera respostas e o convite de quem criou continua', async () => {
+    const r = repo({ contexto: async () => ({ casaId: 'casa', papel: 'adulto' }) })
+    expect(await editarCompromisso(r, { ...edicao, titulo: 'Jantar de aniversário' })).toEqual({ ok: true })
+    // "para todos": entra o Léo, que ainda não tinha convite; Ana (quem criou) e Beto ficam como estão.
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.objectContaining({ titulo: 'Jantar de aniversário' }), { adicionar: ['leo'], remover: [], zerar: false })
+  })
+  it('mudou o dia ou a hora: zera as respostas', async () => {
+    const r = repo()
+    await editarCompromisso(r, { ...edicao, dia: '2026-12-10' })
+    expect(r.editar).toHaveBeenLastCalledWith('casa', ID, expect.anything(), expect.objectContaining({ zerar: true }))
+    await editarCompromisso(r, { ...edicao, horaInicio: '20:00' })
+    expect(r.editar).toHaveBeenLastCalledWith('casa', ID, expect.anything(), expect.objectContaining({ zerar: true }))
+  })
+  it('só algumas pessoas: tira quem saiu da lista, mas nunca quem criou', async () => {
+    const r = repo({ compromisso: async () => ({ compromisso: { ...ATUAL, paraTodos: false }, convidados: ['ana', 'beto', 'leo'] }) })
+    await editarCompromisso(r, { ...edicao, paraTodos: false, convidados: ['leo'] })
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.anything(), { adicionar: [], remover: ['beto'], zerar: false })
+  })
+  it('quem edita não é quem criou: o criador segue convidado e o editor só entra se for escolhido', async () => {
+    const r = repo({ compromisso: async () => ({ compromisso: { ...ATUAL, criadoPor: 'beto', paraTodos: false }, convidados: ['beto', 'leo'] }) })
+    await editarCompromisso(r, { ...edicao, paraTodos: false, convidados: ['leo'] })
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.anything(), { adicionar: [], remover: [], zerar: false })
+  })
+  it('ligar "só adultos" retira o convite dos filhos', async () => {
+    const r = repo({ compromisso: async () => ({ compromisso: ATUAL, convidados: ['ana', 'beto', 'leo'] }) })
+    await editarCompromisso(r, { ...edicao, soAdultos: true })
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.objectContaining({ soAdultos: true }), { adicionar: [], remover: ['leo'], zerar: false })
+  })
+  it('recusa filho em surpresa, lista sem ninguém, dados inválidos, id inválido e compromisso de fora', async () => {
+    const r = repo()
+    expect((await editarCompromisso(r, { ...edicao, paraTodos: false, soAdultos: true, convidados: ['leo'] })).ok).toBe(false)
+    expect((await editarCompromisso(r, { ...edicao, paraTodos: false, convidados: [] })).ok).toBe(false)
+    expect((await editarCompromisso(r, { ...edicao, paraTodos: false, convidados: ['ana'] })).ok).toBe(false)
+    expect((await editarCompromisso(r, { ...edicao, titulo: '' })).ok).toBe(false)
+    expect((await editarCompromisso(r, { ...edicao, id: 'x' })).ok).toBe(false)
+    expect((await editarCompromisso(repo({ compromisso: async () => null }), edicao)).ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+  })
+  it('filho, tablet e sem acesso não editam', async () => {
+    for (const ctx of [{ casaId: 'casa', papel: 'filho' as const }, { casaId: 'casa', papel: 'quadro' as const }, null]) {
+      const r = repo({ contexto: async () => ctx })
+      expect((await editarCompromisso(r, edicao)).ok).toBe(false)
+      expect(r.editar).not.toHaveBeenCalled()
+    }
   })
 })

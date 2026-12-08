@@ -1,24 +1,27 @@
 'use client'
 
 import { useState } from 'react'
-import { apagarCompromissoAcao, criarCompromissoAcao, responderConviteAcao } from '@/app/quadro/acoes'
+import { apagarCompromissoAcao, criarCompromissoAcao, editarCompromissoAcao, responderConviteAcao } from '@/app/quadro/acoes'
 import { useRodarAcao } from '@/hooks/useRodarAcao'
-import type { Repeticao, Resposta } from '@/lib/quadro/agenda'
+import type { Compromisso, Repeticao, Resposta } from '@/lib/quadro/agenda'
 
 type Retorno = { ok: true } | { ok: false; erro: string }
 
 export type AcoesAgenda = {
   criar: typeof criarCompromissoAcao
+  editar: typeof editarCompromissoAcao
   responder: typeof responderConviteAcao
   apagar: typeof apagarCompromissoAcao
 }
 
-export const ACOES_AGENDA: AcoesAgenda = { criar: criarCompromissoAcao, responder: responderConviteAcao, apagar: apagarCompromissoAcao }
+export const ACOES_AGENDA: AcoesAgenda = { criar: criarCompromissoAcao, editar: editarCompromissoAcao, responder: responderConviteAcao, apagar: apagarCompromissoAcao }
 
-// Estado da agenda: o formulário de compromisso novo e os toques de responder e apagar.
+// Estado da agenda: o formulário (compromisso novo ou edição de um que já existe) e os toques de responder e apagar.
 export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   const { rodar, erro, setErro, ocupado } = useRodarAcao()
-  const [aberto, setAberto] = useState(false)
+  const [aberto, setAbertoBruto] = useState(false)
+  // Qual cartão está em edição: o compromisso e a ocorrência (um que repete aparece em vários dias; só uma ocorrência abre o formulário).
+  const [editando, setEditando] = useState<{ id: string; chave: string } | null>(null)
   const [titulo, setTitulo] = useState('')
   const [dia, setDia] = useState(hoje)
   const [horaInicio, setHoraInicio] = useState('')
@@ -32,6 +35,44 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
 
   function limpar() {
     setTitulo(''); setHoraInicio(''); setHoraFim(''); setLocal(''); setRepete('nao'); setRepeteAte(''); setSoAdultos(false); setParaTodos(true); setConvidados([])
+  }
+
+  // Abrir o formulário de compromisso novo fecha uma edição em andamento (e limpa o que ela deixou nos campos).
+  function setAberto(v: boolean) {
+    if (v && editando) {
+      limpar()
+      setDia(hoje)
+      setEditando(null)
+    }
+    setAbertoBruto(v)
+  }
+
+  // Abre a edição no lugar do cartão, com o que o compromisso tem hoje. `convidados` são os convites de agora; quem criou fica de fora da
+  // lista (ele sempre continua convidado).
+  function editar(c: Compromisso, chave: string, convidadosAtuais: string[]) {
+    setAbertoBruto(false)
+    setErro(null)
+    setEditando({ id: c.id, chave })
+    setTitulo(c.titulo); setDia(c.dia); setHoraInicio(c.horaInicio ?? ''); setHoraFim(c.horaFim ?? ''); setLocal(c.local ?? '')
+    setRepete(c.repete); setRepeteAte(c.repeteAte ?? ''); setSoAdultos(c.soAdultos); setParaTodos(c.paraTodos)
+    setConvidados(convidadosAtuais.filter((u) => u !== c.criadoPor))
+  }
+
+  function cancelarEdicao() {
+    setErro(null)
+    setEditando(null)
+    limpar()
+    setDia(hoje)
+  }
+
+  async function salvarEdicao() {
+    if (!editando) return
+    const dados = { id: editando.id, titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados }
+    if (await rodar(() => acoes.editar(dados) as Promise<Retorno>)) {
+      setEditando(null)
+      limpar()
+      setDia(hoje)
+    }
   }
 
   async function criar() {
@@ -55,6 +96,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   return {
     aberto, setAberto, titulo, setTitulo, dia, setDia, horaInicio, setHoraInicio, horaFim, setHoraFim, local, setLocal, repete, setRepete,
     repeteAte, setRepeteAte, soAdultos, mudarSoAdultos, paraTodos, setParaTodos, convidados, alternarConvidado, erro, setErro, ocupado, criar,
+    editando, editar, cancelarEdicao, salvarEdicao,
     responder: (compromissoId: string, resposta: Resposta, recado?: string) => rodar(() => acoes.responder({ compromissoId, resposta, recado }) as Promise<Retorno>),
     apagar: (id: string) => rodar(() => acoes.apagar(id) as Promise<Retorno>),
   }

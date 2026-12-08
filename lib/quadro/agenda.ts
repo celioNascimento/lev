@@ -179,3 +179,24 @@ export const nomeDoMembro = (m: Membro | undefined): string => m?.nome?.trim() |
 
 // Só adulto cria compromisso (decisão do Célio: filho recebe convites e faz pedidos; o tablet só lê).
 export const podeCriarCompromisso = (papel: PapelQuadro) => papel === 'adulto'
+
+// ---- edição ----
+
+// Mudou o dia ou a hora? Então as respostas antigas (Vou / Talvez / Não vou) deixam de valer e todos respondem de novo.
+// Mudar só o nome, o local, a repetição ou quem é convidado não zera nada (decidido pelo Célio em 08/12).
+export function mudouDiaOuHora(
+  antes: Pick<Compromisso, 'dia' | 'horaInicio' | 'horaFim'>,
+  depois: Pick<NovoCompromisso, 'dia' | 'horaInicio' | 'horaFim'>,
+): boolean {
+  return antes.dia !== depois.dia || antes.horaInicio !== depois.horaInicio || antes.horaFim !== depois.horaFim
+}
+
+// O que fazer com os convites para chegar na lista desejada: quem entra e quem sai. Quem fica mantém a resposta.
+export function diferencaDeConvites(atuais: string[], desejados: string[]): { adicionar: string[]; remover: string[] } {
+  const tem = new Set(atuais)
+  const quer = new Set(desejados)
+  return { adicionar: [...quer].filter((u) => !tem.has(u)), remover: [...tem].filter((u) => !quer.has(u)) }
+}
+
+// Só adulto edita compromisso (qualquer adulto da casa, não só quem criou; decidido pelo Célio em 08/12).
+export const podeEditarCompromisso = (papel: PapelQuadro) => papel === 'adulto'

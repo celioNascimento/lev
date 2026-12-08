@@ -1,8 +1,11 @@
-import { convidaveis, MAX_RECADO, podeCriarCompromisso, RESPOSTAS, validarNovoCompromisso, type Membro, type NovoCompromisso, type Resposta } from '@/lib/quadro/agenda'
+import {
+  convidaveis, diferencaDeConvites, MAX_RECADO, mudouDiaOuHora, podeCriarCompromisso, podeEditarCompromisso, RESPOSTAS, validarNovoCompromisso,
+  type Compromisso, type Membro, type NovoCompromisso, type Resposta,
+} from '@/lib/quadro/agenda'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
 
-// Agenda do Quadro: criar compromisso com convites, responder o convite e apagar.
+// Agenda do Quadro: criar compromisso com convites, editar, responder o convite e apagar.
 // Fala com o banco só pela interface AgendaRepo, para testar sem rede.
 
 export interface AgendaRepo {
@@ -16,6 +19,11 @@ export interface AgendaRepo {
   responder(casaId: string, compromissoId: string, usuarioId: string, resposta: Resposta, recado: string | null): Promise<boolean>
   compromissoDaCasa(casaId: string, id: string): Promise<boolean>
   apagar(casaId: string, id: string): Promise<void>
+  // O compromisso da casa com quem tem convite hoje; nulo se não existe (ou é de outra casa).
+  compromisso(casaId: string, id: string): Promise<{ compromisso: Compromisso; convidados: string[] } | null>
+  // Grava a edição em passos que podem se repetir sem estragar: zera as respostas (se pedido), atualiza o compromisso,
+  // retira e depois acrescenta convites. Quem continua convidado mantém a resposta.
+  editar(casaId: string, id: string, c: NovoCompromisso, convites: { adicionar: string[]; remover: string[]; zerar: boolean }): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -32,21 +40,56 @@ export async function criarCompromisso(
   if (!ctx) return NAO_AUTORIZADO
   if (!podeCriarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos criam compromissos. Para pedir um, use "Pedir permissão".' }
 
-  const possiveis = convidaveis(await r.membros(ctx.casaId), v.valor.soAdultos)
-  let convidados: string[]
-  if (v.valor.paraTodos) {
-    convidados = possiveis.map((m) => m.userId)
+  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId)
+  if (!escolha.ok) return escolha
+  await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados)
+  return { ok: true }
+}
+
+// Quem fica convidado, dado o que a pessoa escolheu. Quem criou também responde (decidido pelo Célio em 08/12):
+// entra em primeiro lugar, sem repetir. Em "só algumas pessoas" precisa haver ao menos uma outra pessoa.
+function escolherConvidados(
+  membros: Membro[],
+  c: Pick<NovoCompromisso, 'soAdultos' | 'paraTodos'>,
+  pedidosBrutos: unknown,
+  criador: string | null,
+): { ok: true; convidados: string[] } | { ok: false; erro: string } {
+  const possiveis = convidaveis(membros, c.soAdultos)
+  let escolhidos: string[]
+  if (c.paraTodos) {
+    escolhidos = possiveis.map((m) => m.userId)
   } else {
-    const pedidos = Array.isArray(e.convidados) ? e.convidados.filter((x): x is string => typeof x === 'string') : []
+    const pedidos = Array.isArray(pedidosBrutos) ? pedidosBrutos.filter((x): x is string => typeof x === 'string') : []
     const ids = new Set(possiveis.map((m) => m.userId))
     if (pedidos.some((p) => !ids.has(p))) {
-      return { ok: false, erro: v.valor.soAdultos ? 'Compromisso só para adultos não pode convidar filhos.' : 'Alguém da lista não faz parte da família.' }
+      return { ok: false, erro: c.soAdultos ? 'Compromisso só para adultos não pode convidar filhos.' : 'Alguém da lista não faz parte da família.' }
     }
-    convidados = [...new Set(pedidos)]
-    if (!convidados.some((c) => c !== usuarioId)) return { ok: false, erro: 'Escolha quem vai ser convidado.' }
+    escolhidos = pedidos
   }
-  // Quem criou também responde (decidido pelo Célio em 08/12): entra na lista como qualquer convidado, em primeiro lugar.
-  await r.criar(ctx.casaId, usuarioId, v.valor, [usuarioId, ...convidados.filter((c) => c !== usuarioId)])
+  const outros = [...new Set(escolhidos.filter((u) => u !== criador))]
+  if (!c.paraTodos && outros.length === 0) return { ok: false, erro: 'Escolha quem vai ser convidado.' }
+  const criadorFica = criador !== null && possiveis.some((m) => m.userId === criador)
+  return { ok: true, convidados: criadorFica ? [criador, ...outros] : outros }
+}
+
+// Editar vale para qualquer adulto da casa. O compromisso que se repete muda na série inteira (a regra é uma só).
+// As respostas só zeram se o dia ou a hora mudarem; o criador original continua convidado; filho nunca entra em "só adultos".
+export async function editarCompromisso(
+  r: AgendaRepo,
+  e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown },
+): Promise<RespostaAcao> {
+  if (typeof e.id !== 'string' || !ID.test(e.id)) return { ok: false, erro: 'Pedido inválido.' }
+  const v = validarNovoCompromisso(e)
+  if (!v.ok) return v
+  const ctx = await r.contexto()
+  if (!ctx) return NAO_AUTORIZADO
+  if (!podeEditarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos editam compromissos.' }
+  const atual = await r.compromisso(ctx.casaId, e.id)
+  if (!atual) return { ok: false, erro: 'Compromisso não encontrado.' }
+  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, atual.compromisso.criadoPor)
+  if (!escolha.ok) return escolha
+  const { adicionar, remover } = diferencaDeConvites(atual.convidados, escolha.convidados)
+  await r.editar(ctx.casaId, e.id, v.valor, { adicionar, remover, zerar: mudouDiaOuHora(atual.compromisso, v.valor) })
   return { ok: true }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparPorDia, convidaveis, diasDoCompromisso, ocorrenciasEntre, podeCriarCompromisso, resumirRespostas, rotuloDaHora, validarNovoCompromisso, type Compromisso } from './agenda'
+import { agruparPorDia, convidaveis, diasDoCompromisso, diferencaDeConvites, mudouDiaOuHora, ocorrenciasEntre, podeCriarCompromisso, podeEditarCompromisso, resumirRespostas, rotuloDaHora, validarNovoCompromisso, type Compromisso } from './agenda'
 
 const comp = (o: Partial<Compromisso> = {}): Compromisso => ({ id: '1', titulo: 'Jantar', dia: '2026-12-08', horaInicio: null, horaFim: null, local: null, repete: 'nao', repeteAte: null, soAdultos: false, paraTodos: true, criadoPor: 'u', ...o })
 
@@ -96,5 +96,26 @@ describe('rótulos, convites e papéis', () => {
     expect(podeCriarCompromisso('adulto')).toBe(true)
     expect(podeCriarCompromisso('filho')).toBe(false)
     expect(podeCriarCompromisso('quadro')).toBe(false)
+  })
+})
+
+describe('edição de compromisso', () => {
+  const antes = { dia: '2026-12-08', horaInicio: '15:00', horaFim: null }
+  it('mudouDiaOuHora: dia, início ou término mudam; o resto não', () => {
+    expect(mudouDiaOuHora(antes, { ...antes })).toBe(false)
+    expect(mudouDiaOuHora(antes, { ...antes, dia: '2026-12-09' })).toBe(true)
+    expect(mudouDiaOuHora(antes, { ...antes, horaInicio: '16:00' })).toBe(true)
+    expect(mudouDiaOuHora(antes, { ...antes, horaFim: '16:00' })).toBe(true)
+    expect(mudouDiaOuHora(antes, { ...antes, horaInicio: null })).toBe(true)
+  })
+  it('diferencaDeConvites: quem entra e quem sai; quem fica não aparece', () => {
+    expect(diferencaDeConvites(['a', 'b'], ['b', 'c'])).toEqual({ adicionar: ['c'], remover: ['a'] })
+    expect(diferencaDeConvites(['a'], ['a'])).toEqual({ adicionar: [], remover: [] })
+    expect(diferencaDeConvites([], ['a', 'a'])).toEqual({ adicionar: ['a'], remover: [] })
+  })
+  it('qualquer adulto edita; filho e tablet não', () => {
+    expect(podeEditarCompromisso('adulto')).toBe(true)
+    expect(podeEditarCompromisso('filho')).toBe(false)
+    expect(podeEditarCompromisso('quadro')).toBe(false)
   })
 })
