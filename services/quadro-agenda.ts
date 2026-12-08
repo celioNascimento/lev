@@ -45,8 +45,8 @@ export async function criarCompromisso(
     convidados = [...new Set(pedidos)]
     if (!convidados.some((c) => c !== usuarioId)) return { ok: false, erro: 'Escolha quem vai ser convidado.' }
   }
-  // Quem criou não precisa responder o próprio convite.
-  await r.criar(ctx.casaId, usuarioId, v.valor, convidados.filter((c) => c !== usuarioId))
+  // Quem criou também responde (decidido pelo Célio em 08/12): entra na lista como qualquer convidado, em primeiro lugar.
+  await r.criar(ctx.casaId, usuarioId, v.valor, [usuarioId, ...convidados.filter((c) => c !== usuarioId)])
   return { ok: true }
 }
 
