@@ -59,6 +59,10 @@ export async function criarCompromissoAcao(e: Parameters<typeof a.criarCompromis
   return executarAgenda((r, u) => a.criarCompromisso(r, u, e))
 }
 
+export async function editarCompromissoAcao(e: Parameters<typeof a.editarCompromisso>[1]) {
+  return executarAgenda((r) => a.editarCompromisso(r, e))
+}
+
 export async function responderConviteAcao(e: { compromissoId: unknown; resposta: unknown; recado?: unknown }) {
   return executarAgenda((r, u) => a.responderConvite(r, u, e))
 }

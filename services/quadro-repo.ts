@@ -101,22 +101,10 @@ export async function listarMembros(db: SupabaseClient, casaId: string): Promise
   return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
 }
 
-// Compromissos (e convites) que a pessoa enxerga, pelo RLS, que podem cair entre `de` e `ate`:
-// os únicos dentro da janela e os que se repetem e já começaram.
-export async function listarAgenda(db: SupabaseClient, casaId: string, de: string, ate: string): Promise<{ compromissos: Compromisso[]; convites: Convite[] }> {
-  const { data, error } = await db
-    .from('quadro_compromissos')
-    .select('id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por')
-    .eq('casa_id', casaId)
-    .lte('dia', ate)
-    .or(`repete.neq.nao,dia.gte.${de}`)
-    .order('dia', { ascending: true })
-    .limit(1000)
-  if (error) {
-    if (error.code && TABELA_AUSENTE.has(error.code)) return { compromissos: [], convites: [] }
-    falha('ler a agenda', error)
-  }
-  const compromissos: Compromisso[] = (data ?? []).map((l) => ({
+const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por'
+
+function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
+  return {
     id: String(l.id),
     titulo: String(l.titulo),
     dia: String(l.dia),
@@ -128,7 +116,25 @@ export async function listarAgenda(db: SupabaseClient, casaId: string, de: strin
     soAdultos: Boolean(l.so_adultos),
     paraTodos: Boolean(l.para_todos),
     criadoPor: l.criado_por === null ? null : String(l.criado_por),
-  }))
+  }
+}
+
+// Compromissos (e convites) que a pessoa enxerga, pelo RLS, que podem cair entre `de` e `ate`:
+// os únicos dentro da janela e os que se repetem e já começaram.
+export async function listarAgenda(db: SupabaseClient, casaId: string, de: string, ate: string): Promise<{ compromissos: Compromisso[]; convites: Convite[] }> {
+  const { data, error } = await db
+    .from('quadro_compromissos')
+    .select(COLUNAS_COMPROMISSO)
+    .eq('casa_id', casaId)
+    .lte('dia', ate)
+    .or(`repete.neq.nao,dia.gte.${de}`)
+    .order('dia', { ascending: true })
+    .limit(1000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return { compromissos: [], convites: [] }
+    falha('ler a agenda', error)
+  }
+  const compromissos: Compromisso[] = (data ?? []).map(compromissoDaLinha)
   if (compromissos.length === 0) return { compromissos, convites: [] }
   const c = await db.from('quadro_convites').select('compromisso_id, user_id, resposta, recado').eq('casa_id', casaId).in('compromisso_id', compromissos.map((x) => x.id)).limit(5000)
   if (c.error) falha('ler os convites', c.error)
@@ -177,6 +183,39 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
     async apagar(casaId, id) {
       const { error } = await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', id)
       if (error) falha('apagar o compromisso', error)
+    },
+    async compromisso(casaId, id) {
+      const { data, error } = await servicoDb.from('quadro_compromissos').select(COLUNAS_COMPROMISSO).eq('casa_id', casaId).eq('id', id).maybeSingle()
+      if (error) falha('ler o compromisso', error)
+      if (!data) return null
+      const convites = await servicoDb.from('quadro_convites').select('user_id').eq('casa_id', casaId).eq('compromisso_id', id).limit(200)
+      if (convites.error) falha('ler os convites', convites.error)
+      return { compromisso: compromissoDaLinha(data), convidados: (convites.data ?? []).map((l) => String(l.user_id)) }
+    },
+    async editar(casaId, id, c, convites) {
+      // Ordem pensada para repetir sem estragar: primeiro zera as respostas (se o dia ou a hora mudaram), depois grava o compromisso,
+      // depois tira e acrescenta convites. Se algo falhar no meio, editar de novo refaz só o que falta.
+      if (convites.zerar) {
+        const { error } = await servicoDb.from('quadro_convites').update({ resposta: null, recado: null, respondido_em: null }).eq('casa_id', casaId).eq('compromisso_id', id)
+        if (error) falha('zerar as respostas', error)
+      }
+      const { error } = await servicoDb
+        .from('quadro_compromissos')
+        .update({
+          titulo: c.titulo, dia: c.dia, hora_inicio: c.horaInicio, hora_fim: c.horaFim, local: c.local,
+          repete: c.repete, repete_ate: c.repeteAte, so_adultos: c.soAdultos, para_todos: c.paraTodos,
+        })
+        .eq('casa_id', casaId)
+        .eq('id', id)
+      if (error) falha('salvar o compromisso', error)
+      if (convites.remover.length > 0) {
+        const r = await servicoDb.from('quadro_convites').delete().eq('casa_id', casaId).eq('compromisso_id', id).in('user_id', convites.remover)
+        if (r.error) falha('retirar convites', r.error)
+      }
+      if (convites.adicionar.length > 0) {
+        const r = await servicoDb.from('quadro_convites').insert(convites.adicionar.map((u) => ({ casa_id: casaId, compromisso_id: id, user_id: u })))
+        if (r.error) falha('convidar', r.error)
+      }
     },
   }
 }
