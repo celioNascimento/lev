@@ -66,7 +66,7 @@ async function reavaliar(r: PedidosRepo, casaId: string, p: Pedido, quemAgiu: st
   if (estado.situacao === 'aberto' || estado.situacao === p.situacao) return
   const recadoResposta = recadoParaOFilho(respostas)
   const compromisso = estado.situacao === 'aprovado'
-    ? { dados: compromissoDoPedido(p), criadoPor: quemAgiu, convidados: [p.filhoId, ...adultos.filter((a) => a !== quemAgiu)] }
+    ? { dados: compromissoDoPedido(p), criadoPor: quemAgiu, convidados: [p.filhoId, ...adultos] }
     : null
   await r.fechar(casaId, p.id, { situacao: estado.situacao, recadoResposta, compromisso })
   await avisar([p.filhoId], avisoRespostaDoPedido(estado.situacao))

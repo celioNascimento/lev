@@ -24,20 +24,25 @@ function repo(o: Partial<AgendaRepo> = {}): AgendaRepo {
 const base = { titulo: 'Jantar', dia: '2026-12-08' }
 
 describe('criarCompromisso', () => {
-  it('para todos: convida todo mundo, menos o tablet e quem criou', async () => {
+  it('para todos: convida todo mundo, menos o tablet, e quem criou também responde', async () => {
     const r = repo()
     expect(await criarCompromisso(r, 'ana', base)).toEqual({ ok: true })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Jantar', paraTodos: true }), ['beto', 'leo'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Jantar', paraTodos: true }), ['ana', 'beto', 'leo'])
   })
-  it('só adultos: convida só os adultos', async () => {
+  it('só adultos: convida só os adultos, inclusive quem criou', async () => {
     const r = repo()
     await criarCompromisso(r, 'ana', { ...base, soAdultos: true })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['beto'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'])
   })
-  it('só alguns: grava os escolhidos', async () => {
+  it('só alguns: grava os escolhidos e quem criou, sem repetir ninguém', async () => {
     const r = repo()
     await criarCompromisso(r, 'ana', { ...base, paraTodos: false, convidados: ['leo', 'leo'] })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['leo'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'leo'])
+  })
+  it('só alguns, escolhendo também a si mesmo: quem criou entra uma vez só', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraTodos: false, convidados: ['ana', 'beto'] })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'])
   })
   it('recusa convidado de fora, o tablet, filho em surpresa e lista sem ninguém', async () => {
     const r = repo()

@@ -84,7 +84,7 @@ describe('a regra "os dois viram": ver e responder', () => {
       compromisso: {
         dados: expect.objectContaining({ titulo: 'Aniversário do João', dia: '2026-12-12', horaInicio: '15:00', paraTodos: false, soAdultos: false }),
         criadoPor: 'beto',
-        convidados: ['leo', 'ana'],
+        convidados: ['leo', 'ana', 'beto'],
       },
     })
     expect(avisar).toHaveBeenCalledWith(['leo'], expect.objectContaining({ corpo: 'Seu pedido tem resposta: pode!' }))
