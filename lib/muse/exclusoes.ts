@@ -22,6 +22,9 @@ export const fichaLiberada = (ficha: string): ficha is FichaId => (FICHAS_DO_MUS
 // `ocultaAte` = quem lê escondeu dos outros. Nenhum dos dois sai (nem como "Em processamento").
 export const lancamentoLiberado = (l: { reservada?: boolean; ocultaAte?: string | null }): boolean => !l.reservada && !l.ocultaAte
 
+// Tira os lançamentos com presente oculto de uma lista (antes de somar qualquer total, para o número do Muse nunca revelar o presente).
+export const semPresenteOculto = <T extends { reservada?: boolean; ocultaAte?: string | null }>(lancamentos: readonly T[]): T[] => lancamentos.filter(lancamentoLiberado)
+
 // O aniversário carrega o id da pessoa: `aniversario:<userId>:<dia>`. O de casamento (`aniversario:casamento:<dia>`) é dos adultos.
 // Só entra o aniversário de quem é adulto agora; id fora do formato sai.
 export function aniversarioLiberado(id: string, adultos: ReadonlySet<string>): boolean {

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ContaAPagar, PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { Compromisso, Convite } from '@/lib/quadro/agenda'
 import { CAMPOS_DO_MUSE } from './lista-branca'
-import { agendaParaOMuse, contasParaOMuse, diasPedidos, mesPedidoValido } from './respostas'
+import type { ResumoCaixa } from '@/lib/financas/caixa'
+import type { Lembrete } from '@/lib/quadro/lembretes'
+import { agendaParaOMuse, atencaoParaOMuse, contasParaOMuse, diasPedidos, mesParaOMuse, mesPedidoValido } from './respostas'
 
 const conta = (o: Partial<ContaAPagar> & { id: string }): ContaAPagar => ({ nome: 'Luz', grupo: 'Casa', sub: null, recorrencia: 'mensal', dia: 10, mes: null, dataAvulsa: null, valorEstimado: 100, inicio: '2026-01', fim: null, noCartao: false, transacaoOrigemId: null, ...o })
 
@@ -82,5 +84,73 @@ describe('agendaParaOMuse', () => {
   it('nada fora da lista branca', () => {
     const r = agendaParaOMuse({ ...base, compromissos: [comp({ id: '1', paraTodos: true })], compras: [{ id: 'c1', nome: 'Leite', quantidade: null, loja: null, comprado: false }] })
     for (const i of r) for (const k of Object.keys(i)) expect(CAMPOS_DO_MUSE.agenda as readonly string[]).toContain(k)
+  })
+})
+
+describe('mesParaOMuse', () => {
+  const caixa: ResumoCaixa = { mes: '2026-12', entrou: 10000, saiu: 4000, fatura: 1500, faturaPaga: false, faturaAberta: true, sobrou: 4500, pagamentos: [{ segredo: 'x' } as never] }
+  it('entrou, gastou, sobrou e fatura em aberto, sem a lista de pagamentos', () => {
+    expect(mesParaOMuse(caixa)).toEqual({ mes: '2026-12', entrou: 10000, gastou: 4000, sobrou: 4500, faturaEmAberto: 1500 })
+  })
+  it('fatura já paga conta como zero em aberto', () => {
+    expect(mesParaOMuse({ ...caixa, faturaAberta: false, faturaPaga: true }).faturaEmAberto).toBe(0)
+  })
+})
+
+describe('atencaoParaOMuse', () => {
+  const lembrete = (o: Partial<Lembrete> & { id: string }): Lembrete => ({ responsavelId: 'celio', criadoPor: 'celio', titulo: 'Lembrar', dia: '2026-12-13', ancora: '2026-12-13', hora: null, repete: 'nao', daFamilia: false, feitoEm: null, ...o })
+  const entrada = {
+    contas: [] as ContaAPagar[],
+    pagamentos: [] as PagamentoConta[],
+    compromissos: [] as Compromisso[],
+    convites: [] as Convite[],
+    tarefas: [],
+    lembretes: [] as Lembrete[],
+    adultos: [{ userId: 'celio', nome: 'Célio', data: null }, { userId: 'giselle', nome: 'Giselle', data: { dia: 14, mes: 12, ano: 1990 } }],
+    casamento: null,
+    userId: 'celio',
+    hoje: '2026-12-12',
+  }
+  it('conta atrasada e a que vence hoje entram como urgentes; paga e no cartão não entram; muito à frente não', () => {
+    const contas = [conta({ id: 'a', nome: 'Luz', dia: 5, inicio: '2026-12' }), conta({ id: 'b', nome: 'Água', dia: 12, inicio: '2026-12' }), conta({ id: 'c', nome: 'Net', dia: 28, inicio: '2026-12' }), conta({ id: 'd', nome: 'Streaming', dia: 12, inicio: '2026-12', noCartao: true })]
+    const r = atencaoParaOMuse({ ...entrada, contas })
+    expect(r.filter((i) => i.fonte === 'conta').map((i) => [i.titulo, i.urgente])).toEqual([['Luz', true], ['Água', true]])
+  })
+  it('compromisso, tarefa de adulto, lembrete e aniversário de adulto entram; tarefa de filho e lembrete de outro adulto não', () => {
+    const r = atencaoParaOMuse({
+      ...entrada,
+      compromissos: [comp({ id: '1', titulo: 'Dentista', paraTodos: true, dia: '2026-12-13' })],
+      tarefas: [
+        { id: 't1', titulo: 'Declarar IR', materia: null, prazo: '2026-12-15', responsavelId: 'celio', feita: false },
+        { id: 't2', titulo: 'Dever de casa', materia: 'Mat', prazo: '2026-12-13', responsavelId: 'filho', feita: false },
+      ],
+      lembretes: [lembrete({ id: 'l1', titulo: 'Meu lembrete' }), lembrete({ id: 'l2', titulo: 'Da família', responsavelId: 'giselle', daFamilia: true }), lembrete({ id: 'l3', titulo: 'Pessoal dela', responsavelId: 'giselle' })],
+    })
+    const titulos = r.map((i) => i.titulo)
+    expect(titulos).toEqual(expect.arrayContaining(['Dentista', 'Declarar IR', 'Meu lembrete', 'Da família']))
+    expect(titulos).toContain('Aniversário de Giselle')
+    expect(titulos).not.toContain('Dever de casa')
+    expect(titulos).not.toContain('Pessoal dela')
+  })
+  it('nunca sai fonte de filho, veículo ou pedido, e só campos da lista branca', () => {
+    const r = atencaoParaOMuse({ ...entrada, compromissos: [comp({ id: '1', paraTodos: true })], lembretes: [lembrete({ id: 'l1' })] })
+    expect(r.length).toBeGreaterThan(0)
+    for (const i of r) {
+      expect(Object.keys(i).sort()).toEqual([...CAMPOS_DO_MUSE.atencao].sort())
+      expect(['conta', 'fatura', 'agenda', 'lembrete', 'tarefa', 'aniversario']).toContain(i.fonte)
+      expect(String(i.id)).not.toMatch(/^(pedido|veiculo):/)
+    }
+  })
+  it('lembrete feito ou depois da semana não entra', () => {
+    const r = atencaoParaOMuse({ ...entrada, lembretes: [lembrete({ id: 'a', feitoEm: '2026-12-10T10:00:00Z' }), lembrete({ id: 'b', dia: '2026-12-30' })] })
+    expect(r.filter((i) => i.fonte === 'lembrete')).toEqual([])
+  })
+  it('o próprio aniversário não avisa e o de filho nunca é lido (adultos são os únicos informados)', () => {
+    const r = atencaoParaOMuse({ ...entrada, adultos: [{ userId: 'celio', nome: 'Célio', data: { dia: 15, mes: 12, ano: 1985 } }] })
+    expect(r.filter((i) => i.fonte === 'aniversario')).toEqual([])
+  })
+  it('urgentes primeiro, depois por data', () => {
+    const r = atencaoParaOMuse({ ...entrada, lembretes: [lembrete({ id: 'x', titulo: 'Depois', dia: '2026-12-17' }), lembrete({ id: 'y', titulo: 'Hoje', dia: '2026-12-12' }), lembrete({ id: 'z', titulo: 'Atrasado', dia: '2026-12-10' })] })
+    expect(r.filter((i) => i.fonte === 'lembrete').map((i) => i.titulo)).toEqual(['Atrasado', 'Hoje', 'Depois'])
   })
 })

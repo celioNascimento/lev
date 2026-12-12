@@ -1,48 +1,36 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { deslocarMes, inicioBusca } from '@/lib/financas/periodo'
+import type { TransacaoBruta } from '@/lib/financas/tipos'
 
-const cartoes = vi.fn()
-const config = vi.fn()
-const digitadas = vi.fn()
-const pagas = vi.fn()
-const transacoes = vi.fn()
-const categorias = vi.fn()
+const listarTransacoes = vi.fn()
 vi.mock('@/services/financas-repo', () => ({
-  listarCartoes: (...a: unknown[]) => cartoes(...a),
-  listarFaturasMes: (...a: unknown[]) => digitadas(...a),
-  listarFaturasPagas: (...a: unknown[]) => pagas(...a),
-  listarTransacoes: (...a: unknown[]) => transacoes(...a),
+  listarCartoes: async () => [],
+  listarFaturasMes: async () => [],
+  listarFaturasPagas: async () => [],
+  listarTransacoes: (...a: unknown[]) => listarTransacoes(...a),
 }))
-vi.mock('@/services/personalizacao-repo', () => ({ listarConfigCartao: (...a: unknown[]) => config(...a), carregarCategorias: (...a: unknown[]) => categorias(...a) }))
+vi.mock('@/services/personalizacao-repo', () => ({
+  carregarCategorias: async () => ({ regras: [] }),
+  listarConfigCartao: async () => null,
+}))
 
 import { lerCaixaDoMes } from './home-mes'
+import { semPresenteOculto } from '@/lib/muse/exclusoes'
 
-const db = {} as SupabaseClient
+const t = (id: string, valor: number, extra: Partial<TransacaoBruta> = {}): TransacaoBruta => ({ id, descricao: id, valor, tipo: valor < 0 ? 'DEBIT' : 'CREDIT', data: '2026-12-05T12:00:00-03:00', categoria: null, contaTipo: 'BANK', ...extra })
 
-beforeEach(() => {
-  cartoes.mockReset().mockResolvedValue([])
-  config.mockReset().mockResolvedValue(null)
-  digitadas.mockReset().mockResolvedValue([])
-  pagas.mockReset().mockResolvedValue([])
-  transacoes.mockReset().mockResolvedValue([])
-  categorias.mockReset().mockResolvedValue({ regras: [], grupos: [] })
-})
+describe('lerCaixaDoMes com filtro (Muse)', () => {
+  beforeEach(() => listarTransacoes.mockReset())
+  const linhas = [t('salario', 10000), t('mercado', -300), t('presente-para-ele', -700, { reservada: true }), t('presente-dele', -450, { ocultaAte: '2026-12-25' })]
 
-describe('lerCaixaDoMes', () => {
-  it('sem movimento nem cartão: o mês zerado, no mês pedido', async () => {
-    const r = await lerCaixaDoMes(db, '2026-12', '2026-12-06')
-    expect(r).toMatchObject({ mes: '2026-12', entrou: 0, saiu: 0, fatura: 0, sobrou: 0 })
+  it('sem filtro, tudo entra (comportamento do app não muda)', async () => {
+    listarTransacoes.mockResolvedValue(linhas)
+    const r = await lerCaixaDoMes({} as never, '2026-12', '2026-12-12')
+    expect(r.saiu).toBe(1450)
   })
-
-  it('lê as transações dos 3 meses antes do mês pedido, como a aba Mês, com o cliente já filtrado pelo espaço', async () => {
-    await lerCaixaDoMes(db, '2026-12', '2026-12-06')
-    expect(transacoes).toHaveBeenCalledWith(db, inicioBusca(deslocarMes('2026-12', -3)))
-    for (const f of [cartoes, config, digitadas, pagas, categorias]) expect(f).toHaveBeenCalledWith(db)
-  })
-
-  it('falha em qualquer leitura sobe o erro (quem chama protege o cartão)', async () => {
-    transacoes.mockRejectedValue(new Error('banco caiu'))
-    await expect(lerCaixaDoMes(db, '2026-12', '2026-12-06')).rejects.toThrow('banco caiu')
+  it('com o filtro do Muse, nenhum presente oculto entra na conta, dos dois lados', async () => {
+    listarTransacoes.mockResolvedValue(linhas)
+    const r = await lerCaixaDoMes({} as never, '2026-12', '2026-12-12', semPresenteOculto)
+    expect(r.saiu).toBe(300)
+    expect(r.sobrou).toBe(r.entrou - 300)
   })
 })

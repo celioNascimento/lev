@@ -15,7 +15,7 @@ const json = (corpo: unknown, status = 200, extra: Record<string, string> = {}) 
 export async function responderMuse(
   request: Request,
   dep: DependenciasDoMuse,
-  ler: (ctx: Contexto, params: URLSearchParams, hoje: Date) => Promise<Response | Record<string, unknown>[]>,
+  ler: (ctx: Contexto, params: URLSearchParams, hoje: Date) => Promise<Response | Record<string, unknown> | Record<string, unknown>[]>,
 ): Promise<Response> {
   const agora = dep.agora()
   const auth = await autenticarChave(dep.repo, request.headers.get('authorization'), agora)

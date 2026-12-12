@@ -1,9 +1,16 @@
 // Monta o que o Muse recebe nas rotas de contas a pagar e de agenda. Só regras puras, sem banco.
 // Tudo passa pela lista branca (lista-branca.ts); o que sai daqui já está no formato final.
 
-import { atrasadasAntes, ocorrenciasDoMes, type ContaAPagar, type OcorrenciaConta, type PagamentoConta, type SituacaoConta } from '@/lib/financas/contas-a-pagar'
+import type { ResumoCaixa } from '@/lib/financas/caixa'
+import { atrasadasAntes, ocorrenciasDoMes, rotuloDaSituacao, type ContaAPagar, type OcorrenciaConta, type PagamentoConta, type SituacaoConta } from '@/lib/financas/contas-a-pagar'
+import { formatarReais } from '@/lib/financas/formatar'
+import { DIAS_DA_SEMANA, ehUrgente, ordenarPorUrgencia, type ItemAtencao } from '@/lib/home/atencao'
+import { itensDeAniversarios } from '@/lib/home/fontes'
+import type { DataDaFamilia } from '@/lib/familia/datas'
+import type { Lembrete } from '@/lib/quadro/lembretes'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite } from '@/lib/quadro/agenda'
-import { aplicarListaBrancaEmLista } from './lista-branca'
+import { filtrarAtencao } from './exclusoes'
+import { aplicarListaBranca, aplicarListaBrancaEmLista } from './lista-branca'
 
 export const DIAS_PADRAO = 7
 export const DIAS_MAXIMOS = 31
@@ -62,4 +69,59 @@ export function agendaParaOMuse(e: {
   const compras = e.compras.filter((c) => !c.comprado).map((c) => ({ id: `compra:${c.id}`, tipo: 'compra', titulo: c.nome, dia: null, hora: null, detalhe: [c.quantidade, c.loja].filter(Boolean).join(' · ') || null }))
   const comDia = [...compromissos, ...tarefas].sort((a, b) => String(a.dia).localeCompare(String(b.dia)) || String(a.hora ?? '').localeCompare(String(b.hora ?? '')) || a.titulo.localeCompare(b.titulo, 'pt-BR'))
   return aplicarListaBrancaEmLista('agenda', [...comDia, ...compras])
+}
+
+// O mês: entrou, o que saiu da conta, o que sobrou e a fatura em aberto (0 se já foi paga). Sem investimentos e sem lista de pagamentos.
+export function mesParaOMuse(caixa: ResumoCaixa): Record<string, unknown> {
+  return aplicarListaBranca('mes', { mes: caixa.mes, entrou: caixa.entrou, gastou: caixa.saiu, sobrou: caixa.sobrou, faturaEmAberto: caixa.faturaAberta ? caixa.fatura : 0 })
+}
+
+// ---- o que pede atenção ----
+
+const proximoMes = (mes: string): string => {
+  const [a, m] = mes.split('-').map(Number)
+  return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`
+}
+
+// Conta que ainda precisa de atenção: não paga, fora do cartão, vencida ou vencendo até o fim da semana.
+function itensDeContas(e: { contas: ContaAPagar[]; pagamentos: PagamentoConta[]; hoje: string }): ItemAtencao[] {
+  const fim = somarDias(e.hoje, DIAS_DA_SEMANA)
+  const mes = e.hoje.slice(0, 7)
+  const ocorrencias: OcorrenciaConta[] = [...atrasadasAntes(e.contas, e.pagamentos, mes, e.hoje), ...ocorrenciasDoMes(e.contas, e.pagamentos, mes, e.hoje), ...ocorrenciasDoMes(e.contas, e.pagamentos, proximoMes(mes), e.hoje)]
+  return ocorrencias
+    .filter((o) => o.situacao !== 'paga' && o.situacao !== 'no_cartao' && o.vencimento <= fim)
+    .map((o) => ({ id: `conta:${o.contaId}:${o.competencia}`, fonte: 'conta' as const, titulo: o.nome, detalhe: `${rotuloDaSituacao(o, e.hoje)} · ${formatarReais(o.valorEstimado)}`, dia: o.vencimento, hora: null, dependeDela: true, agora: false, href: '', icone: 'quadro' as const }))
+}
+
+const tipoDaAgenda = (fonte: 'agenda' | 'tarefa' | 'lembrete'): ItemAtencao['fonte'] => fonte
+
+export function atencaoParaOMuse(e: {
+  contas: ContaAPagar[]
+  pagamentos: PagamentoConta[]
+  compromissos: Compromisso[]
+  convites: Convite[]
+  tarefas: TarefaLida[]
+  lembretes: Lembrete[]
+  // Só adultos: nome e aniversário. O casamento é dos adultos.
+  adultos: { userId: string; nome: string | null; data: DataDaFamilia | null }[]
+  casamento: DataDaFamilia | null
+  userId: string
+  hoje: string
+}): Record<string, unknown>[] {
+  const adultos = new Set(e.adultos.map((a) => a.userId))
+  const fim = somarDias(e.hoje, DIAS_DA_SEMANA)
+  const agenda = agendaParaOMuse({ compromissos: e.compromissos, convites: e.convites, tarefas: [], compras: [], adultos, userId: e.userId, hoje: e.hoje, dias: DIAS_DA_SEMANA })
+  const deAgenda: ItemAtencao[] = agenda.map((a) => ({ id: String(a.id), fonte: tipoDaAgenda('agenda'), titulo: String(a.titulo), detalhe: a.detalhe ? String(a.detalhe) : 'Compromisso', dia: String(a.dia), hora: (a.hora as string | null) ?? null, dependeDela: false, agora: false, href: '', icone: 'quadro' as const }))
+  // Tarefa de adulto, pendente, até o fim da semana (atrasadas entram).
+  const deTarefas: ItemAtencao[] = e.tarefas
+    .filter((t) => !t.feita && t.prazo !== null && t.prazo <= fim && t.responsavelId !== null && adultos.has(t.responsavelId))
+    .map((t) => ({ id: `tarefa:${t.id}`, fonte: 'tarefa' as const, titulo: t.titulo, detalhe: t.materia ?? 'Tarefa', dia: String(t.prazo), hora: null, dependeDela: true, agora: false, href: '', icone: 'quadro' as const }))
+  // Lembrete: o da família, ou o pessoal desta pessoa. Pessoal de outro adulto e de filho não saem.
+  const deLembretes: ItemAtencao[] = e.lembretes
+    .filter((l) => !l.feitoEm && l.dia <= fim && (l.daFamilia || l.responsavelId === e.userId))
+    .map((l) => ({ id: `lembrete:${l.id}`, fonte: 'lembrete' as const, titulo: l.titulo, detalhe: l.daFamilia ? 'Lembrete da família' : 'Seu lembrete', dia: l.dia, hora: l.hora, dependeDela: false, agora: false, href: '', icone: 'quadro' as const }))
+  const datas = Object.fromEntries(e.adultos.flatMap((a) => (a.data ? [[a.userId, a.data] as const] : [])))
+  const deAniversarios = itensDeAniversarios({ membros: e.adultos.map((a) => ({ userId: a.userId, nome: a.nome, papel: 'adulto' as const })), datas, casamento: e.casamento, papel: 'adulto', eu: e.userId, hoje: e.hoje })
+  const todos = filtrarAtencao([...itensDeContas(e), ...deAgenda, ...deTarefas, ...deLembretes, ...deAniversarios], adultos)
+  return aplicarListaBrancaEmLista('atencao', ordenarPorUrgencia(todos).map((i) => ({ id: i.id, fonte: i.fonte, titulo: i.titulo, detalhe: i.detalhe, dia: i.dia, hora: i.hora, urgente: ehUrgente(i, e.hoje) })))
 }

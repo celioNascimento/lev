@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FonteAtencao, ItemAtencao } from '@/lib/home/atencao'
 import { FICHAS } from '@/lib/home/fichas'
-import { FICHAS_DO_MUSE, FONTES_DO_MUSE, aniversarioLiberado, doAdulto, ehMenor, fichaLiberada, filtrarAtencao, filtrarFichas, fonteLiberada, lancamentoLiberado } from './exclusoes'
+import { FICHAS_DO_MUSE, FONTES_DO_MUSE, aniversarioLiberado, doAdulto, ehMenor, fichaLiberada, filtrarAtencao, filtrarFichas, fonteLiberada, lancamentoLiberado, semPresenteOculto } from './exclusoes'
 
 const item = (id: string, fonte: FonteAtencao): ItemAtencao => ({ id, fonte, titulo: 't', detalhe: 'd', dia: '2026-12-12', hora: null, dependeDela: false, agora: false, href: '/x', icone: 'quadro' })
 const ADULTOS = new Set(['pai', 'mae'])
@@ -47,6 +47,13 @@ describe('presente oculto', () => {
     expect(lancamentoLiberado({ reservada: false, ocultaAte: null })).toBe(true)
     expect(lancamentoLiberado({ reservada: true })).toBe(false)
     expect(lancamentoLiberado({ ocultaAte: '2026-12-25' })).toBe(false)
+  })
+})
+
+describe('semPresenteOculto', () => {
+  it('tira os dois lados do presente oculto e mantém o resto na ordem', () => {
+    const l = [{ id: 1 }, { id: 2, reservada: true }, { id: 3, ocultaAte: '2026-12-25' }, { id: 4, reservada: false, ocultaAte: undefined }, { id: 5 }]
+    expect(semPresenteOculto(l).map((x) => x.id)).toEqual([1, 4, 5])
   })
 })
 
