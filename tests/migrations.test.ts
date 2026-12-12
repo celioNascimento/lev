@@ -87,6 +87,11 @@ describe('migrations', () => {
       if (f === '20261208100000_lgpd_retencao.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casa_convites|casa_tablet_codigos|cofre_itens|quadro_tarefas|quadro_pedidos|exclusoes_conta|consentimentos|solicitacoes_titular)\b/gi, '')
       }
+      // Contador de pedidos do Muse: o único delete é a limpeza, dentro da função muse_contar_pedido (só a chave de serviço executa), que apaga
+      // da tabela nova muse_contador só as contagens com mais de 1 hora (não guardam nada além de id da chave, minuto e total).
+      if (f === '20261212230000_muse_contador.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.muse_contador\b/gi, '')
+      }
       // Aparelhos do widget (PR 5): o único delete apaga UMA sessão do Supabase (auth.sessions), dentro da função encerrar_sessao_widget, que só a
       // chave de serviço executa e que confere que a sessão é da pessoa informada. É como se revoga o acesso de um aparelho perdido.
       if (f === '20261209100000_aparelhos_widget.sql') {

@@ -60,6 +60,7 @@ function criarFalso(c: Cenario = {}) {
     papel: async (u) => papeis[u] ?? null,
     casaFamiliaDoAdulto: async (u) => casas[u] ?? null,
     metadadosDaConta: async (u) => contas[u] ?? null,
+    contarPedido: async () => 1,
   }
   return { repo, linhas, gravouUso, apagou, falhas, contas, papeis }
 }
@@ -161,7 +162,7 @@ describe('autenticarChave', () => {
   }
   it('chave certa devolve quem é e a casa, e grava o uso', async () => {
     const { repo, chave, gravouUso } = await comChave()
-    expect(await autenticarChave(repo, `Bearer ${chave}`, AGORA)).toEqual({ ok: true, userId: CELIO, casaId: FAMILIA })
+    expect(await autenticarChave(repo, `Bearer ${chave}`, AGORA)).toEqual({ ok: true, chaveId: expect.any(String), userId: CELIO, casaId: FAMILIA })
     expect(gravouUso).toHaveLength(1)
   })
   it('não regrava o uso antes de 10 minutos', async () => {

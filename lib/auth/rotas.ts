@@ -86,6 +86,8 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
 //  - /api/cron/: o agendador da Vercel (sem sessão). Toda rota nova ali precisa conferir o CRON_SECRET por conta própria.
 //  - /api/widget e /api/widget/aparelho: o widget do Android, que manda o token da sessão própria dele em "Authorization: Bearer".
 //    A rota confere o token com o Supabase e aplica a mesma decisão de acesso do app (decidirRota) antes de ler qualquer dado.
+//  - /api/muse/: o Muse (agente da Meta), só leitura, com a chave pessoal em "Authorization: Bearer". Cada rota confere a chave por conta própria;
+//    /api/muse/openapi é o documento da integração e não tem dado de ninguém.
 export function rotaComSegredoProprio(caminho: string): boolean {
-  return caminho.startsWith('/api/cron/') || caminho === '/api/widget' || caminho === '/api/widget/aparelho'
+  return caminho.startsWith('/api/cron/') || caminho === '/api/widget' || caminho === '/api/widget/aparelho' || caminho.startsWith('/api/muse/')
 }

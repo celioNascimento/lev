@@ -96,6 +96,12 @@ export function criarChavesRepo(db: SupabaseClient): ChavesRepo {
       return (familias?.[0]?.id as string | undefined) ?? null
     },
 
+    async contarPedido(chaveId) {
+      const { data, error } = await db.rpc('muse_contar_pedido', { p_chave: chaveId })
+      if (error) falha('contar o pedido', error)
+      return Number(data)
+    },
+
     async metadadosDaConta(userId) {
       const { data, error } = await db.auth.admin.getUserById(userId)
       if (error || !data.user) return null

@@ -58,6 +58,8 @@ export interface ChavesRepo {
   casaFamiliaDoAdulto(userId: string): Promise<string | null>
   // O app_metadata da conta (nulo se a conta não existe mais).
   metadadosDaConta(userId: string): Promise<Record<string, unknown> | null>
+  // Conta mais um pedido da chave no minuto atual e devolve o total do minuto (já com este pedido).
+  contarPedido(chaveId: string): Promise<number>
 }
 
 export type ChaveNaLista = { id: string; nome: string; prefixo: string; criadaEm: string; expiraEm: string; ultimoUsoEm: string | null; estado: 'ativa' | 'expirada' | 'revogada' }
@@ -123,7 +125,7 @@ export async function revogarChave(repo: ChavesRepo, p: Pedido, id: unknown): Pr
 // ---- lado do Muse (a chave no cabeçalho) ----
 
 export type CodigoDeErro = 'sem-chave' | 'chave-invalida' | 'falha-interna'
-export type ResultadoDaChave = { ok: true; userId: string; casaId: string } | { ok: false; erro: CodigoDeErro }
+export type ResultadoDaChave = { ok: true; chaveId: string; userId: string; casaId: string } | { ok: false; erro: CodigoDeErro }
 
 // A conta da chave ainda abriria a tela inicial? Mesmas regras da barreira do app, sem a parte do login por sessão:
 // tablet, senha provisória, textos não aceitos e exclusão agendada fecham a chave.
@@ -147,7 +149,7 @@ export async function autenticarChave(repo: ChavesRepo, cabecalho: string | null
     if ((await repo.casaFamiliaDoAdulto(linha.userId)) !== linha.casaId) return { ok: false, erro: 'chave-invalida' }
     if (!contaPodeUsarMuse(await repo.metadadosDaConta(linha.userId))) return { ok: false, erro: 'chave-invalida' }
     if (precisaGravarUso(linha.ultimoUsoEm, agora)) await repo.gravarUso(linha.id, agora.toISOString()).catch(() => {})
-    return { ok: true, userId: linha.userId, casaId: linha.casaId }
+    return { ok: true, chaveId: linha.id, userId: linha.userId, casaId: linha.casaId }
   } catch {
     return { ok: false, erro: 'falha-interna' }
   }
