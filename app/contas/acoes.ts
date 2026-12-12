@@ -32,6 +32,10 @@ export const renomearCategoriaRendaAcao = editando(servidor.renomearCategoriaRen
 export const apagarCategoriaRendaAcao = editando(servidor.apagarCategoriaRendaAcao)
 export const salvarApelidoBancoAcao = editando(servidor.salvarApelidoBancoAcao)
 export const salvarNotaAcao = servidor.salvarNotaAcao
+// Juntar lançamento à mão com o do banco: vale em "Tudo" (o lançamento já pertence a uma casa; o banco confere o resto).
+export const previaParAcao = servidor.previaParAcao
+export const consolidarParAcao = servidor.consolidarParAcao
+export const recusarParAcao = servidor.recusarParAcao
 export const criarContaManualAcao = criando(servidor.criarContaManualAcao)
 export const apagarContaManualAcao = editando(servidor.apagarContaManualAcao)
 export const criarLancamentoAcao = editando(servidor.criarLancamentoAcao)

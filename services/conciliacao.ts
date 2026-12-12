@@ -16,13 +16,16 @@ export type Ligacoes = {
 }
 
 export type ConciliacaoRepo = {
-  obterCasaId(): Promise<string | null>
-  // Os dois lançamentos são visíveis para a pessoa (RLS) e da casa; um é manual e o outro não.
-  parValido(casaId: string, manualId: string, bancoId: string): Promise<boolean>
+  // Casa do lançamento manual, lida pelo login da pessoa (RLS: só as casas dela, com segundo fator). null = não enxerga.
+  // Vale em "Tudo" também: o lançamento já pertence a uma casa e a função do banco confere se o outro é da mesma.
+  casaDoManual(manualId: string): Promise<string | null>
+  // Os dois lançamentos são visíveis para a pessoa (RLS); um é manual e o outro não.
+  parValido(manualId: string, bancoId: string): Promise<boolean>
   // Chama a função do banco. `executar = false` só devolve o que seria herdado. Erros esperados voltam como `codigo`.
   consolidar(casaId: string, manualId: string, bancoId: string, executar: boolean): Promise<ResultadoConsolidar>
   recusar(casaId: string, manualId: string, bancoId: string): Promise<void>
-  ligacoes(casaId: string): Promise<Ligacoes>
+  // Tudo o que a pessoa enxerga (RLS), de todos os espaços.
+  ligacoes(): Promise<Ligacoes>
 }
 
 export type RespostaConciliacao = { ok: true; executado: boolean; herda: Herda } | { ok: false; erro: string; codigo?: string }
@@ -47,9 +50,9 @@ const FALHA_GERAL = { ok: false as const, erro: mensagemDaConciliacao(undefined)
 
 async function rodar(repo: ConciliacaoRepo, e: Entrada, executar: boolean): Promise<RespostaConciliacao> {
   if (!idValido(e.manualId) || !idValido(e.bancoId) || e.manualId === e.bancoId) return { ok: false, erro: mensagemDaConciliacao('invalido:lancamentos'), codigo: 'invalido:lancamentos' }
-  const casaId = await repo.obterCasaId()
+  const casaId = await repo.casaDoManual(e.manualId)
   if (!casaId) return NAO_AUTORIZADO
-  if (!(await repo.parValido(casaId, e.manualId, e.bancoId))) return { ok: false, erro: mensagemDaConciliacao('nao_encontrado:manual'), codigo: 'nao_encontrado:manual' }
+  if (!(await repo.parValido(e.manualId, e.bancoId))) return { ok: false, erro: mensagemDaConciliacao('nao_encontrado:manual'), codigo: 'nao_encontrado:manual' }
   const r = await repo.consolidar(casaId, e.manualId, e.bancoId, executar)
   if (!r.ok) return { ok: false, erro: mensagemDaConciliacao(r.codigo), codigo: r.codigo }
   return r
@@ -65,19 +68,15 @@ export const consolidarPar = (repo: ConciliacaoRepo, e: Entrada): Promise<Respos
 export function recusarPar(repo: ConciliacaoRepo, e: Entrada): Promise<RespostaRecusa> {
   return tentar<RespostaRecusa>(async () => {
     if (!idValido(e.manualId) || !idValido(e.bancoId) || e.manualId === e.bancoId) return { ok: false, erro: mensagemDaConciliacao('invalido:lancamentos') }
-    const casaId = await repo.obterCasaId()
+    const casaId = await repo.casaDoManual(e.manualId)
     if (!casaId) return NAO_AUTORIZADO
-    if (!(await repo.parValido(casaId, e.manualId, e.bancoId))) return { ok: false, erro: mensagemDaConciliacao('nao_encontrado:manual') }
+    if (!(await repo.parValido(e.manualId, e.bancoId))) return { ok: false, erro: mensagemDaConciliacao('nao_encontrado:manual') }
     await repo.recusar(casaId, e.manualId, e.bancoId)
     return { ok: true }
   }, FALHA_GERAL)
 }
 
-// Para o loader: o que o pareamento precisa saber além das transações. Sem casa, não há ligações.
+// Para o loader: o que o pareamento precisa saber além das transações. Com falha, volta vazio (a tela abre sem as ligações).
 export async function lerLigacoes(repo: ConciliacaoRepo): Promise<Ligacoes> {
-  const vazio: Ligacoes = { recusados: [], bancoLigados: [], manuaisLigados: [] }
-  return tentar(async () => {
-    const casaId = await repo.obterCasaId()
-    return casaId ? await repo.ligacoes(casaId) : vazio
-  }, vazio)
+  return tentar(() => repo.ligacoes(), { recusados: [], bancoLigados: [], manuaisLigados: [] })
 }
