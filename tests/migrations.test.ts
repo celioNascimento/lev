@@ -92,6 +92,12 @@ describe('migrations', () => {
       if (f === '20261209100000_aparelhos_widget.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+auth\.sessions\b/gi, '')
       }
+      // Conciliação manual × banco (PR 2): os deletes ficam dentro da função consolidar_lancamento_manual, que só a chave de serviço executa,
+      // depois que a pessoa confirma "é o mesmo". Apagam só o que passou para o lançamento do banco (categoria, observação, ajustes, fatura,
+      // projeto) e o próprio lançamento manual (sempre com a trava `manual`); nenhum outro delete é aceito.
+      if (f === '20261212200000_conciliacao_manual_banco.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(regras_categoria|notas_transacao|ajustes_caixa|compras_fatura|projeto_gastos|transacoes_bancarias)\b/gi, '')
+      }
       expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios), `${f}: comando destrutivo`).toBe(false)
     }
   })
@@ -147,5 +153,34 @@ describe('migrations', () => {
     // Só apaga a sessão da pessoa informada (e nada além de auth.sessions).
     expect(/delete from auth\.sessions where id = p_sessao and user_id = p_user/i.test(semComentarios)).toBe(true)
     expect((semComentarios.match(/delete\s+from/gi) ?? []).length).toBe(1)
+  })
+
+  it('conciliação manual × banco: tabelas só de leitura para a casa, função só da chave de serviço e deletes travados', () => {
+    const texto = sql.find((x) => x.f === '20261212200000_conciliacao_manual_banco.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    for (const t of ['lancamentos_consolidados', 'pares_recusados']) {
+      expect(new RegExp(`alter table public\\.${t} enable row level security`, 'i').test(semComentarios), `${t} sem RLS`).toBe(true)
+      expect(new RegExp(`revoke all on public\\.${t} from anon, authenticated`, 'i').test(semComentarios), `${t} sem revoke`).toBe(true)
+      expect(new RegExp(`grant select on public\\.${t} to authenticated`, 'i').test(semComentarios), `${t} sem leitura`).toBe(true)
+    }
+    // Só políticas de leitura (select) e nenhuma escrita liberada para o navegador.
+    expect((semComentarios.match(/create policy/gi) ?? []).length).toBe(2)
+    expect((semComentarios.match(/for select to authenticated/gi) ?? []).length).toBe(2)
+    expect(/grant\s+(insert|update|delete|all)/i.test(semComentarios)).toBe(false)
+    // A função: só o servidor executa, com search_path fixo.
+    expect(/revoke all on function public\.consolidar_lancamento_manual\(uuid, uuid, uuid, boolean\) from public, anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/grant execute on function public\.consolidar_lancamento_manual\(uuid, uuid, uuid, boolean\) to service_role/i.test(semComentarios)).toBe(true)
+    expect(/security definer/i.test(semComentarios) && /set search_path = ''/i.test(semComentarios)).toBe(true)
+    // Prévia por padrão: só grava com p_executar = true.
+    expect(/p_executar boolean default false/i.test(semComentarios)).toBe(true)
+    expect(/if p_executar then/i.test(semComentarios)).toBe(true)
+    // O único delete do lançamento é o do manual, com a trava `manual` e a casa informada.
+    expect((semComentarios.match(/delete from public\.transacoes_bancarias/gi) ?? []).length).toBe(1)
+    expect(/delete from public\.transacoes_bancarias where id = p_manual and manual and casa_id = p_casa/i.test(semComentarios)).toBe(true)
+    // Nenhum outro comando destrutivo além dos deletes nomeados.
+    expect(/\b(drop\s+table|drop\s+column|truncate)\b/i.test(semComentarios)).toBe(false)
+    expect(/\bdelete\s+from\s+public\.(?!regras_categoria|notas_transacao|ajustes_caixa|compras_fatura|projeto_gastos|transacoes_bancarias)/i.test(semComentarios)).toBe(false)
+    // Nenhuma tabela existente é alterada.
+    expect(/alter table/gi.test(semComentarios.replace(/alter table public\.(lancamentos_consolidados|pares_recusados) enable row level security;/gi, ''))).toBe(false)
   })
 })

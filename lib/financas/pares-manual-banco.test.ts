@@ -208,10 +208,10 @@ describe('conflitosDeConsolidacao', () => {
     expect(conflitosDeConsolidacao(manual({ projeto: projeto('p1', 'i1') }), banco({ projeto: projeto('p1', 'i1') }))).toEqual([])
   })
 
-  it('veículo diferente conflita; o mesmo veículo e tipo não', () => {
-    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1') }), banco({ veiculo: veiculo('v2') }))).toEqual(['veiculo_diferente'])
-    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1', 'ipva') }), banco({ veiculo: veiculo('v1', 'combustivel') }))).toEqual(['veiculo_diferente'])
-    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1') }), banco({ veiculo: veiculo('v1') }))).toEqual([])
+  it('veículo marcado nos dois lados conflita (mesmo veículo ou não); só de um lado é herdado', () => {
+    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1') }), banco({ veiculo: veiculo('v2') }))).toEqual(['veiculo_nos_dois'])
+    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1') }), banco({ veiculo: veiculo('v1') }))).toEqual(['veiculo_nos_dois'])
+    expect(conflitosDeConsolidacao(manual({ veiculo: veiculo('v1') }), banco())).toEqual([])
   })
 
   it('projeto de um lado e veículo do outro não valem juntos', () => {

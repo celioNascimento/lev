@@ -16,7 +16,7 @@ import type { RegraUsuario, TransacaoBruta } from './tipos'
 export const JANELA_DIAS_PAREAMENTO = 5
 
 // O que impede juntar os dois sem antes resolver à mão (como já se faz no presente oculto).
-export type ConflitoConsolidacao = 'divisao' | 'oculta' | 'projeto_diferente' | 'veiculo_diferente' | 'projeto_e_veiculo' | 'fatura_diferente'
+export type ConflitoConsolidacao = 'divisao' | 'oculta' | 'projeto_diferente' | 'veiculo_nos_dois' | 'projeto_e_veiculo' | 'fatura_diferente'
 
 export type ParRecusado = { manualId: string; bancoId: string }
 
@@ -65,15 +65,14 @@ function paraBase(t: TransacaoBruta, regras: RegraUsuario[]): Base | null {
   return { t, dia: diaLocal(t.data), centavos: centavosDe(c.fluxo), direcao: c.fluxo < 0 ? 'saida' : 'entrada' }
 }
 
-const mesmaMarcaVeiculo = (a: NonNullable<TransacaoBruta['veiculo']>, b: NonNullable<TransacaoBruta['veiculo']>) => a.veiculoId === b.veiculoId && a.tipo === b.tipo
-
 // O que, nos dois lançamentos, não dá para juntar sem a pessoa resolver antes. Lista vazia = pode juntar.
 export function conflitosDeConsolidacao(manual: TransacaoBruta, banco: TransacaoBruta): ConflitoConsolidacao[] {
   const c: ConflitoConsolidacao[] = []
   if (manual.divisao?.length || banco.divisao?.length) c.push('divisao')
   if (manual.ocultaAte || banco.ocultaAte) c.push('oculta')
   if (manual.projeto && banco.projeto && (manual.projeto.projetoId !== banco.projeto.projetoId || manual.projeto.itemId !== banco.projeto.itemId)) c.push('projeto_diferente')
-  if (manual.veiculo && banco.veiculo && !mesmaMarcaVeiculo(manual.veiculo, banco.veiculo)) c.push('veiculo_diferente')
+  // O abastecimento acompanha a marca de veículo: com a marca nos dois lados, a pessoa tira uma antes.
+  if (manual.veiculo && banco.veiculo) c.push('veiculo_nos_dois')
   if ((manual.projeto && banco.veiculo) || (manual.veiculo && banco.projeto)) c.push('projeto_e_veiculo')
   if (manual.faturaAjustada && banco.faturaAjustada && manual.faturaMes !== banco.faturaMes) c.push('fatura_diferente')
   return c
