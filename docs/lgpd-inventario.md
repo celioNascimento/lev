@@ -74,6 +74,16 @@ Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser exclu
 | `quadro_tarefas` | Tarefas do filho (matéria, prazo, conferida) | **Filho (menor)** | **A** | Rotina da casa | Consentimento do responsável (art. 14) | Dono e adultos; privada só dono e adultos | Tarefas conferidas saem da tela em 14 dias, **seguem no banco** | Supabase |
 | `quadro_lembretes`, `quadro_compras` | Lembretes (pessoal ou da família), lista de compras | Todos | B | Organização da casa | Execução do contrato | Conforme o tipo (RLS) | Enquanto a casa existir | Supabase |
 
+### 3.5 Integração com o Muse (agente da Meta)
+
+| Tabela / local | Dado pessoal | Titular | Sens. | Finalidade | Base legal (proposta) | Quem acessa | Retenção | Operador |
+|---|---|---|---|---|---|---|---|---|
+| `chaves_muse` | Nome da chave, prefixo, hash SHA-256 (a chave inteira nunca é guardada), datas de criação, validade, último uso e revogação. **Sem IP.** | Adulto | B | Deixar o Muse (uso pessoal) ler o Levia com uma chave revogável | **Consentimento** (o adulto gera a chave e cola no Muse) | Só o servidor (RLS sem política); a pessoa vê nome, prefixo e datas na tela | Chave revogada ou expirada fica 30 dias na lista e é apagada; a conta excluída leva as chaves (cascade) | Supabase |
+| `muse_contador` | Id da chave, minuto e total de pedidos (limite de 60 por minuto). Sem IP, rota ou conteúdo | Adulto | B | Limitar abuso | Legítimo interesse / segurança (art. 7º, IX) | Só o servidor | Apagado pela própria função depois de 1 hora | Supabase |
+| `/api/muse/*` (resposta) | Contas a pagar, mês e saldos (sem investimentos), compromissos, tarefas, lista de compras e datas de adultos da casa Família | Adultos e **terceiros citados** | M | Responder ao Muse quando o adulto pergunta | Consentimento | Quem tem a chave (o adulto dono dela) | O Levia não guarda a resposta; **a Meta guarda o que recebe, segundo a política dela** | Supabase; Vercel; **Meta (Muse)** |
+
+Nunca sai para o Muse: presente oculto (dos dois lados), qualquer dado de menor (filho ou tablet, inclusive como convidado), pedidos dos filhos, veículos e CNH, e valores de investimentos e projetos. A regra está em `lib/muse/exclusoes.ts` e na lista branca de campos, ambas com teste.
+
 ## 4. Operadores e transferência internacional
 
 | Operador | O que recebe | Onde fica | Situação |
@@ -82,6 +92,7 @@ Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser exclu
 | **Vercel** (hospedagem do site) | Páginas e chamadas de servidor; registros de acesso da hospedagem | Funções em São Paulo (`gru1`, `vercel.json`); rede de entrega global | **(confirmar)** DPA aceito e por quanto tempo a Vercel guarda os registros de acesso |
 | **Pluggy** (Open Finance) | Id da conexão e o dado bancário lido, a pedido da pessoa | Empresa brasileira | **(confirmar)** contrato e política de retenção do Pluggy; o que acontece com o dado quando a conexão é removida |
 | **Google FCM** (avisos no celular) | Endereço do aparelho e o texto do aviso | **Fora do Brasil** | **Transferência internacional (art. 33).** Texto do aviso deve evitar dado financeiro detalhado. **(confirmar)** o que o aviso leva hoje |
+| **Meta (Muse)** | Só o que o adulto pede ao Muse: respostas das rotas `/api/muse/*` (seção 3.5), enviadas com a chave dele | Fora do Brasil (nuvem da Meta) | **Transferência internacional (art. 33).** A Meta passa a ter o dado que o Muse lê; a retenção é da política dela, fora do controle do Levia. Uso pessoal do Célio por ora. **(confirmar)** com o advogado o texto da política antes de abrir a outras pessoas |
 | **Banco Central (PTAX)** | Só a data da consulta de cotação, sem dado pessoal | Brasil | Sem dado pessoal |
 
 Cookies e analytics: o app guarda a sessão de login (essencial) e a escolha de tema no aparelho. **Não há analytics nem anúncio** nos docs. **(confirmar)** que nenhum script de terceiros foi adicionado; se não houver, não é preciso aviso de cookies.
@@ -98,6 +109,7 @@ Por que existe: o Lev trata **dados financeiros detalhados** (Open Finance), **d
 | Dado de terceiros (nomes em lançamentos e compromissos) | Média | Médio | Exportação deixa dados de terceiros de fora | Dizer na política e no export |
 | Retenção excessiva (dado que sobra depois da saída) | Média | Médio | `on delete cascade` e `set null` já limpam boa parte | Regras de retenção (PR 6) e exclusão (PR 4) |
 | Transferência internacional (avisos pelo FCM) | Média | Baixo | O dado enviado é só o aviso | Documentar na política; conferir o conteúdo do aviso |
+| Dado da casa copiado para o Muse (Meta) | Média | Médio | Chave só leitura, com validade e revogável; lista branca de campos; menores, presente oculto, veículos e investimentos fora; limite de pedidos | Texto na política (Meta como destinatária); avisar na tela (já avisa); decidir se outros adultos podem ter chave |
 | Exclusão deixar rastro (`casa_registro.alvo_nome`, nomes em textos livres) | Média | Médio | Chaves `set null` | Anonimizar esses campos na exclusão (PR 4) |
 
 Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do lançamento. Revisar este relatório a cada módulo novo que guarde dado pessoal.
@@ -128,3 +140,4 @@ Conclusão: risco **moderado**, aceitável com os PRs 1 a 6 entregues antes do l
 5. Pedidos do titular e canal do encarregado (PR 5).
 6. Retenção automática e plano de incidente (PR 6): feito; prazos de prova a confirmar com o advogado.
 7. Conferir DPAs (Supabase, Vercel, Pluggy), retenção de backups e o conteúdo dos avisos do FCM (Célio).
+8. Muse (Meta): texto da política de privacidade com a Meta como destinatária e transferência internacional; confirmar com o advogado antes de liberar a integração a mais gente.
