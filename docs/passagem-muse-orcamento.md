@@ -47,13 +47,16 @@ Mais dado financeiro passa a sair para a Meta (orçamento, gasto por categoria e
 5. Documentação (LGPD, `modulos.md`, `passagem-muse.md`).
 6. Teste real no Muse.
 
-## Em aberto (a confirmar com o Célio)
-- [ ] A chave atual (só leitura) passa a ler orçamentos, gastos por categoria e previsão sem gerar chave nova? (proposta: sim, é a mesma pessoa e o mesmo uso)
-- [ ] O Levia calcular o impacto ("cabe?") em vez do Muse? (proposta: sim)
-- [ ] Projetos ficam fora da previsão que vai ao Muse? (proposta: sim, como já estão fora do resto)
-- [ ] Custo por ocorrência quando o compromisso se repete?
-- [ ] A conta proposta fica ligada ao compromisso (referência) ou nasce solta com o nome dele?
-- [ ] Nomes de categoria são texto livre e podem ser sensíveis (ex.: um tratamento): sair como estão, ou o Célio marca categorias que nunca saem?
+## Decisões confirmadas depois (12/12)
+- A chave atual (só leitura) **passa a ler** orçamentos, gastos por categoria, previsão e impacto, sem gerar chave nova.
+- O **Levia calcula o impacto** ("cabe?"); o Muse só explica.
+- **Projetos ficam fora** da previsão que vai ao Muse.
+- **Nomes de categoria saem como estão** (texto livre do Célio). Se um dia houver categoria sensível, decidir na hora.
+- A conta a pagar proposta pelo Muse **nasce solta, com o nome do compromisso** (sem ligação; apagar o compromisso não mexe na conta).
+
+## Em aberto
+- [ ] Custo por ocorrência quando o compromisso se repete? (o Muse só cria compromissos sem repetição, mas o app permite repetir)
+- [ ] Texto da política de privacidade com a Meta recebendo orçamento, gasto por categoria e previsão (advogado).
 
 ## Regras (iguais)
 Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By` e `Claude-Session`.
