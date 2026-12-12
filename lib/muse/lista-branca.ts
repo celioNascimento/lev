@@ -7,7 +7,7 @@ export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
 // Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
 export const CAMPOS_DO_MUSE = {
   atencao: ['id', 'fonte', 'titulo', 'detalhe', 'dia', 'hora', 'urgente'],
-  mes: ['mes', 'entrou', 'gastou', 'sobrou', 'faturaEmAberto'],
+  mes: ['mes', 'entrou', 'gastou', 'faturaDoMes', 'faturaPaga', 'sobrou', 'faturaEmAberto'],
   'contas-a-pagar': ['id', 'nome', 'valor', 'vencimento', 'situacao'],
   agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
 } as const satisfies Record<RotaDoMuse, readonly string[]>
