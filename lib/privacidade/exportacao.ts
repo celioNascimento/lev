@@ -127,6 +127,8 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   P('assinaturas_push', 'Avisos no celular', 'conta', ['user_id'], ['id'], ['endpoint', 'p256dh', 'auth']),
   // Nome, modelo e datas do aparelho; o id da sessão fica de fora (é material de segurança).
   P('aparelhos_widget', 'Aparelhos do widget', 'conta', ['user_id'], ['id'], ['sessao_id', 'fcm_token']),
+  // Nome, prefixo e datas da chave do Muse; o hash fica de fora (é material de segurança).
+  P('chaves_muse', 'Chaves do Muse', 'conta', ['user_id'], ['id'], ['hash']),
 ]
 
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.
