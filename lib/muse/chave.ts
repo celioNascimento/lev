@@ -83,3 +83,6 @@ export const precisaGravarUso = (ultimoUsoEm: string | null, agora: Date): boole
 
 // A pessoa que pode ter e usar chaves: só adulto, com segundo fator (aal2). Filho, tablet e sessão só com senha ficam de fora.
 export const podeGerirChaves = (e: { papel: 'adulto' | 'filho' | 'quadro' | null; nivel: 'aal1' | 'aal2' | null }): boolean => e.papel === 'adulto' && e.nivel === 'aal2'
+
+// Chave de teste (7 dias): só quando o servidor liga MUSE_CHAVE_DE_TESTE=sim, nunca por escolha da tela nem do pedido.
+export const chaveDeTeste = (env: Record<string, string | undefined> = process.env): boolean => env.MUSE_CHAVE_DE_TESTE?.trim().toLowerCase() === 'sim'
