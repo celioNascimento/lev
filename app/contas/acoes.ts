@@ -36,6 +36,7 @@ export const salvarNotaAcao = servidor.salvarNotaAcao
 export const previaParAcao = servidor.previaParAcao
 export const consolidarParAcao = servidor.consolidarParAcao
 export const recusarParAcao = servidor.recusarParAcao
+export const buscarParecidosAcao = servidor.buscarParecidosAcao
 export const criarContaManualAcao = criando(servidor.criarContaManualAcao)
 export const apagarContaManualAcao = editando(servidor.apagarContaManualAcao)
 export const criarLancamentoAcao = editando(servidor.criarLancamentoAcao)

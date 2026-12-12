@@ -4,11 +4,11 @@ import type { TransacaoBruta } from '@/lib/financas/tipos'
 
 const listarTransacoes = vi.fn()
 vi.mock('@/services/financas-repo', () => ({ listarTransacoes: (...a: unknown[]) => listarTransacoes(...a) }))
-vi.mock('@/lib/financas/periodo', async (original) => ({ ...(await original<typeof import('@/lib/financas/periodo')>()), mesDeHoje: () => '2026-12' }))
+vi.mock('@/lib/financas/periodo', async (original) => ({ ...(await original<typeof import('@/lib/financas/periodo')>()), mesDeHoje: () => '2026-12', diaDeHoje: () => '2026-12-12' }))
 
 import { inicioBusca } from '@/lib/financas/periodo'
 import type { ConciliacaoRepo, Ligacoes } from './conciliacao'
-import { paresSuspeitosDaConferencia } from './conciliacao-pares'
+import { paresSuspeitosDaConferencia, parecidosParaNovoLancamento } from './conciliacao-pares'
 
 const db = {} as SupabaseClient
 const lanc = (id: string, extra: Partial<TransacaoBruta> = {}): TransacaoBruta =>
@@ -51,5 +51,34 @@ describe('paresSuspeitosDaConferencia', () => {
   it('sem lançamento à mão, não há par', async () => {
     listarTransacoes.mockResolvedValue([banco])
     expect(await paresSuspeitosDaConferencia(db, repo(vazio))).toEqual([])
+  })
+})
+
+describe('parecidosParaNovoLancamento', () => {
+  beforeEach(() => listarTransacoes.mockReset())
+  const novo = { tipo: 'gasto', valor: '42,50', data: '2026-12-10', contaId: 'c1' }
+
+  it('acha o do banco com o mesmo valor, até 5 dias, no mesmo sentido', async () => {
+    listarTransacoes.mockResolvedValue([banco, lanc('b2', { valor: -10, data: '2026-12-11T15:00:00.000Z' }), lanc('b3', { valor: 42.5, tipo: 'CREDIT' })])
+    const r = await parecidosParaNovoLancamento(db, repo(vazio), novo)
+    expect(r.map((c) => c.id)).toEqual(['b1'])
+    expect(r[0]).toMatchObject({ valor: 42.5, dias: 2, mesmaConta: true })
+  })
+
+  it('banco já ligado ou par recusado não entra; entrada inválida devolve vazio sem ler nada', async () => {
+    listarTransacoes.mockResolvedValue([banco])
+    expect(await parecidosParaNovoLancamento(db, repo({ ...vazio, bancoLigados: ['b1'] }), novo)).toEqual([])
+    for (const ruim of [{ ...novo, valor: 'abc' }, { ...novo, tipo: 'x' }, { ...novo, data: '2099-01-01' }, { ...novo, data: 'ontem' }]) {
+      listarTransacoes.mockClear()
+      expect(await parecidosParaNovoLancamento(db, repo(vazio), ruim)).toEqual([])
+      expect(listarTransacoes).not.toHaveBeenCalled()
+    }
+  })
+
+  it('falha na leitura devolve vazio (nunca impede de lançar)', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    listarTransacoes.mockResolvedValue(null) // leitura que volta estragada: o aviso some, o lançamento segue
+    expect(await parecidosParaNovoLancamento(db, repo(vazio), novo)).toEqual([])
+    spy.mockRestore()
   })
 })

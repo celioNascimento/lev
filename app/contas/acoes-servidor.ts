@@ -39,6 +39,8 @@ import { criarMoverEspacoRepo } from '@/services/mover-espaco-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
 import * as cc from '@/services/conciliacao'
+import { parecidosParaNovoLancamento } from '@/services/conciliacao-pares'
+import type { CandidatoBanco } from '@/lib/financas/pares-manual-banco'
 import { criarConciliacaoRepo } from '@/services/conciliacao-repo'
 import * as cp from '@/services/contas-a-pagar'
 import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
@@ -282,6 +284,13 @@ export async function recusarParAcao(e: { manualId: unknown; bancoId: unknown })
   const resposta = await executarConciliacao<cc.RespostaRecusa>((r) => cc.recusarPar(r, e), SESSAO_EXPIRADA)
   if (resposta.ok) revalidatePath('/contas', 'layout')
   return resposta
+}
+
+// Antes de lançar à mão: o banco já trouxe algo parecido? Sem login ou com falha, lista vazia (o aviso nunca impede de lançar).
+export async function buscarParecidosAcao(e: { tipo: unknown; valor: unknown; data: unknown; contaId?: unknown }): Promise<CandidatoBanco[]> {
+  if (!(await obterUsuarioAtual())) return []
+  const db = await criarClienteDoEspaco()
+  return parecidosParaNovoLancamento(db, criarConciliacaoRepo(db, criarClienteAdmin()), e)
 }
 
 // Dinheiro que não saiu da casa: saque e Pix para alguém da casa.
