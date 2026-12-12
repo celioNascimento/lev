@@ -60,6 +60,8 @@ export const TABELAS_DO_MEU: TabelaDaCasa[] = [
   T('regras_categoria', 'Regras de categoria', 'dinheiro'),
   T('renda_casa', 'Renda', 'dinheiro'),
   T('sugestoes_recusadas', 'Sugestões recusadas', 'dinheiro', ['conta_id', 'competencia', 'transacao_id']),
+  T('lancamentos_consolidados', 'Lançamentos juntados', 'dinheiro', ['banco_id']),
+  T('pares_recusados', 'Pares de lançamentos recusados', 'dinheiro', ['manual_id', 'banco_id']),
   T('tag_transacao', 'Tags nos lançamentos', 'dinheiro', ['tag_id', 'transacao_id']),
   T('tags', 'Tags', 'dinheiro'),
   T('transferencias_internas', 'Transferências entre suas contas', 'dinheiro'),
