@@ -32,7 +32,7 @@ describe('PainelConfiguracoes (lista)', () => {
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(18)
+    expect(screen.getAllByRole('listitem')).toHaveLength(19)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)

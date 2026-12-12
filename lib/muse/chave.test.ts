@@ -4,6 +4,7 @@ import {
   ERRO_CHAVE_NOME,
   INICIO_DA_CHAVE,
   LIMITE_DE_CHAVES_ATIVAS,
+  chaveDeTeste,
   chaveDoCabecalho,
   contarAtivas,
   estadoDaChave,
@@ -131,5 +132,14 @@ describe('quem gerencia chaves', () => {
     expect(podeGerirChaves({ papel: 'filho', nivel: 'aal2' })).toBe(false)
     expect(podeGerirChaves({ papel: 'quadro', nivel: 'aal2' })).toBe(false)
     expect(podeGerirChaves({ papel: null, nivel: 'aal2' })).toBe(false)
+  })
+})
+
+describe('chaveDeTeste', () => {
+  it('só o valor "sim" liga (sem diferenciar maiúscula); ausente ou outra coisa = chave normal', () => {
+    expect(chaveDeTeste({ MUSE_CHAVE_DE_TESTE: 'sim' })).toBe(true)
+    expect(chaveDeTeste({ MUSE_CHAVE_DE_TESTE: ' SIM ' })).toBe(true)
+    for (const v of [undefined, '', 'nao', 'true', '1']) expect(chaveDeTeste({ MUSE_CHAVE_DE_TESTE: v })).toBe(false)
+    expect(chaveDeTeste({})).toBe(false)
   })
 })
