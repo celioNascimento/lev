@@ -110,6 +110,8 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `orcamentos_subcategoria` | Teto por subcategoria (PK casa + grupo + sub). Aplicada em 01/12 | Ações do servidor |
 | `contas_a_pagar` | Contas fixas, anuais e avulsas (categoria obrigatória, estimado, início/fim) | Ações do servidor |
 | `sugestoes_recusadas` | Saídas do extrato que a pessoa disse que não são de uma conta/mês (PK conta + mês + saída) | Ações do servidor |
+| `lancamentos_consolidados` | Lançamento do banco que já absorveu um lançamento à mão (PK = o do banco) | Só a função `consolidar_lancamento_manual` |
+| `pares_recusados` | Par à mão × banco que a pessoa disse "são dois" (PK manual + banco) | Ações do servidor |
 | `pagamentos_conta` | O que foi pago em cada mês (PK conta + competência; valor real, forma banco/dinheiro, gasto manual ligado) | Ações do servidor |
 | `assinaturas_push` | Celulares que ligaram o aviso das contas (endereço e chaves do Web Push; um por navegador). **Sem nenhuma permissão para o navegador**, só o servidor lê e grava | Ações do servidor e cron |
 | `tags`, `tag_transacao` | Tags nos gastos (nome, período, "fora da média") e as compras de cada uma | Ações do servidor |
