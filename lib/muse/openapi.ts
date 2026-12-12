@@ -13,12 +13,12 @@ const ERROS = {
   '500': { description: 'Falha interna. Nenhum dado é devolvido.' },
 }
 
-const lista = (rota: RotaDoMuse, resumo: string, parametros: object[] = []) => ({
+const lista = (rota: RotaDoMuse, resumo: string, parametros: object[] = [], objeto = false) => ({
   get: {
     summary: resumo,
     security: [{ chave: [] }],
     parameters: parametros,
-    responses: { '200': { description: 'Lista de itens.', content: { 'application/json': { schema: { type: 'array', items: campos(rota) } } } }, '400': { description: 'Parâmetro inválido.' }, ...ERROS },
+    responses: { '200': { description: 'Lista de itens.', content: { 'application/json': { schema: objeto ? campos(rota) : { type: 'array', items: campos(rota) } } } }, '400': { description: 'Parâmetro inválido.' }, ...ERROS },
   },
 })
 
@@ -29,6 +29,13 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
     servers: [{ url: urlBase }],
     components: { securitySchemes: { chave: { type: 'http', scheme: 'bearer' } } },
     paths: {
+      '/api/muse/atencao': lista('atencao', 'O que pede atenção: atrasado, hoje e os próximos 7 dias (contas, compromissos, tarefas, lembretes e aniversários de adultos).'),
+      '/api/muse/mes': lista(
+        'mes',
+        'Como está o mês: entrou, gastou, sobrou e fatura em aberto. Presente oculto fica de fora da conta.',
+        [{ name: 'mes', in: 'query', required: false, description: 'AAAA-MM. Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } }],
+        true,
+      ),
       '/api/muse/contas-a-pagar': lista('contas-a-pagar', 'Contas a pagar do mês (e as atrasadas de meses anteriores, no mês atual).', [
         { name: 'mes', in: 'query', required: false, description: 'AAAA-MM. Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } },
       ]),
