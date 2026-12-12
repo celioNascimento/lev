@@ -38,6 +38,8 @@ import { criarMoverInvestimentoRepo } from '@/services/mover-investimento-repo'
 import { criarMoverEspacoRepo } from '@/services/mover-espaco-repo'
 import * as m from '@/services/manual'
 import { criarManualRepo } from '@/services/manual-repo'
+import * as cc from '@/services/conciliacao'
+import { criarConciliacaoRepo } from '@/services/conciliacao-repo'
 import * as cp from '@/services/contas-a-pagar'
 import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
 import * as o from '@/services/orcamentos'
@@ -254,6 +256,32 @@ export async function atualizarLancamentoAcao(e: Parameters<typeof m.atualizarLa
 
 export async function apagarLancamentoAcao(id: unknown) {
   return executarManual((r) => m.apagarLancamento(r, id))
+}
+
+// Lançamento à mão × lançamento do banco que são o mesmo gasto: prévia, juntar ("É o mesmo") e recusar ("São dois").
+// Como categorizar, vale em "Tudo": o lançamento já pertence a uma casa; o banco confere que os dois são da mesma.
+async function executarConciliacao<T>(f: (r: cc.ConciliacaoRepo) => Promise<T>, negado: T): Promise<T> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return negado
+  return f(criarConciliacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin()))
+}
+
+const SESSAO_EXPIRADA = { ok: false as const, erro: 'Sua sessão expirou. Entre de novo.' }
+
+export async function previaParAcao(e: { manualId: unknown; bancoId: unknown }): Promise<cc.RespostaConciliacao> {
+  return executarConciliacao<cc.RespostaConciliacao>((r) => cc.previaConsolidacao(r, e), SESSAO_EXPIRADA)
+}
+
+export async function consolidarParAcao(e: { manualId: unknown; bancoId: unknown }): Promise<cc.RespostaConciliacao> {
+  const resposta = await executarConciliacao<cc.RespostaConciliacao>((r) => cc.consolidarPar(r, e), SESSAO_EXPIRADA)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
+}
+
+export async function recusarParAcao(e: { manualId: unknown; bancoId: unknown }): Promise<cc.RespostaRecusa> {
+  const resposta = await executarConciliacao<cc.RespostaRecusa>((r) => cc.recusarPar(r, e), SESSAO_EXPIRADA)
+  if (resposta.ok) revalidatePath('/contas', 'layout')
+  return resposta
 }
 
 // Dinheiro que não saiu da casa: saque e Pix para alguém da casa.

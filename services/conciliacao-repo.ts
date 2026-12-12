@@ -1,11 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { codigoDaConciliacao, type Herda } from '@/lib/financas/conciliacao-erros'
-import type { Espaco } from '@/lib/espaco/espaco'
 import type { ConciliacaoRepo, Ligacoes } from './conciliacao'
-import { criarPersonalizacaoRepo } from './personalizacao-repo'
 
-// Leituras e conferências usam o cliente do USUÁRIO (RLS). A função do banco e a gravação da recusa usam o cliente de SERVIÇO e
-// só chegam aqui depois de obterCasaId() confirmar, pelo login da pessoa, que ela é da casa (com segundo fator).
+// Leituras e conferências usam o cliente do USUÁRIO (RLS: só o que a pessoa enxerga, com segundo fator). A função do banco e a gravação da
+// recusa usam o cliente de SERVIÇO e só chegam aqui depois de casaDoManual() e parValido() confirmarem, pelo login da pessoa, que ela enxerga os dois.
 
 function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
@@ -22,13 +20,16 @@ function lerHerda(bruto: unknown): Herda {
   }
 }
 
-export function criarConciliacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient, espaco?: Espaco): ConciliacaoRepo {
-  const pers = criarPersonalizacaoRepo(usuarioDb, servicoDb, espaco)
+export function criarConciliacaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseClient): ConciliacaoRepo {
   return {
-    obterCasaId: () => pers.obterCasaId(),
+    async casaDoManual(manualId) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('casa_id').eq('id', manualId).maybeSingle()
+      if (error) falha('conferir a casa do lançamento', error)
+      return data?.casa_id ? String(data.casa_id) : null
+    },
 
-    async parValido(casaId, manualId, bancoId) {
-      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('id, manual').eq('casa_id', casaId).in('id', [manualId, bancoId])
+    async parValido(manualId, bancoId) {
+      const { data, error } = await usuarioDb.from('transacoes_bancarias').select('id, manual').in('id', [manualId, bancoId])
       if (error) falha('conferir os lançamentos', error)
       const linhas = data ?? []
       return linhas.some((l) => l.id === manualId && l.manual === true) && linhas.some((l) => l.id === bancoId && l.manual === false)
@@ -50,12 +51,12 @@ export function criarConciliacaoRepo(usuarioDb: SupabaseClient, servicoDb: Supab
       if (error) falha('guardar a recusa', error)
     },
 
-    async ligacoes(casaId): Promise<Ligacoes> {
+    async ligacoes(): Promise<Ligacoes> {
       const [recusadas, consolidados, pagamentos, origens] = await Promise.all([
-        usuarioDb.from('pares_recusados').select('manual_id, banco_id').eq('casa_id', casaId),
-        usuarioDb.from('lancamentos_consolidados').select('banco_id').eq('casa_id', casaId),
-        usuarioDb.from('pagamentos_conta').select('transacao_id').eq('casa_id', casaId).not('transacao_id', 'is', null),
-        usuarioDb.from('contas_a_pagar').select('transacao_origem_id').eq('casa_id', casaId).not('transacao_origem_id', 'is', null),
+        usuarioDb.from('pares_recusados').select('manual_id, banco_id'),
+        usuarioDb.from('lancamentos_consolidados').select('banco_id'),
+        usuarioDb.from('pagamentos_conta').select('transacao_id').not('transacao_id', 'is', null),
+        usuarioDb.from('contas_a_pagar').select('transacao_origem_id').not('transacao_origem_id', 'is', null),
       ])
       if (recusadas.error) falha('ler os pares recusados', recusadas.error)
       if (consolidados.error) falha('ler os lançamentos juntados', consolidados.error)
