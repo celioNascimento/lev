@@ -200,3 +200,23 @@ export function itensDeAniversarios(e: { membros: readonly Membro[]; datas: Read
   }
   return itens
 }
+
+// Lançamentos feitos à mão que o banco parece ter trazido também (ver Conferência). Um item só, sem dia: nunca é urgente, nunca vai à faixa nem ao widget.
+export function itensDeConciliacao(e: { pares: number; hoje: string }): ItemAtencao[] {
+  if (e.pares <= 0) return []
+  return [
+    {
+      id: 'conciliacao:pares',
+      fonte: 'conciliacao',
+      titulo: e.pares === 1 ? '1 lançamento parece repetido' : `${e.pares} lançamentos parecem repetidos`,
+      detalhe: 'Você lançou à mão e o banco trouxe também',
+      dia: somarDias(e.hoje, 1),
+      hora: null,
+      dependeDela: true,
+      agora: false,
+      href: '/contas/conferencia',
+      icone: 'contas',
+      semDia: true,
+    },
+  ]
+}

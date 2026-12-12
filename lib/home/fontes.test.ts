@@ -5,7 +5,7 @@ import type { Lembrete } from '@/lib/quadro/lembretes'
 import type { Pedido } from '@/lib/quadro/pedidos'
 import type { Tarefa } from '@/lib/quadro/tarefas'
 import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
-import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from './fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeConciliacao, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from './fontes'
 
 const HOJE = '2026-12-04'
 const EU = 'eu'
@@ -195,5 +195,21 @@ describe('itensDeAniversarios', () => {
   it('ignora membro sem data e o tablet', () => {
     expect(itensDeAniversarios({ ...base, datas: {}, papel: 'adulto', eu: 'eu' })).toEqual([])
     expect(itensDeAniversarios({ ...base, membros: [{ userId: 't', nome: 'Tablet', papel: 'quadro' }], datas: { t: { dia: 5, mes: 12, ano: null } }, papel: 'adulto', eu: 'eu' })).toEqual([])
+  })
+})
+
+describe('itensDeConciliacao', () => {
+  it('sem pares, não há item', () => {
+    expect(itensDeConciliacao({ pares: 0, hoje: HOJE })).toEqual([])
+  })
+  it('com pares, um item só, que leva à Conferência e nunca é urgente', () => {
+    const [um] = itensDeConciliacao({ pares: 1, hoje: HOJE })
+    expect(um.titulo).toBe('1 lançamento parece repetido')
+    expect(um.href).toBe('/contas/conferencia')
+    expect(um.fonte).toBe('conciliacao')
+    expect(um.semDia).toBe(true)
+    expect(um.agora).toBe(false)
+    expect(itensDeConciliacao({ pares: 3, hoje: HOJE })).toHaveLength(1)
+    expect(itensDeConciliacao({ pares: 3, hoje: HOJE })[0].titulo).toBe('3 lançamentos parecem repetidos')
   })
 })
