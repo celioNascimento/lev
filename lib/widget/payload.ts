@@ -82,7 +82,8 @@ function paraWidget(i: ItemAtencao, hoje: string, esconder: boolean): ItemDoWidg
 }
 
 export function montarPayloadDoWidget(e: EntradaDoPayload): PayloadDoWidget {
-  const { urgentes, proximos } = separarComFaixa(e.itens, e.hoje, e.fora)
+  // Avisos sem dia (lançamentos repetidos) ficam só na tela inicial: o widget do Android não os conhece.
+  const { urgentes, proximos } = separarComFaixa(e.itens.filter((i) => !i.semDia), e.hoje, e.fora)
   const urgentesOrdenados = ordenarPorUrgencia(urgentes)
   const proximosOrdenados = ordenarPorUrgencia(proximos)
   const mostrarProximos = e.proximosDias ?? true

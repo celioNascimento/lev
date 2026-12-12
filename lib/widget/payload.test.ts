@@ -106,3 +106,13 @@ describe('montarPayloadDoWidget', () => {
     expect(Object.keys(p.urgentes[0]).sort()).toEqual(['dependeDela', 'detalhe', 'fonte', 'href', 'id', 'quando', 'titulo', 'tom'])
   })
 })
+
+describe('montarPayloadDoWidget: aviso sem dia', () => {
+  it('não vai ao widget (fica só na tela inicial)', () => {
+    const aviso = item({ id: 'conciliacao:pares', fonte: 'conciliacao', semDia: true, dia: '2026-12-07', agora: false })
+    const p = montarPayloadDoWidget({ ...base, itens: [aviso] })
+    expect(p.urgentes).toEqual([])
+    expect(p.proximos).toEqual([])
+    expect(p.escondidos).toBe(0)
+  })
+})

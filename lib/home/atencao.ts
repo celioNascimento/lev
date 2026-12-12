@@ -7,7 +7,7 @@
 import type { IconeLista, SecaoLista } from '@/lib/lista-padrao'
 import { somarDias } from '@/lib/quadro/agenda'
 
-export type FonteAtencao = 'conta' | 'fatura' | 'agenda' | 'lembrete' | 'tarefa' | 'pedido' | 'veiculo' | 'aniversario'
+export type FonteAtencao = 'conta' | 'fatura' | 'agenda' | 'lembrete' | 'tarefa' | 'pedido' | 'veiculo' | 'aniversario' | 'conciliacao'
 
 export type ItemAtencao = {
   // Estável entre leituras (fonte + id de origem): serve de chave e desempate.
@@ -26,6 +26,8 @@ export type ItemAtencao = {
   agora: boolean
   href: string
   icone: IconeLista
+  // Aviso que não tem dia (ex.: lançamentos que parecem repetidos): nunca é urgente, fica em "Próximos dias" com o rótulo "Confira" e `dia` só serve para a ordem.
+  semDia?: boolean
 }
 
 // Quantos dias à frente entram em "Esta semana" (hoje + 7).
@@ -36,7 +38,7 @@ export const LIMITE_DA_HOME = 5
 export const dentroDoHorizonte = (dia: string, hoje: string) => dia <= somarDias(hoje, DIAS_DA_SEMANA)
 
 // Urgente = (atrasado ou de hoje) ou pede resposta agora. O resto dos próximos dias não vira notificação.
-export const ehUrgente = (i: ItemAtencao, hoje: string) => i.dia <= hoje || i.agora
+export const ehUrgente = (i: ItemAtencao, hoje: string) => !i.semDia && (i.dia <= hoje || i.agora)
 
 export function separarUrgencia(itens: readonly ItemAtencao[], hoje: string): { urgentes: ItemAtencao[]; proximos: ItemAtencao[] } {
   const noHorizonte = itens.filter((i) => dentroDoHorizonte(i.dia, hoje))
@@ -91,8 +93,8 @@ export function agruparAtencao(itens: readonly ItemAtencao[], hoje: string, limi
     descricao: i.detalhe,
     href: i.href,
     icone: i.icone,
-    quando: rotuloDoDiaAtencao(i.dia, i.hora, hoje),
-    tom: i.dia < hoje ? ('ruim' as const) : i.dia === hoje ? ('atencao' as const) : undefined,
+    quando: i.semDia ? 'Confira' : rotuloDoDiaAtencao(i.dia, i.hora, hoje),
+    tom: i.semDia ? undefined : i.dia < hoje ? ('ruim' as const) : i.dia === hoje ? ('atencao' as const) : undefined,
     ponto: i.dependeDela && ehUrgente(i, hoje),
   })
   const hojeEAntes = visiveis.filter((i) => i.dia <= hoje).map(paraLinha)
