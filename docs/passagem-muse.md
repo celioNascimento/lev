@@ -30,7 +30,7 @@ O Muse não faz login com senha + código e não renova token de uso único. A c
 | Rota | Entrega | Código |
 |---|---|---|
 | `/api/muse/atencao` | atrasado, hoje e próximos 7 dias (contas, compromissos, tarefas, lembretes, aniversários de adultos) | `app/api/muse/atencao`, `services/muse-leitores.ts` |
-| `/api/muse/mes?mes=AAAA-MM` | entrou, gastou, sobrou e fatura em aberto (sem investimentos e sem presente oculto). Padrão: mês atual | `app/api/muse/mes` |
+| `/api/muse/mes?mes=AAAA-MM` | entrou, gastou (sem a fatura), faturaDoMes, faturaPaga, sobrou (= entrou − gastou − faturaDoMes) e faturaEmAberto (0 se já paga); sem investimentos e sem presente oculto. Padrão: mês atual | `app/api/muse/mes` |
 | `/api/muse/contas-a-pagar?mes=AAAA-MM` | lista do mês: pendentes, pagas, atrasadas | `app/api/muse/contas-a-pagar` |
 | `/api/muse/agenda?dias=N` | compromissos, tarefas, lista de compras e datas de adultos. Padrão 7 dias, máximo 31 | `app/api/muse/agenda` |
 | `/api/muse/openapi` | documento OpenAPI da integração (sem dado de ninguém, único que não pede chave) | `lib/muse/openapi.ts` |

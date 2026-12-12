@@ -32,7 +32,7 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
       '/api/muse/atencao': lista('atencao', 'O que pede atenção: atrasado, hoje e os próximos 7 dias (contas, compromissos, tarefas, lembretes e aniversários de adultos).'),
       '/api/muse/mes': lista(
         'mes',
-        'Como está o mês: entrou, gastou, sobrou e fatura em aberto. Presente oculto fica de fora da conta.',
+        'Como está o mês: entrou, gastou (sem a fatura do cartão), faturaDoMes (a fatura que conta neste mês, paga ou em aberto), faturaPaga, sobrou (= entrou - gastou - faturaDoMes) e faturaEmAberto (0 se já foi paga). Presente oculto fica de fora da conta.',
         [{ name: 'mes', in: 'query', required: false, description: 'AAAA-MM. Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } }],
         true,
       ),

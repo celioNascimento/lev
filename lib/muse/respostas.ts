@@ -71,9 +71,10 @@ export function agendaParaOMuse(e: {
   return aplicarListaBrancaEmLista('agenda', [...comDia, ...compras])
 }
 
-// O mês: entrou, o que saiu da conta, o que sobrou e a fatura em aberto (0 se já foi paga). Sem investimentos e sem lista de pagamentos.
+// O mês: entrou, o que saiu da conta (sem a fatura), a fatura que conta neste mês (paga ou em aberto), se já foi paga, o que sobrou
+// (= entrou - gastou - faturaDoMes) e a fatura em aberto (0 se já foi paga). Sem investimentos e sem lista de pagamentos.
 export function mesParaOMuse(caixa: ResumoCaixa): Record<string, unknown> {
-  return aplicarListaBranca('mes', { mes: caixa.mes, entrou: caixa.entrou, gastou: caixa.saiu, sobrou: caixa.sobrou, faturaEmAberto: caixa.faturaAberta ? caixa.fatura : 0 })
+  return aplicarListaBranca('mes', { mes: caixa.mes, entrou: caixa.entrou, gastou: caixa.saiu, faturaDoMes: caixa.fatura, faturaPaga: caixa.faturaPaga, sobrou: caixa.sobrou, faturaEmAberto: caixa.faturaAberta ? caixa.fatura : 0 })
 }
 
 // ---- o que pede atenção ----

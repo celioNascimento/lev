@@ -1,0 +1,53 @@
+# Levia – passagem: Muse cria e exclui compromissos, com confirmação no Levia (12/12/2026)
+
+Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 pronta (regras puras em `lib/muse/agenda-pedidos.ts`, com testes). Nenhuma migration criada nem aplicada, nenhuma rota, nenhuma tela.** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
+
+## Pedido do Célio (12/12)
+Poder **criar e excluir compromisso através do Muse**.
+
+## Decisões do Célio (12/12)
+- **Confirmação:** o Muse **propõe**; o pedido fica pendente e só vale depois que o Célio toca em **Confirmar** no Levia. O Muse nunca grava o compromisso direto.
+- **Chave:** o escopo é escolhido **ao gerar**: "só leitura" ou "leitura e agenda". A chave atual continua só leitura.
+- **Excluir:** só compromissos **que o próprio Muse criou** (os criados no app, por ele ou pela Giselle, nunca).
+- **Campos ao criar:** título, dia, hora (início e fim) e local. **Sem repetição, sem convidados escolhidos, sem "só adultos"**: fica para a família toda (`para_todos`).
+- **Onde confirmar:** faixa na home (parte de urgência de "O que pede atenção") **e** lista em Configurações > Muse, com Confirmar e Recusar.
+- **Quem confirma:** **só o dono da chave**; a Giselle não vê nem aprova.
+- **Validade do pedido:** 24 horas.
+- **Identificação:** selo **"via Muse"** no compromisso.
+- **Limites confirmados (12/12):** no máximo 5 pedidos pendentes por chave e 10 pedidos de escrita por hora; mesmo pedido repetido enquanto pendente devolve o existente; dia no passado é recusado; o widget Android não mostra pedidos do Muse; os outros adultos veem só o selo "via Muse" (sem o nome de quem confirmou).
+
+## Como funciona
+A **chave do Muse nunca escreve no Quadro**: só grava um *pedido pendente*. Quem cria ou apaga é o Célio, no app, com a sessão dele (senha + código, RLS valendo), pelas funções que já existem (`criarCompromisso`, `apagarCompromisso` em `services/quadro-agenda.ts`).
+- **Criar:** Muse chama a rota → Levia valida (`validarPedidoDeCriar`: regras do Quadro + só os 5 campos + dia não passado + invisíveis trocados por espaço) → grava pedido pendente → Muse recebe "aguardando confirmação" → Célio vê a faixa → Confirmar → o app cria o compromisso como ele (`compromissoDoPedido`: família toda, sem repetição; o criador também responde) com origem `muse`.
+- **Excluir:** Muse lista os compromissos futuros criados por ele → propõe excluir um → pendente → Confirmar → o app confere de novo que existe, é da casa e tem origem `muse` (`podeExcluirPeloMuse`) → apaga.
+
+## O que a PR 1 já entrega (`lib/muse/agenda-pedidos.ts`)
+Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor vira leitura), validade de 24 h, limites (`podeCriarPedido`), validação dos pedidos de criar e excluir, `podeExcluirPeloMuse`, situação do pedido (`situacaoDoPedido`: dado ilegível ou decisão estranha vira expirado), quem decide (`podeDecidirPedido`: só o dono, adulto, com 2º fator, pendente) e pedido repetido (`acharPedidoIgual`). Tudo falha fechada. `INVISIVEIS` passou a ser exportado de `lib/muse/chave.ts`.
+
+## Rotas previstas (PR 3; só chave com escopo "agenda", chave só leitura recebe 403)
+| Rota | O que faz |
+|---|---|
+| `POST /api/muse/agenda/pedidos` | propõe criar (`titulo`, `dia` AAAA-MM-DD, `horaInicio`, `horaFim`, `local`) |
+| `GET /api/muse/agenda/criados-pelo-muse` | compromissos futuros criados pelo Muse (id, título, dia, hora) |
+| `POST /api/muse/agenda/pedidos-exclusao` | propõe excluir (`compromissoId`) |
+| `GET /api/muse/agenda/pedidos/{id}` | situação: pendente, confirmado, recusado, expirado |
+
+## Dados previstos (PR 2; migration só criada, NÃO aplicada, só com "pode aplicar" do Célio, primeiro na homologação)
+- `chaves_muse.escopo` (`leitura` | `agenda`, padrão `leitura`).
+- `quadro_compromissos.origem` (nulo ou `muse`). **Altera tabela existente.**
+- `muse_pedidos` (RLS ligado, a chave só insere; o dono lê e decide pelo app): `id`, `chave_id`, `user_id`, `casa_id`, `acao`, dados do compromisso ou `compromisso_id`, `criado_em`, `expira_em`, `decidido_em`, `decisao`. Sem IP. Decidido ou expirado é apagado em 30 dias (`RETENCAO_PEDIDO_DIAS`).
+
+## Telas previstas (PR 4)
+Gerar chave com escopo e aviso "O Muse só propõe. Nada entra na agenda sem você confirmar."; lista **Pedidos do Muse** (Configurações > Muse); pedido pendente na faixa de urgência da home só para o dono da chave; selo "via Muse" no Quadro.
+
+## Plano de PRs (empilhadas; Célio faz o merge)
+1. **Regras puras com testes (feito).** 2. Migration (criada, não aplicada) + serviço e repositório. 3. Rotas, lista branca e OpenAPI. 4. Telas. 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
+
+## Em aberto
+- [ ] Editar compromisso pelo Muse: fora desta etapa (só criar e excluir).
+- [ ] O Muse não recebe aviso ativo do Levia; ele precisa perguntar a situação pela rota `pedidos/{id}`.
+- [ ] Texto da política de privacidade (Meta como destinatária **e** origem de dado que entra na agenda); ver `lgpd-inventario.md`, seção 3.5.
+- [ ] Compromisso criado pelo Muse é para a família toda, então filhos o veem; o texto é mostrado inteiro ao Célio antes de confirmar.
+
+## Regras (iguais)
+Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By` e `Claude-Session`.
