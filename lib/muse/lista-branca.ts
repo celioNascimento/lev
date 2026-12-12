@@ -1,0 +1,27 @@
+// Lista branca de campos: o que o Muse pode receber em cada rota. Campo que não está aqui não sai, e é descartado
+// mesmo que o servidor monte o objeto com ele por engano. O teste trava a lista: mudar um campo exige mudar o teste.
+
+export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda'] as const
+export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
+
+// Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
+export const CAMPOS_DO_MUSE = {
+  atencao: ['id', 'fonte', 'titulo', 'detalhe', 'dia', 'hora', 'urgente'],
+  mes: ['mes', 'entrou', 'gastou', 'sobrou', 'faturaEmAberto'],
+  'contas-a-pagar': ['id', 'nome', 'valor', 'vencimento', 'situacao'],
+  agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
+} as const satisfies Record<RotaDoMuse, readonly string[]>
+
+type Item = Record<string, unknown>
+
+// Copia só os campos da lista, e só valores simples (texto, número, verdadeiro/falso, nulo): objeto aninhado ou lista dentro do campo é descartado.
+export function aplicarListaBranca(rota: RotaDoMuse, item: Item): Item {
+  const saida: Item = {}
+  for (const campo of CAMPOS_DO_MUSE[rota]) {
+    const v = item[campo]
+    if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) saida[campo] = v
+  }
+  return saida
+}
+
+export const aplicarListaBrancaEmLista = (rota: RotaDoMuse, itens: readonly Item[]): Item[] => itens.map((i) => aplicarListaBranca(rota, i))
