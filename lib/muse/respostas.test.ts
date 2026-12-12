@@ -89,11 +89,14 @@ describe('agendaParaOMuse', () => {
 
 describe('mesParaOMuse', () => {
   const caixa: ResumoCaixa = { mes: '2026-12', entrou: 10000, saiu: 4000, fatura: 1500, faturaPaga: false, faturaAberta: true, sobrou: 4500, pagamentos: [{ segredo: 'x' } as never] }
-  it('entrou, gastou, sobrou e fatura em aberto, sem a lista de pagamentos', () => {
-    expect(mesParaOMuse(caixa)).toEqual({ mes: '2026-12', entrou: 10000, gastou: 4000, sobrou: 4500, faturaEmAberto: 1500 })
+  it('entrou, gastou, fatura do mês, sobrou e fatura em aberto, sem a lista de pagamentos', () => {
+    expect(mesParaOMuse(caixa)).toEqual({ mes: '2026-12', entrou: 10000, gastou: 4000, faturaDoMes: 1500, faturaPaga: false, sobrou: 4500, faturaEmAberto: 1500 })
   })
-  it('fatura já paga conta como zero em aberto', () => {
-    expect(mesParaOMuse({ ...caixa, faturaAberta: false, faturaPaga: true }).faturaEmAberto).toBe(0)
+  it('fatura já paga conta como zero em aberto, mas continua em faturaDoMes', () => {
+    const r = mesParaOMuse({ ...caixa, faturaAberta: false, faturaPaga: true })
+    expect(r.faturaEmAberto).toBe(0)
+    expect(r.faturaDoMes).toBe(1500)
+    expect(r.faturaPaga).toBe(true)
   })
 })
 
