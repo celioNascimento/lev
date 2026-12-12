@@ -20,7 +20,7 @@ export const ERRO_CHAVE_NOME = 'Dê um nome à chave (até 40 letras).'
 export const ERRO_CHAVE_LIMITE = `Você já tem ${LIMITE_DE_CHAVES_ATIVAS} chaves do Muse ativas. Revogue uma antes de criar outra.`
 
 // Controle (inclui quebra de linha) e marcas invisíveis que desenham a lista de forma estranha ou escondem texto.
-const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g
+export const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g
 // 32 bytes em base64url, sem preenchimento = 43 caracteres.
 const FORMATO = /^lev_muse_[A-Za-z0-9_-]{43}$/
 
