@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
-  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VENCEU,
+  ERRO_DECISAO_GASTO_EM_BREVE, ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VENCEU,
   confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
 } from './muse-decisoes'
 import type { ContasAPagarRepo } from './contas-a-pagar'
@@ -14,7 +14,7 @@ const ALVO = '22222222-2222-4222-8222-222222222222'
 const DONO: QuemDecide = { userId: 'ana', papel: 'adulto', nivel: 'aal2', agora: AGORA }
 
 const pedido = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => ({
-  id: ID, userId: 'ana', casaId: 'casa', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica', compromissoId: null, valor: null, grupo: null, sub: null,
+  id: ID, userId: 'ana', casaId: 'casa', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica', compromissoId: null, valor: null, grupo: null, sub: null, nota: null,
   criadoEm: '2026-12-12T14:00:00Z', expiraEm: '2026-12-13T14:00:00Z', decisao: null, ...o,
 })
 const excluir = (o: Partial<PedidoDoDono> = {}) => pedido({ acao: 'excluir', titulo: null, dia: null, horaInicio: null, horaFim: null, local: null, compromissoId: ALVO, ...o })
@@ -54,6 +54,18 @@ function agenda(o: Partial<AgendaRepo> = {}): AgendaRepo & { criar: ReturnType<t
     ...o,
   } as never
 }
+
+describe('pedido de gasto ainda sem confirmação (PR 3)', () => {
+  it('confirmar devolve erro, não marca o pedido e não cria nada; recusar continua valendo', async () => {
+    const d = decisoes(pedido({ acao: 'gasto', titulo: 'Pipoca', dia: '2026-12-11', horaInicio: null, horaFim: null, local: null, valor: 42.9, grupo: 'Lazer', sub: null }))
+    const a = agenda()
+    const c = contas()
+    expect(await confirmarPedidoDoMuse(d, a, c, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_GASTO_EM_BREVE })
+    expect(d.marcar).not.toHaveBeenCalled()
+    expect(c.criar).not.toHaveBeenCalled()
+    expect(await recusarPedidoDoMuse(d, DONO, ID)).toEqual({ ok: true })
+  })
+})
 
 describe('listarPedidosDoMuse', () => {
   it('só adulto com código vê; os outros recebem o aviso', async () => {

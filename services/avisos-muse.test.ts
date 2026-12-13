@@ -4,7 +4,7 @@ import { PREFERENCIAS_PADRAO, type PreferenciasDeAviso } from '@/lib/quadro/avis
 import { avisarPedidoDoMuse, type AvisosMuseDeps } from './avisos-muse'
 import type { PapelDaPessoa } from './chaves-muse'
 
-const conta: PedidoDeAgenda = { id: 'p1', acao: 'conta', titulo: 'Luz', dia: '2026-12-20', horaInicio: null, horaFim: null, local: null, compromissoId: null, valor: 180, grupo: 'Moradia', sub: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
+const conta: PedidoDeAgenda = { id: 'p1', acao: 'conta', titulo: 'Luz', dia: '2026-12-20', horaInicio: null, horaFim: null, local: null, compromissoId: null, valor: 180, grupo: 'Moradia', sub: null, nota: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
 
 function deps(o: { papel?: PapelDaPessoa; prefs?: PreferenciasDeAviso | null | 'falha'; avisarFalha?: boolean } = {}) {
   const avisar = vi.fn<AvisosMuseDeps['avisar']>(async () => {

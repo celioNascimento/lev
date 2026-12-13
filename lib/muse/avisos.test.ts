@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { avisoDoPedidoDoMuse, URL_PEDIDOS_DO_MUSE } from './avisos'
 import type { PedidoDeAgenda } from './respostas'
 
-const base: PedidoDeAgenda = { id: 'p1', acao: 'criar', titulo: 'Jantar', dia: '2026-12-24', horaInicio: '19:30', horaFim: null, local: 'Casa da vó', compromissoId: null, valor: null, grupo: null, sub: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
+const base: PedidoDeAgenda = { id: 'p1', acao: 'criar', titulo: 'Jantar', dia: '2026-12-24', horaInicio: '19:30', horaFim: null, local: 'Casa da vó', compromissoId: null, valor: null, grupo: null, sub: null, nota: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
 
 describe('avisoDoPedidoDoMuse', () => {
   it('criar compromisso: título, dia e hora; nunca o local', () => {
@@ -24,6 +24,16 @@ describe('avisoDoPedidoDoMuse', () => {
     const sem = avisoDoPedidoDoMuse(conta, false)
     expect(sem?.corpo).toBe('Muse propõe conta: Luz, vence 20/12')
     expect(sem?.corpo).not.toContain('180')
+  })
+  it('gasto: descrição e dia; o valor só aparece com "Mostrar valores"; nunca a nota nem a categoria', () => {
+    const gasto = { ...base, acao: 'gasto' as const, titulo: 'Pipoca no cinema', dia: '2026-12-11', horaInicio: null, local: null, valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' }
+    expect(avisoDoPedidoDoMuse(gasto, true)?.corpo).toMatch(/^Muse propõe gasto: Pipoca no cinema, 11\/12 · R\$\s42,90$/)
+    const sem = avisoDoPedidoDoMuse(gasto, false)
+    expect(sem?.corpo).toBe('Muse propõe gasto: Pipoca no cinema, 11/12')
+    for (const a of [avisoDoPedidoDoMuse(gasto, true), sem]) {
+      expect(a?.corpo).not.toContain('crianças')
+      expect(a?.corpo).not.toContain('Lazer')
+    }
   })
   it('pedido sem título ou dia (dado ilegível) não gera aviso', () => {
     expect(avisoDoPedidoDoMuse({ ...base, titulo: null }, true)).toBeNull()

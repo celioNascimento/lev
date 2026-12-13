@@ -7,18 +7,20 @@ export type PedidoDoDono = {
   id: string
   userId: string
   casaId: string
-  acao: 'criar' | 'excluir' | 'conta'
-  // Em pedido de conta: titulo = nome da conta e dia = vencimento.
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
   horaInicio: string | null
   horaFim: string | null
   local: string | null
   compromissoId: string | null
-  // Só no pedido de conta.
+  // Só nos pedidos de conta e de gasto (grupo e sub podem faltar no gasto).
   valor: number | null
   grupo: string | null
   sub: string | null
+  // Só no pedido de gasto.
+  nota: string | null
   criadoEm: string
   expiraEm: string
   decisao: DecisaoDoPedido | null
@@ -29,14 +31,14 @@ export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string
 
 export type PedidoNaTela = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta'
-  // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar".
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar" / "Lançar gasto".
   rotulo: string
   // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
   titulo: string
   quando: string
   local: string | null
-  // Só no pedido de conta: "R$ 80,00 · Lazer › Cinema".
+  // Nos pedidos de conta e de gasto: "R$ 80,00 · Lazer › Cinema" (o gasto sem categoria mostra "Outros").
   detalhe?: string | null
   // "Vence em 5 h": até quando dá para confirmar.
   validade: string
@@ -49,6 +51,7 @@ export type PedidoNaTela = {
 export const AVISO_CRIAR = 'Todos da família, inclusive os filhos, vão ver este compromisso na agenda.'
 export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
 export const AVISO_CONTA = 'Entra nas contas a pagar da família como conta avulsa, sem ligação com nenhum compromisso. Não paga nada.'
+export const AVISO_GASTO = 'Entra como gasto manual da família, em dinheiro ou débito. Não mexe na fatura do cartão.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -93,6 +96,21 @@ export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto |
       detalhe: `${rotuloDoValor(p.valor)} · ${p.sub ? `${p.grupo ?? ''} › ${p.sub}` : (p.grupo ?? '')}`,
       validade,
       aviso: AVISO_CONTA,
+      podeConfirmar: true,
+    }
+  }
+  if (p.acao === 'gasto') {
+    const categoria = p.grupo ? (p.sub ? `${p.grupo} › ${p.sub}` : p.grupo) : 'Outros'
+    return {
+      id: p.id,
+      acao: 'gasto',
+      rotulo: 'Lançar gasto',
+      titulo: p.titulo ?? '',
+      quando: rotuloDoDia(p.dia ?? ''),
+      local: null,
+      detalhe: `${rotuloDoValor(p.valor)} · ${categoria}${p.nota ? ` · ${p.nota}` : ''}`,
+      validade,
+      aviso: AVISO_GASTO,
       podeConfirmar: true,
     }
   }

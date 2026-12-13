@@ -35,6 +35,7 @@ export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça ao Muse para propo
 export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
+export const ERRO_DECISAO_GASTO_EM_BREVE = 'Ainda não dá para confirmar um gasto proposto pelo Muse. Recuse este pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
@@ -97,6 +98,9 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
     executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar)
+  } else if (p.acao === 'gasto') {
+    // A confirmação do gasto chega na PR 3 (docs/passagem-muse-gasto.md). Até lá o pedido só pode ser recusado, para nada ser criado pela metade.
+    return { ok: false, erro: ERRO_DECISAO_GASTO_EM_BREVE }
   } else if (p.acao === 'conta') {
     const v = pedidoDeContaGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
