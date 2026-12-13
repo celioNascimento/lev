@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
   ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VENCEU,
-  confirmarPedidoDoMuse, listarPedidosDoMuse, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
+  confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
 } from './muse-decisoes'
 import type { AgendaRepo } from './quadro-agenda'
 
@@ -26,6 +26,7 @@ function decisoes(p: PedidoDoDono | null = pedido(), c: CompromissoVisto | null 
     marcar: vi.fn(async () => true),
     desfazer: vi.fn(async () => {}),
     compromisso: vi.fn(async () => c),
+    apagarAntigos: vi.fn(async () => {}),
     ...o,
   } as never
 }
@@ -173,5 +174,17 @@ describe('confirmarPedidoDoMuse — excluir', () => {
     const a = agenda({ apagar: vi.fn(async () => { throw new Error('banco') }) })
     expect((await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).ok).toBe(false)
     expect(d.desfazer).toHaveBeenCalled()
+  })
+})
+
+describe('limparPedidosAntigos', () => {
+  it('apaga os decididos ou vencidos há mais de 30 dias do dono', async () => {
+    const d = decisoes()
+    await limparPedidosAntigos(d, 'ana', AGORA)
+    expect(d.apagarAntigos).toHaveBeenCalledWith('ana', '2026-11-12T15:00:00.000Z')
+  })
+  it('falha na limpeza nunca derruba a tela', async () => {
+    const d = decisoes(pedido(), doMuse, { apagarAntigos: vi.fn(async () => { throw new Error('banco') }) })
+    await expect(limparPedidosAntigos(d, 'ana', AGORA)).resolves.toBeUndefined()
   })
 })

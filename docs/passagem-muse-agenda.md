@@ -1,6 +1,6 @@
 # Levia – passagem: Muse cria e exclui compromissos, com confirmação no Levia (12/12/2026)
 
-Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 (regras puras), PR 2 (migration, aplicada na homologação), PR 3 (serviço, rotas, lista branca, OpenAPI e escopo da chave, mesclada) e PR 4 (telas) prontas. Falta a documentação LGPD (PR 5) e o teste real no Muse (PR 6).** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
+Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 (regras puras), PR 2 (migration, aplicada na homologação), PR 3 (serviço, rotas, lista branca, OpenAPI e escopo da chave, mesclada) e PR 4 (telas, mesclada) e PR 5 (documentação e LGPD) prontas. Falta o teste real no Muse (PR 6) e o texto da política de privacidade.** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
 
 ## Pedido do Célio (12/12)
 Poder **criar e excluir compromisso através do Muse**.
@@ -59,7 +59,7 @@ Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor v
 - `criarCompromisso` ganhou o 4º parâmetro `origem` (`'muse'`), que só este serviço passa; a ação do navegador (`criarCompromissoAcao`) nunca o recebe.
 
 ## Plano de PRs (empilhadas; Célio faz o merge)
-1. **Regras puras com testes (feito).** 2. Migration (aplicada na homologação). 3. **Serviço, rotas, lista branca, OpenAPI e escolha de escopo na chave (feito; sem tela ainda).** 4. **Telas (feito): escopo ao gerar a chave, lista de pedidos, confirmar/recusar com `origem='muse'`, fonte na faixa da home e selo.** 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
+1. **Regras puras com testes (feito).** 2. Migration (aplicada na homologação). 3. **Serviço, rotas, lista branca, OpenAPI e escolha de escopo na chave (feito; sem tela ainda).** 4. **Telas (feito): escopo ao gerar a chave, lista de pedidos, confirmar/recusar com `origem='muse'`, fonte na faixa da home e selo.** 5. **Documentação (feito): `lgpd-inventario.md` (`muse_pedidos`, `origem`, retenção, Meta como origem de dado), `passagem-muse.md`, `modulos.md`, `arquitetura.md`, `passagem.md`.** 6. Teste real no Muse.
 
 ## Em aberto
 - [ ] Editar compromisso pelo Muse: fora desta etapa (só criar e excluir).

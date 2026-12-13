@@ -8,7 +8,7 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { listarChaves } from '@/services/chaves-muse'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
-import { pedidosPendentesDoDono } from '@/services/muse-decisoes'
+import { limparPedidosAntigos, pedidosPendentesDoDono } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import type { PedidoNaTela } from '@/lib/muse/pedidos-dono'
 
@@ -23,7 +23,9 @@ export async function ChavesDoMuseServidor() {
   let pedidos: PedidoNaTela[] = []
   if (lista.ok) {
     try {
-      pedidos = await pedidosPendentesDoDono(criarDecisoesRepo(criarClienteAdmin()), usuario.id, new Date())
+      const repo = criarDecisoesRepo(criarClienteAdmin())
+      await limparPedidosAntigos(repo, usuario.id, new Date())
+      pedidos = await pedidosPendentesDoDono(repo, usuario.id, new Date())
     } catch (e) {
       console.error('Falha ao ler os pedidos do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
     }

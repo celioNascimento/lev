@@ -111,7 +111,7 @@ Ordem combinada: o Célio conecta o outro banco; o Claude lê os dados reais (s�
 - [ ] Dúvida em aberto: o nome "Lev" conflita com o assistente pessoal (Jarvis)? (ver `visao.md`)
 
 ## Como começar uma conversa nova
-0a. **Muse (12/12):** leitura pelo agente da Meta pronta no código (PRs #255 a #259) e migrations aplicadas na homologação. Próximo: teste real no Muse e texto de privacidade. Ler [`passagem-muse.md`](passagem-muse.md). Esta passagem tem o resto do contexto de 01/12; as frentes mais novas têm a própria `passagem-*.md`.
+0a. **Muse (12/12):** leitura pelo agente da Meta (#255 a #259) e criar/excluir compromissos com confirmação no Levia (PRs 1 a 4 da agenda, até a #267) prontos no código; migrations aplicadas na homologação. Próximo: teste real no Muse (chave com escopo agenda) e texto de privacidade. Ler [`passagem-muse.md`](passagem-muse.md) e [`passagem-muse-agenda.md`](passagem-muse-agenda.md). Esta passagem tem o resto do contexto de 01/12; as frentes mais novas têm a própria `passagem-*.md`.
 0. **Próximo trabalho combinado: testar a entrega 3 do módulo Projetos (linha "Projetos" na previsão) e, depois do merge, começar a entrega 4 (etapas e prazos).** Ler `projetos.md` (seções "Entrega 3" e as entregas) e `passagem-projetos-previsao.md`. Migration nova só com "pode aplicar"; push só com "pode empurrar".
 1. Ler esta doc, `arquitetura.md` e `modulos.md`.
 2. `git clone` do repo e `git log` para ver em qual branch parou.
