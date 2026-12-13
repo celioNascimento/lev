@@ -1,6 +1,6 @@
 # Levia – passagem: Muse cria e exclui compromissos, com confirmação no Levia (12/12/2026)
 
-Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 pronta (regras puras em `lib/muse/agenda-pedidos.ts`, com testes). Nenhuma migration criada nem aplicada, nenhuma rota, nenhuma tela.** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
+Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 (regras puras), PR 2 (migration, aplicada na homologação) e PR 3 (serviço, rotas, lista branca, OpenAPI e escopo da chave) prontas. Falta a tela (PR 4), a documentação LGPD (PR 5) e o teste real no Muse (PR 6).** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
 
 ## Pedido do Célio (12/12)
 Poder **criar e excluir compromisso através do Muse**.
