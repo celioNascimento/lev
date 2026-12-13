@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ROTAS_CONFIG } from './configuracoes'
-import { ACOES_CARTAO, ACOES_MES, LISTA_CARTAO_DETALHE, LISTA_INVESTIMENTOS, acoesSaude } from './listas-contas'
+import { ACOES_CARTAO, ACOES_MES, ACOES_PAGAR, LISTA_CARTAO_DETALHE, LISTA_INVESTIMENTOS, acoesSaude } from './listas-contas'
 import type { SecaoLista } from './lista-padrao'
 import { ICONES_LISTA } from '../components/icones-lista'
 
@@ -17,7 +17,7 @@ describe('listas de Contas', () => {
     }
   })
 
-  it.each([['Mês', ACOES_MES], ['Cartão', ACOES_CARTAO], ['Saúde', acoesSaude({ conferir: 2 })]])('⋮ da aba %s: caminho interno, ícone conhecido e nenhum caminho repetido', (_aba, acoes) => {
+  it.each([['Mês', ACOES_MES], ['Cartão', ACOES_CARTAO], ['Saúde', acoesSaude({ conferir: 2 })], ['Pagar', ACOES_PAGAR]])('⋮ da aba %s: caminho interno, ícone conhecido e nenhum caminho repetido', (_aba, acoes) => {
     const itens = acoes.flatMap((s) => s.itens)
     for (const item of itens) {
       expect(item.href?.startsWith('/'), item.rotulo).toBe(true)
@@ -44,5 +44,10 @@ describe('listas de Contas', () => {
     const sem = acoesSaude({ conferir: 0 }).flatMap((s) => s.itens).find((i) => i.rotulo === 'Conferir lançamentos')
     expect(sem?.valor).toBeUndefined()
     expect(sem?.ponto).toBeUndefined()
+  })
+
+  it('Pagar: o ⋮ leva aos avisos no celular, que ficam em Configurações', () => {
+    const hrefs = ACOES_PAGAR.flatMap((s) => s.itens.map((i) => i.href))
+    expect(hrefs).toEqual(['/contas/lancamento', ROTAS_CONFIG.avisos])
   })
 })

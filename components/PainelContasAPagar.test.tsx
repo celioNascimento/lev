@@ -50,6 +50,10 @@ function montar(acoes = acoesFalsas(), extras: Partial<Parameters<typeof PainelC
 }
 
 describe('PainelContasAPagar', () => {
+  it('a aba não leva mais o card de avisos no celular (ele fica em Configurações)', () => {
+    montar()
+    expect(screen.queryByText('Avisos no celular')).toBeNull()
+  })
   it('mostra o que falta (pelo estimado), o já pago (pelo real) e as atrasadas', () => {
     montar()
     // falta: gás 60 + água 80 + luz 120 + fatura 900 = 1.160; pago: 99,90

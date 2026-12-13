@@ -5,7 +5,7 @@ import type { TomLista } from './lista-padrao'
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Levia: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
 
-export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'atualizar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
+export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'atualizar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar' | 'avisos'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
 // `valor`, `tom` e `ponto` aparecem à direita da linha (ex.: o número de lançamentos a conferir, com o ponto de aviso).

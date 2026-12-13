@@ -93,3 +93,9 @@ export function acoesSaude({ conferir }: { conferir: number }): SecaoMenu[] {
     },
   ]
 }
+
+// ⋮ da aba Pagar: o lançar à mão de sempre e o caminho para os avisos no celular (o card com as chaves ficava embaixo da lista de contas).
+export const ACOES_PAGAR: SecaoMenu[] = [
+  ...ACOES_POR_MODULO.contas,
+  { titulo: null, itens: [{ rotulo: 'Avisos no celular', href: ROTAS_CONFIG.avisos, icone: 'avisos' }] },
+]
