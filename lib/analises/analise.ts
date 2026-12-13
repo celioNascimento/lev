@@ -42,13 +42,17 @@ export type EntradaDaAnalise = {
 // ---- saídas (nomes de campo fixos: a lista branca do Muse usa os mesmos) ----
 
 export type PontoDeAtencao = { id: string; tipo: 'teto' | 'conta' | 'sobra'; titulo: string; detalhe: string; urgente: boolean }
-export type LinhaDoComparativo = { grupo: string; atual: number; anterior: number; diferenca: number; variacaoPercentual: number | null }
+export type SubDoComparativo = { sub: string; atual: number; anterior: number; diferenca: number }
+// `subs` só serve à tela (tocar na categoria abre as subcategorias); a lista branca do Muse não leva lista dentro de campo.
+export type LinhaDoComparativo = { grupo: string; atual: number; anterior: number; diferenca: number; variacaoPercentual: number | null; subs: SubDoComparativo[] }
+export type ResumoDaAnalise = { sobraDoMes: number | null; gastoAtual: number; gastoAnterior: number; variacaoPercentual: number | null; pontos: number; urgentes: number }
 export type ItemProximo = { id: string; tipo: 'conta' | 'compromisso' | 'tarefa'; titulo: string; dia: string; hora: string | null; detalhe: string | null }
 export type Analise = {
   hoje: string
   mes: string
   mesAnterior: string
   ateODia: number
+  resumo: ResumoDaAnalise
   atencao: PontoDeAtencao[]
   comparativo: LinhaDoComparativo[]
   proximosDias: ItemProximo[]
@@ -117,6 +121,27 @@ function porGrupo(folhas: readonly FolhaDeGasto[]): Map<string, number> {
   return m
 }
 
+const SEM_SUB = 'Sem subcategoria'
+
+function subsDoGrupo(grupo: string, atual: readonly FolhaDeGasto[], anterior: readonly FolhaDeGasto[]): SubDoComparativo[] {
+  const doGrupo = (fs: readonly FolhaDeGasto[]) => fs.filter((x) => x.grupo === grupo)
+  const a = doGrupo(atual)
+  const b = doGrupo(anterior)
+  // Categoria sem nenhuma subcategoria nomeada não tem o que abrir.
+  if (![...a, ...b].some((x) => x.sub)) return []
+  const soma = (fs: FolhaDeGasto[]) => {
+    const m = new Map<string, number>()
+    for (const x of fs) m.set(x.sub ?? SEM_SUB, centavos((m.get(x.sub ?? SEM_SUB) ?? 0) + x.total))
+    return m
+  }
+  const sa = soma(a)
+  const sb = soma(b)
+  return [...new Set([...sa.keys(), ...sb.keys()])]
+    .map((sub) => ({ sub, atual: sa.get(sub) ?? 0, anterior: sb.get(sub) ?? 0, diferenca: centavos((sa.get(sub) ?? 0) - (sb.get(sub) ?? 0)) }))
+    .filter((x) => x.atual !== 0 || x.anterior !== 0)
+    .sort((x, y) => Math.abs(y.diferenca) - Math.abs(x.diferenca) || x.sub.localeCompare(y.sub, 'pt-BR'))
+}
+
 // Gasto por categoria: mês atual até hoje contra o mês anterior até o mesmo dia. Maior diferença (em reais) primeiro.
 export function comparativoDeGastos(atual: readonly FolhaDeGasto[], anterior: readonly FolhaDeGasto[]): LinhaDoComparativo[] {
   const a = porGrupo(atual)
@@ -126,7 +151,7 @@ export function comparativoDeGastos(atual: readonly FolhaDeGasto[], anterior: re
       const valorA = a.get(grupo) ?? 0
       const valorB = b.get(grupo) ?? 0
       const diferenca = centavos(valorA - valorB)
-      return { grupo, atual: valorA, anterior: valorB, diferenca, variacaoPercentual: valorB > 0 ? umaCasa((diferenca / valorB) * 100) : null }
+      return { grupo, atual: valorA, anterior: valorB, diferenca, variacaoPercentual: valorB > 0 ? umaCasa((diferenca / valorB) * 100) : null, subs: subsDoGrupo(grupo, atual, anterior) }
     })
     .filter((l) => l.atual !== 0 || l.anterior !== 0)
     .sort((x, y) => Math.abs(y.diferenca) - Math.abs(x.diferenca) || x.grupo.localeCompare(y.grupo, 'pt-BR'))
@@ -174,18 +199,59 @@ export function frasesProntas(comparativo: readonly LinhaDoComparativo[], proxim
   return frases
 }
 
+// ---- resumo, frase do topo e rótulo do dia ----
+
+const totalDe = (fs: readonly FolhaDeGasto[]) => centavos(fs.reduce((t, x) => t + x.total, 0))
+
+export function resumirAnalise(e: Pick<EntradaDaAnalise, 'atual' | 'anterior' | 'sobraDoMes'>, atencao: readonly PontoDeAtencao[]): ResumoDaAnalise {
+  const gastoAtual = totalDe(e.atual)
+  const gastoAnterior = totalDe(e.anterior)
+  return {
+    sobraDoMes: e.sobraDoMes,
+    gastoAtual,
+    gastoAnterior,
+    variacaoPercentual: gastoAnterior > 0 ? umaCasa(((gastoAtual - gastoAnterior) / gastoAnterior) * 100) : null,
+    pontos: atencao.length,
+    urgentes: atencao.filter((p) => p.urgente).length,
+  }
+}
+
+// A frase de cima da tela: o que é urgente primeiro; sem urgência, a primeira frase pronta (comparativo, depois a semana).
+export function fraseDoTopo(a: Pick<Analise, 'atencao' | 'frases'>): string {
+  const urgente = a.atencao.find((p) => p.urgente)
+  return urgente ? `${urgente.titulo}. ${urgente.detalhe}` : (a.frases[0] ?? '')
+}
+
+// "+ 20%", "− 67%", "igual" ou "novo" (sem gasto no mês anterior). O sinal vai escrito: a cor sozinha não basta.
+export function rotuloDaVariacao(l: { variacaoPercentual: number | null }): string {
+  if (l.variacaoPercentual === null) return 'novo'
+  if (l.variacaoPercentual === 0) return 'igual'
+  return `${l.variacaoPercentual > 0 ? '+' : '−'} ${Math.abs(Math.round(l.variacaoPercentual))}%`
+}
+
+const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
+// "Hoje", "Amanhã" ou "seg 15/12".
+export function rotuloDoDia(dia: string, hoje: string): string {
+  if (dia === hoje) return 'Hoje'
+  if (dia === somarDias(hoje, 1)) return 'Amanhã'
+  return `${DIAS_CURTOS[new Date(`${dia}T12:00:00Z`).getUTCDay()]} ${dataCurta(dia)}`
+}
+
 // ---- tudo junto ----
 
 export function montarAnalise(e: EntradaDaAnalise): Analise {
   const { mes, mesAnterior, ateODia } = diaDaComparacao(e.hoje)
   const comparativo = comparativoDeGastos(e.atual, e.anterior)
   const proximos = proximosDias(e)
+  const atencao = pontosDeAtencao(e)
   return {
     hoje: e.hoje,
     mes,
     mesAnterior,
     ateODia,
-    atencao: pontosDeAtencao(e),
+    resumo: resumirAnalise(e, atencao),
+    atencao,
     comparativo,
     proximosDias: proximos,
     frases: frasesProntas(comparativo, proximos, mesAnterior, ateODia),
