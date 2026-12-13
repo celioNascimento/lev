@@ -194,3 +194,19 @@ describe('avisosDaVespera', () => {
     expect(avisosDaVespera(lista, hoje).filter((x) => x.userId === 'celio')).toHaveLength(1)
   })
 })
+
+describe('relógio e janela da véspera', () => {
+  it('agoraEmBrasilia converte do UTC para o horário de Brasília', async () => {
+    const { agoraEmBrasilia } = await import('./avisos-compromissos')
+    expect(agoraEmBrasilia(new Date('2026-12-14T11:00:00Z'))).toEqual({ dia: '2026-12-14', hora: '08:00' })
+    expect(agoraEmBrasilia(new Date('2026-12-15T02:30:00Z'))).toEqual({ dia: '2026-12-14', hora: '23:30' })
+    expect(agoraEmBrasilia(new Date('2026-12-14T03:00:00Z'))).toEqual({ dia: '2026-12-14', hora: '00:00' })
+  })
+  it('a véspera vale das 20h às 22h (exclusive)', async () => {
+    const { naJanelaDaVespera } = await import('./avisos-compromissos')
+    expect(naJanelaDaVespera({ dia: '2026-12-14', hora: '19:55' })).toBe(false)
+    expect(naJanelaDaVespera({ dia: '2026-12-14', hora: '20:00' })).toBe(true)
+    expect(naJanelaDaVespera({ dia: '2026-12-14', hora: '21:55' })).toBe(true)
+    expect(naJanelaDaVespera({ dia: '2026-12-14', hora: '22:00' })).toBe(false)
+  })
+})

@@ -101,9 +101,9 @@ export async function listarMembros(db: SupabaseClient, casaId: string): Promise
   return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
 }
 
-const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem'
+export const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem'
 
-function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
+export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
   return {
     id: String(l.id),
     titulo: String(l.titulo),

@@ -33,6 +33,11 @@
       "schedule": "0 7 * * *",
       "path": "/api/cron/executar-retencao",
       "requestMethod": "GET"
+    },
+    "avisar-compromissos": {
+      "schedule": "*/5 * * * *",
+      "path": "/api/cron/avisar-compromissos",
+      "requestMethod": "GET"
     }
   }
 }

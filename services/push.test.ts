@@ -151,3 +151,39 @@ describe('ligarAviso e desligarAviso', () => {
     expect(repo.removidas).toEqual([])
   })
 })
+
+describe('enviarAvisosDeContas com o resumo da manhã', () => {
+  const coletar = () => {
+    const enviadas: [string, string][] = []
+    const enviar: Enviar = async (a, aviso) => { enviadas.push([a.userId, aviso.corpo]); return 'ok' }
+    return { enviadas, enviar }
+  }
+
+  it('junta compromissos e contas num aviso só', async () => {
+    const { enviadas, enviar } = coletar()
+    const extras = { itens: new Map([['gih', [{ titulo: 'Cinema', hora: '19:00' }]]]), contasDesligadas: new Set<string>() }
+    await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-10', extras)
+    expect(enviadas).toEqual([['celio', 'Vencem hoje: Academia, Luz'], ['gih', 'Hoje: Cinema 19h · Vence hoje: Luz']])
+  })
+
+  it('sem contas no dia, os compromissos saem sozinhos', async () => {
+    const { enviadas, enviar } = coletar()
+    const extras = { itens: new Map([['gih', [{ titulo: 'Dentista', hora: '10:30' }]]]), contasDesligadas: new Set<string>() }
+    const r = await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-03', extras)
+    expect(enviadas).toEqual([['gih', 'Hoje: Dentista 10h30']])
+    expect(r.pessoas).toBe(1)
+  })
+
+  it('quem desligou as contas recebe só os compromissos; sem compromissos, nada', async () => {
+    const { enviadas, enviar } = coletar()
+    const extras = { itens: new Map([['gih', [{ titulo: 'Cinema', hora: '19:00' }]]]), contasDesligadas: new Set(['gih', 'celio']) }
+    await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-10', extras)
+    expect(enviadas).toEqual([['gih', 'Hoje: Cinema 19h']])
+  })
+
+  it('sem extras, o aviso é igual ao de sempre', async () => {
+    const { enviadas, enviar } = coletar()
+    await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-10')
+    expect(enviadas).toEqual([['celio', 'Vencem hoje: Academia, Luz'], ['gih', 'Vence hoje: Luz']])
+  })
+})
