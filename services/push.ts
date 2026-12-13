@@ -30,7 +30,8 @@ export type RelatorioDeAvisos = { itens: number; pessoas: number; enviados: numb
 // Sem isto (o padrão), o aviso é só de contas, como sempre foi.
 // `casa` = tarefas e lembretes do dia (e a contagem de atrasados) de cada pessoa que mantém ligadas "Casa e família" e o resumo.
 // `valoresDesligados` = quem desligou "Mostrar valores". Sem `extras` (preferências não lidas), nenhum aviso leva valor.
-export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; valoresDesligados: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa> }
+// `cartao` = frases de cartão de cada pessoa para o resumo (limite alto, fatura que não confere, conferência pendente).
+export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; valoresDesligados: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa>; cartao?: ReadonlyMap<string, readonly string[]> }
 
 // Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço):
 // contas e, se houver `extras`, os compromissos do dia no mesmo aviso. Uma assinatura que falha não impede as outras.
@@ -40,7 +41,8 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const itens = itensDeAviso(contas, pagamentos, hoje)
   const vazio: RelatorioDeAvisos = { itens: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 }
   const haCasa = [...(extras?.casa?.values() ?? [])].some(temItensDaCasa)
-  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa) return vazio
+  const haCartao = [...(extras?.cartao?.values() ?? [])].some((l) => l.length > 0)
+  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa && !haCartao) return vazio
 
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
   const casasDe = new Map<string, string[]>()
@@ -56,7 +58,7 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
     const doDia = extras?.itens.get(userId) ?? []
     const comValor = extras !== undefined && !naoAdultos.has(userId) && !extras.valoresDesligados.has(userId)
     const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []), comValor)
-    const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null)
+    const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null, extras?.cartao?.get(userId) ?? [])
     if (!aviso) continue
     relatorio.pessoas += 1
     for (const celular of celulares) {

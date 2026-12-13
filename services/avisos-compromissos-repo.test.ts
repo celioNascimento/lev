@@ -55,8 +55,8 @@ describe('compromissos', () => {
 
 describe('preferencias', () => {
   it('lê as linhas guardadas', async () => {
-    const { db } = clienteFalso({ avisos_preferencias: { data: [{ user_id: 'gih', contas: false, compromissos: true, casa: true, resumo: true, mostrar_valores: false }] } })
-    expect(await criarAvisosCompromissosRepo(db).preferencias()).toEqual(new Map([['gih', { contas: false, compromissos: true, casa: true, resumo: true, valores: false }]]))
+    const { db } = clienteFalso({ avisos_preferencias: { data: [{ user_id: 'gih', contas: false, compromissos: true, casa: true, cartao: true, resumo: true, mostrar_valores: false }] } })
+    expect(await criarAvisosCompromissosRepo(db).preferencias()).toEqual(new Map([['gih', { contas: false, compromissos: true, casa: true, cartao: true, resumo: true, valores: false }]]))
   })
   it('sem a tabela, todo mundo usa o padrão (mapa vazio)', async () => {
     const { db } = clienteFalso({ avisos_preferencias: { error: { message: 'x', code: 'PGRST205' } } })
@@ -92,8 +92,16 @@ describe('apagarEnviosAntes', () => {
     await criarAvisosCompromissosRepo(db).apagarEnviosAntes('2026-12-07')
     expect(chamadas.find((c) => c.metodo === 'lt')!.args).toEqual(['enviado_em', '2026-12-07T00:00:00Z'])
   })
+  it('as chaves de cartão ficam guardadas por mais tempo: a faxina de 7 dias as poupa e uma segunda limpa só as de 120 dias', async () => {
+    const { db, chamadas } = clienteFalso({ avisos_compromissos_enviados: {} })
+    await criarAvisosCompromissosRepo(db).apagarEnviosAntes('2026-12-07')
+    expect(chamadas.find((c) => c.metodo === 'not')!.args).toEqual(['chave', 'like', 'cartao:%'])
+    expect(chamadas.find((c) => c.metodo === 'like')!.args).toEqual(['chave', 'cartao:%'])
+    const cortes = chamadas.filter((c) => c.metodo === 'lt').map((c) => c.args[1])
+    expect(cortes).toEqual(['2026-12-07T00:00:00Z', '2026-08-16T00:00:00Z'])
+  })
   it('erro real quebra; tabela ausente não', async () => {
-    await expect(criarAvisosCompromissosRepo(clienteFalso({ avisos_compromissos_enviados: { error: { message: 'boom', code: '500' } } }).db).apagarEnviosAntes('x')).rejects.toThrow('Falha ao limpar')
-    await expect(criarAvisosCompromissosRepo(clienteFalso({ avisos_compromissos_enviados: { error: { message: 'x', code: '42P01' } } }).db).apagarEnviosAntes('x')).resolves.toBeUndefined()
+    await expect(criarAvisosCompromissosRepo(clienteFalso({ avisos_compromissos_enviados: { error: { message: 'boom', code: '500' } } }).db).apagarEnviosAntes('2026-12-07')).rejects.toThrow('Falha ao limpar')
+    await expect(criarAvisosCompromissosRepo(clienteFalso({ avisos_compromissos_enviados: { error: { message: 'x', code: '42P01' } } }).db).apagarEnviosAntes('2026-12-07')).resolves.toBeUndefined()
   })
 })

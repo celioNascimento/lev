@@ -9,7 +9,7 @@ const repoFalso = (o: Partial<AvisosPreferenciasRepo> = {}): AvisosPreferenciasR
 
 describe('chavesDoPapel', () => {
   it('adulto vê as cinco; filho não vê "contas" nem "valores"; o tablet não vê nenhuma', () => {
-    expect(chavesDoPapel('adulto')).toEqual(['contas', 'compromissos', 'casa', 'resumo', 'valores'])
+    expect(chavesDoPapel('adulto')).toEqual(['contas', 'compromissos', 'casa', 'cartao', 'resumo', 'valores'])
     expect(chavesDoPapel('filho')).toEqual(['compromissos', 'casa', 'resumo'])
     expect(chavesDoPapel('quadro')).toEqual([])
   })
@@ -17,15 +17,15 @@ describe('chavesDoPapel', () => {
 
 describe('lerPreferenciasDeAviso', () => {
   it('sem linha guardada, tudo ligado', async () => {
-    expect(await lerPreferenciasDeAviso(repoFalso(), 'u1')).toEqual({ contas: true, compromissos: true, casa: true, resumo: true, valores: true })
+    expect(await lerPreferenciasDeAviso(repoFalso(), 'u1')).toEqual({ contas: true, compromissos: true, casa: true, cartao: true, resumo: true, valores: true })
   })
   it('devolve o que a pessoa guardou', async () => {
-    const guardado = { contas: true, compromissos: false, casa: true, resumo: true, valores: true }
+    const guardado = { contas: true, compromissos: false, casa: true, cartao: true, resumo: true, valores: true }
     expect(await lerPreferenciasDeAviso(repoFalso({ ler: vi.fn(async () => guardado) }), 'u1')).toEqual(guardado)
   })
   it('se a leitura falha, mostra o padrão (tudo ligado) sem quebrar a tela', async () => {
     const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    expect(await lerPreferenciasDeAviso(repoFalso({ ler: vi.fn(async () => { throw new Error('banco fora') }) }), 'u1')).toEqual({ contas: true, compromissos: true, casa: true, resumo: true, valores: true })
+    expect(await lerPreferenciasDeAviso(repoFalso({ ler: vi.fn(async () => { throw new Error('banco fora') }) }), 'u1')).toEqual({ contas: true, compromissos: true, casa: true, cartao: true, resumo: true, valores: true })
     erro.mockRestore()
   })
   it('o padrão devolvido é uma cópia (ninguém altera o original)', async () => {

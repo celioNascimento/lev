@@ -22,7 +22,7 @@ function repoFalso(lista: CompromissoParaAvisar[], prefs: Record<string, Partial
   const apagou: string[] = []
   const repo: AvisosCompromissosRepo = {
     compromissos: async () => lista,
-    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, resumo: true, valores: true, ...p }])),
+    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, cartao: true, resumo: true, valores: true, ...p }])),
     reservar: async (envios: Envio[]) => {
       const novos: Envio[] = []
       for (const e of envios) {
