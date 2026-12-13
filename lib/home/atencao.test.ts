@@ -129,3 +129,22 @@ describe('urgência (a faixa do topo) e próximos dias (o bloco)', () => {
     expect(r.secoes[0].itens[0].ponto).toBe(true)
   })
 })
+
+describe('item sem dia (lançamentos repetidos)', () => {
+  const aviso = item({ id: 'conciliacao:pares', fonte: 'conciliacao', semDia: true, dia: '2026-12-05', dependeDela: true, agora: true })
+
+  it('nunca é urgente, mesmo com "agora" e depende da pessoa', () => {
+    expect(ehUrgente(aviso, HOJE)).toBe(false)
+    const { urgentes, proximos } = separarUrgencia([aviso], HOJE)
+    expect(urgentes).toEqual([])
+    expect(proximos).toEqual([aviso])
+  })
+
+  it('aparece na lista com o rótulo "Confira", sem tom e sem ponto', () => {
+    const { secoes } = agruparAtencao([aviso], HOJE)
+    const linha = secoes.flatMap((s) => s.itens)[0]
+    expect(linha.quando).toBe('Confira')
+    expect(linha.tom).toBeUndefined()
+    expect(linha.ponto).toBe(false)
+  })
+})

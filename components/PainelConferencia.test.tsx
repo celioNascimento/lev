@@ -1,5 +1,10 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
+vi.mock('@/app/contas/acoes', () => ({ previaParAcao: vi.fn(), consolidarParAcao: vi.fn(), recusarParAcao: vi.fn() }))
+
+import type { ParSuspeito } from '@/lib/financas/pares-manual-banco'
 import type { Alerta } from '@/lib/financas/conferencia'
 import { PainelConferencia } from './PainelConferencia'
 
@@ -18,5 +23,17 @@ describe('PainelConferencia', () => {
   it('sem alertas, diz que está tudo certo', () => {
     render(<PainelConferencia alertas={[]} />)
     expect(screen.getByText(/Nada estranho/)).toBeTruthy()
+  })
+  it('mostra o cartão "Parece duplicado" só quando há pares à mão × banco', () => {
+    const par: ParSuspeito = {
+      chave: 'm1', ambiguo: false,
+      manual: { id: 'm1', descricao: 'Padaria', dia: '2026-12-10', valor: 42.5, contaId: null, direcao: 'saida' },
+      candidatos: [{ id: 'b1', descricao: 'PADARIA', dia: '2026-12-12', valor: 42.5, contaId: null, mesmaConta: false, dias: 2, compartilhado: false, conflitos: [] }],
+    }
+    const { unmount } = render(<PainelConferencia alertas={[]} pares={[par]} />)
+    expect(screen.getByRole('heading', { name: 'Parece duplicado' })).toBeTruthy()
+    unmount()
+    render(<PainelConferencia alertas={[]} />)
+    expect(screen.queryByRole('heading', { name: 'Parece duplicado' })).toBeNull()
   })
 })
