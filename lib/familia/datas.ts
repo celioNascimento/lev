@@ -99,6 +99,15 @@ export const ANTECEDENCIA_DO_PRESENTE = 7
 
 export type TipoDeAviso = 'no_dia' | 'presente'
 
+// Aniversário de casamento (só adultos, decidido em 13/12): além do dia e dos 7 últimos dias, avisa 14 e 30 dias antes, para dar tempo de planejar.
+export const ANTECEDENCIAS_DO_CASAMENTO = [30, 14] as const
+
+// Verdadeiro quando o aniversário de casamento deve aparecer hoje (home e push): no dia, nos 7 dias antes e aos 14 e 30 dias.
+export function avisarCasamento(faltam: number): boolean {
+  if (avisoDoAniversario(faltam, 'adulto')) return true
+  return (ANTECEDENCIAS_DO_CASAMENTO as readonly number[]).includes(faltam)
+}
+
 // Que aviso o aniversário gera para quem lê, hoje. Nenhum quando ainda não é a hora.
 export function avisoDoAniversario(faltam: number, papelDeQuemLe: 'adulto' | 'filho' | 'quadro'): TipoDeAviso | null {
   if (faltam === 0) return 'no_dia'

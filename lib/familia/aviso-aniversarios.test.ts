@@ -43,6 +43,19 @@ describe('montarAvisosDeAniversarios', () => {
     expect(montarAvisosDeAniversarios([casa({ casamento: { dia: 5, mes: 12, ano: null } })], HOJE)[0].aviso.corpo).toBe('Hoje é o aniversário de casamento.')
   })
 
+  it('casamento: avisa também 30 e 14 dias antes, e não nos dias entre 8 e 29', () => {
+    const casaCom = (dia: number, mes: number) => casa({ casamento: { dia, mes, ano: 2012 } })
+    expect(montarAvisosDeAniversarios([casaCom(4, 1)], HOJE)).toHaveLength(1) // 30 dias
+    expect(montarAvisosDeAniversarios([casaCom(4, 1)], HOJE)[0].aviso.corpo).toBe('Faltam 30 dias para o aniversário de casamento.')
+    expect(montarAvisosDeAniversarios([casaCom(19, 12)], HOJE)[0].aviso.corpo).toBe('Faltam 14 dias para o aniversário de casamento.')
+    for (const [d, m] of [[3, 1], [5, 1], [18, 12], [20, 12], [13, 12], [24, 12]] as const) expect(montarAvisosDeAniversarios([casaCom(d, m)], HOJE)).toHaveLength(0)
+  })
+
+  it('casamento: aos 30 e 14 dias só os adultos recebem', () => {
+    const r = montarAvisosDeAniversarios([casa({ casamento: { dia: 19, mes: 12, ano: null } })], HOJE)
+    expect(r[0].userIds.sort()).toEqual(['mae', 'pai'])
+  })
+
   it('a tag é única por pessoa e dia (um aviso não substitui o outro)', () => {
     const c = comData('filha', { dia: 5, mes: 12 })(comData('mae', { dia: 5, mes: 12 })(casa()))
     const tags = montarAvisosDeAniversarios([c], HOJE).map((a) => a.aviso.tag)
