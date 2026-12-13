@@ -9,6 +9,8 @@ describe('lista branca de campos', () => {
       mes: ['mes', 'entrou', 'gastou', 'faturaDoMes', 'faturaPaga', 'sobrou', 'faturaEmAberto'],
       'contas-a-pagar': ['id', 'nome', 'valor', 'vencimento', 'situacao'],
       agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
+      pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId'],
+      'criados-pelo-muse': ['id', 'titulo', 'dia', 'horaInicio'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {

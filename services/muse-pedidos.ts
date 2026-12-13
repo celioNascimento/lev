@@ -1,0 +1,94 @@
+import {
+  acharPedidoIgual,
+  expiracaoDoPedido,
+  podeCriarPedido,
+  podeExcluirPeloMuse,
+  validarPedidoDeCriar,
+  validarPedidoDeExcluir,
+  type PedidoComConteudo,
+  type PedidoDeCriar,
+} from '@/lib/muse/agenda-pedidos'
+import { criadosParaOMuse, pedidoParaOMuse, type PedidoDeAgenda } from '@/lib/muse/respostas'
+import { ehUuid } from '@/lib/widget/aparelhos'
+
+// Pedidos do Muse para criar e excluir compromissos (docs/passagem-muse-agenda.md, PR 3).
+// A chave do Muse NUNCA grava no Quadro: aqui só nasce um pedido pendente (24 h). Quem cria ou apaga é o dono da chave, no app (PR 4).
+// A pessoa, a casa e a chave vêm sempre da chave autenticada, nunca do corpo do pedido.
+
+export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
+
+export type NovoPedido = ContextoDoPedido & { acao: 'criar' | 'excluir'; dados: PedidoDeCriar | null; compromissoId: string | null; expiraEm: string }
+export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaInicio: string | null }
+
+export interface PedidosRepo {
+  // Pedidos da chave ainda sem decisão e que não venceram.
+  pendentesDaChave(chaveId: string, agora: Date): Promise<PedidoDeAgenda[]>
+  // Quantos pedidos a chave criou desde o instante dado (de qualquer situação).
+  contarDesde(chaveId: string, desde: Date): Promise<number>
+  criar(dados: NovoPedido): Promise<PedidoDeAgenda>
+  // Só devolve o pedido se for desta chave.
+  porId(chaveId: string, id: string): Promise<PedidoDeAgenda | null>
+  // Compromissos futuros da casa criados pelo Muse (origem "muse").
+  compromissosDoMuse(casaId: string, hoje: string): Promise<CompromissoDoMuse[]>
+  // O compromisso da casa (nulo se não existe ou é de outra casa), com a origem.
+  compromissoDaCasa(casaId: string, id: string): Promise<{ origem: string | null } | null>
+}
+
+export type ResultadoDoPedido =
+  | { ok: true; criado: boolean; pedido: Record<string, unknown> }
+  | { ok: false; status: 400 | 404 | 429; erro: 'pedido-invalido' | 'nao-encontrado' | 'limite-de-pedidos'; detalhe?: string }
+
+const UMA_HORA_MS = 60 * 60 * 1000
+
+const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
+  if (p.acao === 'excluir') return p.compromissoId ? { acao: 'excluir', compromissoId: p.compromissoId } : null
+  return p.titulo && p.dia ? { acao: 'criar', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local } } : null
+}
+
+// Pedido igual já pendente: devolve o que existe. Senão confere os limites e cria.
+async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoComConteudo, agora: Date): Promise<ResultadoDoPedido> {
+  const pendentes = await repo.pendentesDaChave(ctx.chaveId, agora)
+  const existentes = pendentes.flatMap((p) => {
+    const c = conteudo(p)
+    return c ? [{ ...c, pedido: p }] : []
+  })
+  const igual = acharPedidoIgual(existentes, novo)
+  if (igual) return { ok: true, criado: false, pedido: pedidoParaOMuse(igual.pedido, agora) }
+
+  const limite = podeCriarPedido({ pendentes: pendentes.length, naUltimaHora: await repo.contarDesde(ctx.chaveId, new Date(agora.getTime() - UMA_HORA_MS)) })
+  if (!limite.ok) return { ok: false, status: 429, erro: 'limite-de-pedidos', detalhe: limite.erro }
+
+  const criado = await repo.criar({
+    ...ctx,
+    acao: novo.acao,
+    dados: novo.acao === 'criar' ? novo.dados : null,
+    compromissoId: novo.acao === 'excluir' ? novo.compromissoId : null,
+    expiraEm: expiracaoDoPedido(agora).toISOString(),
+  })
+  return { ok: true, criado: true, pedido: pedidoParaOMuse(criado, agora) }
+}
+
+export async function proporCriarCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date): Promise<ResultadoDoPedido> {
+  const v = validarPedidoDeCriar(corpo, hoje)
+  if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
+  return registrar(repo, ctx, { acao: 'criar', dados: v.valor }, agora)
+}
+
+export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date): Promise<ResultadoDoPedido> {
+  const v = validarPedidoDeExcluir(corpo)
+  if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
+  // Compromisso de outra casa, que não existe ou foi criado no app: tudo responde igual ("não encontrado"), sem dizer qual é o caso.
+  const c = await repo.compromissoDaCasa(ctx.casaId, v.compromissoId)
+  if (!c || !podeExcluirPeloMuse(c)) return { ok: false, status: 404, erro: 'nao-encontrado' }
+  return registrar(repo, ctx, { acao: 'excluir', compromissoId: v.compromissoId }, agora)
+}
+
+export async function lerSituacaoDoPedido(repo: PedidosRepo, ctx: ContextoDoPedido, id: unknown, agora: Date): Promise<ResultadoDoPedido> {
+  if (!ehUuid(id)) return { ok: false, status: 404, erro: 'nao-encontrado' }
+  const p = await repo.porId(ctx.chaveId, id.toLowerCase())
+  return p ? { ok: true, criado: false, pedido: pedidoParaOMuse(p, agora) } : { ok: false, status: 404, erro: 'nao-encontrado' }
+}
+
+export async function listarCriadosPeloMuse(repo: PedidosRepo, ctx: ContextoDoPedido, hoje: string): Promise<Record<string, unknown>[]> {
+  return criadosParaOMuse(await repo.compromissosDoMuse(ctx.casaId, hoje))
+}

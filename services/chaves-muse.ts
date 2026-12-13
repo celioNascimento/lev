@@ -15,6 +15,7 @@ import {
   precisaGravarUso,
   validarNomeDaChave,
 } from '@/lib/muse/chave'
+import { escopoDaChave, type EscopoDaChave } from '@/lib/muse/agenda-pedidos'
 import { ehUuid } from '@/lib/widget/aparelhos'
 
 // Chaves do Muse (PR 2): gerar, listar, revogar e autenticar. Só leitura do Levia pelo Muse.
@@ -35,6 +36,8 @@ export type LinhaDaChave = {
   nome: string
   prefixo: string
   hash: string
+  // O que a chave pode fazer: só ler ou também propor compromissos (docs/passagem-muse-agenda.md).
+  escopo: EscopoDaChave
   criadaEm: string
   expiraEm: string
   ultimoUsoEm: string | null
@@ -48,7 +51,7 @@ export interface ChavesRepo {
   porId(id: string): Promise<LinhaDaChave | null>
   // Todas as chaves da pessoa (ativas, expiradas e revogadas ainda dentro dos 30 dias), da mais nova para a mais antiga.
   deUsuario(userId: string): Promise<LinhaDaChave[]>
-  criar(dados: { userId: string; casaId: string; nome: string; prefixo: string; hash: string; expiraEm: string }): Promise<void>
+  criar(dados: { userId: string; casaId: string; nome: string; prefixo: string; hash: string; escopo: EscopoDaChave; expiraEm: string }): Promise<void>
   gravarUso(id: string, quando: string): Promise<void>
   marcarRevogada(id: string, quando: string): Promise<void>
   // Apaga as revogadas ou expiradas antes do instante dado.
@@ -62,12 +65,13 @@ export interface ChavesRepo {
   contarPedido(chaveId: string): Promise<number>
 }
 
-export type ChaveNaLista = { id: string; nome: string; prefixo: string; criadaEm: string; expiraEm: string; ultimoUsoEm: string | null; estado: 'ativa' | 'expirada' | 'revogada' }
+export type ChaveNaLista = { id: string; nome: string; prefixo: string; escopo: EscopoDaChave; criadaEm: string; expiraEm: string; ultimoUsoEm: string | null; estado: 'ativa' | 'expirada' | 'revogada' }
 
 const paraLista = (c: LinhaDaChave, agora: Date): ChaveNaLista => ({
   id: c.id,
   nome: c.nome,
   prefixo: c.prefixo,
+  escopo: c.escopo,
   criadaEm: c.criadaEm,
   expiraEm: c.expiraEm,
   ultimoUsoEm: c.ultimoUsoEm,
@@ -93,7 +97,7 @@ export async function listarChaves(repo: ChavesRepo, p: Pedido): Promise<{ ok: t
 export async function criarChave(
   repo: ChavesRepo,
   p: Pedido,
-  entrada: { nome?: unknown },
+  entrada: { nome?: unknown; escopo?: unknown },
   opcoes: { teste?: boolean; aleatorio?: () => Uint8Array } = {},
 ): Promise<{ ok: true; chave: string; item: ChaveNaLista } | { ok: false; erro: string }> {
   if (!(await adultoComSegundoFator(repo, p))) return { ok: false, erro: ERRO_MUSE_SEM_PERMISSAO }
@@ -106,7 +110,8 @@ export async function criarChave(
   if (!limite.ok) return limite
   const g = gerarChave((opcoes.aleatorio ?? (() => randomBytes(BYTES_DA_CHAVE)))())
   const expiraEm = expiracaoDaChave(p.agora, opcoes.teste).toISOString()
-  await repo.criar({ userId: p.userId, casaId, nome: nome.nome, prefixo: g.prefixo, hash: g.hash, expiraEm })
+  // O escopo vem da escolha da pessoa na tela; qualquer valor que não seja "agenda" vira "leitura".
+  await repo.criar({ userId: p.userId, casaId, nome: nome.nome, prefixo: g.prefixo, hash: g.hash, escopo: escopoDaChave(entrada.escopo), expiraEm })
   const criada = await repo.porHash(g.hash)
   if (!criada) return { ok: false, erro: ERRO_MUSE_FALHA }
   return { ok: true, chave: g.chave, item: paraLista(criada, p.agora) }
@@ -125,7 +130,7 @@ export async function revogarChave(repo: ChavesRepo, p: Pedido, id: unknown): Pr
 // ---- lado do Muse (a chave no cabeçalho) ----
 
 export type CodigoDeErro = 'sem-chave' | 'chave-invalida' | 'falha-interna'
-export type ResultadoDaChave = { ok: true; chaveId: string; userId: string; casaId: string } | { ok: false; erro: CodigoDeErro }
+export type ResultadoDaChave = { ok: true; chaveId: string; userId: string; casaId: string; escopo: EscopoDaChave } | { ok: false; erro: CodigoDeErro }
 
 // A conta da chave ainda abriria a tela inicial? Mesmas regras da barreira do app, sem a parte do login por sessão:
 // tablet, senha provisória, textos não aceitos e exclusão agendada fecham a chave.
@@ -149,7 +154,7 @@ export async function autenticarChave(repo: ChavesRepo, cabecalho: string | null
     if ((await repo.casaFamiliaDoAdulto(linha.userId)) !== linha.casaId) return { ok: false, erro: 'chave-invalida' }
     if (!contaPodeUsarMuse(await repo.metadadosDaConta(linha.userId))) return { ok: false, erro: 'chave-invalida' }
     if (precisaGravarUso(linha.ultimoUsoEm, agora)) await repo.gravarUso(linha.id, agora.toISOString()).catch(() => {})
-    return { ok: true, chaveId: linha.id, userId: linha.userId, casaId: linha.casaId }
+    return { ok: true, chaveId: linha.id, userId: linha.userId, casaId: linha.casaId, escopo: linha.escopo }
   } catch {
     return { ok: false, erro: 'falha-interna' }
   }

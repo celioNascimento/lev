@@ -42,7 +42,7 @@ function criarFalso(c: Cenario = {}) {
     porId: async (id) => linhas.find((l) => l.id === id) ?? null,
     deUsuario: async (u) => linhas.filter((l) => l.userId === u),
     criar: async (d) => {
-      linhas.push({ id: uuid(proximo++), userId: d.userId, casaId: d.casaId, nome: d.nome, prefixo: d.prefixo, hash: d.hash, criadaEm: AGORA.toISOString(), expiraEm: d.expiraEm, ultimoUsoEm: null, revogadaEm: null })
+      linhas.push({ id: uuid(proximo++), userId: d.userId, casaId: d.casaId, nome: d.nome, prefixo: d.prefixo, hash: d.hash, escopo: d.escopo, criadaEm: AGORA.toISOString(), expiraEm: d.expiraEm, ultimoUsoEm: null, revogadaEm: null })
     },
     gravarUso: async (id, q) => {
       gravouUso.push(id)
@@ -71,6 +71,14 @@ const contaOk = { aceite_versao: VERSAO_DOCUMENTOS }
 const cenarioOk = (extra: Cenario = {}) => criarFalso({ ...extra, contas: { [CELIO]: contaOk, [GISELLE]: contaOk, ...extra.contas } })
 
 describe('criarChave', () => {
+  it('sem escopo, ou com escopo desconhecido, a chave nasce só de leitura', async () => {
+    for (const [n, escopo] of [[1, undefined], [2, 'escrita'], [3, 'AGENDA'], [4, null], [5, 1]] as const) {
+      const { repo, linhas } = cenarioOk()
+      const r = await criarChave(repo, pedido(), { nome: 'Muse', escopo }, { aleatorio: aleatorio(20 + n) })
+      expect(r.ok).toBe(true)
+      expect(linhas[0].escopo).toBe('leitura')
+    }
+  })
   it('adulto com segundo fator cria; a chave volta uma vez e o banco só guarda o hash', async () => {
     const { repo, linhas } = cenarioOk()
     const r = await criarChave(repo, pedido(), { nome: 'Muse do Célio' }, { aleatorio: aleatorio(5) })
@@ -113,7 +121,7 @@ describe('criarChave', () => {
   })
   it('limpa as chaves com mais de 30 dias de revogadas ou expiradas', async () => {
     const { repo, linhas, apagou } = cenarioOk()
-    linhas.push({ id: uuid(7), userId: CELIO, casaId: FAMILIA, nome: 'velha', prefixo: 'lev_muse_aaaaaa', hash: 'h', criadaEm: '2026-09-01T00:00:00Z', expiraEm: '2026-09-30T00:00:00Z', ultimoUsoEm: null, revogadaEm: null })
+    linhas.push({ id: uuid(7), userId: CELIO, casaId: FAMILIA, nome: 'velha', prefixo: 'lev_muse_aaaaaa', hash: 'h', escopo: 'leitura', criadaEm: '2026-09-01T00:00:00Z', expiraEm: '2026-09-30T00:00:00Z', ultimoUsoEm: null, revogadaEm: null })
     await criarChave(repo, pedido(), { nome: 'nova' }, { aleatorio: aleatorio(4) })
     expect(apagou[0]).toBe('2026-11-12T12:00:00.000Z')
     expect(linhas.map((l) => l.nome)).toEqual(['nova'])
@@ -162,8 +170,15 @@ describe('autenticarChave', () => {
   }
   it('chave certa devolve quem é e a casa, e grava o uso', async () => {
     const { repo, chave, gravouUso } = await comChave()
-    expect(await autenticarChave(repo, `Bearer ${chave}`, AGORA)).toEqual({ ok: true, chaveId: expect.any(String), userId: CELIO, casaId: FAMILIA })
+    expect(await autenticarChave(repo, `Bearer ${chave}`, AGORA)).toEqual({ ok: true, chaveId: expect.any(String), userId: CELIO, casaId: FAMILIA, escopo: 'leitura' })
     expect(gravouUso).toHaveLength(1)
+  })
+  it('chave criada com escopo agenda volta com escopo agenda na autenticação', async () => {
+    const f = cenarioOk()
+    const r = await criarChave(f.repo, pedido(), { nome: 'Muse', escopo: 'agenda' }, { aleatorio: aleatorio(11) })
+    if (!r.ok) throw new Error('não criou')
+    expect(r.item.escopo).toBe('agenda')
+    expect(await autenticarChave(f.repo, `Bearer ${r.chave}`, AGORA)).toMatchObject({ ok: true, escopo: 'agenda' })
   })
   it('não regrava o uso antes de 10 minutos', async () => {
     const { repo, chave, gravouUso } = await comChave()
