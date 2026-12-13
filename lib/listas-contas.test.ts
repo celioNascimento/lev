@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ROTAS_CONFIG } from './configuracoes'
-import { LISTA_CARTAO, LISTA_INVESTIMENTOS, LISTA_MES, listaSaude } from './listas-contas'
+import { ACOES_MES, LISTA_CARTAO, LISTA_INVESTIMENTOS, listaSaude } from './listas-contas'
 import type { SecaoLista } from './lista-padrao'
 import { ICONES_LISTA } from '../components/icones-lista'
 
-const todas: Record<string, SecaoLista[]> = { mes: LISTA_MES, cartao: LISTA_CARTAO, investimentos: LISTA_INVESTIMENTOS, saude: listaSaude({ conferir: 2 }) }
+const todas: Record<string, SecaoLista[]> = { cartao: LISTA_CARTAO, investimentos: LISTA_INVESTIMENTOS, saude: listaSaude({ conferir: 2 }) }
 
 describe('listas de Contas', () => {
   it('toda linha tem descrição, caminho interno e ícone conhecido', () => {
@@ -15,6 +15,15 @@ describe('listas de Contas', () => {
         expect(ICONES_LISTA[item.icone], `${tela}: ${item.rotulo}`).toBeTruthy()
       }
     }
+  })
+
+  it('⋮ da aba Mês: caminho interno, ícone conhecido e nenhum caminho repetido', () => {
+    const itens = ACOES_MES.flatMap((s) => s.itens)
+    for (const item of itens) {
+      expect(item.href?.startsWith('/'), item.rotulo).toBe(true)
+      expect(ICONES_LISTA[item.icone], item.rotulo).toBeTruthy()
+    }
+    expect(new Set(itens.map((i) => i.href)).size).toBe(itens.length)
   })
 
   it('dentro de uma tela não há dois caminhos iguais', () => {

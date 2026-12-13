@@ -1,9 +1,10 @@
 import { ROTAS_CONFIG } from './configuracoes'
 import { conexaoBancariaLigada } from './recursos'
 import type { SecaoLista } from './lista-padrao'
+import type { SecaoMenu } from './menu-lev'
 
-// As listas que ficam embaixo das telas de números de Contas (Mês, Cartão, Saúde e Investimentos).
-// Cada tela mostra os números em cima e, embaixo, para onde ir a partir dali. Só dados, sem React.
+// Para onde ir a partir das telas de Contas. Mês, Cartão, Saúde e Pagar levam isso no ⋮ do cabeçalho (listas de ações abaixo);
+// Investimentos e a tela de um cartão ainda mostram uma lista embaixo dos números. Só dados, sem React.
 
 export const ROTAS_CONTAS = {
   orcamentos: '/contas/orcamentos',
@@ -18,23 +19,23 @@ const adicionarBanco = { rotulo: 'Adicionar outro banco', descricao: 'Conecte um
 const atalhoAdicionarBanco = conexaoBancariaLigada() ? [adicionarBanco] : []
 const conferirFatura = { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' } as const
 
-// Aba Mês.
-export const LISTA_MES: SecaoLista[] = [
+// ⋮ da aba Mês: os mesmos dois grupos que ficavam em cards embaixo da tela (Analisar e Cuidar dos dados).
+export const ACOES_MES: SecaoMenu[] = [
   {
     titulo: 'Analisar',
     itens: [
-      { rotulo: 'Orçamentos por categoria', descricao: 'Quanto você pode gastar em cada categoria.', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
-      { rotulo: 'Tags', descricao: 'Junte as compras de uma viagem, festa ou fase.', href: ROTAS_CONTAS.tags, icone: 'tag' },
-      { rotulo: 'Categorias', descricao: 'Crie, renomeie ou apague as categorias dos gastos.', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
+      { rotulo: 'Orçamentos por categoria', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
+      { rotulo: 'Tags', href: ROTAS_CONTAS.tags, icone: 'tag' },
+      { rotulo: 'Categorias', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
     ],
   },
   {
     titulo: 'Cuidar dos dados',
     itens: [
-      { rotulo: 'Lançar gasto ou entrada à mão', descricao: 'Dinheiro, Pix de fora ou o que o banco não trouxe.', href: ROTAS_CONTAS.lancamento, icone: 'lancar' },
-      { rotulo: 'Conferir lançamentos', descricao: 'Repetidos, valores estranhos e pagamentos sem par.', href: ROTAS_CONTAS.conferencia, icone: 'conferir' },
-      importar,
-      ...atalhoAdicionarBanco,
+      { rotulo: 'Lançar gasto ou entrada à mão', href: ROTAS_CONTAS.lancamento, icone: 'lancar' },
+      { rotulo: 'Conferir lançamentos', href: ROTAS_CONTAS.conferencia, icone: 'conferir' },
+      { rotulo: importar.rotulo, href: importar.href, icone: importar.icone },
+      ...atalhoAdicionarBanco.map((a) => ({ rotulo: a.rotulo, href: a.href, icone: a.icone })),
     ],
   },
 ]

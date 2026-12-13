@@ -8,7 +8,7 @@ async function carregar(valor?: string) {
   const [listas, config] = await Promise.all([import('./listas-contas'), import('./configuracoes')])
   const rotulos = (secoes: { itens: { rotulo: string }[] }[]) => secoes.flatMap((s) => s.itens.map((i) => i.rotulo))
   return {
-    mes: rotulos(listas.LISTA_MES),
+    mes: rotulos(listas.ACOES_MES),
     investimentos: rotulos(listas.LISTA_INVESTIMENTOS),
     config: rotulos(config.SECOES_CONFIG),
   }

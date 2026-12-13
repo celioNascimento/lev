@@ -3,7 +3,6 @@ import { CabecalhoSaldos } from '@/components/CabecalhoSaldos'
 import { AtualizarSaldosNaBarra } from '@/components/AtualizarSaldosNaBarra'
 import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { VisaoGeral } from '@/components/VisaoGeral'
-import { ListaDeCards } from '@/components/ListaDeCards'
 import { CartaoEmAndamento } from '@/components/CartaoEmAndamento'
 import { EditorCategoria } from '@/components/EditorCategoria'
 import { SeloOculta } from '@/components/SeloOculta'
@@ -22,7 +21,7 @@ import { LinhaCategoria } from '@/components/LinhaCategoria'
 import type { SaldosDoMes } from '@/lib/financas/saldos'
 import type { SerieSaldo } from '@/lib/financas/serie-saldo'
 import { limiteFuturo } from '@/lib/financas/previsao'
-import { LISTA_MES } from '@/lib/listas-contas'
+import { ACOES_MES } from '@/lib/listas-contas'
 import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
 type Props = {
@@ -74,6 +73,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
           saldos={saldos}
           serie={serie}
+          acoes={ACOES_MES}
           espaco={<EspacoNaBarra />}
           atualizar={<AtualizarSaldosNaBarra />}
         />
@@ -83,6 +83,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           valor={saldos ? undefined : formatarReais(Math.abs(caixa.sobrou))}
           colunas={saldos ? colunasDe(saldos) : undefined}
           mes={{ atual: mes, hoje: mesAtual, rota: '/contas', limite: limiteFuturo(mesAtual) }}
+          acoes={ACOES_MES}
           espaco={<EspacoNaBarra />}
           atualizar={<AtualizarSaldosNaBarra />}
         />
@@ -219,7 +220,6 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
           </section>
         )}
 
-        <ListaDeCards secoes={LISTA_MES} />
       </main>
 
     </>
