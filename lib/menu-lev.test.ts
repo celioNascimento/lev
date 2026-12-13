@@ -4,12 +4,13 @@ import { ACOES_LISTA_PROJETOS, ACOES_LISTA_VEICULOS, ACOES_POR_MODULO, ACOES_TEL
 const caminhos = (secoes: typeof MENU_LEV) => secoes.flatMap((s) => s.itens).flatMap((i) => (i.href ? [i.href] : []))
 
 describe('menu do Levia (☰)', () => {
-  it('leva ao Início, a Contas, a Investimentos, a Projetos, a Veículos, ao Cofre, ao Quadro, à personalização da tela inicial, às Configurações, ao cadastro de outro aparelho e à troca de senha', () => {
+  it('leva ao Início, a Contas, a Investimentos, às Análises, a Projetos, a Veículos, ao Cofre, ao Quadro, à personalização da tela inicial, às Configurações, ao cadastro de outro aparelho e à troca de senha', () => {
     const itens = MENU_LEV.flatMap((s) => s.itens)
     expect(itens.map((i) => [i.rotulo, i.href])).toEqual([
       ['Início', '/'],
       ['Contas', '/contas'],
       ['Investimentos', '/contas/investimentos'],
+      ['Análises', '/analises'],
       ['Projetos', '/projetos'],
       ['Veículos', '/veiculos'],
       ['Cofre de senhas', '/cofre'],
