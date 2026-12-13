@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { avisoDoPedidoDoMuse, URL_PEDIDOS_DO_MUSE } from './avisos'
+import type { PedidoDeAgenda } from './respostas'
+
+const base: PedidoDeAgenda = { id: 'p1', acao: 'criar', titulo: 'Jantar', dia: '2026-12-24', horaInicio: '19:30', horaFim: null, local: 'Casa da vó', compromissoId: null, valor: null, grupo: null, sub: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
+
+describe('avisoDoPedidoDoMuse', () => {
+  it('criar compromisso: título, dia e hora; nunca o local', () => {
+    const a = avisoDoPedidoDoMuse(base, true)
+    expect(a).toEqual({ titulo: 'Pedido do Muse', corpo: 'Muse propõe: Jantar, 24/12 19h30', url: URL_PEDIDOS_DO_MUSE, tag: 'muse-pedido:p1' })
+    expect(a?.corpo).not.toContain('vó')
+  })
+  it('criar compromisso sem hora: só o dia', () => {
+    expect(avisoDoPedidoDoMuse({ ...base, horaInicio: null }, true)?.corpo).toBe('Muse propõe: Jantar, 24/12')
+  })
+  it('excluir: só o título do compromisso (ou um texto genérico sem ele)', () => {
+    const ex = { ...base, acao: 'excluir' as const, dia: null, horaInicio: null, compromissoId: 'c1' }
+    expect(avisoDoPedidoDoMuse({ ...ex, titulo: 'Jantar' }, true)?.corpo).toBe('Muse propõe excluir: Jantar')
+    expect(avisoDoPedidoDoMuse({ ...ex, titulo: null }, true)?.corpo).toBe('Muse propõe excluir um compromisso')
+  })
+  it('conta a pagar: o valor só aparece com "Mostrar valores"', () => {
+    const conta = { ...base, acao: 'conta' as const, titulo: 'Luz', dia: '2026-12-20', horaInicio: null, local: null, valor: 180, grupo: 'Moradia', sub: null }
+    expect(avisoDoPedidoDoMuse(conta, true)?.corpo).toMatch(/^Muse propõe conta: Luz, vence 20\/12 · R\$\s180,00$/)
+    const sem = avisoDoPedidoDoMuse(conta, false)
+    expect(sem?.corpo).toBe('Muse propõe conta: Luz, vence 20/12')
+    expect(sem?.corpo).not.toContain('180')
+  })
+  it('pedido sem título ou dia (dado ilegível) não gera aviso', () => {
+    expect(avisoDoPedidoDoMuse({ ...base, titulo: null }, true)).toBeNull()
+    expect(avisoDoPedidoDoMuse({ ...base, dia: null }, true)).toBeNull()
+  })
+})

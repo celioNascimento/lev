@@ -102,9 +102,9 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
     },
 
     async compromissoDaCasa(casaId, id) {
-      const { data, error } = await db.from('quadro_compromissos').select('origem').eq('casa_id', casaId).eq('id', id).maybeSingle()
+      const { data, error } = await db.from('quadro_compromissos').select('origem, titulo').eq('casa_id', casaId).eq('id', id).maybeSingle()
       if (error) falha('ler o compromisso', error)
-      return data ? { origem: (data.origem as string | null) ?? null } : null
+      return data ? { origem: (data.origem as string | null) ?? null, titulo: (data.titulo as string | null) ?? null } : null
     },
 
     // Leitura com a chave de serviço, presa à casa da chave (nunca a casa do corpo do pedido).

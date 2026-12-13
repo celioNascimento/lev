@@ -69,3 +69,6 @@ Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor v
 
 ## Regras (iguais)
 Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By` e `Claude-Session`.
+
+## Aviso no celular (13/12)
+Quando o Muse propõe algo (criar, excluir, conta a pagar), o dono da chave recebe um aviso na hora. Ver `passagem-avisos-muse.md`.
