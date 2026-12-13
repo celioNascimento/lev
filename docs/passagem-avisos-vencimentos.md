@@ -37,7 +37,7 @@ Continua `passagem-avisos-cartao-orcamento.md`. Aqui: o terceiro grupo de avisos
 - O valor do IPVA/seguro não aparece: só depois de criar a conta a pagar o aviso de contas leva o valor.
 
 ## Falta
-- [x] Implementação e testes (4.050 testes; eslint limpo; `tsc` só com o erro antigo de `LayoutProps`).
+- [x] Implementação e testes (4.047 testes; eslint limpo; `tsc` só com o erro antigo de `LayoutProps`).
 - [ ] Merge do Célio.
 - [ ] Teste real no celular (Casa e família, Cartão e orçamento, Vencimentos).
 - [ ] Próximo grupo: Muse e sistema (ou CNH e manutenção, que ficaram fora deste).
