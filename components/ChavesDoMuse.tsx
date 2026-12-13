@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ACOES_DAS_CHAVES, useChavesDoMuse, type AcoesDasChaves } from '@/hooks/useChavesDoMuse'
+import { ESCOPOS, type EscopoDaChave } from '@/lib/muse/agenda-pedidos'
 import { LIMITE_DE_CHAVES_ATIVAS, MAX_NOME, VALIDADE_DIAS } from '@/lib/muse/chave'
 import { dataEHora } from '@/lib/widget/aparelhos'
 import type { ChaveNaLista } from '@/services/chaves-muse'
@@ -10,8 +11,12 @@ type Props = { chaves: ChaveNaLista[]; urlDoDocumento: string; acoes?: AcoesDasC
 
 const classeBotao = 'min-h-12 rounded-xl px-5 text-base font-medium disabled:opacity-60'
 const ROTULO_ESTADO = { ativa: 'Ativa', expirada: 'Expirada', revogada: 'Revogada' } as const
+const ESCOPO_NA_TELA: Record<EscopoDaChave, { rotulo: string; descricao: string }> = {
+  leitura: { rotulo: 'Só leitura', descricao: 'O Muse lê contas a pagar, o mês, o que pede atenção e a agenda. Não muda nada.' },
+  agenda: { rotulo: 'Leitura e agenda', descricao: 'Além de ler, o Muse pode propor criar e excluir compromissos. O Muse só propõe. Nada entra na agenda sem você confirmar aqui.' },
+}
 
-// Chaves pessoais do Muse (agente da Meta). Só leitura: contas a pagar, mês, atenção e agenda. A chave aparece UMA vez, ao ser gerada.
+// Chaves pessoais do Muse (agente da Meta). Leitura (contas a pagar, mês, atenção, agenda) e, se a chave tiver o escopo, propor compromissos. A chave aparece UMA vez, ao ser gerada.
 export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES }: Props) {
   const f = useChavesDoMuse(acoes)
   const [copiou, setCopiou] = useState(false)
@@ -30,7 +35,7 @@ export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES 
   return (
     <div className="flex flex-col gap-6">
       <p className="text-base text-zinc-700">
-        O Muse é da Meta. Os dados que você liberar saem do Levia e vão para os servidores dela. A chave só deixa o Muse ler contas a pagar, o mês, o que pede atenção e a agenda; ele não consegue lançar nem mudar nada. Nada de filhos, presente oculto, veículos ou investimentos sai daqui.
+        O Muse é da Meta. Os dados que você liberar saem do Levia e vão para os servidores dela. Você escolhe o que cada chave permite: só ler (contas a pagar, mês, o que pede atenção e agenda) ou também propor compromissos, que só valem depois da sua confirmação. Ele não consegue lançar gastos nem mudar nada sozinho. Nada de filhos, presente oculto, veículos ou investimentos sai daqui.
       </p>
 
       {f.chaveNova && (
@@ -73,6 +78,18 @@ export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES 
           Nome da chave
           <input value={f.nome} onChange={(e) => f.setNome(e.target.value)} maxLength={MAX_NOME} placeholder="Ex.: Muse do Célio" className="min-h-12 rounded-xl border border-zinc-300 px-3" />
         </label>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-base text-zinc-900">O que o Muse pode fazer</legend>
+          {ESCOPOS.map((e) => (
+            <label key={e} className="flex items-start gap-3 rounded-xl border border-zinc-300 p-3 text-base text-zinc-900">
+              <input type="radio" name="escopo-da-chave" value={e} checked={f.escopo === e} onChange={() => f.setEscopo(e)} className="mt-1 size-5" />
+              <span className="flex flex-col">
+                <span className="font-medium">{ESCOPO_NA_TELA[e].rotulo}</span>
+                <span className="text-sm text-zinc-700">{ESCOPO_NA_TELA[e].descricao}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <button type="button" disabled={f.ocupado || f.nome.trim() === '' || ativas >= LIMITE_DE_CHAVES_ATIVAS} onClick={() => void f.criar()} className={`${classeBotao} self-start bg-lev-azul text-white`}>
           {f.ocupado ? 'Gerando…' : 'Gerar chave'}
         </button>
@@ -90,7 +107,7 @@ export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES 
                   <span className="break-words text-base font-medium text-zinc-900">
                     {c.nome} · {ROTULO_ESTADO[c.estado]}
                   </span>
-                  <span className="text-sm text-zinc-600">{c.prefixo}…</span>
+                  <span className="text-sm text-zinc-600">{c.prefixo}… · {ESCOPO_NA_TELA[c.escopo].rotulo}</span>
                   <span className="text-sm text-zinc-600">
                     Criada em {dataEHora(c.criadaEm)} · vale até {dataEHora(c.expiraEm)} · {c.ultimoUsoEm ? `último uso ${dataEHora(c.ultimoUsoEm)}` : 'nunca usada'}
                   </span>
@@ -123,7 +140,7 @@ export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES 
         <h2 className="text-base font-semibold text-zinc-900">Como conectar</h2>
         <ol className="list-decimal pl-5 text-base text-zinc-800">
           <li>Gere a chave acima e cole só no cofre de credenciais do Muse.</li>
-          <li>Peça ao Muse para criar uma integração com o Levia, só leitura, usando o documento OpenAPI deste endereço:</li>
+          <li>Peça ao Muse para criar uma integração com o Levia, com o acesso que a chave permite, usando o documento OpenAPI deste endereço:</li>
         </ol>
         <code className="break-all rounded-xl bg-lev-card p-3 text-sm text-zinc-900">{urlDoDocumento}</code>
       </section>

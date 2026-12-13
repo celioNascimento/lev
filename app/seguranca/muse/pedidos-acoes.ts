@@ -1,0 +1,55 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { diaDeHoje } from '@/lib/financas/periodo'
+import { criarClienteAdmin } from '@/lib/supabase/admin'
+import { criarClienteServidor } from '@/lib/supabase/server'
+import { criarChavesRepo } from '@/services/chaves-muse-repo'
+import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
+import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
+import { criarAgendaRepo } from '@/services/quadro-repo'
+
+// Confirmar e recusar os pedidos do Muse. Quem decide (e o nível de segurança) vem da SESSÃO, nunca do pedido do navegador:
+// o serviço só deixa o dono do pedido, adulto com senha + código, decidir.
+
+async function quem(): Promise<QuemDecide | null> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return null
+  const supabase = await criarClienteServidor()
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  const papel = await criarChavesRepo(criarClienteAdmin()).papel(usuario.id)
+  return { userId: usuario.id, papel, nivel: data?.currentLevel === 'aal2' ? 'aal2' : data?.currentLevel === 'aal1' ? 'aal1' : null, agora: new Date() }
+}
+
+function atualizarTelas() {
+  revalidatePath('/seguranca/muse')
+  revalidatePath('/quadro', 'layout')
+  revalidatePath('/', 'layout')
+}
+
+export async function confirmarPedidoAcao(id: unknown): Promise<RespostaDeDecisao> {
+  try {
+    const q = await quem()
+    if (!q) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(criarClienteAdmin()), criarAgendaRepo(await criarClienteServidor(), criarClienteAdmin()), q, id, diaDeHoje())
+    if (r.ok) atualizarTelas()
+    return r
+  } catch (e) {
+    console.error('Falha ao confirmar o pedido do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
+    return { ok: false, erro: ERRO_DECISAO_FALHA }
+  }
+}
+
+export async function recusarPedidoAcao(id: unknown): Promise<RespostaDeDecisao> {
+  try {
+    const q = await quem()
+    if (!q) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
+    const r = await recusarPedidoDoMuse(criarDecisoesRepo(criarClienteAdmin()), q, id)
+    if (r.ok) atualizarTelas()
+    return r
+  } catch (e) {
+    console.error('Falha ao recusar o pedido do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
+    return { ok: false, erro: ERRO_DECISAO_FALHA }
+  }
+}

@@ -133,6 +133,22 @@ export function itensDePedidos(e: { pedidos: readonly Pedido[]; vistos: readonly
     }))
 }
 
+// Pedidos do Muse (criar ou excluir compromisso) esperando a confirmação do dono da chave. Pedem resposta AGORA e valem 24 h, por isso o dia é hoje.
+export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir'; titulo: string; validade: string }[]; hoje: string }): ItemAtencao[] {
+  return e.pedidos.map((p) => ({
+    id: `muse:${p.id}`,
+    fonte: 'muse' as const,
+    titulo: p.acao === 'criar' ? `Muse propõe: ${p.titulo}` : `Muse quer excluir: ${p.titulo}`,
+    detalhe: `Confirmar ou recusar · ${p.validade}`,
+    dia: e.hoje,
+    hora: null,
+    dependeDela: true,
+    agora: true,
+    href: '/seguranca/muse',
+    icone: 'quadro' as const,
+  }))
+}
+
 // IPVA, licenciamento, seguro e CNH vencidos ou perto (e não pagos). `veiculo` é o apelido do veículo; a CNH não tem.
 export function itensDeVeiculos(e: { vencimentos: readonly { veiculo: string | null; vencimento: VencimentoVisto }[] }): ItemAtencao[] {
   return e.vencimentos

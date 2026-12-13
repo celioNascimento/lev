@@ -101,7 +101,7 @@ export async function listarMembros(db: SupabaseClient, casaId: string): Promise
   return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
 }
 
-const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por'
+const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem'
 
 function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
   return {
@@ -116,6 +116,7 @@ function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
     soAdultos: Boolean(l.so_adultos),
     paraTodos: Boolean(l.para_todos),
     criadoPor: l.criado_por === null ? null : String(l.criado_por),
+    origem: l.origem === 'muse' ? 'muse' : null,
   }
 }
 
@@ -146,11 +147,11 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
   return {
     contexto: () => contextoDoQuadro(usuarioDb),
     membros: (casaId) => listarMembros(usuarioDb, casaId),
-    async criar(casaId, usuarioId, c, convidados) {
+    async criar(casaId, usuarioId, c, convidados, origem) {
       const { data, error } = await servicoDb
         .from('quadro_compromissos')
         .insert({
-          casa_id: casaId, criado_por: usuarioId, titulo: c.titulo, dia: c.dia, hora_inicio: c.horaInicio, hora_fim: c.horaFim, local: c.local,
+          casa_id: casaId, criado_por: usuarioId, origem: origem ?? null, titulo: c.titulo, dia: c.dia, hora_inicio: c.horaInicio, hora_fim: c.horaFim, local: c.local,
           repete: c.repete, repete_ate: c.repeteAte, so_adultos: c.soAdultos, para_todos: c.paraTodos,
         })
         .select('id')

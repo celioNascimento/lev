@@ -5,7 +5,7 @@ import type { Lembrete } from '@/lib/quadro/lembretes'
 import type { Pedido } from '@/lib/quadro/pedidos'
 import type { Tarefa } from '@/lib/quadro/tarefas'
 import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
-import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from './fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from './fontes'
 
 const HOJE = '2026-12-04'
 const EU = 'eu'
@@ -195,5 +195,18 @@ describe('itensDeAniversarios', () => {
   it('ignora membro sem data e o tablet', () => {
     expect(itensDeAniversarios({ ...base, datas: {}, papel: 'adulto', eu: 'eu' })).toEqual([])
     expect(itensDeAniversarios({ ...base, membros: [{ userId: 't', nome: 'Tablet', papel: 'quadro' }], datas: { t: { dia: 5, mes: 12, ano: null } }, papel: 'adulto', eu: 'eu' })).toEqual([])
+  })
+})
+
+describe('itensDePedidosDoMuse', () => {
+  it('cada pedido vira um item urgente (pede resposta agora) que leva à tela do Muse', () => {
+    const itens = itensDePedidosDoMuse({ hoje: HOJE, pedidos: [{ id: 'a', acao: 'criar', titulo: 'Dentista', validade: 'Vence em 5 h' }, { id: 'b', acao: 'excluir', titulo: 'Reunião', validade: 'Vence em 2 h' }] })
+    expect(itens).toEqual([
+      expect.objectContaining({ id: 'muse:a', fonte: 'muse', titulo: 'Muse propõe: Dentista', detalhe: 'Confirmar ou recusar · Vence em 5 h', dia: HOJE, dependeDela: true, agora: true, href: '/seguranca/muse' }),
+      expect.objectContaining({ id: 'muse:b', fonte: 'muse', titulo: 'Muse quer excluir: Reunião' }),
+    ])
+  })
+  it('sem pedidos, nenhum item', () => {
+    expect(itensDePedidosDoMuse({ hoje: HOJE, pedidos: [] })).toEqual([])
   })
 })

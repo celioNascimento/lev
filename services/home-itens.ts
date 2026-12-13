@@ -7,7 +7,7 @@ import { unstable_rethrow } from 'next/navigation'
 import type { Espaco } from '@/lib/espaco/espaco'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { DIAS_DA_SEMANA, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
-import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { montarVencimentos, type VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
@@ -20,6 +20,8 @@ import { lerFontesFora } from '@/services/home-faixa'
 import { criarFaixaRepo } from '@/services/home-faixa-repo'
 import { papelDaPessoa } from '@/services/papel-repo'
 import { contextoDoQuadro, listarAgenda, listarLembretes, listarMembros, listarPedidos, listarTarefas, listarVistosERespostas } from '@/services/quadro-repo'
+import { pedidosPendentesDoDono } from '@/services/muse-decisoes'
+import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { listarCnh, listarVencimentosDoVeiculo } from '@/services/veiculo-vencimentos-repo'
 import { listarVeiculos } from '@/services/veiculos-repo'
 
@@ -32,7 +34,8 @@ export type ClientesDaHome = {
   admin: SupabaseClient
 }
 
-export type EntradaDaHome = { clientes: ClientesDaHome; usuarioId: string; espaco: Espaco; hoje: string }
+// `incluirMuse`: só a tela inicial do site pede os pedidos do Muse. O widget Android não mostra pedidos do Muse (decisão de 12/12).
+export type EntradaDaHome = { clientes: ClientesDaHome; usuarioId: string; espaco: Espaco; hoje: string; incluirMuse?: boolean }
 
 // `fora`: as fontes que a pessoa tirou da faixa de urgência (os itens delas vão para "Próximos dias").
 export type ItensDaHome = { itens: ItemAtencao[]; hoje: string; fora: FonteAtencao[]; papel: PapelQuadro }
@@ -122,19 +125,26 @@ async function dosAniversarios(db: SupabaseClient, admin: SupabaseClient, eu: st
   return itensDeAniversarios({ membros, datas: datas.porPessoa, casamento: contexto.papel === 'adulto' ? datas.casamento : null, papel: contexto.papel, eu, hoje })
 }
 
+// Pedidos do Muse que esperam a confirmação desta pessoa (só adulto). Falha aqui nunca derruba o resto.
+async function dosPedidosDoMuse(admin: SupabaseClient, eu: string, hoje: string): Promise<ItemAtencao[]> {
+  const pedidos = await pedidosPendentesDoDono(criarDecisoesRepo(admin), eu, new Date())
+  return itensDePedidosDoMuse({ pedidos, hoje })
+}
+
 // Junta as fontes. Finanças e veículos são só de adultos; filho e tablet veem apenas o que é do Quadro.
-export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje }: EntradaDaHome): Promise<ItensDaHome> {
+export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, incluirMuse = false }: EntradaDaHome): Promise<ItensDaHome> {
   const { db, dbSemFiltro, admin } = clientes
   const papel: PapelQuadro = (await papelDaPessoa(db, usuarioId)) ?? 'adulto'
   const adulto = papel === 'adulto'
 
-  const [fora, contas, faturas, veiculos, quadro, aniversarios] = await Promise.all([
+  const [fora, contas, faturas, veiculos, quadro, aniversarios, muse] = await Promise.all([
     lerFontesFora(criarFaixaRepo(dbSemFiltro, admin, usuarioId), papel),
     adulto ? tentar('contas a pagar', () => dasContas(db, hoje)) : [],
     adulto ? tentar('faturas', () => dasFaturas(db, hoje)) : [],
     adulto ? tentar('veículos', () => dosVeiculos(db, espaco, hoje)) : [],
     tentar('quadro', () => doQuadro(dbSemFiltro, usuarioId, hoje)),
     tentar('aniversários', () => dosAniversarios(dbSemFiltro, admin, usuarioId, hoje)),
+    adulto && incluirMuse ? tentar('pedidos do Muse', () => dosPedidosDoMuse(admin, usuarioId, hoje)) : [],
   ])
-  return { itens: [...contas, ...faturas, ...veiculos, ...quadro, ...aniversarios], hoje, fora, papel }
+  return { itens: [...contas, ...faturas, ...veiculos, ...quadro, ...aniversarios, ...muse], hoje, fora, papel }
 }

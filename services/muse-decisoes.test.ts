@@ -1,0 +1,177 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
+import {
+  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VENCEU,
+  confirmarPedidoDoMuse, listarPedidosDoMuse, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
+} from './muse-decisoes'
+import type { AgendaRepo } from './quadro-agenda'
+
+const AGORA = new Date('2026-12-12T15:00:00Z')
+const HOJE = '2026-12-12'
+const ID = '11111111-1111-4111-8111-111111111111'
+const ALVO = '22222222-2222-4222-8222-222222222222'
+const DONO: QuemDecide = { userId: 'ana', papel: 'adulto', nivel: 'aal2', agora: AGORA }
+
+const pedido = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => ({
+  id: ID, userId: 'ana', casaId: 'casa', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica', compromissoId: null,
+  criadoEm: '2026-12-12T14:00:00Z', expiraEm: '2026-12-13T14:00:00Z', decisao: null, ...o,
+})
+const excluir = (o: Partial<PedidoDoDono> = {}) => pedido({ acao: 'excluir', titulo: null, dia: null, horaInicio: null, horaFim: null, local: null, compromissoId: ALVO, ...o })
+const doMuse: CompromissoVisto = { titulo: 'Reunião', dia: '2026-12-20', horaInicio: '09:30', horaFim: null, local: null, origem: 'muse' }
+
+function decisoes(p: PedidoDoDono | null = pedido(), c: CompromissoVisto | null = doMuse, o: Partial<DecisoesRepo> = {}): DecisoesRepo & { marcar: ReturnType<typeof vi.fn>; desfazer: ReturnType<typeof vi.fn> } {
+  return {
+    pendentes: vi.fn(async () => (p ? [p] : [])),
+    porId: vi.fn(async () => p),
+    marcar: vi.fn(async () => true),
+    desfazer: vi.fn(async () => {}),
+    compromisso: vi.fn(async () => c),
+    ...o,
+  } as never
+}
+
+const MEMBROS = [
+  { userId: 'ana', nome: 'Ana', papel: 'adulto' as const },
+  { userId: 'leo', nome: 'Léo', papel: 'filho' as const },
+]
+function agenda(o: Partial<AgendaRepo> = {}): AgendaRepo & { criar: ReturnType<typeof vi.fn>; apagar: ReturnType<typeof vi.fn> } {
+  return {
+    contexto: async () => ({ casaId: 'casa', papel: 'adulto' as const }),
+    membros: async () => MEMBROS,
+    criar: vi.fn(async () => {}),
+    responder: vi.fn(async () => true),
+    compromissoDaCasa: async () => true,
+    apagar: vi.fn(async () => {}),
+    compromisso: async () => null,
+    editar: vi.fn(async () => {}),
+    ...o,
+  } as never
+}
+
+describe('listarPedidosDoMuse', () => {
+  it('só adulto com código vê; os outros recebem o aviso', async () => {
+    for (const q of [{ ...DONO, papel: 'filho' as const }, { ...DONO, nivel: 'aal1' as const }, { ...DONO, papel: null }]) {
+      expect(await listarPedidosDoMuse(decisoes(), q)).toEqual({ ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO })
+    }
+  })
+  it('lista o texto da tela, inclusive o compromisso de um pedido de excluir', async () => {
+    const r = await listarPedidosDoMuse(decisoes(excluir()), DONO)
+    expect(r).toMatchObject({ ok: true, pedidos: [{ acao: 'excluir', titulo: 'Reunião', podeConfirmar: true }] })
+  })
+  it('falha ao ler o compromisso não derruba a lista: o pedido só permite recusar', async () => {
+    const r = await listarPedidosDoMuse(decisoes(excluir(), doMuse, { compromisso: vi.fn(async () => { throw new Error('rede') }) }), DONO)
+    expect(r).toMatchObject({ ok: true, pedidos: [{ podeConfirmar: false }] })
+  })
+})
+
+describe('recusarPedidoDoMuse', () => {
+  it('grava "recusado" e não cria nem apaga nada', async () => {
+    const d = decisoes()
+    expect(await recusarPedidoDoMuse(d, DONO, ID)).toEqual({ ok: true })
+    expect(d.marcar).toHaveBeenCalledWith(ID, 'ana', 'recusado', AGORA)
+  })
+  it('recusa id estranho, pedido que não é do dono, vencido e já decidido', async () => {
+    expect(await recusarPedidoDoMuse(decisoes(), DONO, 'xx')).toEqual({ ok: false, erro: ERRO_DECISAO_NAO_ACHEI })
+    expect(await recusarPedidoDoMuse(decisoes(null), DONO, ID)).toEqual({ ok: false, erro: ERRO_DECISAO_NAO_ACHEI })
+    expect(await recusarPedidoDoMuse(decisoes(pedido({ expiraEm: '2026-12-12T14:59:00Z' })), DONO, ID)).toEqual({ ok: false, erro: ERRO_DECISAO_VENCEU })
+    expect(await recusarPedidoDoMuse(decisoes(pedido({ decisao: 'confirmado' })), DONO, ID)).toEqual({ ok: false, erro: ERRO_DECISAO_JA_DECIDIDO })
+  })
+  it('se outro toque chegou primeiro, devolve "já decidido"', async () => {
+    const d = decisoes(pedido(), doMuse, { marcar: vi.fn(async () => false) })
+    expect(await recusarPedidoDoMuse(d, DONO, ID)).toEqual({ ok: false, erro: ERRO_DECISAO_JA_DECIDIDO })
+  })
+  it('filho, tablet e sessão sem código nunca decidem', async () => {
+    const d = decisoes()
+    expect((await recusarPedidoDoMuse(d, { ...DONO, papel: 'filho' }, ID)).ok).toBe(false)
+    expect((await recusarPedidoDoMuse(d, { ...DONO, nivel: 'aal1' }, ID)).ok).toBe(false)
+    expect(d.marcar).not.toHaveBeenCalled()
+  })
+})
+
+describe('confirmarPedidoDoMuse — criar', () => {
+  it('cria o compromisso como o dono, para a família toda, sem repetição, com origem "muse"', async () => {
+    const d = decisoes()
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(d.marcar).toHaveBeenCalledWith(ID, 'ana', 'confirmado', AGORA)
+    expect(a.criar).toHaveBeenCalledWith(
+      'casa', 'ana',
+      expect.objectContaining({ titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica', repete: 'nao', soAdultos: false, paraTodos: true }),
+      ['ana', 'leo'], 'muse',
+    )
+  })
+  it('dia que já passou: não grava decisão nem cria', async () => {
+    const d = decisoes(pedido({ dia: '2026-12-01' }))
+    const a = agenda()
+    const r = await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)
+    expect(r.ok).toBe(false)
+    expect(d.marcar).not.toHaveBeenCalled()
+    expect(a.criar).not.toHaveBeenCalled()
+  })
+  it('dado estragado no banco (título vazio) não vira compromisso', async () => {
+    const d = decisoes(pedido({ titulo: '' }))
+    const a = agenda()
+    expect((await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).ok).toBe(false)
+    expect(a.criar).not.toHaveBeenCalled()
+  })
+  it('pedido de outra casa (a pessoa saiu da família) não é confirmado', async () => {
+    const a = agenda({ contexto: async () => ({ casaId: 'outra', papel: 'adulto' }) })
+    expect(await confirmarPedidoDoMuse(decisoes(), a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_OUTRA_CASA })
+    expect(a.criar).not.toHaveBeenCalled()
+  })
+  it('sem acesso ao Quadro: recusa', async () => {
+    const a = agenda({ contexto: async () => null })
+    expect(await confirmarPedidoDoMuse(decisoes(), a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO })
+  })
+  it('duplo toque: só um chamado cria', async () => {
+    const d = decisoes(pedido(), doMuse, { marcar: vi.fn(async () => false) })
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_JA_DECIDIDO })
+    expect(a.criar).not.toHaveBeenCalled()
+  })
+  it('se criar falha, o pedido volta a pendente para tentar de novo', async () => {
+    const d = decisoes()
+    const a = agenda({ criar: vi.fn(async () => { throw new Error('banco') }) })
+    const r = await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)
+    expect(r.ok).toBe(false)
+    expect(d.desfazer).toHaveBeenCalledWith(ID, 'ana')
+  })
+  it('se o Quadro recusar (ex.: sem permissão), o pedido volta a pendente e o erro aparece', async () => {
+    const d = decisoes()
+    const a = agenda({ contexto: vi.fn().mockResolvedValueOnce({ casaId: 'casa', papel: 'adulto' }).mockResolvedValueOnce({ casaId: 'casa', papel: 'filho' }) })
+    const r = await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)
+    expect(r.ok).toBe(false)
+    expect(d.desfazer).toHaveBeenCalledWith(ID, 'ana')
+  })
+  it('pedido vencido ou de outra pessoa não cria nada', async () => {
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(decisoes(pedido({ expiraEm: '2026-12-12T10:00:00Z' })), a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_VENCEU })
+    expect(await confirmarPedidoDoMuse(decisoes(null), a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_NAO_ACHEI })
+    expect((await confirmarPedidoDoMuse(decisoes(), a, { ...DONO, papel: 'filho' }, ID, HOJE)).ok).toBe(false)
+    expect(a.criar).not.toHaveBeenCalled()
+  })
+})
+
+describe('confirmarPedidoDoMuse — excluir', () => {
+  it('apaga o compromisso criado pelo Muse', async () => {
+    const d = decisoes(excluir())
+    const a = agenda({ compromissoDaCasa: async () => true })
+    expect(await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(a.apagar).toHaveBeenCalledWith('casa', ALVO)
+  })
+  it('nunca apaga compromisso criado no app, nem um que já não existe', async () => {
+    const a = agenda()
+    for (const alvo of [{ ...doMuse, origem: null }, null]) {
+      const d = decisoes(excluir(), alvo as CompromissoVisto | null)
+      expect(await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_SUMIU })
+      expect(d.marcar).not.toHaveBeenCalled()
+    }
+    expect(a.apagar).not.toHaveBeenCalled()
+  })
+  it('se apagar falha, o pedido volta a pendente', async () => {
+    const d = decisoes(excluir())
+    const a = agenda({ apagar: vi.fn(async () => { throw new Error('banco') }) })
+    expect((await confirmarPedidoDoMuse(d, a, DONO, ID, HOJE)).ok).toBe(false)
+    expect(d.desfazer).toHaveBeenCalled()
+  })
+})

@@ -22,11 +22,12 @@ async function pedido() {
   return { userId: usuario.id, nivel: data?.currentLevel === 'aal2' ? ('aal2' as const) : data?.currentLevel === 'aal1' ? ('aal1' as const) : null, agora: new Date() }
 }
 
-export async function criarChaveAcao(nome: unknown): Promise<RespostaDeCriarChave> {
+// `escopo`: "leitura" (padrão) ou "agenda". Qualquer outro valor vira "leitura" no serviço.
+export async function criarChaveAcao(nome: unknown, escopo?: unknown): Promise<RespostaDeCriarChave> {
   try {
     const p = await pedido()
     if (!p) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
-    const r = await criarChave(criarChavesRepo(criarClienteAdmin()), p, { nome }, { teste: chaveDeTeste() })
+    const r = await criarChave(criarChavesRepo(criarClienteAdmin()), p, { nome, escopo }, { teste: chaveDeTeste() })
     if (r.ok) revalidatePath('/seguranca/muse')
     return r
   } catch (e) {

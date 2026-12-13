@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { criarChaveAcao, revogarChaveAcao } from '@/app/seguranca/muse/acoes'
+import type { EscopoDaChave } from '@/lib/muse/agenda-pedidos'
 import { comLimite, mensagemDeFalha } from '@/lib/com-limite'
 
 export type AcoesDasChaves = { criar: typeof criarChaveAcao; revogar: typeof revogarChaveAcao }
@@ -13,6 +14,8 @@ export const ACOES_DAS_CHAVES: AcoesDasChaves = { criar: criarChaveAcao, revogar
 export function useChavesDoMuse(acoes: AcoesDasChaves) {
   const router = useRouter()
   const [nome, setNome] = useState('')
+  // Começa sempre em "só leitura": dar poder de agenda exige marcar de propósito.
+  const [escopo, setEscopo] = useState<EscopoDaChave>('leitura')
   const [chaveNova, setChaveNova] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -23,13 +26,14 @@ export function useChavesDoMuse(acoes: AcoesDasChaves) {
     setOcupado(true)
     setErro(null)
     try {
-      const r = await comLimite(acoes.criar(nome))
+      const r = await comLimite(acoes.criar(nome, escopo))
       if (!r.ok) {
         setErro(r.erro)
         return
       }
       setChaveNova(r.chave)
       setNome('')
+      setEscopo('leitura')
       router.refresh()
     } catch (e) {
       setErro(mensagemDeFalha(e))
@@ -60,6 +64,8 @@ export function useChavesDoMuse(acoes: AcoesDasChaves) {
   return {
     nome,
     setNome,
+    escopo,
+    setEscopo,
     chaveNova,
     esquecerChave: () => setChaveNova(null),
     confirmando,

@@ -20,6 +20,7 @@ const lerItens = cache(async (): Promise<ItensDaHome | null> => {
     usuarioId: usuario.id,
     espaco: await lerEspacoDoPedido(),
     hoje: diaDeHoje(),
+    incluirMuse: true,
   })
 })
 

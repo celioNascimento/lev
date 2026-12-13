@@ -31,22 +31,27 @@ describe('criarCompromisso', () => {
   it('para todos: convida todo mundo, menos o tablet, e quem criou também responde', async () => {
     const r = repo()
     expect(await criarCompromisso(r, 'ana', base)).toEqual({ ok: true })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Jantar', paraTodos: true }), ['ana', 'beto', 'leo'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Jantar', paraTodos: true }), ['ana', 'beto', 'leo'], undefined)
   })
   it('só adultos: convida só os adultos, inclusive quem criou', async () => {
     const r = repo()
     await criarCompromisso(r, 'ana', { ...base, soAdultos: true })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'], undefined)
   })
   it('só alguns: grava os escolhidos e quem criou, sem repetir ninguém', async () => {
     const r = repo()
     await criarCompromisso(r, 'ana', { ...base, paraTodos: false, convidados: ['leo', 'leo'] })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'leo'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'leo'], undefined)
   })
   it('só alguns, escolhendo também a si mesmo: quem criou entra uma vez só', async () => {
     const r = repo()
     await criarCompromisso(r, 'ana', { ...base, paraTodos: false, convidados: ['ana', 'beto'] })
-    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'])
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana', 'beto'], undefined)
+  })
+  it('grava a origem "muse" só quando o serviço de confirmação pede, e a pessoa que criou também responde', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraTodos: true }, 'muse')
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Jantar' }), ['ana', 'beto', 'leo'], 'muse')
   })
   it('recusa convidado de fora, o tablet, filho em surpresa e lista sem ninguém', async () => {
     const r = repo()
