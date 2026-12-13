@@ -51,9 +51,10 @@ export const naJanelaDaVespera = (agora: Agora): boolean => agora.hora >= HORA_D
 // ---- preferências ----
 
 // `casa` = avisos na hora da casa e da família (convite novo, tarefa e lembrete para você, pedido de permissão).
-export type PreferenciasDeAviso = { contas: boolean; compromissos: boolean; casa: boolean; resumo: boolean }
+// `valores` = os avisos de adulto levam o valor (hoje, nas contas a pagar). Filho e tablet nunca recebem valor.
+export type PreferenciasDeAviso = { contas: boolean; compromissos: boolean; casa: boolean; resumo: boolean; valores: boolean }
 // Sem linha guardada = tudo ligado.
-export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromissos: true, casa: true, resumo: true }
+export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromissos: true, casa: true, resumo: true, valores: true }
 
 // ---- quem recebe ----
 

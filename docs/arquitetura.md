@@ -113,7 +113,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `sugestoes_recusadas` | Saídas do extrato que a pessoa disse que não são de uma conta/mês (PK conta + mês + saída) | Ações do servidor |
 | `pagamentos_conta` | O que foi pago em cada mês (PK conta + competência; valor real, forma banco/dinheiro, gasto manual ligado) | Ações do servidor |
 | `assinaturas_push` | Celulares que ligaram o aviso das contas (endereço e chaves do Web Push; um por navegador). **Sem nenhuma permissão para o navegador**, só o servidor lê e grava | Ações do servidor e cron |
-| `avisos_preferencias` | Chaves de aviso por pessoa (`contas`, `compromissos`, `resumo`; sem linha = tudo ligado). A pessoa **lê só a própria linha**; grava só o servidor | Ações do servidor |
+| `avisos_preferencias` | Chaves de aviso por pessoa (`contas`, `compromissos`, `casa`, `resumo`, `mostrar_valores`, `cartao`; sem linha = tudo ligado). A pessoa **lê só a própria linha**; grava só o servidor | Ações do servidor |
 | `avisos_compromissos_enviados` | Chave de cada aviso de compromisso já enviado (pessoa + chave), para não repetir. **Sem nenhuma permissão para o navegador**; sem texto do aviso; apagada depois de 7 dias | Cron |
 | `tags`, `tag_transacao` | Tags nos gastos (nome, período, "fora da média") e as compras de cada uma | Ações do servidor |
 | `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |

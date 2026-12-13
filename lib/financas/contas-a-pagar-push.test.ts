@@ -18,7 +18,7 @@ const conta = (o: Partial<ContaComCasa> & { id: string; nome: string }): ContaCo
   ...o,
 })
 const paga = (contaId: string, competencia: string): PagamentoConta => ({ contaId, competencia, valorReal: 100, pagoEm: `${competencia}-05`, forma: 'banco', transacaoId: null })
-const item = (nome: string, quando: ItemDeAviso['quando'], casaId = 'familia'): ItemDeAviso => ({ contaId: nome, casaId, nome, quando })
+const item = (nome: string, quando: ItemDeAviso['quando'], casaId = 'familia'): ItemDeAviso => ({ contaId: nome, casaId, nome, valor: 100, quando })
 
 describe('itensDeAviso', () => {
   it('avisa no dia do vencimento, na véspera e quando está atrasada', () => {
@@ -59,7 +59,7 @@ describe('itensDeAviso', () => {
 
   it('guarda a casa de cada conta', () => {
     const r = itensDeAviso([conta({ id: 'a', nome: 'A', casaId: 'pessoal-celio', dia: 10 })], [], '2026-12-10')
-    expect(r).toEqual([{ contaId: 'a', casaId: 'pessoal-celio', nome: 'A', quando: 'hoje' }])
+    expect(r).toEqual([{ contaId: 'a', casaId: 'pessoal-celio', nome: 'A', valor: 100, quando: 'hoje' }])
   })
 })
 
@@ -104,5 +104,21 @@ describe('itensDaPessoa', () => {
 
   it('quem não é de casa nenhuma não recebe nada', () => {
     expect(itensDaPessoa(todos, [])).toEqual([])
+  })
+})
+
+describe('montarAviso com valor', () => {
+  it('sem pedir valor, o aviso continua só com os nomes', () => {
+    expect(montarAviso([item('Luz', 'hoje')])?.corpo).toBe('Vence hoje: Luz')
+  })
+
+  it('com valor, cada nome leva o valor estimado', () => {
+    const itens = [{ ...item('Luz', 'hoje'), valor: 120 }, { ...item('Água', 'hoje'), valor: 80.5 }, { ...item('Aluguel', 'atrasada'), valor: 1500 }]
+    expect(montarAviso(itens, true)?.corpo).toBe('Atrasada: Aluguel R$ 1.500,00 · Vencem hoje: Água R$ 80,50, Luz R$ 120,00')
+  })
+
+  it('a mesma conta em duas casas com o mesmo valor aparece uma vez só', () => {
+    const itens = [item('Luz', 'hoje', 'familia'), item('Luz', 'hoje', 'pessoal-celio')]
+    expect(montarAviso(itens, true)?.corpo).toBe('Vence hoje: Luz R$ 100,00')
   })
 })

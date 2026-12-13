@@ -55,8 +55,8 @@ describe('compromissos', () => {
 
 describe('preferencias', () => {
   it('lê as linhas guardadas', async () => {
-    const { db } = clienteFalso({ avisos_preferencias: { data: [{ user_id: 'gih', contas: false, compromissos: true, casa: true, resumo: true }] } })
-    expect(await criarAvisosCompromissosRepo(db).preferencias()).toEqual(new Map([['gih', { contas: false, compromissos: true, casa: true, resumo: true }]]))
+    const { db } = clienteFalso({ avisos_preferencias: { data: [{ user_id: 'gih', contas: false, compromissos: true, casa: true, resumo: true, mostrar_valores: false }] } })
+    expect(await criarAvisosCompromissosRepo(db).preferencias()).toEqual(new Map([['gih', { contas: false, compromissos: true, casa: true, resumo: true, valores: false }]]))
   })
   it('sem a tabela, todo mundo usa o padrão (mapa vazio)', async () => {
     const { db } = clienteFalso({ avisos_preferencias: { error: { message: 'x', code: 'PGRST205' } } })

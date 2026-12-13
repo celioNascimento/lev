@@ -7,7 +7,7 @@ import type { RespostaAcao } from './personalizacao'
 
 export type ChaveDeAviso = keyof PreferenciasDeAviso
 
-export const CHAVES_DE_AVISO: readonly ChaveDeAviso[] = ['contas', 'compromissos', 'casa', 'resumo']
+export const CHAVES_DE_AVISO: readonly ChaveDeAviso[] = ['contas', 'compromissos', 'casa', 'resumo', 'valores']
 
 export interface AvisosPreferenciasRepo {
   // Só a linha da própria pessoa (RLS). Nulo = sem linha guardada.
@@ -16,7 +16,7 @@ export interface AvisosPreferenciasRepo {
   gravar(userId: string, chave: ChaveDeAviso, valor: boolean): Promise<void>
 }
 
-// Quais chaves a pessoa vê: o filho não vê dinheiro, então não vê "Contas"; o tablet (só leitura) não recebe aviso.
+// Quais chaves a pessoa vê: o filho não vê dinheiro, então não vê "Contas" nem "Mostrar valores"; o tablet (só leitura) não recebe aviso.
 export function chavesDoPapel(papel: PapelQuadro): ChaveDeAviso[] {
   if (papel === 'quadro') return []
   if (papel === 'filho') return ['compromissos', 'casa', 'resumo']
