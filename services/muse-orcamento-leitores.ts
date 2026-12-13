@@ -5,7 +5,7 @@ import { deslocarMes, inicioBusca } from '@/lib/financas/periodo'
 import { montarPrevisao } from '@/lib/financas/previsao'
 import { rendaDoMes } from '@/lib/financas/validar'
 import { semPresenteOculto } from '@/lib/muse/exclusoes'
-import { acharCategoria, folhasDoMes, gastosPorCategoriaParaOMuse, impactoParaOMuse, orcamentosParaOMuse, previsaoParaOMuse, type FolhaDeGasto } from '@/lib/muse/orcamento'
+import { acharCategoria, folhasDoMes, gastosPorCategoriaParaOMuse, impactoParaOMuse, orcamentosParaOMuse, previsaoParaOMuse, type EntradaDoImpacto, type FolhaDeGasto } from '@/lib/muse/orcamento'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { lerCaixaDoMes } from './home-mes'
 import { listarCartoes, listarFaturasMes, listarTransacoes } from './financas-repo'
@@ -60,29 +60,40 @@ export async function lerPrevisaoDoMuse(admin: SupabaseClient, e: { casaId: stri
   return previsaoParaOMuse(previsoes)
 }
 
-// Quanto um valor pesa no orçamento de uma categoria num mês. O Levia faz a conta; o Muse só explica.
+// A conta do impacto, sem formato de resposta: serve ao Muse (abaixo) e à linha de custo do compromisso no app. Recebe o cliente já filtrado pelo
+// espaço da família. Lê a base UMA vez e responde a vários valores do mesmo mês; categoria que o Levia não conhece vira nulo naquela posição.
 // Mês atual ou passado: gasto e sobra de verdade (a sobra é a da aba Mês). Mês futuro: o previsto da categoria e a sobra prevista.
-export async function lerImpactoDoMuse(admin: SupabaseClient, e: { casaId: string; hoje: string; categoria: string; valor: number; mes: string }): Promise<Response | Record<string, unknown>> {
-  const db = comFiltroDeEspaco(admin, [e.casaId])
+// O presente oculto sai antes de qualquer soma, para o Muse e para o app (Orçamentos também o deixa de fora).
+export async function calcularEntradasDoImpacto(db: Db, e: { hoje: string; mes: string; itens: { categoria: string; valor: number }[] }): Promise<(EntradaDoImpacto | null)[]> {
   const mesAtual = e.hoje.slice(0, 7)
-  const futuro = e.mes > mesAtual
 
-  if (futuro) {
+  if (e.mes > mesAtual) {
     const b = await lerBaseDaPrevisao(db, e.hoje)
     const orcamentos = await listarOrcamentos(db)
-    const grupo = acharCategoria(e.categoria, [...Object.keys(orcamentos), ...b.grupos, ...GRUPOS])
-    if (!grupo) return categoriaDesconhecida()
     const previsao = montarPrevisao(b.transacoes, e.mes, b.mesAtual, b.regras, rendaDoMes(b.rendas, e.mes), b.config, [])
-    const gasto = previsao.porGrupo.find((l) => l.grupo === grupo)?.total ?? 0
-    return impactoParaOMuse({ categoria: grupo, mes: e.mes, valor: e.valor, teto: orcamentos[grupo] > 0 ? orcamentos[grupo] : null, gasto, sobraDoMes: previsao.sobraPrevista })
+    return e.itens.map((i) => {
+      const grupo = acharCategoria(i.categoria, [...Object.keys(orcamentos), ...b.grupos, ...GRUPOS])
+      if (!grupo) return null
+      const gasto = previsao.porGrupo.find((l) => l.grupo === grupo)?.total ?? 0
+      return { categoria: grupo, mes: e.mes, valor: i.valor, teto: orcamentos[grupo] > 0 ? orcamentos[grupo] : null, gasto, sobraDoMes: previsao.sobraPrevista }
+    })
   }
 
   const [base, orcamentos, caixa] = await Promise.all([lerBase(db, e.mes), listarOrcamentos(db), lerCaixaDoMes(db, e.mes, e.hoje, semPresenteOculto)])
   const folhas: FolhaDeGasto[] = folhasDoMes(base.transacoes, e.mes, base.regras)
-  const grupo = acharCategoria(e.categoria, [...Object.keys(orcamentos), ...base.grupos, ...folhas.map((f) => f.grupo), ...GRUPOS])
-  if (!grupo) return categoriaDesconhecida()
-  const gasto = folhas.filter((f) => f.grupo === grupo).reduce((s, f) => s + f.total, 0)
-  return impactoParaOMuse({ categoria: grupo, mes: e.mes, valor: e.valor, teto: orcamentos[grupo] > 0 ? orcamentos[grupo] : null, gasto, sobraDoMes: caixa.sobrou })
+  return e.itens.map((i) => {
+    const grupo = acharCategoria(i.categoria, [...Object.keys(orcamentos), ...base.grupos, ...folhas.map((f) => f.grupo), ...GRUPOS])
+    if (!grupo) return null
+    const gasto = folhas.filter((f) => f.grupo === grupo).reduce((s, f) => s + f.total, 0)
+    return { categoria: grupo, mes: e.mes, valor: i.valor, teto: orcamentos[grupo] > 0 ? orcamentos[grupo] : null, gasto, sobraDoMes: caixa.sobrou }
+  })
+}
+
+// Quanto um valor pesa no orçamento de uma categoria num mês. O Levia faz a conta; o Muse só explica.
+export async function lerImpactoDoMuse(admin: SupabaseClient, e: { casaId: string; hoje: string; categoria: string; valor: number; mes: string }): Promise<Response | Record<string, unknown>> {
+  const db = comFiltroDeEspaco(admin, [e.casaId])
+  const [entrada] = await calcularEntradasDoImpacto(db, { hoje: e.hoje, mes: e.mes, itens: [{ categoria: e.categoria, valor: e.valor }] })
+  return entrada ? impactoParaOMuse(entrada) : categoriaDesconhecida()
 }
 
 // Nome que o Levia não conhece (provável erro de digitação): 404 com um detalhe fixo, sem dado de ninguém.

@@ -87,6 +87,7 @@ export const TABELAS_DO_MEU: TabelaDaCasa[] = [
   // Quadro
   T('quadro_compras', 'Lista de compras', 'quadro'),
   T('quadro_compromissos', 'Compromissos', 'quadro'),
+  T('quadro_compromisso_custos', 'Custo previsto dos compromissos', 'dinheiro', ['compromisso_id']),
   T('quadro_convites', 'Respostas a compromissos', 'quadro'),
   T('quadro_lembretes', 'Lembretes', 'quadro'),
   T('quadro_pedidos', 'Pedidos de permissão', 'quadro'),

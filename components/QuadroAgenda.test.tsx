@@ -6,7 +6,7 @@ import { QuadroAgenda } from './QuadroAgenda'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/quadro/acoes', () => ({ criarCompromissoAcao: vi.fn(), editarCompromissoAcao: vi.fn(), responderConviteAcao: vi.fn(), apagarCompromissoAcao: vi.fn() }))
+vi.mock('@/app/quadro/acoes', () => ({ criarCompromissoAcao: vi.fn(), editarCompromissoAcao: vi.fn(), responderConviteAcao: vi.fn(), apagarCompromissoAcao: vi.fn(), salvarCustoAcao: vi.fn() }))
 
 const HOJE = '2026-12-04'
 const MEMBROS: Membro[] = [
@@ -38,6 +38,17 @@ describe('QuadroAgenda', () => {
     expect(screen.getByText('via Muse')).toBeTruthy()
     rerender(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
     expect(screen.queryByText('via Muse')).toBeNull()
+  })
+
+  it('adulto vê o campo de custo; filho e tablet nunca veem o dinheiro, mesmo que os dados cheguem', () => {
+    const custos = [{ compromissoId: 'c1', valor: 90, categoria: 'Lazer' }]
+    const { rerender } = render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} custos={custos} categorias={['Lazer']} />)
+    expect(screen.getByText(/Custo previsto: R\$\s?90,00/)).toBeTruthy()
+    for (const papel of ['filho', 'quadro'] as const) {
+      rerender(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="leo" papel={papel} hoje={HOJE} acoes={acoes()} custos={custos} categorias={['Lazer']} />)
+      expect(screen.queryByText(/Custo previsto/)).toBeNull()
+      expect(screen.queryByText(/Informar custo/)).toBeNull()
+    }
   })
 
   it('quem foi convidado responde com um toque', async () => {
