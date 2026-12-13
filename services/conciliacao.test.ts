@@ -7,7 +7,7 @@ const herda = { categoria: 1, observacao: 0, tags: 0, ajustes: 0, fatura: 0, pro
 
 function repoFalso(sobre: Partial<ConciliacaoRepo> = {}): ConciliacaoRepo {
   return {
-    obterCasaId: vi.fn().mockResolvedValue('casa-1'),
+    casaDoManual: vi.fn().mockResolvedValue('casa-1'),
     parValido: vi.fn().mockResolvedValue(true),
     consolidar: vi.fn().mockResolvedValue({ ok: true, executado: true, herda }),
     recusar: vi.fn().mockResolvedValue(undefined),
@@ -29,12 +29,12 @@ describe('consolidarPar', () => {
       const r = await consolidarPar(repo, e)
       expect(r).toMatchObject({ ok: false, codigo: 'invalido:lancamentos' })
     }
-    expect(repo.obterCasaId).not.toHaveBeenCalled()
+    expect(repo.casaDoManual).not.toHaveBeenCalled()
     expect(repo.consolidar).not.toHaveBeenCalled()
   })
 
   it('sem acesso à casa, não faz nada', async () => {
-    const repo = repoFalso({ obterCasaId: vi.fn().mockResolvedValue(null) })
+    const repo = repoFalso({ casaDoManual: vi.fn().mockResolvedValue(null) })
     expect(await consolidarPar(repo, { manualId: M, bancoId: B })).toEqual({ ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' })
     expect(repo.consolidar).not.toHaveBeenCalled()
   })
@@ -83,7 +83,7 @@ describe('recusarPar', () => {
     const r2 = repoFalso()
     expect((await recusarPar(r2, { manualId: 'x', bancoId: B })).ok).toBe(false)
     expect(r2.recusar).not.toHaveBeenCalled()
-    const r3 = repoFalso({ obterCasaId: vi.fn().mockResolvedValue(null) })
+    const r3 = repoFalso({ casaDoManual: vi.fn().mockResolvedValue(null) })
     expect((await recusarPar(r3, { manualId: M, bancoId: B })).ok).toBe(false)
     expect(r3.recusar).not.toHaveBeenCalled()
   })
@@ -96,14 +96,13 @@ describe('recusarPar', () => {
 })
 
 describe('lerLigacoes', () => {
-  it('devolve o que o repositório leu para a casa', async () => {
+  it('devolve o que o repositório leu', async () => {
     const repo = repoFalso()
     expect(await lerLigacoes(repo)).toEqual({ recusados: [{ manualId: M, bancoId: B }], bancoLigados: ['x'], manuaisLigados: ['y'] })
-    expect(repo.ligacoes).toHaveBeenCalledWith('casa-1')
+    expect(repo.ligacoes).toHaveBeenCalled()
   })
-  it('sem casa ou com falha, volta vazio (a tela abre sem as ligações)', async () => {
+  it('com falha, volta vazio (a tela abre sem as ligações)', async () => {
     const vazio = { recusados: [], bancoLigados: [], manuaisLigados: [] }
-    expect(await lerLigacoes(repoFalso({ obterCasaId: vi.fn().mockResolvedValue(null) }))).toEqual(vazio)
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(await lerLigacoes(repoFalso({ ligacoes: vi.fn().mockRejectedValue(new Error('x')) }))).toEqual(vazio)
     spy.mockRestore()

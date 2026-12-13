@@ -7,12 +7,14 @@ import { unstable_rethrow } from 'next/navigation'
 import type { Espaco } from '@/lib/espaco/espaco'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { DIAS_DA_SEMANA, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
-import { itensDeAgenda, itensDeAniversarios, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
+import { itensDeAgenda, itensDeAniversarios, itensDeConciliacao, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { montarVencimentos, type VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
 import { lerDatasDaGestao } from '@/services/datas-familia'
 import { criarDatasGestaoRepo } from '@/services/datas-familia-repo'
+import { criarConciliacaoRepo } from '@/services/conciliacao-repo'
+import { paresSuspeitosDaConferencia } from '@/services/conciliacao-pares'
 import { listarContasAPagar, listarPagamentosConta } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas } from '@/services/financas-repo'
 import { listarConfigCartao } from '@/services/personalizacao-repo'
@@ -72,6 +74,12 @@ async function dasFaturas(db: SupabaseClient, hoje: string): Promise<ItemAtencao
   const pendentes = faturasParaConfirmar({ cartoes, casa, porCartao, faturas, pagas, hoje })
   const nomes = Object.fromEntries(cartoes.flatMap((c) => (c.id ? [[c.id, c.nome]] : [])))
   return itensDeFaturas({ pendentes, nomes, hoje })
+}
+
+// Lançamentos à mão que o banco parece ter trazido também: só a contagem, o detalhe está na Conferência.
+async function dosPares(db: SupabaseClient, admin: SupabaseClient, hoje: string): Promise<ItemAtencao[]> {
+  const pares = await paresSuspeitosDaConferencia(db, criarConciliacaoRepo(db, admin))
+  return itensDeConciliacao({ pares: pares.length, hoje })
 }
 
 // Veículos de cada um dos ativos e a CNH (que é da pessoa: aparece em Meu e em Tudo, nunca só na Família).
@@ -137,7 +145,7 @@ export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, inclui
   const papel: PapelQuadro = (await papelDaPessoa(db, usuarioId)) ?? 'adulto'
   const adulto = papel === 'adulto'
 
-  const [fora, contas, faturas, veiculos, quadro, aniversarios, muse] = await Promise.all([
+  const [fora, contas, faturas, veiculos, quadro, aniversarios, muse, pares] = await Promise.all([
     lerFontesFora(criarFaixaRepo(dbSemFiltro, admin, usuarioId), papel),
     adulto ? tentar('contas a pagar', () => dasContas(db, hoje)) : [],
     adulto ? tentar('faturas', () => dasFaturas(db, hoje)) : [],
@@ -145,6 +153,7 @@ export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, inclui
     tentar('quadro', () => doQuadro(dbSemFiltro, usuarioId, hoje)),
     tentar('aniversários', () => dosAniversarios(dbSemFiltro, admin, usuarioId, hoje)),
     adulto && incluirMuse ? tentar('pedidos do Muse', () => dosPedidosDoMuse(admin, usuarioId, hoje)) : [],
+    adulto ? tentar('lançamentos repetidos', () => dosPares(db, admin, hoje)) : [],
   ])
-  return { itens: [...contas, ...faturas, ...veiculos, ...quadro, ...aniversarios, ...muse], hoje, fora, papel }
+  return { itens: [...contas, ...faturas, ...veiculos, ...quadro, ...aniversarios, ...muse, ...pares], hoje, fora, papel }
 }
