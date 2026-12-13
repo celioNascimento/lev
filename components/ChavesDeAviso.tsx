@@ -7,7 +7,7 @@ import type { PreferenciasDeAviso } from '@/lib/quadro/avisos-compromissos'
 import { type ChaveDeAviso } from '@/services/avisos-preferencias'
 
 const TEXTOS: Record<ChaveDeAviso, { titulo: string; descricao: string }> = {
-  contas: { titulo: 'Contas a pagar', descricao: 'Às 8h, as contas que vencem amanhã, vencem hoje ou estão atrasadas. Só adultos recebem.' },
+  contas: { titulo: 'Contas a pagar', descricao: 'Às 8h, as contas que vencem amanhã, vencem hoje ou estão atrasadas. Também avisa os vencimentos de veículo (IPVA, licenciamento, seguro) que ainda não viraram conta: 30 e 7 dias antes no resumo, e véspera, dia e atraso em aviso próprio. Só adultos recebem.' },
   compromissos: { titulo: 'Compromissos', descricao: 'Um aviso 1 hora antes e outro na véspera, às 20h (só para compromissos até as 10h). Quem começa entre 8h e 9h fica só no resumo da manhã.' },
   resumo: { titulo: 'Resumo da manhã', descricao: 'Os compromissos do dia dentro do aviso único das 8h, junto com as contas.' },
   casa: { titulo: 'Casa e família', descricao: 'Na hora: convite novo, tarefa ou lembrete para você e pedidos de permissão dos filhos. O prazo de tarefas e lembretes também entra no resumo das 8h.' },

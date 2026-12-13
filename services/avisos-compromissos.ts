@@ -87,7 +87,7 @@ export async function enviarAvisosDeCompromissos(repo: AvisosCompromissosRepo, a
 // O que entra no aviso das 8h, além das contas: os compromissos do dia de cada pessoa (só de quem não desligou o resumo),
 // tarefas e lembretes do dia e atrasados (só de quem mantém ligadas "Casa e família" e o resumo) e quem desligou as contas
 // (para o aviso das 8h não levar contas a quem não quer).
-export type ExtrasDoResumo = { itens: Map<string, ItemDoAviso[]>; contasDesligadas: Set<string>; valoresDesligados: Set<string>; casa: Map<string, ItensDaCasa>; cartao?: Map<string, string[]> }
+export type ExtrasDoResumo = { itens: Map<string, ItemDoAviso[]>; contasDesligadas: Set<string>; valoresDesligados: Set<string>; casa: Map<string, ItensDaCasa>; cartao?: Map<string, string[]>; vencimentos?: Map<string, string[]> }
 
 export async function montarExtrasDoResumo(repo: Pick<AvisosCompromissosRepo, 'compromissos' | 'preferencias'>, hoje: string, repoCasa?: AvisosCasaRepo): Promise<ExtrasDoResumo> {
   const [lista, preferencias] = await Promise.all([repo.compromissos(hoje, hoje), repo.preferencias()])

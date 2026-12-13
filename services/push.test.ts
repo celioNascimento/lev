@@ -41,6 +41,15 @@ describe('enviarAvisosDeContas', () => {
     expect(r).toMatchObject({ pessoas: 1, enviados: 1 })
   })
 
+  it('só vencimento de veículo no resumo: manda o aviso mesmo sem contas, só para quem tem frases', async () => {
+    const enviadas: [string, string][] = []
+    const enviar: Enviar = async (a, aviso) => { enviadas.push([a.userId, aviso.corpo]); return 'ok' }
+    const extras = { itens: new Map(), contasDesligadas: new Set<string>(), valoresDesligados: new Set<string>(), vencimentos: new Map([['celio', ['IPVA · Gol vence em 7 dias']]]) }
+    const r = await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-03', extras)
+    expect(enviadas).toEqual([['celio', 'Vencimentos: IPVA · Gol vence em 7 dias']])
+    expect(r).toMatchObject({ pessoas: 1, enviados: 1 })
+  })
+
   it('sem nada para avisar, nem consulta membros e assinaturas nem envia', async () => {
     const membros = vi.fn(async () => [])
     const assinaturas = vi.fn(async () => [])

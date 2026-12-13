@@ -156,6 +156,13 @@ describe('resumo da manhã', () => {
     expect(montarResumoDaManha([], contas, null, ['Conferir lançamentos (2)'])!.corpo).toBe('Cartão: Conferir lançamentos (2) · Vence hoje: Luz')
     expect(montarResumoDaManha([], contas, null, [])).toBe(contas)
   })
+  it('vencimentos: entram no mesmo aviso depois do cartão, e sozinhos viram "Seu dia"', () => {
+    const contas = { titulo: 'Contas a pagar', corpo: 'Vence hoje: Luz', url: '/contas/pagar', tag: 'contas' }
+    const venc = ['IPVA · Gol vence em 7 dias']
+    expect(montarResumoDaManha([], contas, null, ['Conferir lançamentos (2)'], venc)!.corpo).toBe('Cartão: Conferir lançamentos (2) · Vencimentos: IPVA · Gol vence em 7 dias · Vence hoje: Luz')
+    expect(montarResumoDaManha([], null, null, [], venc)).toMatchObject({ titulo: 'Seu dia', corpo: 'Vencimentos: IPVA · Gol vence em 7 dias' })
+    expect(montarResumoDaManha([], contas, null, [], [])).toBe(contas)
+  })
   it('mostra 3 e resume o resto', () => {
     const itens = ['A', 'B', 'C', 'D', 'E'].map((t, i) => ({ titulo: t, hora: `1${i}:00` }))
     expect(montarResumoDaManha(itens, null)!.corpo).toBe('Hoje: A 10h, B 11h, C 12h e mais 2')
