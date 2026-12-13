@@ -10,7 +10,7 @@ vi.mock('@/app/seguranca/muse/acoes', () => ({ criarChaveAcao: vi.fn(), revogarC
 
 const CHAVE = 'lev_muse_ABCDEFghijklmnopqrstuvwxyz0123456789_-ABCDE'
 const acoes = (criar: unknown = { ok: true, chave: CHAVE, item: {} }, revogar: unknown = { ok: true }) => ({ criar: vi.fn(async () => criar), revogar: vi.fn(async () => revogar) }) as unknown as AcoesDasChaves & { criar: ReturnType<typeof vi.fn>; revogar: ReturnType<typeof vi.fn> }
-const chave = (extra: Partial<ChaveNaLista> = {}): ChaveNaLista => ({ id: 'k1', nome: 'Muse do Célio', prefixo: 'lev_muse_a1B2c3', criadaEm: '2026-12-12T15:00:00Z', expiraEm: '2027-01-11T15:00:00Z', ultimoUsoEm: null, estado: 'ativa', ...extra })
+const chave = (extra: Partial<ChaveNaLista> = {}): ChaveNaLista => ({ id: 'k1', nome: 'Muse do Célio', prefixo: 'lev_muse_a1B2c3', escopo: 'leitura', criadaEm: '2026-12-12T15:00:00Z', expiraEm: '2027-01-11T15:00:00Z', ultimoUsoEm: null, estado: 'ativa', ...extra })
 const URL_DOC = 'https://levia.exemplo/api/muse/openapi'
 
 beforeEach(() => refresh.mockReset())

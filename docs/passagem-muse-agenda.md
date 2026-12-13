@@ -24,7 +24,7 @@ A **chave do Muse nunca escreve no Quadro**: só grava um *pedido pendente*. Que
 ## O que a PR 1 já entrega (`lib/muse/agenda-pedidos.ts`)
 Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor vira leitura), validade de 24 h, limites (`podeCriarPedido`), validação dos pedidos de criar e excluir, `podeExcluirPeloMuse`, situação do pedido (`situacaoDoPedido`: dado ilegível ou decisão estranha vira expirado), quem decide (`podeDecidirPedido`: só o dono, adulto, com 2º fator, pendente) e pedido repetido (`acharPedidoIgual`). Tudo falha fechada. `INVISIVEIS` passou a ser exportado de `lib/muse/chave.ts`.
 
-## Rotas previstas (PR 3; só chave com escopo "agenda", chave só leitura recebe 403)
+## Rotas (PR 3, feitas; só chave com escopo "agenda", chave só leitura recebe 403 `chave-sem-escopo`)
 | Rota | O que faz |
 |---|---|
 | `POST /api/muse/agenda/pedidos` | propõe criar (`titulo`, `dia` AAAA-MM-DD, `horaInicio`, `horaFim`, `local`) |
@@ -32,16 +32,24 @@ Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor v
 | `POST /api/muse/agenda/pedidos-exclusao` | propõe excluir (`compromissoId`) |
 | `GET /api/muse/agenda/pedidos/{id}` | situação: pendente, confirmado, recusado, expirado |
 
-## Dados previstos (PR 2; migration só criada, NÃO aplicada, só com "pode aplicar" do Célio, primeiro na homologação)
+## Dados (PR 2; migration `20261212240000_muse_agenda.sql` APLICADA na homologação em 12/12 com "pode aplicar" do Célio)
 - `chaves_muse.escopo` (`leitura` | `agenda`, padrão `leitura`).
 - `quadro_compromissos.origem` (nulo ou `muse`). **Altera tabela existente.**
 - `muse_pedidos` (RLS ligado, a chave só insere; o dono lê e decide pelo app): `id`, `chave_id`, `user_id`, `casa_id`, `acao`, dados do compromisso ou `compromisso_id`, `criado_em`, `expira_em`, `decidido_em`, `decisao`. Sem IP. Decidido ou expirado é apagado em 30 dias (`RETENCAO_PEDIDO_DIAS`).
+
+## Como as rotas respondem (PR 3)
+- `POST` criar: 201 pedido novo; 200 se já existe pedido igual pendente (devolve o existente); 400 `pedido-invalido` com `detalhe` fixo; 429 `limite-de-pedidos` (5 pendentes ou 10 na última hora). Corpo até 4 KB, só os campos permitidos.
+- `POST` excluir: 404 `nao-encontrado` igual para compromisso inexistente, de outra casa ou criado no app (não revela qual).
+- `GET pedidos/{id}`: só pedido da própria chave; outro caso = 404.
+- Quem manda são sempre a chave, a pessoa e a casa da chave; nunca o corpo. A chave nunca grava no Quadro.
+- Arquivos: `services/muse-pedidos.ts` (regras), `services/muse-pedidos-repo.ts` (banco, cliente de serviço), `services/muse-rotas.ts` (escopo e corpo), `app/api/muse/agenda/*`. `muse_pedidos` entra em "Meus dados" (`lib/privacidade/exportacao.ts`, grupo conta).
+- Limite de pendentes não é atômico (duas chamadas simultâneas podem passar de 5 por 1 ou 2); aceito, pois o dono confirma tudo.
 
 ## Telas previstas (PR 4)
 Gerar chave com escopo e aviso "O Muse só propõe. Nada entra na agenda sem você confirmar."; lista **Pedidos do Muse** (Configurações > Muse); pedido pendente na faixa de urgência da home só para o dono da chave; selo "via Muse" no Quadro.
 
 ## Plano de PRs (empilhadas; Célio faz o merge)
-1. **Regras puras com testes (feito).** 2. Migration (criada, não aplicada) + serviço e repositório. 3. Rotas, lista branca e OpenAPI. 4. Telas. 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
+1. **Regras puras com testes (feito).** 2. Migration (aplicada na homologação). 3. **Serviço, rotas, lista branca, OpenAPI e escolha de escopo na chave (feito; sem tela ainda).** 4. Telas (inclui escolher o escopo ao gerar a chave, confirmar/recusar e gravar `origem='muse'`). 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
 
 ## Em aberto
 - [ ] Editar compromisso pelo Muse: fora desta etapa (só criar e excluir).

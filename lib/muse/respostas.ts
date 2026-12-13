@@ -9,6 +9,7 @@ import { itensDeAniversarios } from '@/lib/home/fontes'
 import type { DataDaFamilia } from '@/lib/familia/datas'
 import type { Lembrete } from '@/lib/quadro/lembretes'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite } from '@/lib/quadro/agenda'
+import { situacaoDoPedido, type DecisaoDoPedido } from './agenda-pedidos'
 import { filtrarAtencao } from './exclusoes'
 import { aplicarListaBranca, aplicarListaBrancaEmLista } from './lista-branca'
 
@@ -126,3 +127,26 @@ export function atencaoParaOMuse(e: {
   const todos = filtrarAtencao([...itensDeContas(e), ...deAgenda, ...deTarefas, ...deLembretes, ...deAniversarios], adultos)
   return aplicarListaBrancaEmLista('atencao', ordenarPorUrgencia(todos).map((i) => ({ id: i.id, fonte: i.fonte, titulo: i.titulo, detalhe: i.detalhe, dia: i.dia, hora: i.hora, urgente: ehUrgente(i, e.hoje) })))
 }
+
+// ---- pedidos de agenda (propor criar e excluir compromisso) ----
+
+export type PedidoDeAgenda = {
+  id: string
+  acao: 'criar' | 'excluir'
+  titulo: string | null
+  dia: string | null
+  horaInicio: string | null
+  horaFim: string | null
+  local: string | null
+  compromissoId: string | null
+  expiraEm: string
+  decisao: DecisaoDoPedido | null
+}
+
+// O que o Muse vê do próprio pedido: o que ele mandou e a situação (pendente, confirmado, recusado ou expirado).
+export function pedidoParaOMuse(p: PedidoDeAgenda, agora: Date): Record<string, unknown> {
+  return aplicarListaBranca('pedido', { ...p, situacao: situacaoDoPedido({ expiraEm: p.expiraEm, decisao: p.decisao }, agora) })
+}
+
+export const criadosParaOMuse = (itens: readonly { id: string; titulo: string; dia: string; horaInicio: string | null }[]): Record<string, unknown>[] => aplicarListaBrancaEmLista('criados-pelo-muse', itens)
+

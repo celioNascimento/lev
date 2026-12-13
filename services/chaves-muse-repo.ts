@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { escopoDaChave } from '@/lib/muse/agenda-pedidos'
 import type { ChavesRepo, LinhaDaChave, PapelDaPessoa } from './chaves-muse'
 
 // Tudo aqui usa o cliente de SERVIÇO: a tabela `chaves_muse` não tem política para o navegador. Quem chama confere o login
 // (ou o hash da chave) antes e passa o id da sessão/da chave, nunca o do pedido.
 
-const COLUNAS = 'id, user_id, casa_id, nome, prefixo, hash, criada_em, expira_em, ultimo_uso_em, revogada_em'
+const COLUNAS = 'id, user_id, casa_id, nome, prefixo, hash, escopo, criada_em, expira_em, ultimo_uso_em, revogada_em'
 
 type Linha = {
   id: string
@@ -13,6 +14,7 @@ type Linha = {
   nome: string
   prefixo: string
   hash: string
+  escopo: string
   criada_em: string
   expira_em: string
   ultimo_uso_em: string | null
@@ -26,6 +28,8 @@ const paraLinha = (l: Linha): LinhaDaChave => ({
   nome: l.nome,
   prefixo: l.prefixo,
   hash: l.hash,
+  // Valor desconhecido vira "leitura": a chave nunca ganha poder por engano.
+  escopo: escopoDaChave(l.escopo),
   criadaEm: l.criada_em,
   expiraEm: l.expira_em,
   ultimoUsoEm: l.ultimo_uso_em,
@@ -58,7 +62,7 @@ export function criarChavesRepo(db: SupabaseClient): ChavesRepo {
     },
 
     async criar(dados) {
-      const { error } = await db.from('chaves_muse').insert({ user_id: dados.userId, casa_id: dados.casaId, nome: dados.nome, prefixo: dados.prefixo, hash: dados.hash, expira_em: dados.expiraEm })
+      const { error } = await db.from('chaves_muse').insert({ user_id: dados.userId, casa_id: dados.casaId, nome: dados.nome, prefixo: dados.prefixo, hash: dados.hash, escopo: dados.escopo, expira_em: dados.expiraEm })
       if (error) falha('criar a chave', error)
     },
 
