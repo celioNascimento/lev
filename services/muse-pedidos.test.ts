@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
-import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporCriarCompromisso, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
+import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -16,16 +16,17 @@ function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromis
     contarDesde: async () => o.naHora ?? 0,
     criar: async (d) => {
       criados.push(d)
-      return { id: 'novo', acao: d.acao, titulo: d.dados?.titulo ?? null, dia: d.dados?.dia ?? null, horaInicio: d.dados?.horaInicio ?? null, horaFim: d.dados?.horaFim ?? null, local: d.dados?.local ?? null, compromissoId: d.compromissoId, expiraEm: d.expiraEm, decisao: null }
+      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.dados?.dia ?? null, horaInicio: d.dados?.horaInicio ?? null, horaFim: d.dados?.horaFim ?? null, local: d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? null, grupo: d.conta?.grupo ?? null, sub: d.conta?.sub ?? null, expiraEm: d.expiraEm, decisao: null }
     },
     porId: async (chaveId, id) => (chaveId === 'k1' ? (o.pedidos ?? []).find((p) => p.id === id) ?? null : null),
     compromissosDoMuse: async () => [{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }],
     compromissoDaCasa: async (_c, id) => o.compromissos?.[id] ?? null,
+    categoriasDaCasa: async () => ({ grupos: ['Lazer', 'Moradia', 'Saúde'], regras: [{ grupo: 'Lazer', sub: 'Cinema' }] }),
   }
   return { repo, criados }
 }
 
-const pendente = (p: Partial<PedidoDeAgenda> = {}): PedidoDeAgenda => ({ id: ID_PEDIDO, acao: 'criar', titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00', horaFim: null, local: null, compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z', decisao: null, ...p })
+const pendente = (p: Partial<PedidoDeAgenda> = {}): PedidoDeAgenda => ({ id: ID_PEDIDO, acao: 'criar', titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00', horaFim: null, local: null, compromissoId: null, valor: null, grupo: null, sub: null, expiraEm: '2026-12-13T15:00:00.000Z', decisao: null, ...p })
 
 describe('proporCriarCompromisso', () => {
   it('cria o pedido pendente com a chave, a pessoa e a casa da chave, validade de 24 h, e responde só o que a lista branca deixa', async () => {
@@ -36,7 +37,7 @@ describe('proporCriarCompromisso', () => {
     expect(criados[0]).toMatchObject({ chaveId: 'k1', userId: 'celio', casaId: 'casa', acao: 'criar', compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z' })
     if (r.ok) {
       expect(r.pedido.situacao).toBe('pendente')
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'horaFim', 'horaInicio', 'id', 'local', 'situacao', 'titulo'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'situacao', 'sub', 'titulo', 'valor'])
     }
   })
   it('pedido inválido (dia passado, campo a mais) = 400 com detalhe e nada criado', async () => {
@@ -114,5 +115,58 @@ describe('lerSituacaoDoPedido e listarCriadosPeloMuse', () => {
   it('lista os criados pelo Muse só com id, título, dia e hora', async () => {
     const { repo } = repoFalso()
     expect(await listarCriadosPeloMuse(repo, CTX, HOJE)).toEqual([{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }])
+  })
+})
+
+describe('proporContaAPagar', () => {
+  const corpo = { nome: 'Ingresso cinema', valor: 80, vencimento: '2026-12-18', grupo: 'lazer', sub: 'cinema' }
+  it('cria o pedido pendente com a chave, a pessoa e a casa da chave, nomes oficiais e validade de 24 h', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporContaAPagar(repo, CTX, corpo, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados).toHaveLength(1)
+    expect(criados[0]).toMatchObject({ chaveId: 'k1', userId: 'celio', casaId: 'casa', acao: 'conta', dados: null, compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z' })
+    expect(criados[0].conta).toEqual({ nome: 'Ingresso cinema', valor: 80, vencimento: '2026-12-18', grupo: 'Lazer', sub: 'Cinema' })
+    if (r.ok) {
+      expect(r.pedido).toMatchObject({ acao: 'conta', situacao: 'pendente', titulo: 'Ingresso cinema', dia: '2026-12-18', valor: 80, grupo: 'Lazer', sub: 'Cinema' })
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'situacao', 'sub', 'titulo', 'valor'])
+    }
+  })
+  it('a casa, a pessoa e a chave do corpo nunca valem (campo a mais = 400, nada criado)', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporContaAPagar(repo, CTX, { ...corpo, casaId: 'outra' }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    expect(criados).toHaveLength(0)
+  })
+  it('vencimento passado, valor em texto, categoria desconhecida e sub desconhecida = 400 com detalhe fixo e nada criado', async () => {
+    const { repo, criados } = repoFalso()
+    for (const c of [{ ...corpo, vencimento: '2026-12-01' }, { ...corpo, valor: '80' }, { ...corpo, grupo: 'Viagem' }, { ...corpo, sub: 'Teatro' }, null]) {
+      const r = await proporContaAPagar(repo, CTX, c, HOJE, AGORA)
+      expect(r).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('pedido igual já pendente devolve o existente (200) em vez de criar outro', async () => {
+    const existente = pendente({ acao: 'conta', titulo: 'Ingresso cinema', dia: '2026-12-18', horaInicio: null, valor: 80, grupo: 'Lazer', sub: 'Cinema' })
+    const { repo, criados } = repoFalso({ pendentes: [existente] })
+    const r = await proporContaAPagar(repo, CTX, corpo, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: false })
+    expect(criados).toHaveLength(0)
+  })
+  it('conta no limite de 5 pendentes ou 10 por hora (compartilhado com os compromissos) = 429', async () => {
+    const cinco = Array.from({ length: 5 }, (_, i) => pendente({ id: `p${i}`, titulo: `Outro ${i}` }))
+    expect(await proporContaAPagar(repoFalso({ pendentes: cinco }).repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 429, erro: 'limite-de-pedidos' })
+    expect(await proporContaAPagar(repoFalso({ naHora: 10 }).repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 429, erro: 'limite-de-pedidos' })
+  })
+  it('lê as categorias da casa da chave, nunca de outra', async () => {
+    const { repo } = repoFalso()
+    const vistas: string[] = []
+    const original = repo.categoriasDaCasa
+    repo.categoriasDaCasa = async (casaId) => {
+      vistas.push(casaId)
+      return original(casaId)
+    }
+    await proporContaAPagar(repo, CTX, corpo, HOJE, AGORA)
+    expect(vistas).toEqual(['casa'])
   })
 })

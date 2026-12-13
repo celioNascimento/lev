@@ -7,13 +7,18 @@ export type PedidoDoDono = {
   id: string
   userId: string
   casaId: string
-  acao: 'criar' | 'excluir'
+  acao: 'criar' | 'excluir' | 'conta'
+  // Em pedido de conta: titulo = nome da conta e dia = vencimento.
   titulo: string | null
   dia: string | null
   horaInicio: string | null
   horaFim: string | null
   local: string | null
   compromissoId: string | null
+  // Só no pedido de conta.
+  valor: number | null
+  grupo: string | null
+  sub: string | null
   criadoEm: string
   expiraEm: string
   decisao: DecisaoDoPedido | null
@@ -24,13 +29,15 @@ export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string
 
 export type PedidoNaTela = {
   id: string
-  acao: 'criar' | 'excluir'
-  // "Criar compromisso" / "Excluir compromisso".
+  acao: 'criar' | 'excluir' | 'conta'
+  // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar".
   rotulo: string
   // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
   titulo: string
   quando: string
   local: string | null
+  // Só no pedido de conta: "R$ 80,00 · Lazer › Cinema".
+  detalhe?: string | null
   // "Vence em 5 h": até quando dá para confirmar.
   validade: string
   // O que o dono precisa saber antes de tocar em Confirmar. Vazio quando não há aviso.
@@ -41,6 +48,7 @@ export type PedidoNaTela = {
 
 export const AVISO_CRIAR = 'Todos da família, inclusive os filhos, vão ver este compromisso na agenda.'
 export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
+export const AVISO_CONTA = 'Entra nas contas a pagar da família como conta avulsa, sem ligação com nenhum compromisso. Não paga nada.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -68,8 +76,26 @@ export function validadeDoPedido(expiraEm: string, agora: Date): string {
   return `Vence em ${Math.ceil(min / 60)} h`
 }
 
+const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+// Valor ilegível volta como "valor inválido" (nunca esconde o que o Muse mandou nem inventa um número).
+export const rotuloDoValor = (v: number | null): string => (v === null || !Number.isFinite(v) ? 'valor inválido' : REAIS.format(v).replace(/\u00a0/g, ' '))
+
 export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
+  if (p.acao === 'conta') {
+    return {
+      id: p.id,
+      acao: 'conta',
+      rotulo: 'Criar conta a pagar',
+      titulo: p.titulo ?? '',
+      quando: `Vence ${rotuloDoDia(p.dia ?? '')}`,
+      local: null,
+      detalhe: `${rotuloDoValor(p.valor)} · ${p.sub ? `${p.grupo ?? ''} › ${p.sub}` : (p.grupo ?? '')}`,
+      validade,
+      aviso: AVISO_CONTA,
+      podeConfirmar: true,
+    }
+  }
   if (p.acao === 'criar') {
     return {
       id: p.id,

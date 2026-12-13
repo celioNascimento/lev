@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
+import { AVISO_CONTA, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const criar = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => ({
-  id: 'p1', userId: 'u', casaId: 'c', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica Centro', compromissoId: null,
+  id: 'p1', userId: 'u', casaId: 'c', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica Centro', compromissoId: null, valor: null, grupo: null, sub: null,
   criadoEm: '2026-12-12T14:00:00Z', expiraEm: '2026-12-13T14:00:00Z', decisao: null, ...o,
 })
 const excluir = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => criar({ acao: 'excluir', titulo: null, dia: null, horaInicio: null, horaFim: null, local: null, compromissoId: 'k1', ...o })
@@ -41,5 +41,25 @@ describe('descreverPedido', () => {
     expect(descreverPedido(excluir(), null, AGORA)).toMatchObject({ aviso: AVISO_SUMIU, podeConfirmar: false })
     const doApp = descreverPedido(excluir(), alvo({ origem: null }), AGORA)
     expect(doApp).toMatchObject({ aviso: AVISO_SUMIU, podeConfirmar: false })
+  })
+})
+
+describe('descreverPedido — conta', () => {
+  const conta = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => criar({ acao: 'conta', titulo: 'Ingresso cinema', dia: '2026-12-18', horaInicio: null, horaFim: null, local: null, valor: 80, grupo: 'Lazer', sub: 'Cinema', ...o })
+  it('mostra nome, vencimento, valor e categoria, e deixa confirmar', () => {
+    const t = descreverPedido(conta(), null, AGORA)
+    expect(t).toMatchObject({ acao: 'conta', rotulo: 'Criar conta a pagar', titulo: 'Ingresso cinema', quando: 'Vence Sex 18/12', local: null, detalhe: 'R$ 80,00 · Lazer › Cinema', aviso: AVISO_CONTA, podeConfirmar: true })
+  })
+  it('sem sub mostra só a categoria', () => {
+    expect(descreverPedido(conta({ sub: null }), null, AGORA).detalhe).toBe('R$ 80,00 · Lazer')
+  })
+  it('valor ilegível volta como "valor inválido", sem inventar número', () => {
+    expect(descreverPedido(conta({ valor: null }), null, AGORA).detalhe).toBe('valor inválido · Lazer › Cinema')
+    expect(rotuloDoValor(Number.NaN)).toBe('valor inválido')
+    expect(rotuloDoValor(1234.5)).toBe('R$ 1.234,50')
+  })
+  it('o aviso diz que a conta é avulsa e que nada é pago', () => {
+    expect(AVISO_CONTA).toMatch(/avulsa/)
+    expect(AVISO_CONTA).toMatch(/Não paga nada/)
   })
 })

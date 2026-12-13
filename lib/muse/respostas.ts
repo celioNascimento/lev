@@ -132,13 +132,18 @@ export function atencaoParaOMuse(e: {
 
 export type PedidoDeAgenda = {
   id: string
-  acao: 'criar' | 'excluir'
+  acao: 'criar' | 'excluir' | 'conta'
+  // Em pedido de conta: titulo = nome da conta e dia = vencimento.
   titulo: string | null
   dia: string | null
   horaInicio: string | null
   horaFim: string | null
   local: string | null
   compromissoId: string | null
+  // Só no pedido de conta.
+  valor: number | null
+  grupo: string | null
+  sub: string | null
   expiraEm: string
   decisao: DecisaoDoPedido | null
 }

@@ -55,7 +55,7 @@ describe('ChavesDoMuse', () => {
     const a = acoes()
     render(<ChavesDoMuse chaves={[]} urlDoDocumento={URL_DOC} acoes={a} />)
     expect((screen.getByRole('radio', { name: /Só leitura/ }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getAllByText(/O Muse só propõe\. Nada entra na agenda sem você confirmar/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/O Muse só propõe\. Nada entra na agenda, nem vira conta, sem você confirmar/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('radio', { name: /Leitura e agenda/ }))
     fireEvent.change(screen.getByLabelText('Nome da chave'), { target: { value: 'Muse' } })
     fireEvent.click(screen.getByRole('button', { name: 'Gerar chave' }))

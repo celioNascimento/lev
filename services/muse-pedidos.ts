@@ -8,6 +8,7 @@ import {
   type PedidoComConteudo,
   type PedidoDeCriar,
 } from '@/lib/muse/agenda-pedidos'
+import { validarPedidoDeConta, type CategoriasConhecidas, type PedidoDeConta } from '@/lib/muse/conta-pedidos'
 import { criadosParaOMuse, pedidoParaOMuse, type PedidoDeAgenda } from '@/lib/muse/respostas'
 import { ehUuid } from '@/lib/widget/aparelhos'
 
@@ -17,7 +18,14 @@ import { ehUuid } from '@/lib/widget/aparelhos'
 
 export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
 
-export type NovoPedido = ContextoDoPedido & { acao: 'criar' | 'excluir'; dados: PedidoDeCriar | null; compromissoId: string | null; expiraEm: string }
+export type NovoPedido = ContextoDoPedido & {
+  acao: 'criar' | 'excluir' | 'conta'
+  dados: PedidoDeCriar | null
+  compromissoId: string | null
+  // Só no pedido de conta (nome vai em `titulo` e o vencimento em `dia`, no banco).
+  conta: PedidoDeConta | null
+  expiraEm: string
+}
 export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaInicio: string | null }
 
 export interface PedidosRepo {
@@ -32,6 +40,8 @@ export interface PedidosRepo {
   compromissosDoMuse(casaId: string, hoje: string): Promise<CompromissoDoMuse[]>
   // O compromisso da casa (nulo se não existe ou é de outra casa), com a origem.
   compromissoDaCasa(casaId: string, id: string): Promise<{ origem: string | null } | null>
+  // As categorias que o Levia conhece para a casa (grupos e as regras de onde vêm as subcategorias). Só para conferir o pedido de conta.
+  categoriasDaCasa(casaId: string): Promise<CategoriasConhecidas>
 }
 
 export type ResultadoDoPedido =
@@ -42,6 +52,7 @@ const UMA_HORA_MS = 60 * 60 * 1000
 
 const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
   if (p.acao === 'excluir') return p.compromissoId ? { acao: 'excluir', compromissoId: p.compromissoId } : null
+  if (p.acao === 'conta') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'conta', dados: { nome: p.titulo, valor: p.valor, vencimento: p.dia, grupo: p.grupo, sub: p.sub } } : null
   return p.titulo && p.dia ? { acao: 'criar', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local } } : null
 }
 
@@ -63,6 +74,7 @@ async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoC
     acao: novo.acao,
     dados: novo.acao === 'criar' ? novo.dados : null,
     compromissoId: novo.acao === 'excluir' ? novo.compromissoId : null,
+    conta: novo.acao === 'conta' ? novo.dados : null,
     expiraEm: expiracaoDoPedido(agora).toISOString(),
   })
   return { ok: true, criado: true, pedido: pedidoParaOMuse(criado, agora) }
@@ -72,6 +84,13 @@ export async function proporCriarCompromisso(repo: PedidosRepo, ctx: ContextoDoP
   const v = validarPedidoDeCriar(corpo, hoje)
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   return registrar(repo, ctx, { acao: 'criar', dados: v.valor }, agora)
+}
+
+// O Muse propõe uma conta a pagar avulsa. O grupo e a sub têm de existir no Levia (nome oficial é gravado); nada vira conta antes de o dono confirmar.
+export async function proporContaAPagar(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date): Promise<ResultadoDoPedido> {
+  const v = validarPedidoDeConta(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
+  if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
+  return registrar(repo, ctx, { acao: 'conta', dados: v.valor }, agora)
 }
 
 export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date): Promise<ResultadoDoPedido> {
