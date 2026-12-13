@@ -6,8 +6,8 @@ const hoje = '2026-12-04'
 const item = (id: string, fonte: ItemAtencao['fonte'], dia: string, o: Partial<ItemAtencao> = {}): ItemAtencao => ({ id, fonte, titulo: id, detalhe: '', dia, hora: null, dependeDela: false, agora: false, href: '/', icone: 'contas', ...o })
 
 describe('fontesDoPapel', () => {
-  it('adulto tem todas; filho e tablet só as do Quadro e os aniversários (sem finanças, veículos e pedidos)', () => {
-    expect(fontesDoPapel('adulto')).toEqual(['conta', 'fatura', 'agenda', 'lembrete', 'tarefa', 'pedido', 'aniversario', 'veiculo'])
+  it('adulto tem todas; filho e tablet só as do Quadro e os aniversários (sem finanças, veículos, pedidos e Muse)', () => {
+    expect(fontesDoPapel('adulto')).toEqual(['conta', 'fatura', 'agenda', 'lembrete', 'tarefa', 'pedido', 'aniversario', 'muse', 'veiculo'])
     for (const papel of ['filho', 'quadro'] as const) expect(fontesDoPapel(papel)).toEqual(['agenda', 'lembrete', 'tarefa', 'aniversario'])
   })
 })

@@ -33,6 +33,13 @@ describe('QuadroAgenda', () => {
     expect(screen.getByText(/1 vão · 0 talvez · 0 não vão · 1 sem resposta/)).toBeTruthy()
   })
 
+  it('compromisso criado pelo Muse leva o selo "via Muse"; o criado no app não', () => {
+    const { rerender } = render(<QuadroAgenda dias={dias(comp({ origem: 'muse' }))} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.getByText('via Muse')).toBeTruthy()
+    rerender(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.queryByText('via Muse')).toBeNull()
+  })
+
   it('quem foi convidado responde com um toque', async () => {
     const a = acoes()
     render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS} eu="leo" papel="filho" hoje={HOJE} acoes={a} />)

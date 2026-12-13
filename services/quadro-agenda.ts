@@ -14,7 +14,7 @@ export interface AgendaRepo {
   // Quem divide a família, com nome e papel.
   membros(casaId: string): Promise<Membro[]>
   // Cria o compromisso e os convites juntos; se os convites falham, o compromisso não fica.
-  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[]): Promise<void>
+  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[], origem?: 'muse'): Promise<void>
   // Grava a resposta no convite da própria pessoa. Falso = ela não foi convidada (ou o compromisso não é da casa dela).
   responder(casaId: string, compromissoId: string, usuarioId: string, resposta: Resposta, recado: string | null): Promise<boolean>
   compromissoDaCasa(casaId: string, id: string): Promise<boolean>
@@ -33,6 +33,8 @@ export async function criarCompromisso(
   r: AgendaRepo,
   usuarioId: string,
   e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown },
+  // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
+  origem?: 'muse',
 ): Promise<RespostaAcao> {
   const v = validarNovoCompromisso(e)
   if (!v.ok) return v
@@ -42,7 +44,7 @@ export async function criarCompromisso(
 
   const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId)
   if (!escolha.ok) return escolha
-  await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados)
+  await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados, origem)
   return { ok: true }
 }
 

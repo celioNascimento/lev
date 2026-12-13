@@ -1,0 +1,106 @@
+import { compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
+import { podeGerirChaves } from '@/lib/muse/chave'
+import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
+import { ehUuid } from '@/lib/widget/aparelhos'
+import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
+
+// Confirmar ou recusar os pedidos do Muse (docs/passagem-muse-agenda.md, PR 4).
+// Quem cria ou apaga o compromisso é o DONO da chave, com a sessão dele (adulto, senha + código), pelas mesmas funções do Quadro.
+// A chave do Muse nunca passa por aqui. O id de quem decide vem sempre da sessão, nunca do pedido.
+
+export interface DecisoesRepo {
+  // Pedidos do dono ainda sem decisão e dentro da validade, do mais antigo para o mais novo.
+  pendentes(userId: string, agora: Date): Promise<PedidoDoDono[]>
+  // Só devolve o pedido se for deste dono.
+  porId(userId: string, id: string): Promise<PedidoDoDono | null>
+  // Grava a decisão só se o pedido ainda está pendente e válido. Falso = outro chamado chegou primeiro (ou venceu).
+  marcar(id: string, userId: string, decisao: DecisaoDoPedido, agora: Date): Promise<boolean>
+  // Volta o pedido a pendente (usado quando criar ou apagar falhou depois de marcar).
+  desfazer(id: string, userId: string): Promise<void>
+  // O compromisso da casa (nulo se não existe ou é de outra casa).
+  compromisso(casaId: string, id: string): Promise<CompromissoVisto | null>
+}
+
+export type QuemDecide = { userId: string; papel: 'adulto' | 'filho' | 'quadro' | null; nivel: 'aal1' | 'aal2' | null; agora: Date }
+export type RespostaDeDecisao = { ok: true } | { ok: false; erro: string }
+
+export const ERRO_DECISAO_SEM_PERMISSAO = 'Só adultos, com o código de segurança, podem decidir os pedidos do Muse.'
+export const ERRO_DECISAO_NAO_ACHEI = 'Não encontrei este pedido. Atualize a tela e tente de novo.'
+export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça ao Muse para propor de novo.'
+export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
+export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
+export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
+export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
+
+// Os pedidos pendentes já com o texto da tela. Para pedido de excluir, lê o compromisso (falha de leitura vira "não existe").
+export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string, agora: Date): Promise<PedidoNaTela[]> {
+  const pedidos = await repo.pendentes(userId, agora)
+  return Promise.all(
+    pedidos.map(async (p) => {
+      const compromisso = p.acao === 'excluir' && p.compromissoId ? await repo.compromisso(p.casaId, p.compromissoId).catch(() => null) : null
+      return descreverPedido(p, compromisso, agora)
+    }),
+  )
+}
+
+export async function listarPedidosDoMuse(repo: DecisoesRepo, q: QuemDecide): Promise<{ ok: true; pedidos: PedidoNaTela[] } | { ok: false; erro: string }> {
+  if (!podeGerirChaves(q)) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+  return { ok: true, pedidos: await pedidosPendentesDoDono(repo, q.userId, q.agora) }
+}
+
+// Carrega o pedido e confere quem decide. Devolve o pedido ou a resposta de recusa.
+async function carregar(repo: DecisoesRepo, q: QuemDecide, id: unknown): Promise<PedidoDoDono | { ok: false; erro: string }> {
+  if (!podeGerirChaves(q)) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+  if (!ehUuid(id)) return { ok: false, erro: ERRO_DECISAO_NAO_ACHEI }
+  const p = await repo.porId(q.userId, id.toLowerCase())
+  if (!p) return { ok: false, erro: ERRO_DECISAO_NAO_ACHEI }
+  if (!podeDecidirPedido({ pedido: p, userId: q.userId, papel: q.papel, nivel: q.nivel, agora: q.agora })) {
+    return { ok: false, erro: situacaoDoPedido(p, q.agora) === 'expirado' ? ERRO_DECISAO_VENCEU : ERRO_DECISAO_JA_DECIDIDO }
+  }
+  return p
+}
+
+const falhou = (x: PedidoDoDono | { ok: false; erro: string }): x is { ok: false; erro: string } => 'ok' in x
+
+export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id: unknown): Promise<RespostaDeDecisao> {
+  const p = await carregar(repo, q, id)
+  if (falhou(p)) return p
+  return (await repo.marcar(p.id, q.userId, 'recusado', q.agora)) ? { ok: true } : { ok: false, erro: ERRO_DECISAO_JA_DECIDIDO }
+}
+
+// `hoje` é AAAA-MM-DD no fuso da família. Ordem: confere tudo, grava a decisão (só um chamado ganha), cria ou apaga como o dono e,
+// se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, q: QuemDecide, id: unknown, hoje: string): Promise<RespostaDeDecisao> {
+  const p = await carregar(repo, q, id)
+  if (falhou(p)) return p
+
+  const contexto = await agenda.contexto()
+  if (!contexto) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+  if (contexto.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+
+  // O pedido é conferido de novo aqui: o que o banco guardou não é tratado como já validado.
+  let executar: () => Promise<RespostaDeDecisao>
+  if (p.acao === 'criar') {
+    const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
+    if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
+    executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse')
+  } else {
+    const compromissoId = p.compromissoId
+    if (!compromissoId) return { ok: false, erro: ERRO_DECISAO_SUMIU }
+    const alvo = await repo.compromisso(p.casaId, compromissoId)
+    if (!alvo || !podeExcluirPeloMuse(alvo)) return { ok: false, erro: ERRO_DECISAO_SUMIU }
+    executar = () => apagarCompromisso(agenda, compromissoId)
+  }
+
+  if (!(await repo.marcar(p.id, q.userId, 'confirmado', q.agora))) return { ok: false, erro: ERRO_DECISAO_JA_DECIDIDO }
+  try {
+    const r = await executar()
+    if (r.ok) return { ok: true }
+    await repo.desfazer(p.id, q.userId).catch(() => {})
+    return r
+  } catch (e) {
+    console.error('Falha ao confirmar o pedido do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
+    await repo.desfazer(p.id, q.userId).catch(() => {})
+    return { ok: false, erro: ERRO_DECISAO_FALHA }
+  }
+}

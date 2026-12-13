@@ -82,6 +82,7 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a }: { o: O
             {c.repete !== 'nao' && repete ? ` · ${repete.rotulo.toLowerCase()}` : ''}
           </p>
           {c.soAdultos && <p className="text-sm text-lev-destaque">Só adultos</p>}
+          {c.origem === 'muse' && <p className="text-sm text-zinc-600">via Muse</p>}
         </div>
         {podeEditarCompromisso(papel) && (
           <div className="flex shrink-0 items-center">

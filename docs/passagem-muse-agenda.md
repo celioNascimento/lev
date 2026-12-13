@@ -1,6 +1,6 @@
 # Levia – passagem: Muse cria e exclui compromissos, com confirmação no Levia (12/12/2026)
 
-Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 (regras puras), PR 2 (migration, aplicada na homologação) e PR 3 (serviço, rotas, lista branca, OpenAPI e escopo da chave) prontas. Falta a tela (PR 4), a documentação LGPD (PR 5) e o teste real no Muse (PR 6).** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
+Complementa `passagem-muse.md` (leitura, na main) e `passagem-quadro-da-familia.md`. **Status: PR 1 (regras puras), PR 2 (migration, aplicada na homologação), PR 3 (serviço, rotas, lista branca, OpenAPI e escopo da chave, mesclada) e PR 4 (telas) prontas. Falta a documentação LGPD (PR 5) e o teste real no Muse (PR 6).** É a "2ª etapa" prevista em `passagem-muse.md`, só para a agenda (compromissos).
 
 ## Pedido do Célio (12/12)
 Poder **criar e excluir compromisso através do Muse**.
@@ -45,11 +45,21 @@ Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor v
 - Arquivos: `services/muse-pedidos.ts` (regras), `services/muse-pedidos-repo.ts` (banco, cliente de serviço), `services/muse-rotas.ts` (escopo e corpo), `app/api/muse/agenda/*`. `muse_pedidos` entra em "Meus dados" (`lib/privacidade/exportacao.ts`, grupo conta).
 - Limite de pendentes não é atômico (duas chamadas simultâneas podem passar de 5 por 1 ou 2); aceito, pois o dono confirma tudo.
 
-## Telas previstas (PR 4)
-Gerar chave com escopo e aviso "O Muse só propõe. Nada entra na agenda sem você confirmar."; lista **Pedidos do Muse** (Configurações > Muse); pedido pendente na faixa de urgência da home só para o dono da chave; selo "via Muse" no Quadro.
+## Telas (PR 4, feitas; sem migration)
+- **Gerar chave com escopo** (Configurações > Muse): duas opções, "Só leitura" (já marcada) e "Leitura e agenda", com o aviso "O Muse só propõe. Nada entra na agenda sem você confirmar aqui." A lista de chaves mostra o escopo de cada uma. A chave que já existia continua só leitura.
+- **Pedidos do Muse** (Configurações > Muse, acima das chaves): cada pedido mostra o texto inteiro (título, dia, hora, local), até quando vale e o aviso "Todos da família, inclusive os filhos, vão ver este compromisso" (criar) ou "O compromisso será apagado para toda a família" (excluir). Botões Confirmar e Recusar.
+- **Faixa da home:** nova fonte `muse` ("Pedidos do Muse"), só para adulto, que a pessoa pode desligar em Organizar a faixa (quem desligar ainda vê o pedido em Configurações > Muse). Entra como "pede resposta agora". **O widget Android não recebe**: `lerItensDaHome` só inclui a fonte com `incluirMuse: true`, que só a tela inicial do site passa.
+- **Selo "via Muse"** no cartão do compromisso no Quadro, para todos que veem o compromisso (sem o nome de quem confirmou).
+
+### Como confirmar e recusar (`services/muse-decisoes.ts`)
+- Só o **dono do pedido**, adulto com senha + código (`podeDecidirPedido`), pela sessão (`app/seguranca/muse/pedidos-acoes.ts`). A leitura e a gravação de `muse_pedidos` usam o cliente de serviço, sempre com o `user_id` da sessão.
+- **Confirmar criar:** confere de novo o pedido (`validarPedidoDeCriar`, dia passado recusa), confere que a casa do pedido é a casa atual, **grava a decisão antes** (só um toque ganha, condição `decisao is null` e dentro da validade) e cria com `criarCompromisso(..., 'muse')` (família toda, sem repetição, `origem = 'muse'`, o criador também responde). Se criar falhar, o pedido **volta a pendente**.
+- **Confirmar excluir:** confere que o compromisso existe, é da casa e tem `origem = 'muse'` (`podeExcluirPeloMuse`), grava a decisão e apaga com `apagarCompromisso`. Compromisso que sumiu ou foi criado no app: só dá para recusar.
+- **Recusar:** só grava `recusado`.
+- `criarCompromisso` ganhou o 4º parâmetro `origem` (`'muse'`), que só este serviço passa; a ação do navegador (`criarCompromissoAcao`) nunca o recebe.
 
 ## Plano de PRs (empilhadas; Célio faz o merge)
-1. **Regras puras com testes (feito).** 2. Migration (aplicada na homologação). 3. **Serviço, rotas, lista branca, OpenAPI e escolha de escopo na chave (feito; sem tela ainda).** 4. Telas (inclui escolher o escopo ao gerar a chave, confirmar/recusar e gravar `origem='muse'`). 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
+1. **Regras puras com testes (feito).** 2. Migration (aplicada na homologação). 3. **Serviço, rotas, lista branca, OpenAPI e escolha de escopo na chave (feito; sem tela ainda).** 4. **Telas (feito): escopo ao gerar a chave, lista de pedidos, confirmar/recusar com `origem='muse'`, fonte na faixa da home e selo.** 5. Documentação (`lgpd-inventario.md`: `muse_pedidos`, retenção; `passagem-muse.md`; `modulos.md`). 6. Teste real no Muse.
 
 ## Em aberto
 - [ ] Editar compromisso pelo Muse: fora desta etapa (só criar e excluir).

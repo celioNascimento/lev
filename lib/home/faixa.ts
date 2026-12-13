@@ -18,6 +18,7 @@ export const FONTES_DA_FAIXA: readonly FonteDaFaixa[] = [
   { id: 'tarefa', titulo: 'Tarefas', descricao: 'Tarefas atrasadas ou de hoje, e as dos filhos para conferir.', papeis: TODOS },
   { id: 'pedido', titulo: 'Pedidos dos filhos', descricao: 'Pedidos que esperam a sua resposta.', papeis: ADULTO },
   { id: 'aniversario', titulo: 'Aniversários', descricao: 'Aniversários da família no dia e, para adultos, 7 dias antes (com o lembrete de presente).', papeis: TODOS },
+  { id: 'muse', titulo: 'Pedidos do Muse', descricao: 'Compromissos que o Muse propôs criar ou excluir e esperam a sua confirmação.', papeis: ADULTO },
   { id: 'veiculo', titulo: 'Veículos e CNH', descricao: 'IPVA, licenciamento, seguro e CNH vencidos ou vencendo hoje.', papeis: ADULTO },
 ]
 

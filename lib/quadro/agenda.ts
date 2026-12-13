@@ -36,11 +36,13 @@ export type Compromisso = {
   soAdultos: boolean
   paraTodos: boolean
   criadoPor: string | null
+  // De onde veio: nulo = criado no app; 'muse' = proposto pelo Muse e confirmado por um adulto (selo "via Muse").
+  origem?: 'muse' | null
 }
 
 export type Convite = { compromissoId: string; userId: string; resposta: Resposta | null; recado: string | null }
 
-export type NovoCompromisso = Omit<Compromisso, 'id' | 'criadoPor'>
+export type NovoCompromisso = Omit<Compromisso, 'id' | 'criadoPor' | 'origem'>
 
 type Validacao<T> = { ok: true; valor: T } | { ok: false; erro: string }
 

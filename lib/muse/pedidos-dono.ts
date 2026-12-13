@@ -1,0 +1,100 @@
+// Como o dono da chave vê os pedidos do Muse (docs/passagem-muse-agenda.md, PR 4). Só regras puras: textos e formato, sem banco e sem React.
+// O pedido mostra o texto INTEIRO que o Muse mandou, porque é isso que o dono vai confirmar.
+
+import type { DecisaoDoPedido } from './agenda-pedidos'
+
+export type PedidoDoDono = {
+  id: string
+  userId: string
+  casaId: string
+  acao: 'criar' | 'excluir'
+  titulo: string | null
+  dia: string | null
+  horaInicio: string | null
+  horaFim: string | null
+  local: string | null
+  compromissoId: string | null
+  criadoEm: string
+  expiraEm: string
+  decisao: DecisaoDoPedido | null
+}
+
+// O compromisso que um pedido de excluir aponta (nulo = já não existe ou é de outra casa).
+export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string | null; horaFim: string | null; local: string | null; origem: 'muse' | null }
+
+export type PedidoNaTela = {
+  id: string
+  acao: 'criar' | 'excluir'
+  // "Criar compromisso" / "Excluir compromisso".
+  rotulo: string
+  // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
+  titulo: string
+  quando: string
+  local: string | null
+  // "Vence em 5 h": até quando dá para confirmar.
+  validade: string
+  // O que o dono precisa saber antes de tocar em Confirmar. Vazio quando não há aviso.
+  aviso: string | null
+  // Falso quando só dá para recusar (o compromisso do pedido de excluir já não existe).
+  podeConfirmar: boolean
+}
+
+export const AVISO_CRIAR = 'Todos da família, inclusive os filhos, vão ver este compromisso na agenda.'
+export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
+export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
+
+const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+// "Sex 18/12" a partir de AAAA-MM-DD. Data ilegível volta como veio (nunca esconde o que o Muse mandou).
+export function rotuloDoDia(dia: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dia)
+  if (!m) return dia
+  const t = new Date(`${dia}T12:00:00Z`)
+  if (Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== dia) return dia
+  return `${SEMANA[t.getUTCDay()]} ${m[3]}/${m[2]}`
+}
+
+export function rotuloDaHora(inicio: string | null, fim: string | null): string {
+  if (!inicio) return 'sem hora'
+  return fim ? `${inicio} às ${fim}` : inicio
+}
+
+// Quanto falta para o pedido vencer: "Vence em 5 h", "Vence em 40 min" ou "Venceu". Data ilegível conta como vencido.
+export function validadeDoPedido(expiraEm: string, agora: Date): string {
+  const t = new Date(expiraEm).getTime()
+  if (Number.isNaN(t) || t <= agora.getTime()) return 'Venceu'
+  const min = Math.ceil((t - agora.getTime()) / 60_000)
+  if (min < 60) return `Vence em ${min} min`
+  return `Vence em ${Math.ceil(min / 60)} h`
+}
+
+export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date): PedidoNaTela {
+  const validade = validadeDoPedido(p.expiraEm, agora)
+  if (p.acao === 'criar') {
+    return {
+      id: p.id,
+      acao: 'criar',
+      rotulo: 'Criar compromisso',
+      titulo: p.titulo ?? '',
+      quando: `${rotuloDoDia(p.dia ?? '')} · ${rotuloDaHora(p.horaInicio, p.horaFim)}`,
+      local: p.local,
+      validade,
+      aviso: AVISO_CRIAR,
+      podeConfirmar: true,
+    }
+  }
+  if (!compromisso || compromisso.origem !== 'muse') {
+    return { id: p.id, acao: 'excluir', rotulo: 'Excluir compromisso', titulo: compromisso?.titulo ?? 'Compromisso que não existe mais', quando: '', local: null, validade, aviso: AVISO_SUMIU, podeConfirmar: false }
+  }
+  return {
+    id: p.id,
+    acao: 'excluir',
+    rotulo: 'Excluir compromisso',
+    titulo: compromisso.titulo,
+    quando: `${rotuloDoDia(compromisso.dia)} · ${rotuloDaHora(compromisso.horaInicio, compromisso.horaFim)}`,
+    local: compromisso.local,
+    validade,
+    aviso: AVISO_EXCLUIR,
+    podeConfirmar: true,
+  }
+}
