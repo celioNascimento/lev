@@ -5,6 +5,7 @@ import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoN
 import { ehUuid } from '@/lib/widget/aparelhos'
 import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
 import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
+import { semAviso, type Avisar } from './quadro-avisos'
 
 // Confirmar ou recusar os pedidos do Muse (docs/passagem-muse-agenda.md, PR 4).
 // Quem cria ou apaga o compromisso é o DONO da chave, com a sessão dele (adulto, senha + código), pelas mesmas funções do Quadro.
@@ -80,8 +81,9 @@ export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id:
 
 // `hoje` é AAAA-MM-DD no fuso da família. Ordem: confere tudo, grava a decisão (só um chamado ganha), cria ou apaga como o dono e,
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
+// `avisar`: os convidados do compromisso criado são avisados na hora (decisão do Célio, 13/12), como num convite criado no app; por padrão ninguém.
 // `contas` é o repositório de contas a pagar da FAMÍLIA, com a sessão do dono: o pedido de conta vira conta avulsa pelo mesmo serviço do app.
-export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, q: QuemDecide, id: unknown, hoje: string): Promise<RespostaDeDecisao> {
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso): Promise<RespostaDeDecisao> {
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
@@ -94,7 +96,7 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
   if (p.acao === 'criar') {
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
-    executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse')
+    executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar)
   } else if (p.acao === 'conta') {
     const v = pedidoDeContaGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }

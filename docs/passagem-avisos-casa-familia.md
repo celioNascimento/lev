@@ -23,7 +23,7 @@ Continua `passagem-avisos-compromissos.md` (contas, compromissos e resumo das 8h
 - **Serviços:** `criarCompromisso`/`editarCompromisso`, `criarTarefa`/`editarTarefa`, `criarLembrete`/`editarLembrete` ganharam o parâmetro opcional `avisar` (padrão `semAviso`, então testes e o caminho do Muse não avisam). `app/quadro/acoes.ts` passa o avisador, que roda depois da resposta (`after`) e nunca atrapalha o que a pessoa fez.
 - **Textos:** `lib/quadro/avisos.ts` (`avisoNovoConvite`, `avisoNovaTarefa`, `avisoNovoLembrete`, `diaCurto`).
 - **Testes:** textos, três serviços, filtro, repo e chaves. Suíte completa 3917 ok, eslint limpo, `tsc` só com o erro antigo do `LayoutProps`. **Não testado no celular.**
-- Compromisso criado pelo Muse (pedido confirmado) **não avisa** os convidados na hora; eles seguem recebendo "1 hora antes" e véspera. Fica como está até o Célio decidir.
+- (Decidido depois, na PR 3: o compromisso criado pelo Muse **avisa** os convidados na hora. Ver abaixo.)
 
 ## O que a PR 2 entrega (`feat/avisos-casa-resumo`, sem migration)
 - **Resumo das 8h** (cron `/api/cron/avisar-contas`) passa a levar: tarefas com prazo hoje (`Tarefas: Dever`), lembretes do dia com a hora (`Lembretes: Uniforme 7h30`) e a contagem de atrasados (`2 em atraso`, tarefas e lembretes juntos, sem títulos). Até 3 títulos por grupo e "e mais N".
@@ -32,9 +32,16 @@ Continua `passagem-avisos-compromissos.md` (contas, compromissos e resumo das 8h
 - **Arquivos:** `lib/quadro/avisos-casa.ts`, `lib/quadro/avisos-compromissos.ts` (`montarResumoDaManha` ganhou o 3º parâmetro), `services/avisos-casa.ts`, `services/avisos-casa-repo.ts`, `services/avisos-compromissos.ts` (`montarExtrasDoResumo`), `services/push.ts` (`ExtrasDoAviso.casa`), `services/quadro-repo.ts` (exporta os leitores de linha) e a rota. Testes de regra, serviço, repo e envio.
 - **Decisão minha, para objetar:** lembrete de hoje aparece no resumo mesmo se a hora marcada é antes das 8h (não some em silêncio).
 
+## O que a PR 3 entrega (`feat/avisos-casa-na-hora`, sem migration)
+Decisões do Célio (13/12), que fecham as duas perguntas abertas:
+- **Lembrete com hora avisa na hora marcada e continua no resumo das 8h.** Cron de 5 minutos (o mesmo `/api/cron/avisar-compromissos`): avisa o responsável quando a hora chega, texto "Lembrete: Uniforme, 7h30" (só título e hora). Só vale com **"Casa e família"** ligada (desligar só o resumo ou só os compromissos não corta). Responsável adulto ou filho da casa; tablet e quem saiu não. Lembrete já feito ou sem hora não entra.
+- **Não repete:** chave `lembrete:<id>:<dia>` na tabela `avisos_compromissos_enviados` que já existe (sem migration; a faxina de 7 dias já a cobre). Lembrete que repete avisa de novo a cada vez, porque o `dia` avança.
+- **Compromisso criado pelo Muse avisa os convidados na hora** quando o dono confirma o pedido no Levia: mesmo texto e mesma regra de um convite criado no app (o dono não recebe o próprio; chave "Casa e família" respeitada; filho recebe se ligou o aviso no celular dele). `confirmarPedidoDoMuse` ganhou o parâmetro opcional `avisar` (padrão `semAviso`), passado por `app/seguranca/muse/pedidos-acoes.ts` com `after`.
+- **Decisão minha, para objetar:** o lembrete ainda sai até **30 minutos depois** da hora (se o cron atrasar); depois disso não sai mais, porque aviso velho não serve. Consequência: lembrete criado para uma hora que acabou de passar (menos de 30 min) avisa logo.
+- **Arquivos:** `lib/quadro/avisos-lembretes.ts` (regra pura, `JANELA_DO_LEMBRETE_EM_MINUTOS`), `lib/quadro/avisos.ts` (`avisoDoLembreteNaHora`), `services/avisos-lembretes.ts`, `services/avisos-casa-repo.ts` (`lembretesDoPeriodo`, só lembretes com hora de ontem e hoje), a rota do cron (uma falha nos lembretes não derruba os compromissos) e `services/muse-decisoes.ts`.
+
 ## Falta (Casa e família)
-- [ ] **Pergunta aberta ao Célio:** lembrete **com hora** deve avisar na hora marcada? A decisão de 13/12 só cobre "atribuição na hora + prazo no resumo".
-- [ ] Teste real no celular.
+- [ ] Teste real no celular (lembrete na hora marcada e convite do Muse).
 
 ## Falta (outros grupos, na ordem que ele escolher)
 Cartão e orçamento · Vencimentos (veículos, CNH, aniversários já existem) · Muse e sistema. Cada um com a sua chave (nova coluna, migration só com "pode aplicar"), o urgente na hora e o resto no resumo. O "Mostrar valores" entra junto com o primeiro grupo que tiver valor (Cartão e orçamento), com a atualização do `lgpd-inventario.md`.

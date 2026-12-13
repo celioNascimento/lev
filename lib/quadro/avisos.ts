@@ -46,7 +46,15 @@ export const avisoNovaTarefa = (t: { titulo: string; prazo: string }): Aviso => 
   tag: 'quadro-tarefa',
 })
 
-export const avisoNovoLembrete = (l: { titulo: string; dia: string; hora: string | null }): Aviso => ({
+// O lembrete chegou na hora marcada (cron de 5 minutos). Só título e hora; a tag é por vez, para não trocar o aviso de outra vez.
+export const avisoDoLembreteNaHora = (l: { id: string; titulo: string; dia: string; hora: string }): Aviso => ({
+  titulo: TITULO,
+  corpo: `Lembrete: ${l.titulo}, ${horaCurta(l.hora)}`,
+  url: '/quadro/lembretes',
+  tag: `lembrete:${l.id}:${l.dia}`,
+})
+
+export const avisoNovoLembrete =(l: { titulo: string; dia: string; hora: string | null }): Aviso => ({
   titulo: TITULO,
   corpo: `Lembrete novo para você: ${l.titulo}, ${quando(l.dia, l.hora)}`,
   url: '/quadro/lembretes',

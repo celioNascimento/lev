@@ -1,14 +1,17 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
+import type { Avisar } from '@/services/quadro-avisos'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
 import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
 import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
+import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
 import { criarAgendaRepo } from '@/services/quadro-repo'
 
 // Confirmar e recusar os pedidos do Muse. Quem decide (e o nível de segurança) vem da SESSÃO, nunca do pedido do navegador:
@@ -21,6 +24,13 @@ async function quem(): Promise<QuemDecide | null> {
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
   const papel = await criarChavesRepo(criarClienteAdmin()).papel(usuario.id)
   return { userId: usuario.id, papel, nivel: data?.currentLevel === 'aal2' ? 'aal2' : data?.currentLevel === 'aal1' ? 'aal1' : null, agora: new Date() }
+}
+
+// O aviso aos convidados roda depois da resposta (after) e nunca atrapalha: sem as chaves VAPID, simplesmente não chega.
+// Respeita a chave "Casa e família" de cada convidado.
+function avisarDepois(admin: ReturnType<typeof criarClienteAdmin>): Avisar {
+  const avisador = criarAvisadorDoServidor(admin)
+  return async (ids, aviso) => { after(() => avisador(ids, aviso)) }
 }
 
 function atualizarTelas() {
@@ -37,7 +47,7 @@ export async function confirmarPedidoAcao(id: unknown): Promise<RespostaDeDecisa
     const db = await criarClienteServidor()
     const admin = criarClienteAdmin()
     // O Muse só enxerga a casa Família, então a conta nasce sempre no espaço "familia", seja qual for o seletor do app.
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), q, id, diaDeHoje())
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin))
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {
