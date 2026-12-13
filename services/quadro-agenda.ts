@@ -2,8 +2,10 @@ import {
   convidaveis, diferencaDeConvites, MAX_RECADO, mudouDiaOuHora, podeCriarCompromisso, podeEditarCompromisso, RESPOSTAS, validarNovoCompromisso,
   type Compromisso, type Membro, type NovoCompromisso, type Resposta,
 } from '@/lib/quadro/agenda'
+import { avisoNovoConvite } from '@/lib/quadro/avisos'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
+import { semAviso, type Avisar } from './quadro-avisos'
 
 // Agenda do Quadro: criar compromisso com convites, editar, responder o convite e apagar.
 // Fala com o banco só pela interface AgendaRepo, para testar sem rede.
@@ -35,6 +37,8 @@ export async function criarCompromisso(
   e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown },
   // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
   origem?: 'muse',
+  // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
+  avisar: Avisar = semAviso,
 ): Promise<RespostaAcao> {
   const v = validarNovoCompromisso(e)
   if (!v.ok) return v
@@ -45,6 +49,7 @@ export async function criarCompromisso(
   const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId)
   if (!escolha.ok) return escolha
   await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados, origem)
+  await avisar(escolha.convidados.filter((u) => u !== usuarioId), avisoNovoConvite(v.valor))
   return { ok: true }
 }
 
@@ -79,6 +84,8 @@ function escolherConvidados(
 export async function editarCompromisso(
   r: AgendaRepo,
   e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown },
+  avisar: Avisar = semAviso,
+  quemEditou?: string,
 ): Promise<RespostaAcao> {
   if (typeof e.id !== 'string' || !ID.test(e.id)) return { ok: false, erro: 'Pedido inválido.' }
   const v = validarNovoCompromisso(e)
@@ -92,6 +99,8 @@ export async function editarCompromisso(
   if (!escolha.ok) return escolha
   const { adicionar, remover } = diferencaDeConvites(atual.convidados, escolha.convidados)
   await r.editar(ctx.casaId, e.id, v.valor, { adicionar, remover, zerar: mudouDiaOuHora(atual.compromisso, v.valor) })
+  // Só quem foi acrescentado agora recebe o convite; quem já estava convidado não (o aviso de "mudou o horário" fica para depois).
+  await avisar(adicionar.filter((u) => u !== quemEditou), avisoNovoConvite(v.valor))
   return { ok: true }
 }
 

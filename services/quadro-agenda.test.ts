@@ -163,3 +163,29 @@ describe('editarCompromisso', () => {
     }
   })
 })
+
+describe('aviso do convite novo', () => {
+  it('avisa todos os convidados, menos quem criou', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarCompromisso(repo(), 'ana', base, undefined, avisar)
+    expect(avisar).toHaveBeenCalledWith(['beto', 'leo'], expect.objectContaining({ corpo: expect.stringContaining('Convite: Jantar') }))
+  })
+  it('sem aviso configurado (padrão) não quebra e não avisa ninguém', async () => {
+    expect(await criarCompromisso(repo(), 'ana', base)).toEqual({ ok: true })
+  })
+  it('não avisa quando a criação é recusada', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarCompromisso(repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }) }), 'leo', base, undefined, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+  it('na edição avisa só quem foi acrescentado agora, menos quem editou', async () => {
+    const avisar = vi.fn(async () => {})
+    await editarCompromisso(repo(), { ...base, id: ID, paraTodos: true }, avisar, 'ana')
+    expect(avisar).toHaveBeenCalledWith(['leo'], expect.objectContaining({ tag: 'quadro-convite' }))
+  })
+  it('na edição sem convidado novo, o aviso vai vazio e não chega ninguém', async () => {
+    const avisar = vi.fn(async () => {})
+    await editarCompromisso(repo({ compromisso: async () => ({ compromisso: ATUAL, convidados: ['ana', 'beto', 'leo'] }) }), { ...base, id: ID, paraTodos: true }, avisar, 'ana')
+    expect(avisar).toHaveBeenCalledWith([], expect.anything())
+  })
+})

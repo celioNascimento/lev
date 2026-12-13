@@ -7,6 +7,7 @@ import { type ChaveDeAviso } from '@/services/avisos-preferencias'
 const TEXTOS: Record<ChaveDeAviso, { titulo: string; descricao: string }> = {
   contas: { titulo: 'Contas a pagar', descricao: 'Às 8h, as contas que vencem hoje, amanhã ou estão atrasadas.' },
   compromissos: { titulo: 'Compromissos', descricao: 'Uma hora antes de cada compromisso e na véspera, às 20h.' },
+  casa: { titulo: 'Casa e família', descricao: 'Na hora: convite novo, tarefa ou lembrete para você e pedidos de permissão.' },
   resumo: { titulo: 'Resumo da manhã', descricao: 'Os compromissos do dia no aviso das 8h.' },
 }
 

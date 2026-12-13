@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { criarEnviador, lerConfigPush } from './push-envio'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
-import { criarAvisador, semAviso, type Avisar, type AssinaturasDePessoasRepo } from './quadro-avisos'
+import { comChaveDeCasa, criarAvisador, semAviso, type Avisar, type AssinaturasDePessoasRepo } from './quadro-avisos'
 
 // Cliente de SERVIÇO: as assinaturas (endereço e chaves do celular) não podem ser lidas por nenhum cliente do navegador.
 export function criarAssinaturasDePessoasRepo(db: SupabaseClient): AssinaturasDePessoasRepo {
@@ -22,11 +22,22 @@ export function criarAssinaturasDePessoasRepo(db: SupabaseClient): AssinaturasDe
   }
 }
 
+// Quem desligou a chave "Casa e família" (avisos_preferencias.casa = false). Sem a tabela ou sem a coluna (migration ainda
+// não aplicada), ninguém desligou: o erro é lido como "tudo ligado".
+export function quemDesligouACasa(db: SupabaseClient): (userIds: string[]) => Promise<ReadonlySet<string>> {
+  return async (userIds) => {
+    if (userIds.length === 0) return new Set()
+    const { data, error } = await db.from('avisos_preferencias').select('user_id').in('user_id', userIds).eq('casa', false)
+    if (error) return new Set()
+    return new Set((data ?? []).map((l) => String(l.user_id)))
+  }
+}
+
 // O avisador de verdade. Enquanto as chaves VAPID não estiverem na Vercel, devolve o "sem aviso" e o Quadro funciona igual,
 // só sem o aviso no celular. Quando as chaves entrarem, os avisos começam a chegar sem mudar mais nada.
 export function criarAvisadorDoServidor(db: SupabaseClient, env: Record<string, string | undefined> = process.env): Avisar {
   try {
-    return criarAvisador(criarAssinaturasDePessoasRepo(db), criarEnviador(lerConfigPush(env)))
+    return comChaveDeCasa(criarAvisador(criarAssinaturasDePessoasRepo(db), criarEnviador(lerConfigPush(env))), quemDesligouACasa(db))
   } catch {
     return semAviso
   }

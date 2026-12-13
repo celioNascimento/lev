@@ -2,12 +2,12 @@ import { PREFERENCIAS_PADRAO, type PreferenciasDeAviso } from '@/lib/quadro/avis
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import type { RespostaAcao } from './personalizacao'
 
-// As três chaves do cartão "Avisos no celular" (docs/passagem-avisos-compromissos.md). Valem por PESSOA (todos os celulares dela).
+// As quatro chaves do cartão "Avisos no celular" (docs/passagem-avisos-compromissos.md). Valem por PESSOA (todos os celulares dela).
 // Sem linha guardada = tudo ligado. Sem banco e sem rede aqui: tudo entra por interface, para testar.
 
 export type ChaveDeAviso = keyof PreferenciasDeAviso
 
-export const CHAVES_DE_AVISO: readonly ChaveDeAviso[] = ['contas', 'compromissos', 'resumo']
+export const CHAVES_DE_AVISO: readonly ChaveDeAviso[] = ['contas', 'compromissos', 'casa', 'resumo']
 
 export interface AvisosPreferenciasRepo {
   // Só a linha da própria pessoa (RLS). Nulo = sem linha guardada.
@@ -19,7 +19,7 @@ export interface AvisosPreferenciasRepo {
 // Quais chaves a pessoa vê: o filho não vê dinheiro, então não vê "Contas"; o tablet (só leitura) não recebe aviso.
 export function chavesDoPapel(papel: PapelQuadro): ChaveDeAviso[] {
   if (papel === 'quadro') return []
-  if (papel === 'filho') return ['compromissos', 'resumo']
+  if (papel === 'filho') return ['compromissos', 'casa', 'resumo']
   return [...CHAVES_DE_AVISO]
 }
 

@@ -5,17 +5,18 @@ import type { AvisosPreferenciasRepo, ChaveDeAviso } from './avisos-preferencias
 
 // `leitura`: cliente com o login da pessoa (a RLS só mostra a linha dela). `escrita`: cliente de serviço (a tabela não tem
 // permissão de escrita para o navegador; a ação de servidor confere quem está logado antes de chegar aqui).
+// select('*'): a coluna `casa` pode ainda não existir (migration não aplicada) e isso não pode quebrar a leitura.
 // Sem a tabela (migration não aplicada): lê como "sem linha" (tudo ligado) e a gravação falha com mensagem amigável na ação.
 export function criarAvisosPreferenciasRepo(leitura: SupabaseClient, escrita: SupabaseClient): AvisosPreferenciasRepo {
   return {
     async ler(userId) {
-      const { data, error } = await leitura.from('avisos_preferencias').select('contas, compromissos, resumo').eq('user_id', userId).maybeSingle()
+      const { data, error } = await leitura.from('avisos_preferencias').select('*').eq('user_id', userId).maybeSingle()
       if (error) {
         if (error.code && TABELA_AUSENTE.has(error.code)) return null
         throw new Error(`Falha ao ler as preferências de aviso: ${error.message}`)
       }
       if (!data) return null
-      return { contas: data.contas !== false, compromissos: data.compromissos !== false, resumo: data.resumo !== false } satisfies PreferenciasDeAviso
+      return { contas: data.contas !== false, compromissos: data.compromissos !== false, casa: data.casa !== false, resumo: data.resumo !== false } satisfies PreferenciasDeAviso
     },
 
     async gravar(userId: string, chave: ChaveDeAviso, valor: boolean) {
