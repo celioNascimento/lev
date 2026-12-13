@@ -1,4 +1,4 @@
-import { compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
+import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
 import { ehUuid } from '@/lib/widget/aparelhos'
@@ -17,6 +17,8 @@ export interface DecisoesRepo {
   marcar(id: string, userId: string, decisao: DecisaoDoPedido, agora: Date): Promise<boolean>
   // Volta o pedido a pendente (usado quando criar ou apagar falhou depois de marcar).
   desfazer(id: string, userId: string): Promise<void>
+  // Apaga os pedidos do dono decididos ou vencidos antes do instante dado (retenção de 30 dias).
+  apagarAntigos(userId: string, antesDe: string): Promise<void>
   // O compromisso da casa (nulo se não existe ou é de outra casa).
   compromisso(casaId: string, id: string): Promise<CompromissoVisto | null>
 }
@@ -31,6 +33,12 @@ export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
+
+// Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
+export async function limparPedidosAntigos(repo: DecisoesRepo, userId: string, agora: Date): Promise<void> {
+  const antesDe = new Date(agora.getTime() - RETENCAO_PEDIDO_DIAS * 24 * 60 * 60 * 1000).toISOString()
+  await repo.apagarAntigos(userId, antesDe).catch(() => {})
+}
 
 // Os pedidos pendentes já com o texto da tela. Para pedido de excluir, lê o compromisso (falha de leitura vira "não existe").
 export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string, agora: Date): Promise<PedidoNaTela[]> {

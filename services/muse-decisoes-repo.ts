@@ -79,6 +79,12 @@ export function criarDecisoesRepo(db: SupabaseClient): DecisoesRepo {
       if (error) falha('desfazer a decisão', error)
     },
 
+    async apagarAntigos(userId, antesDe) {
+      // Decidido antes do limite, ou sem decisão e já vencido antes do limite. Pendente válido nunca é apagado.
+      const { error } = await db.from('muse_pedidos').delete().eq('user_id', userId).or(`decidido_em.lt.${antesDe},and(decisao.is.null,expira_em.lt.${antesDe})`)
+      if (error) falha('apagar os pedidos antigos', error)
+    },
+
     async compromisso(casaId, id): Promise<CompromissoVisto | null> {
       const { data, error } = await db.from('quadro_compromissos').select('titulo, dia, hora_inicio, hora_fim, local, origem').eq('casa_id', casaId).eq('id', id).maybeSingle()
       if (error) falha('ler o compromisso', error)

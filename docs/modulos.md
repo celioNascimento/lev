@@ -771,13 +771,14 @@ Regras:
 - Efeito colateral: o botão redondo "+" de lançar à mão só aparece nas telas das abas, então deixou de aparecer em `/contas/investimentos`.
 - Testes: `BarraAbas.test.tsx`, `menu-lev.test.ts`.
 
-## 32. Muse (agente da Meta) lê o Levia, só leitura (feat/muse-*, PRs 1 a 4, 12/12/2026)
-- Desenho completo e decisões em [`passagem-muse.md`](passagem-muse.md). Uso pessoal do Célio; nada é escrito pelo Muse.
+## 32. Muse (agente da Meta) lê o Levia e propõe compromissos (feat/muse-*, 12/12/2026)
+- Desenho completo e decisões em [`passagem-muse.md`](passagem-muse.md). Uso pessoal do Célio; o Muse nunca grava sozinho: lê, e (com escopo agenda) só propõe.
 - **Chave pessoal** (`lev_muse_...`, 30 dias, no máximo 2 ativas): gerada em Configurações > Perfil e segurança > Muse (`/seguranca/muse`, `app/seguranca/muse/`, só adulto com senha + código). Aparece uma vez; o banco guarda só o hash (`chaves_muse`). Regras puras em `lib/muse/chave.ts`; serviço em `services/chaves-muse.ts` (+ `chaves-muse-repo.ts`).
 - **Rotas** `GET /api/muse/atencao`, `/mes`, `/contas-a-pagar`, `/agenda` e `/openapi`, com `Authorization: Bearer`. Molde `responderMuse` em `services/muse-rotas.ts` (chave, limite de 60 pedidos/min por chave via `muse_contar_pedido`, leitura, resposta; erros só em código curto). Leituras em `services/muse-leitores.ts`.
 - **O que nunca sai:** `lib/muse/exclusoes.ts` (presente oculto, menores e papel desconhecido, veículos, pedidos dos filhos, investimentos e projetos) e `lib/muse/lista-branca.ts` (só campos listados saem). Um campo ou ficha novo nasce bloqueado.
 - A chave não é sessão do Supabase: o RLS não vale nas leituras, por isso as regras acima são em código e com teste. `/api/muse/*` está liberada em `lib/auth/rotas.ts` (cada rota confere a chave).
 - Chave de teste (7 dias) só com `MUSE_CHAVE_DE_TESTE=sim` no servidor.
-- Testes: `lib/muse/*.test.ts`, `services/chaves-muse.test.ts`, `services/muse-rotas.test.ts`; RLS em `supabase/tests/rls_chaves_muse.sql`.
+- **Escopo e agenda (PRs 1 a 4 de [`passagem-muse-agenda.md`](passagem-muse-agenda.md); #266 e #267 as últimas):** a chave tem escopo `leitura` (padrão) ou `agenda`, escolhido ao gerar. Com `agenda`, `POST /api/muse/agenda/pedidos` (criar) e `/pedidos-exclusao` (excluir) deixam um **pedido pendente** em `muse_pedidos` (24 h; 5 pendentes e 10 por hora por chave); `GET /api/muse/agenda/pedidos/{id}` informa a situação e `GET /api/muse/agenda/criados-pelo-muse` lista o que ele criou. Quem decide é o dono, em Configurações > Muse (`components/PedidosDoMuse.tsx`, `services/muse-decisoes.ts`, ação `app/seguranca/muse/pedidos-acoes.ts`) ou pela fonte `muse` da faixa da home (só site, não o widget). Confirmar cria com `criarCompromisso(..., 'muse')` (família toda, sem repetição, `quadro_compromissos.origem = 'muse'`, selo "via Muse") ou apaga só compromisso com origem `muse`.
+- Testes: `lib/muse/*.test.ts`, `services/muse-decisoes.test.ts`, `services/chaves-muse.test.ts`, `services/muse-rotas.test.ts`; RLS em `supabase/tests/rls_chaves_muse.sql`.
 - Documentação de privacidade: `lgpd-inventario.md`, seção 3.5 (Meta como destinatária, transferência internacional).
 
