@@ -3,8 +3,7 @@ import { TrioDeValores } from '@/components/TrioDeValores'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { AtualizarSaldosNaBarra } from '@/components/AtualizarSaldosNaBarra'
 import { EspacoNaBarra } from '@/components/EspacoNaBarra'
-import { ListaDeCards } from '@/components/ListaDeCards'
-import { LISTA_CARTAO } from '@/lib/listas-contas'
+import { ACOES_CARTAO } from '@/lib/listas-contas'
 import { ResumoCartao, type LimiteCartao } from '@/components/ResumoCartao'
 import { valorDaFatura } from '@/lib/financas/cartao-fatura'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -56,6 +55,7 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
         mesAbaixo
         valor={formatarReais(topo.valor)}
         mes={mes ? { atual: mes.atual, hoje: mes.hoje, rota: '/contas/cartao', limite: mes.limite } : undefined}
+        acoes={ACOES_CARTAO}
         espaco={<EspacoNaBarra />}
           atualizar={<AtualizarSaldosNaBarra />}
       />
@@ -81,7 +81,6 @@ export function PainelCartoes({ cartoes, mes, modo = 'aberta' }: { cartoes: Cart
           </ul>
         )}
 
-        <ListaDeCards secoes={LISTA_CARTAO} />
       </main>
     </>
   )

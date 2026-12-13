@@ -1,9 +1,10 @@
 import { ROTAS_CONFIG } from './configuracoes'
 import { conexaoBancariaLigada } from './recursos'
 import type { SecaoLista } from './lista-padrao'
+import { ACOES_POR_MODULO, type SecaoMenu } from './menu-lev'
 
-// As listas que ficam embaixo das telas de números de Contas (Mês, Cartão, Saúde e Investimentos).
-// Cada tela mostra os números em cima e, embaixo, para onde ir a partir dali. Só dados, sem React.
+// Para onde ir a partir das telas de Contas. Mês, Cartão, Saúde e Pagar levam isso no ⋮ do cabeçalho (listas de ações abaixo);
+// Investimentos e a tela de um cartão ainda mostram uma lista embaixo dos números. Só dados, sem React.
 
 export const ROTAS_CONTAS = {
   orcamentos: '/contas/orcamentos',
@@ -18,35 +19,38 @@ const adicionarBanco = { rotulo: 'Adicionar outro banco', descricao: 'Conecte um
 const atalhoAdicionarBanco = conexaoBancariaLigada() ? [adicionarBanco] : []
 const conferirFatura = { rotulo: 'Conferir fatura com o app', descricao: 'Compare a fatura do cartão com o total do app e acerte as compras.', href: ROTAS_CONFIG.conferirFatura, icone: 'conferir' } as const
 
-// Aba Mês.
-export const LISTA_MES: SecaoLista[] = [
+// ⋮ da aba Mês: os mesmos dois grupos que ficavam em cards embaixo da tela (Analisar e Cuidar dos dados).
+export const ACOES_MES: SecaoMenu[] = [
   {
     titulo: 'Analisar',
     itens: [
-      { rotulo: 'Orçamentos por categoria', descricao: 'Quanto você pode gastar em cada categoria.', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
-      { rotulo: 'Tags', descricao: 'Junte as compras de uma viagem, festa ou fase.', href: ROTAS_CONTAS.tags, icone: 'tag' },
-      { rotulo: 'Categorias', descricao: 'Crie, renomeie ou apague as categorias dos gastos.', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
+      { rotulo: 'Orçamentos por categoria', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
+      { rotulo: 'Tags', href: ROTAS_CONTAS.tags, icone: 'tag' },
+      { rotulo: 'Categorias', href: ROTAS_CONFIG.categorias, icone: 'categorias' },
     ],
   },
   {
     titulo: 'Cuidar dos dados',
     itens: [
-      { rotulo: 'Lançar gasto ou entrada à mão', descricao: 'Dinheiro, Pix de fora ou o que o banco não trouxe.', href: ROTAS_CONTAS.lancamento, icone: 'lancar' },
-      { rotulo: 'Conferir lançamentos', descricao: 'Repetidos, valores estranhos e pagamentos sem par.', href: ROTAS_CONTAS.conferencia, icone: 'conferir' },
-      importar,
-      ...atalhoAdicionarBanco,
+      { rotulo: 'Lançar gasto ou entrada à mão', href: ROTAS_CONTAS.lancamento, icone: 'lancar' },
+      { rotulo: 'Conferir lançamentos', href: ROTAS_CONTAS.conferencia, icone: 'conferir' },
+      { rotulo: importar.rotulo, href: importar.href, icone: importar.icone },
+      ...atalhoAdicionarBanco.map((a) => ({ rotulo: a.rotulo, href: a.href, icone: a.icone })),
     ],
   },
 ]
 
-// Aba Cartão.
-export const LISTA_CARTAO: SecaoLista[] = [
+const datasDoCartao = { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' } as const
+
+// ⋮ da aba Cartão: o que ficava no card "Cuidar do cartão". O lançar à mão, que o ⋮ das telas de Contas sempre teve, continua em cima.
+export const ACOES_CARTAO: SecaoMenu[] = [
+  ...ACOES_POR_MODULO.contas,
   {
     titulo: 'Cuidar do cartão',
     itens: [
-      { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
-      conferirFatura,
-      importar,
+      { rotulo: datasDoCartao.rotulo, href: datasDoCartao.href, icone: datasDoCartao.icone },
+      { rotulo: conferirFatura.rotulo, href: conferirFatura.href, icone: conferirFatura.icone },
+      { rotulo: importar.rotulo, href: importar.href, icone: importar.icone },
     ],
   },
 ]
@@ -55,7 +59,7 @@ export const LISTA_CARTAO: SecaoLista[] = [
 export const LISTA_CARTAO_DETALHE: SecaoLista[] = [
   {
     titulo: 'Cuidar do cartão',
-    itens: [LISTA_CARTAO[0].itens[0], importar],
+    itens: [datasDoCartao, importar],
   },
 ]
 
@@ -70,22 +74,17 @@ export const LISTA_INVESTIMENTOS: SecaoLista[] = [
   },
 ]
 
-// Aba Saúde: leva ao que a tela só resume. O contador da Conferência mostra o estado sem precisar abrir
-// (o dos orçamentos em alerta já aparece no card de orçamentos, por isso não se repete aqui).
-export function listaSaude({ conferir }: { conferir: number }): SecaoLista[] {
+// ⋮ da aba Saúde: leva ao que a tela só resume. O contador da Conferência mostra o estado sem precisar abrir (e a aba Saúde
+// segue com a bolinha na barra de baixo). O dos orçamentos em alerta já aparece no card de orçamentos, por isso não se repete aqui.
+export function acoesSaude({ conferir }: { conferir: number }): SecaoMenu[] {
   return [
+    ...ACOES_POR_MODULO.contas,
     {
       titulo: 'Acompanhar',
       itens: [
-        {
-          rotulo: 'Orçamentos por categoria',
-          descricao: 'Todos os tetos, categoria por categoria.',
-          href: ROTAS_CONTAS.orcamentos,
-          icone: 'orcamento',
-        },
+        { rotulo: 'Orçamentos por categoria', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
         {
           rotulo: 'Conferir lançamentos',
-          descricao: 'Repetidos, valores estranhos e pagamentos sem par.',
           href: ROTAS_CONTAS.conferencia,
           icone: 'conferir',
           ...(conferir > 0 ? { valor: String(conferir), tom: 'atencao' as const, ponto: true } : {}),

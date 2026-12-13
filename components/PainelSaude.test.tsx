@@ -150,29 +150,34 @@ describe('Conferência fora da Saúde (tela própria)', () => {
     expect(screen.queryByRole('region', { name: 'Conferência dos lançamentos' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Conferência' })).toBeNull()
   })
-  it('a lista de baixo leva à Conferência e mostra quantos pontos há, com o ponto de aviso', () => {
+  it('a tela não termina mais com o card Acompanhar', () => {
     render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={3} />)
-    const linha = screen.getByRole('link', { name: /^Conferir lançamentos/ })
+    expect(screen.queryByRole('region', { name: 'Acompanhar' })).toBeNull()
+  })
+  it('o ⋮ leva à Conferência e mostra quantos pontos há, com o ponto de aviso', async () => {
+    const u = userEvent.setup()
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={3} />)
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const linha = within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: /^Conferir lançamentos/ })
     expect(linha.getAttribute('href')).toBe('/contas/conferencia')
     expect(within(linha).getByText('3')).toBeTruthy()
     expect(within(linha).getByText('Pede atenção')).toBeTruthy()
   })
-  it('sem pontos, a linha continua lá, sem número nem ponto', () => {
+  it('sem pontos, a linha continua no ⋮, sem número nem ponto', async () => {
+    const u = userEvent.setup()
     render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
-    const linha = screen.getByRole('link', { name: /^Conferir lançamentos/ })
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const linha = within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: /^Conferir lançamentos/ })
     expect(linha.getAttribute('href')).toBe('/contas/conferencia')
     expect(within(linha).queryByText('Pede atenção')).toBeNull()
   })
-  it('a lista leva a Orçamentos e o ⋮ não repete a navegação: só lançar à mão e configurar', async () => {
+  it('o ⋮ leva a Orçamentos, lança à mão e abre a configuração da saúde', async () => {
     const u = userEvent.setup()
     render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={3} />)
-    expect(screen.getByRole('region', { name: 'Acompanhar' })).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'Acompanhar' })).getByRole('link', { name: /^Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
     await u.click(screen.getByRole('button', { name: 'Mais ações' }))
     const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: /^Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
     expect(menu.getByRole('link', { name: 'Lançar gasto ou entrada à mão' }).getAttribute('href')).toBe('/contas/lancamento')
     expect(menu.getByRole('button', { name: /^Configurar saúde financeira/ })).toBeTruthy()
-    expect(menu.queryByRole('link', { name: /Conferir lançamentos/ })).toBeNull()
-    expect(menu.queryByRole('link', { name: /Orçamentos/ })).toBeNull()
   })
 })

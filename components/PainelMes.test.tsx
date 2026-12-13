@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { PainelMes } from './PainelMes'
 import { montarPainel } from '@/lib/financas/painel'
@@ -154,18 +155,21 @@ describe('PainelMes: De onde veio o dinheiro', () => {
   })
 })
 
-describe('PainelMes: lista de baixo (modelo de Configurações)', () => {
-  it('termina com dois cards, Analisar e Cuidar dos dados, com o caminho de cada linha', () => {
+describe('PainelMes: atalhos no ⋮', () => {
+  it('o ⋮ leva a Analisar e Cuidar dos dados, e a tela não termina mais com cards de atalhos', async () => {
+    const u = userEvent.setup()
     render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    const analisar = within(screen.getByRole('region', { name: 'Analisar' }))
-    expect(analisar.getByRole('link', { name: /^Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
-    expect(analisar.getByRole('link', { name: /^Tags/ }).getAttribute('href')).toBe('/contas/tags')
-    expect(analisar.getByRole('link', { name: /^Categorias/ }).getAttribute('href')).toBe('/contas/categorias')
-    const dados = within(screen.getByRole('region', { name: 'Cuidar dos dados' }))
-    expect(dados.getByRole('link', { name: /^Lançar gasto ou entrada à mão/ }).getAttribute('href')).toBe('/contas/lancamento')
-    expect(dados.getByRole('link', { name: /^Conferir lançamentos/ }).getAttribute('href')).toBe('/contas/conferencia')
-    expect(dados.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
-    expect(dados.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
+    expect(screen.queryByRole('region', { name: 'Analisar' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Cuidar dos dados' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: /^Orçamentos por categoria/ }).getAttribute('href')).toBe('/contas/orcamentos')
+    expect(menu.getByRole('link', { name: /^Tags/ }).getAttribute('href')).toBe('/contas/tags')
+    expect(menu.getByRole('link', { name: /^Categorias/ }).getAttribute('href')).toBe('/contas/categorias')
+    expect(menu.getByRole('link', { name: /^Lançar gasto ou entrada à mão/ }).getAttribute('href')).toBe('/contas/lancamento')
+    expect(menu.getByRole('link', { name: /^Conferir lançamentos/ }).getAttribute('href')).toBe('/contas/conferencia')
+    expect(menu.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+    expect(menu.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
   })
 })
 

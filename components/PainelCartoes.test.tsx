@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { PainelCartoes, type CartaoNaLista } from './PainelCartoes'
 import type { ConferenciaFatura } from '@/lib/financas/fatura-exata'
@@ -67,16 +68,22 @@ describe('PainelCartoes', () => {
   })
 })
 
-describe('PainelCartoes: lista de baixo', () => {
-  it('leva às datas do cartão, à conferência da fatura e à importação', () => {
+describe('PainelCartoes: atalhos no ⋮', () => {
+  it('o ⋮ leva às datas do cartão, à conferência da fatura e à importação', async () => {
+    const u = userEvent.setup()
     render(<PainelCartoes cartoes={cartoes} />)
-    const lista = within(screen.getByRole('region', { name: 'Cuidar do cartão' }))
-    expect(lista.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
-    expect(lista.getByRole('link', { name: /^Conferir fatura com o app/ }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura')
-    expect(lista.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+    expect(screen.queryByRole('region', { name: 'Cuidar do cartão' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: /^Lançar gasto ou entrada à mão/ }).getAttribute('href')).toBe('/contas/lancamento')
+    expect(menu.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
+    expect(menu.getByRole('link', { name: /^Conferir fatura com o app/ }).getAttribute('href')).toBe('/contas/configuracoes/conferir-fatura')
+    expect(menu.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
   })
-  it('a lista aparece mesmo sem cartão conectado', () => {
+  it('o ⋮ aparece mesmo sem cartão conectado', async () => {
+    const u = userEvent.setup()
     render(<PainelCartoes cartoes={[]} />)
-    expect(screen.getByRole('region', { name: 'Cuidar do cartão' })).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: /^Importar extratos/ })).toBeTruthy()
   })
 })
