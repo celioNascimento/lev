@@ -264,3 +264,29 @@ describe('editarTarefa', () => {
     expect((await editarTarefa(r, ANA, ed(), HOJE)).ok).toBe(false)
   })
 })
+
+describe('aviso da tarefa nova', () => {
+  it('avisa quem recebeu a tarefa de outra pessoa', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarTarefa(repo('adulto'), ANA, nova(), HOJE, avisar)
+    expect(avisar).toHaveBeenCalledWith([LEO], expect.objectContaining({ corpo: 'Tarefa nova para você: Dever, até 07/12' }))
+  })
+  it('não avisa quem criou a tarefa para si mesmo', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarTarefa(repo('filho'), LEO, nova(), HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+  it('na edição avisa só quando a tarefa passou para outra pessoa', async () => {
+    const avisar = vi.fn(async () => {})
+    await editarTarefa(repo('adulto'), ANA, { id: T1, ...nova({ responsavelId: BIA }) }, HOJE, avisar)
+    expect(avisar).toHaveBeenCalledWith([BIA], expect.objectContaining({ tag: 'quadro-tarefa' }))
+    avisar.mockClear()
+    await editarTarefa(repo('adulto'), ANA, { id: T1, ...nova({ responsavelId: LEO, titulo: 'Dever novo' }) }, HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+  it('não avisa se a criação foi recusada', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarTarefa(repo('filho'), LEO, nova({ responsavelId: BIA }), HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+})

@@ -187,3 +187,24 @@ describe('apagarLembrete', () => {
     expect((await apagarLembrete(repo('quadro', lem({ daFamilia: true })), TAB, L1)).ok).toBe(false)
   })
 })
+
+describe('aviso do lembrete novo', () => {
+  it('avisa quem recebeu o lembrete de outra pessoa', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarLembrete(repo('adulto'), ANA, novo(), HOJE, avisar)
+    expect(avisar).toHaveBeenCalledWith([LEO], expect.objectContaining({ corpo: 'Lembrete novo para você: Levar o uniforme, 05/12 7h30' }))
+  })
+  it('não avisa quem criou o lembrete para si mesmo', async () => {
+    const avisar = vi.fn(async () => {})
+    await criarLembrete(repo('adulto'), ANA, novo({ responsavelId: ANA }), HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+  it('na edição avisa só quando o lembrete passou para outra pessoa', async () => {
+    const avisar = vi.fn(async () => {})
+    await editarLembrete(repo('adulto'), ANA, { id: L1, ...novo({ responsavelId: BIA }) }, HOJE, avisar)
+    expect(avisar).toHaveBeenCalledWith([BIA], expect.objectContaining({ tag: 'quadro-lembrete' }))
+    avisar.mockClear()
+    await editarLembrete(repo('adulto'), ANA, { id: L1, ...novo({ responsavelId: LEO, titulo: 'Outro' }) }, HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+})

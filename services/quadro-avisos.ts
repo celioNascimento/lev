@@ -32,3 +32,17 @@ export function criarAvisador(repo: AssinaturasDePessoasRepo, enviar: Enviar): A
     }
   }
 }
+
+// Respeita a chave "Casa e família" de cada pessoa: quem a desligou não recebe. `quemDesligou` devolve esse conjunto;
+// se ele falha, ninguém é cortado (o aviso vale mais do que o filtro quebrado, e o padrão é tudo ligado).
+export function comChaveDeCasa(avisar: Avisar, quemDesligou: (userIds: string[]) => Promise<ReadonlySet<string>>): Avisar {
+  return async (userIds, aviso) => {
+    let desligaram: ReadonlySet<string> = new Set()
+    try {
+      desligaram = await quemDesligou([...new Set(userIds)])
+    } catch {
+      // Sem o filtro, vale o padrão: tudo ligado.
+    }
+    await avisar(userIds.filter((u) => !desligaram.has(u)), aviso)
+  }
+}

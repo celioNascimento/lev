@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ChavesDeAviso } from './ChavesDeAviso'
 
-const TODAS = ['contas', 'compromissos', 'resumo'] as const
-const ligadas = { contas: true, compromissos: true, resumo: true }
+const TODAS = ['contas', 'compromissos', 'casa', 'resumo'] as const
+const ligadas = { contas: true, compromissos: true, casa: true, resumo: true }
 
 describe('ChavesDeAviso', () => {
   it('mostra uma chave por opção, refletindo o que está guardado', () => {
-    render(<ChavesDeAviso inicial={{ contas: true, compromissos: false, resumo: true }} chaves={[...TODAS]} salvar={vi.fn()} />)
+    render(<ChavesDeAviso inicial={{ contas: true, compromissos: false, casa: true, resumo: true }} chaves={[...TODAS]} salvar={vi.fn()} />)
     expect(screen.getByRole('switch', { name: 'Aviso: Contas a pagar' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('switch', { name: 'Aviso: Compromissos' }).getAttribute('aria-checked')).toBe('false')
     expect(screen.getByRole('switch', { name: 'Aviso: Resumo da manhã' }).getAttribute('aria-checked')).toBe('true')
@@ -36,7 +36,7 @@ describe('ChavesDeAviso', () => {
 
   it('religar manda valor verdadeiro', async () => {
     const salvar = vi.fn(async () => ({ ok: true as const }))
-    render(<ChavesDeAviso inicial={{ contas: false, compromissos: true, resumo: true }} chaves={[...TODAS]} salvar={salvar} />)
+    render(<ChavesDeAviso inicial={{ contas: false, compromissos: true, casa: true, resumo: true }} chaves={[...TODAS]} salvar={salvar} />)
     await userEvent.click(screen.getByRole('switch', { name: 'Aviso: Contas a pagar' }))
     expect(salvar).toHaveBeenCalledWith({ chave: 'contas', valor: true })
   })

@@ -23,6 +23,13 @@ import { criarAgendaRepo, criarComprasRepo, criarLembretesRepo, criarPedidosRepo
 
 const NEGADO: RespostaAcao = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
 
+// O aviso no celular roda depois da resposta (after) e nunca atrapalha: sem as chaves VAPID, simplesmente não chega.
+// Respeita a chave "Casa e família" de quem recebe.
+function avisarDepois(admin: ReturnType<typeof criarClienteAdmin>): Avisar {
+  const avisador = criarAvisadorDoServidor(admin)
+  return async (ids, aviso) => { after(() => avisador(ids, aviso)) }
+}
+
 async function executar(f: (r: c.ComprasRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
@@ -49,20 +56,21 @@ export async function limparCompradosAcao() {
 
 // ---- agenda ----
 
-async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarAgendaRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  const admin = criarClienteAdmin()
+  const resposta = await f(criarAgendaRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin))
   if (resposta.ok) revalidatePath('/quadro', 'layout')
   return resposta
 }
 
 export async function criarCompromissoAcao(e: Parameters<typeof a.criarCompromisso>[2]) {
-  return executarAgenda((r, u) => a.criarCompromisso(r, u, e))
+  return executarAgenda((r, u, av) => a.criarCompromisso(r, u, e, undefined, av))
 }
 
 export async function editarCompromissoAcao(e: Parameters<typeof a.editarCompromisso>[1]) {
-  return executarAgenda((r) => a.editarCompromisso(r, e))
+  return executarAgenda((r, u, av) => a.editarCompromisso(r, e, av, u))
 }
 
 export async function responderConviteAcao(e: { compromissoId: unknown; resposta: unknown; recado?: unknown }) {
@@ -84,13 +92,11 @@ export async function salvarCustoAcao(e: { compromissoId: unknown; valor?: unkno
 
 // ---- pedidos de permissão ----
 
-// O aviso no celular roda depois da resposta (after) e nunca atrapalha: sem as chaves VAPID, simplesmente não chega.
 async function executarPedido(f: (r: p.PedidosRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const admin = criarClienteAdmin()
-  const avisador = criarAvisadorDoServidor(admin)
-  const resposta = await f(criarPedidosRepo(await criarClienteServidor(), admin), usuario.id, async (ids, aviso) => { after(() => avisador(ids, aviso)) })
+  const resposta = await f(criarPedidosRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin))
   if (resposta.ok) revalidatePath('/quadro', 'layout')
   return resposta
 }
@@ -109,16 +115,17 @@ export async function responderPedidoAcao(e: { pedidoId: unknown; decisao: unkno
 
 // ---- tarefas ----
 
-async function executarTarefa(f: (r: t.TarefasRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+async function executarTarefa(f: (r: t.TarefasRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarTarefasRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  const admin = criarClienteAdmin()
+  const resposta = await f(criarTarefasRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin))
   if (resposta.ok) revalidatePath('/quadro', 'layout')
   return resposta
 }
 
 export async function criarTarefaAcao(e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown }) {
-  return executarTarefa((r, u) => t.criarTarefa(r, u, e, diaDeHoje()))
+  return executarTarefa((r, u, av) => t.criarTarefa(r, u, e, diaDeHoje(), av))
 }
 
 export async function marcarTarefaAcao(e: { id: unknown; feita: unknown }) {
@@ -134,7 +141,7 @@ export async function apagarTarefaAcao(id: unknown) {
 }
 
 export async function editarTarefaAcao(e: { id: unknown; titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown }) {
-  return executarTarefa((r, u) => t.editarTarefa(r, u, e, diaDeHoje()))
+  return executarTarefa((r, u, av) => t.editarTarefa(r, u, e, diaDeHoje(), av))
 }
 
 export async function privacidadeTarefaAcao(e: { id: unknown; privada: unknown }) {
@@ -143,10 +150,11 @@ export async function privacidadeTarefaAcao(e: { id: unknown; privada: unknown }
 
 // ---- lembretes ----
 
-async function executarLembrete(f: (r: l.LembretesRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+async function executarLembrete(f: (r: l.LembretesRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
-  const resposta = await f(criarLembretesRepo(await criarClienteServidor(), criarClienteAdmin()), usuario.id)
+  const admin = criarClienteAdmin()
+  const resposta = await f(criarLembretesRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin))
   if (resposta.ok) revalidatePath('/quadro', 'layout')
   return resposta
 }
@@ -154,11 +162,11 @@ async function executarLembrete(f: (r: l.LembretesRepo, usuarioId: string) => Pr
 type DadosLembrete = { titulo: unknown; dia: unknown; hora?: unknown; repete?: unknown; daFamilia?: unknown; responsavelId: unknown }
 
 export async function criarLembreteAcao(e: DadosLembrete) {
-  return executarLembrete((r, u) => l.criarLembrete(r, u, e, diaDeHoje()))
+  return executarLembrete((r, u, av) => l.criarLembrete(r, u, e, diaDeHoje(), av))
 }
 
 export async function editarLembreteAcao(e: DadosLembrete & { id: unknown }) {
-  return executarLembrete((r, u) => l.editarLembrete(r, u, e, diaDeHoje()))
+  return executarLembrete((r, u, av) => l.editarLembrete(r, u, e, diaDeHoje(), av))
 }
 
 export async function marcarLembreteAcao(id: unknown) {

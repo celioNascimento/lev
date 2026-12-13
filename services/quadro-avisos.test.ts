@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
 import type { Assinatura } from './push'
-import { criarAvisador, semAviso, type AssinaturasDePessoasRepo } from './quadro-avisos'
+import { comChaveDeCasa, criarAvisador, semAviso, type AssinaturasDePessoasRepo } from './quadro-avisos'
 
 const AVISO: Aviso = { titulo: 't', corpo: 'c', url: '/quadro/pedidos', tag: 'x' }
 const ass = (id: string, userId: string): Assinatura => ({ id, userId, endpoint: `https://push/${id}`, p256dh: 'p', auth: 'a' })
@@ -36,5 +36,18 @@ describe('criarAvisador', () => {
   })
   it('semAviso não faz nada', async () => {
     await expect(semAviso(['ana'], AVISO)).resolves.toBeUndefined()
+  })
+})
+
+describe('comChaveDeCasa', () => {
+  it('tira quem desligou a chave e avisa os outros', async () => {
+    const avisar = vi.fn(async () => {})
+    await comChaveDeCasa(avisar, async () => new Set(['beto']))(['ana', 'beto', 'leo'], AVISO)
+    expect(avisar).toHaveBeenCalledWith(['ana', 'leo'], AVISO)
+  })
+  it('se não dá para saber quem desligou, avisa todo mundo (o padrão é tudo ligado)', async () => {
+    const avisar = vi.fn(async () => {})
+    await comChaveDeCasa(avisar, async () => { throw new Error('banco fora') })(['ana', 'beto'], AVISO)
+    expect(avisar).toHaveBeenCalledWith(['ana', 'beto'], AVISO)
   })
 })

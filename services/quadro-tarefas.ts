@@ -1,7 +1,9 @@
 import type { Membro } from '@/lib/quadro/agenda'
 import { MAX_TAREFAS_ABERTAS, podeCriarTarefa, podeEditarTarefa, podeMudarPrivacidade, podeReceberTarefa, podeVerTarefa, precisaConferir, proximoPrazo, validarNovaTarefa, type NovaTarefa, type Tarefa } from '@/lib/quadro/tarefas'
+import { avisoNovaTarefa } from '@/lib/quadro/avisos'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
+import { semAviso, type Avisar } from './quadro-avisos'
 
 // Tarefas do Quadro: criar, marcar como feita, conferir e apagar. O responsável marca "feita"; o adulto confere.
 // Tarefa de adulto fecha ao marcar. Se a tarefa repete toda semana, a da semana seguinte nasce quando ela fecha.
@@ -36,6 +38,8 @@ export async function criarTarefa(
   usuarioId: string,
   e: { titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown },
   hoje: string,
+  // Quem recebeu a tarefa de outra pessoa é avisado na hora (chave "Casa e família"). Por padrão ninguém é avisado.
+  avisar: Avisar = semAviso,
 ): Promise<RespostaAcao> {
   const v = validarNovaTarefa(e, hoje)
   if (!v.ok) return v
@@ -49,6 +53,7 @@ export async function criarTarefa(
   if (!responsavel || !podeReceberTarefa(responsavel.papel)) return { ok: false, erro: 'Essa pessoa não faz parte da família.' }
   if ((await r.contarAbertas(ctx.casaId)) >= MAX_TAREFAS_ABERTAS) return { ok: false, erro: 'Há tarefas demais esperando. Confira ou apague algumas antes de somar outras.' }
   await r.criar(ctx.casaId, usuarioId, responsavel.userId, { ...v.valor, origemId: null })
+  if (responsavel.userId !== usuarioId) await avisar([responsavel.userId], avisoNovaTarefa(v.valor))
   return { ok: true }
 }
 
@@ -130,6 +135,7 @@ export async function editarTarefa(
   usuarioId: string,
   e: { id: unknown; titulo: unknown; materia?: unknown; prazo: unknown; repeteSemanal?: unknown; privada?: unknown; responsavelId: unknown },
   hoje: string,
+  avisar: Avisar = semAviso,
 ): Promise<RespostaAcao> {
   const x = await tarefaDaCasa(r, usuarioId, e.id)
   if (recusado(x)) return x
@@ -144,6 +150,8 @@ export async function editarTarefa(
   if (!responsavel || !podeReceberTarefa(responsavel.papel)) return { ok: false, erro: 'Essa pessoa não faz parte da família.' }
   if (responsavel.userId !== t.responsavelId && t.feitaEm) return { ok: false, erro: 'Devolva a tarefa antes de passar para outra pessoa.' }
   if (!(await r.atualizar(ctx.casaId, t.id, { ...v.valor, responsavelId: responsavel.userId }))) return { ok: false, erro: 'Esta tarefa já foi conferida e não pode mais ser editada.' }
+  // Só avisa quando a tarefa passou para OUTRA pessoa (e não foi a própria pessoa que mexeu).
+  if (responsavel.userId !== t.responsavelId && responsavel.userId !== usuarioId) await avisar([responsavel.userId], avisoNovaTarefa(v.valor))
   return { ok: true }
 }
 

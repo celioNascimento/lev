@@ -3,8 +3,10 @@ import {
   MAX_LEMBRETES_ABERTOS, podeApagarLembrete, podeCriarLembrete, podeEditarLembrete, podeMarcarLembrete, podeSerDaFamilia, podeVerLembrete, proximaVez, validarNovoLembrete,
   type Lembrete, type NovoLembrete,
 } from '@/lib/quadro/lembretes'
+import { avisoNovoLembrete } from '@/lib/quadro/avisos'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
+import { semAviso, type Avisar } from './quadro-avisos'
 
 // Lembretes do Quadro: criar, editar, marcar como feito (ou desfazer) e apagar. Lembrete que repete, ao ser marcado, vai para a vez seguinte;
 // o que não repete fica "feito". Fala com o banco só pela interface LembretesRepo, para testar sem rede.
@@ -46,7 +48,8 @@ async function conferir(r: LembretesRepo, ctx: ContextoQuadro, usuarioId: string
 
 const recusa = <T extends object>(x: T | RespostaAcao): x is RespostaAcao => 'ok' in x
 
-export async function criarLembrete(r: LembretesRepo, usuarioId: string, e: Dados, hoje: string): Promise<RespostaAcao> {
+// Quem recebeu o lembrete de outra pessoa é avisado na hora (chave "Casa e família"). Por padrão ninguém é avisado.
+export async function criarLembrete(r: LembretesRepo, usuarioId: string, e: Dados, hoje: string, avisar: Avisar = semAviso): Promise<RespostaAcao> {
   // Valida o texto antes de falar com o banco (barato); quem pode e para quem, depois do contexto.
   const antes = validarNovoLembrete(e, hoje)
   if (!antes.ok) return antes
@@ -57,6 +60,7 @@ export async function criarLembrete(r: LembretesRepo, usuarioId: string, e: Dado
   if (recusa(c)) return c
   if ((await r.contarAbertos(ctx.casaId)) >= MAX_LEMBRETES_ABERTOS) return { ok: false, erro: 'Há lembretes demais esperando. Marque ou apague alguns antes de somar outros.' }
   await r.criar(ctx.casaId, usuarioId, c.responsavel.userId, c.valor)
+  if (c.responsavel.userId !== usuarioId) await avisar([c.responsavel.userId], avisoNovoLembrete(c.valor))
   return { ok: true }
 }
 
@@ -72,7 +76,7 @@ async function lembreteDaCasa(r: LembretesRepo, usuarioId: string, id: unknown):
 }
 
 // O prazo só precisa estar no futuro se foi mudado: um lembrete atrasado pode ter só o título corrigido.
-export async function editarLembrete(r: LembretesRepo, usuarioId: string, e: Dados & { id: unknown }, hoje: string): Promise<RespostaAcao> {
+export async function editarLembrete(r: LembretesRepo, usuarioId: string, e: Dados & { id: unknown }, hoje: string, avisar: Avisar = semAviso): Promise<RespostaAcao> {
   const x = await lembreteDaCasa(r, usuarioId, e.id)
   if (recusa(x)) return x
   const { ctx, l } = x
@@ -80,6 +84,8 @@ export async function editarLembrete(r: LembretesRepo, usuarioId: string, e: Dad
   const c = await conferir(r, ctx, usuarioId, e, e.dia === l.dia ? '0000-01-01' : hoje)
   if (recusa(c)) return c
   if (!(await r.atualizar(ctx.casaId, l.id, { ...c.valor, responsavelId: c.responsavel.userId }))) return { ok: false, erro: 'Este lembrete já foi feito e não pode mais ser editado.' }
+  // Só avisa quando o lembrete passou para OUTRA pessoa (e não foi a própria pessoa que mexeu).
+  if (c.responsavel.userId !== l.responsavelId && c.responsavel.userId !== usuarioId) await avisar([c.responsavel.userId], avisoNovoLembrete(c.valor))
   return { ok: true }
 }
 

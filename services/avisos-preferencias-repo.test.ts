@@ -24,9 +24,9 @@ function clienteFalso(resposta: Resposta = {}) {
 
 describe('ler', () => {
   it('lê só a linha da pessoa e devolve as três chaves', async () => {
-    const { db, chamadas } = clienteFalso({ data: { contas: true, compromissos: false, resumo: true } })
+    const { db, chamadas } = clienteFalso({ data: { contas: true, compromissos: false, casa: true, resumo: true } })
     const r = await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')
-    expect(r).toEqual({ contas: true, compromissos: false, resumo: true })
+    expect(r).toEqual({ contas: true, compromissos: false, casa: true, resumo: true })
     expect(chamadas.find((c) => c.metodo === 'eq')?.args).toEqual(['user_id', 'u1'])
   })
   it('sem linha, devolve nulo (tudo ligado)', async () => {
@@ -39,8 +39,8 @@ describe('ler', () => {
     await expect(criarAvisosPreferenciasRepo(quebrado.db, clienteFalso().db).ler('u1')).rejects.toThrow('banco fora')
   })
   it('valor estranho conta como ligado (só false desliga)', async () => {
-    const { db } = clienteFalso({ data: { contas: null, compromissos: 'x', resumo: false } })
-    expect(await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')).toEqual({ contas: true, compromissos: true, resumo: false })
+    const { db } = clienteFalso({ data: { contas: null, compromissos: 'x', casa: true, resumo: false } })
+    expect(await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')).toEqual({ contas: true, compromissos: true, casa: true, resumo: false })
   })
 })
 
