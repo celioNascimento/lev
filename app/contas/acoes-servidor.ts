@@ -48,6 +48,8 @@ import { criarTagsRepo } from '@/services/tags-repo'
 import * as t from '@/services/transferencias'
 import { criarTransferenciasRepo } from '@/services/transferencias-repo'
 import { criarPersonalizacaoRepo } from '@/services/personalizacao-repo'
+import { avisarEstourosDeTodasAsCasas } from '@/services/avisos-orcamento-agora'
+import { avisarOrcamentoDepois } from './avisar-orcamento'
 
 // Ações chamadas pelas telas de Contas. Cada uma confere o login antes de qualquer coisa; a
 // casa e o segundo fator são conferidos de novo dentro do serviço (obterCasaId).
@@ -228,11 +230,15 @@ export async function salvarNotaAcao(e: { transacaoId: unknown; nota: unknown })
 }
 
 // Contas e lançamentos manuais (ex.: gastos em dinheiro).
-async function executarManual(f: (r: m.ManualRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+async function executarManual(f: (r: m.ManualRepo) => Promise<p.RespostaAcao>, { gravaGasto = false }: { gravaGasto?: boolean } = {}): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const resposta = await f(criarManualRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
-  if (resposta.ok) revalidatePath('/contas', 'layout')
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    // Um gasto novo ou alterado pode ter estourado um orçamento: confere em segundo plano.
+    if (gravaGasto) await avisarOrcamentoDepois()
+  }
   return resposta
 }
 
@@ -245,11 +251,11 @@ export async function apagarContaManualAcao(contaId: unknown) {
 }
 
 export async function criarLancamentoAcao(e: Parameters<typeof m.criarLancamento>[1]) {
-  return executarManual((r) => m.criarLancamento(r, e, diaDeHoje()))
+  return executarManual((r) => m.criarLancamento(r, e, diaDeHoje()), { gravaGasto: true })
 }
 
 export async function atualizarLancamentoAcao(e: Parameters<typeof m.atualizarLancamento>[1]) {
-  return executarManual((r) => m.atualizarLancamento(r, e, diaDeHoje()))
+  return executarManual((r) => m.atualizarLancamento(r, e, diaDeHoje()), { gravaGasto: true })
 }
 
 export async function apagarLancamentoAcao(id: unknown) {
@@ -473,6 +479,8 @@ function lerBancosEmSegundoPlano({ atualizarAntes = false }: { atualizarAntes?: 
   after(async () => {
     try {
       await sincronizarTudo({ atualizarAntes })
+      // Lançamentos novos do banco podem ter estourado algum orçamento.
+      await avisarEstourosDeTodasAsCasas(criarClienteAdmin())
     } catch (e) {
       console.error('falha na leitura em segundo plano:', e instanceof Error ? e.message : 'erro desconhecido')
     }

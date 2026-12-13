@@ -16,7 +16,7 @@ import type { Envio } from './avisos-compromissos'
 
 // Avisos de cartão e fatura no celular, uma vez por dia (8h, junto com o aviso de contas).
 // Sem banco e sem rede aqui: tudo entra por interface, para testar. Roda com o cliente de SERVIÇO (cron).
-// Quem recebe: os ADULTOS da casa que mantêm ligada a chave "Cartão e fatura" (Família avisa os dois; Meu avisa só o dono). Filho e tablet nunca.
+// Quem recebe: os ADULTOS da casa que mantêm ligada a chave "Cartão e orçamento" (Família avisa os dois; Meu avisa só o dono). Filho e tablet nunca.
 // O valor só aparece para quem mantém ligado "Mostrar valores".
 
 export type CasaParaAvisar = { casaId: string; adultos: string[] }

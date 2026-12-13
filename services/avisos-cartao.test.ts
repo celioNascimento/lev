@@ -79,7 +79,7 @@ describe('montarAvisosDeCartao', () => {
     expect(depois.resumo.size).toBe(0)
   })
 
-  it('quem desligou "Cartão e fatura" não recebe nada, nem tem a chave reservada', async () => {
+  it('quem desligou "Cartão e orçamento" não recebe nada, nem tem a chave reservada', async () => {
     const { repo, gravados } = repoFalso({ casa1: dados() }, { gih: { cartao: false } })
     const r = await montarAvisosDeCartao(repo, '2026-11-30')
     expect(r.separados[0].userIds).toEqual(['celio'])
