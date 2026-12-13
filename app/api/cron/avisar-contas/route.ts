@@ -14,6 +14,8 @@ import { montarAvisosDeOrcamento } from '@/services/avisos-orcamento'
 import { criarAvisosOrcamentoRepo } from '@/services/avisos-orcamento-repo'
 import { montarAvisosDeVencimentos } from '@/services/avisos-vencimentos'
 import { criarAvisosVencimentosRepo } from '@/services/avisos-vencimentos-repo'
+import { montarAvisosDeManutencao } from '@/services/avisos-manutencao'
+import { criarAvisosManutencaoRepo } from '@/services/avisos-manutencao-repo'
 import { criarAvisadorBasicoDoServidor } from '@/services/quadro-avisos-repo'
 
 // Chamada 1x por dia pelo cron da Vercel (vercel.json), às 8h de Brasília. Também manda os avisos de cartão, fatura e orçamento (docs/passagem-avisos-cartao-orcamento.md). Manda o aviso das contas a pagar
@@ -68,6 +70,16 @@ export async function GET(request: Request) {
       resumoDeVencimentos = vencimentos.resumo
     } catch (e) {
       console.error('Falha nos avisos de vencimento:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+    // CNH e manutenção dos veículos: véspera, dia e atrasada saem em aviso próprio; as frases de antecedência entram no resumo, junto dos vencimentos.
+    try {
+      const envios = criarAvisosCompromissosRepo(admin)
+      const manutencao = await montarAvisosDeManutencao(criarAvisosManutencaoRepo(admin, { preferencias: envios.preferencias, reservar: envios.reservar }), hoje)
+      const avisar = criarAvisadorBasicoDoServidor(admin)
+      for (const s of manutencao.separados) await avisar(s.userIds, s.aviso)
+      for (const [userId, linhas] of manutencao.resumo) resumoDeVencimentos.set(userId, [...(resumoDeVencimentos.get(userId) ?? []), ...linhas])
+    } catch (e) {
+      console.error('Falha nos avisos de CNH e manutenção:', e instanceof Error ? e.message : 'erro desconhecido')
     }
     if (extras && resumoDoCartao.size > 0) extras = { ...extras, cartao: resumoDoCartao }
     if (extras && resumoDeVencimentos.size > 0) extras = { ...extras, vencimentos: resumoDeVencimentos }
