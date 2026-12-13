@@ -62,6 +62,7 @@ describe('documentoOpenApi', () => {
       '/api/muse/agenda/pedidos-exclusao',
       '/api/muse/agenda/pedidos-gasto',
       '/api/muse/agenda/pedidos/{id}',
+      '/api/muse/analise',
       '/api/muse/atencao',
       '/api/muse/contas-a-pagar',
       '/api/muse/gastos-por-categoria',

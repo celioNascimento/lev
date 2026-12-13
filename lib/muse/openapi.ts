@@ -141,6 +141,34 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
           },
         },
       },
+      '/api/muse/analise': {
+        get: {
+          summary:
+            'A análise do Levia, já calculada (use como está e só explique): pontos de atenção (teto no limite ou estourado, conta atrasada ou vencendo hoje, sobra do mês negativa), mês contra mês por categoria até o mesmo dia do mês anterior (variacaoPercentual nula = categoria sem gasto antes), próximos 7 dias (contas, compromissos e tarefas) e frases prontas. Sem parâmetros, sem IA, só leitura.',
+          security: [{ chave: [] }],
+          responses: {
+            '200': {
+              description: 'A análise.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      ...campos('analise').properties,
+                      atencao: { type: 'array', items: campos('analise-atencao') },
+                      comparativo: { type: 'array', items: campos('analise-comparativo') },
+                      proximosDias: { type: 'array', items: campos('analise-proximos') },
+                      frases: { type: 'array', items: campos('analise-frases') },
+                    },
+                  },
+                },
+              },
+            },
+            ...ERROS,
+          },
+        },
+      },
       '/api/muse/gastos-por-categoria': lista(
         'gastos-por-categoria',
         'Gasto do mês por categoria e subcategoria (só o total; sub nula = sem subcategoria). A soma das linhas de uma categoria é o gasto dela. Sem lançamentos individuais.',
