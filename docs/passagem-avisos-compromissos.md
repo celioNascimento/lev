@@ -2,8 +2,8 @@
 
 Complementa `passagem-quadro-da-familia.md` (PR 6 do Quadro: avisos no celular), `passagem-contas-a-pagar.md` (aviso diário de contas, já existe) e `passagem-datas-da-familia.md` (aviso de aniversário).
 
-**Status (13/12): PR 1 (regras puras) e PR 2 (envio) prontas e empurradas. Migration `20261213150000_avisos_compromissos` APLICADA na `lev-homologacao` (com "pode aplicar" do Célio em 13/12) e teste de RLS ok. Falta a PR 3 (tela de liga/desliga), a 4 (docs) e a 5 (teste real no celular).**
-Branches: PR 1 = `feat/avisos-compromissos-regras` (base `main`); PR 2 = `feat/avisos-compromissos-envio` (**base = a branch da PR 1**; depois do merge da PR 1, trocar a base para `main`). Ordem de merge: PR 1, depois PR 2. O Célio abre as PRs e faz o merge.
+**Status (13/12): PR 1 (#274) e PR 2 (#275) já MESCLADAS na main. Migration `20261213150000_avisos_compromissos` APLICADA na `lev-homologacao` (com "pode aplicar" do Célio em 13/12) e teste de RLS ok. PR 3 (tela de liga/desliga) pronta, sem migration (branch `feat/avisos-compromissos-tela`, base `main`). Falta a PR 4 (docs) e a 5 (teste real no celular).**
+Branches: PR 1 = `feat/avisos-compromissos-regras` e PR 2 = `feat/avisos-compromissos-envio` (as duas já na main); PR 3 = `feat/avisos-compromissos-tela` (base `main`). O Célio faz o merge.
 
 ## Ideia do Célio (13/12)
 Simplificar o uso do Levia: ele avisar dos compromissos que estão para acontecer, sem a pessoa precisar abrir o app.
@@ -51,9 +51,18 @@ Simplificar o uso do Levia: ele avisar dos compromissos que estão para acontece
 ## Plano de PRs (empilhadas; Célio faz o merge)
 1. **Regras puras com testes: pronta.**
 2. **Migration + serviço + cron + resumo e véspera: pronta, migration aplicada na homologação.**
-3. Tela: liga/desliga por tipo no cartão "Avisos no celular" (`components/AvisoNoCelular.tsx`). Precisa de serviço de gravação das preferências (ação de servidor, confere a pessoa logada; só grava a própria linha), hook e componente. Sem migration nova.
+3. **Tela: liga/desliga por tipo no cartão "Avisos no celular": pronta (sem migration).** Ver "O que a PR 3 entregou".
 4. Documentação (`modulos.md`, `arquitetura.md`, `passagem.md`, `lgpd-inventario.md`; o inventário ganha as duas tabelas novas e o texto do aviso).
 5. Teste real no celular do Célio (dele): ver o "1 hora antes" de um compromisso de teste, o resumo das 8h juntando contas e compromissos, a véspera às 20h; conferir que não repete.
+
+## O que a PR 3 entregou (tela)
+Decisões do Célio (13/12) para a tela:
+- **Onde fica:** o cartão continua na aba Contas a pagar e ganhou um item **Configurações › Avisos no celular** (`/contas/configuracoes/avisos`, na seção "Perfil e segurança"), com o mesmo cartão e as mesmas chaves.
+- **Chaves x celular:** o botão Ligar/Desligar (por celular) fica no topo; as três chaves (por pessoa) aparecem **sempre**, mesmo com este celular desligado ou bloqueado, com a nota "Os avisos só chegam em celulares onde o aviso estiver ligado". Na tela de Configurações o cartão aparece mesmo em navegador sem aviso (ex.: computador), com o motivo e as chaves; na aba Pagar esse caso continua sem cartão.
+- **Filho:** vê só "Compromissos" e "Resumo da manhã" (não vê "Contas a pagar"); o servidor também recusa gravar "contas" para filho. **Tablet** (`quadro`): sem cartão de chaves e a tela explica que não recebe aviso; o servidor recusa qualquer gravação.
+- **Gravar:** cada toque grava na hora; se falhar, a chave volta e aparece o erro; durante a gravação as chaves ficam travadas.
+
+Arquivos: `services/avisos-preferencias.ts` (regras: chaves por papel, validação da entrada, gravação de uma chave por vez) + `services/avisos-preferencias-repo.ts` (lê com o login da pessoa/RLS; grava com o cliente de serviço, upsert só da chave pedida, as outras ficam como estavam), `app/contas/configuracoes/avisos/{acoes,dados,page}.ts(x)` (ação de servidor confere o login e grava só na linha da própria pessoa; o `userId` vem da sessão, nunca da tela), `hooks/usePreferenciasDeAviso.ts`, `components/ChavesDeAviso.tsx`, `components/AvisosNoCelularServidor.tsx`, `components/AvisoNoCelular.tsx` (novas props opcionais `preferencias`, `chaves`, `salvar`, `semprePresente`; sem elas funciona como antes). Textos do cartão: o "às 8h o nome das contas" saiu do parágrafo e foi para a descrição de cada chave. Testes: regra, repo, hook/chaves, cartão e lista de Configurações. Suíte completa 3896 testes ok, eslint limpo, `tsc` só com o erro antigo do `LayoutProps`. **Não testado no celular de verdade.**
 
 ## LGPD
 O aviso leva título e hora do compromisso para o serviço de push do navegador/Android. Nunca valores nem custo no texto. Preferências e controle de envio não têm conteúdo dos compromissos. Entram no `lgpd-inventario.md` na PR 4, seguindo o padrão do aviso de contas.
@@ -61,7 +70,7 @@ O aviso leva título e hora do compromisso para o serviço de push do navegador/
 ## Em aberto
 - [ ] "Adiar aviso" e "marcar conta como paga pelo aviso": entram ou não.
 - [ ] Aviso de compromisso editado ("mudou o horário"): PR futura.
-- [ ] Na PR 3: onde fica o cartão "Avisos no celular" hoje e como o botão atual de ligar o aviso nesse celular convive com as três chaves (as chaves são por pessoa; ligar o aviso neste celular continua sendo por celular).
+- [x] Na PR 3: onde fica o cartão e como convive com o botão por celular (resolvido, ver acima).
 
 ## Regras (iguais)
 Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By` e `Claude-Session`.

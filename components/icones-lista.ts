@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Bell,
   CalendarRange,
   Car,
   ClipboardCheck,
@@ -47,6 +48,7 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   categorias: Tags,
   espacos: ArrowLeftRight,
   pessoa: UserRound,
+  avisos: Bell,
   privacidade: ShieldCheck,
   termos: FileText,
   dados: DatabaseZap,

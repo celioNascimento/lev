@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { PedidoContas } from '@/components/ContasDoMes'
 import { PainelContasAPagar } from '@/components/PainelContasAPagar'
+import { carregarAvisosDaPessoa } from '@/app/contas/configuracoes/avisos/dados'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { faturaDoCartao, valorDaFatura } from '@/lib/financas/cartao-fatura'
 import { acharCorrespondencias, candidatasParaVincular, saidasDoExtrato, type Candidata } from '@/lib/financas/contas-a-pagar-extrato'
@@ -8,6 +9,7 @@ import { atrasadasAntes, linhaDeFatura, ocorrenciasDoMes, ordenarPorVencimento, 
 import { comFechamentos, configEfetiva, proximoVencimento, vencimentoDaFatura } from '@/lib/financas/fatura'
 import { deslocarMes, diaDeHoje, inicioBusca, mesDeHoje, mesValido } from '@/lib/financas/periodo'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { chavesDoPapel } from '@/services/avisos-preferencias'
 import { listarContasAPagar, listarContasManuais, listarPagamentosConta, listarSugestoesRecusadas } from '@/services/contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from '@/services/financas-repo'
 import { carregarCategorias, listarConfigCartao } from '@/services/personalizacao-repo'
@@ -27,7 +29,8 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
   const mes = mesValido(pedido.mes) && pedido.mes <= limite ? pedido.mes : hojeMes
 
   const db = await criarClienteDoEspaco()
-  const [contas, pagamentos, manuais, recusadas, categorias, cartoes, casa, porCartao, faturas, pagas] = await Promise.all([
+  const [avisosDaPessoa, contas, pagamentos, manuais, recusadas, categorias, cartoes, casa, porCartao, faturas, pagas] = await Promise.all([
+    carregarAvisosDaPessoa(usuario.id),
     listarContasAPagar(db),
     listarPagamentosConta(db),
     listarContasManuais(db),
@@ -75,5 +78,5 @@ export async function ContasAPagar({ searchParams }: { searchParams: PedidoConta
     candidatas[`${o.contaId}|${o.competencia}`] = candidatasParaVincular(o, saidas, vinculadas)
   }
 
-  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} />
+  return <PainelContasAPagar mes={{ atual: mes, hoje: hojeMes, limite }} doMes={doMes} atrasadas={atrasadas} resumo={resumo} grupos={categorias.grupos} manuais={manuais} hoje={hoje} correspondencias={correspondencias} candidatas={candidatas} avisos={{ preferencias: avisosDaPessoa.preferencias, chaves: chavesDoPapel(avisosDaPessoa.papel) }} />
 }

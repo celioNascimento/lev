@@ -5,6 +5,7 @@ import { conexaoBancariaLigada } from './recursos'
 export const ROTAS_CONFIG = {
   inicio: '/contas/configuracoes',
   meuNome: '/contas/configuracoes/meu-nome',
+  avisos: '/contas/configuracoes/avisos',
   cartao: '/contas/configuracoes/cartao',
   espacoDasContas: '/contas/configuracoes/espaco-das-contas',
   nomesDosBancos: '/contas/configuracoes/nomes-dos-bancos',
@@ -35,6 +36,7 @@ export type IconeConfig =
   | 'categorias'
   | 'espacos'
   | 'pessoa'
+  | 'avisos'
   | 'privacidade'
   | 'termos'
   | 'dados'
@@ -51,6 +53,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
     titulo: 'Perfil e segurança',
     itens: [
       { rotulo: 'Meu perfil', descricao: 'Seu nome e o seu aniversário, como a família vê você.', href: ROTAS_CONFIG.meuNome, icone: 'pessoa' },
+      { rotulo: 'Avisos no celular', descricao: 'Escolha se quer receber contas, compromissos e o resumo da manhã.', href: ROTAS_CONFIG.avisos, icone: 'avisos' },
       { rotulo: 'Trocar senha', descricao: 'Mude a senha de entrada do Levia.', href: ROTAS_CONFIG.trocarSenha, icone: 'senha' },
       { rotulo: 'Cadastrar outro aparelho', descricao: 'Cadastre um segundo aparelho para não ficar sem acesso se perder o primeiro.', href: ROTAS_CONFIG.outroAparelho, icone: 'seguranca' },
       { rotulo: 'Aparelhos do widget', descricao: 'Veja onde o widget do Levia está conectado e desconecte o que não usa mais.', href: ROTAS_CONFIG.aparelhosDoWidget, icone: 'seguranca' },

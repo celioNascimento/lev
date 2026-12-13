@@ -127,3 +127,69 @@ describe('AvisoNoCelular', () => {
     expect(screen.getByRole('button', { name: 'Desligar avisos' })).toBeTruthy()
   })
 })
+
+describe('AvisoNoCelular com as chaves', () => {
+  const prefs = { contas: true, compromissos: false, resumo: true }
+  const salvar = () => vi.fn(async () => ({ ok: true as const }))
+
+  it('com este celular desligado, as chaves aparecem mesmo assim, com a nota de que só chegam onde o aviso está ligado', async () => {
+    navegador()
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['contas', 'compromissos', 'resumo']} salvar={salvar()} />)
+    expect(await screen.findByRole('button', { name: 'Ligar avisos' })).toBeTruthy()
+    expect(screen.getAllByRole('switch')).toHaveLength(3)
+    expect(screen.getByRole('switch', { name: 'Aviso: Compromissos' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText(/só chegam em celulares onde o aviso estiver ligado/)).toBeTruthy()
+  })
+
+  it('com este celular ligado, as chaves aparecem e a nota some', async () => {
+    const existente: Assinatura = { endpoint: 'https://push.exemplo/9', toJSON: () => ({}), unsubscribe: vi.fn(async () => true) }
+    navegador({ assinatura: existente })
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['contas', 'compromissos', 'resumo']} salvar={salvar()} />)
+    expect(await screen.findByRole('button', { name: 'Desligar avisos' })).toBeTruthy()
+    expect(screen.getAllByRole('switch')).toHaveLength(3)
+    expect(screen.queryByText(/só chegam em celulares onde/)).toBeNull()
+  })
+
+  it('bloqueado neste celular: as chaves continuam disponíveis (valem para os outros celulares)', async () => {
+    navegador({ permissao: 'denied' })
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['compromissos', 'resumo']} salvar={salvar()} />)
+    expect(await screen.findByText(/estão bloqueadas neste celular/)).toBeTruthy()
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
+  })
+
+  it('filho: texto fala só de compromissos e não há chave de contas', async () => {
+    navegador()
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['compromissos', 'resumo']} salvar={salvar()} />)
+    expect(await screen.findByText(/aviso dos compromissos/)).toBeTruthy()
+    expect(screen.queryByRole('switch', { name: 'Aviso: Contas a pagar' })).toBeNull()
+  })
+
+  it('sem as chaves (como antes), só liga e desliga o celular', async () => {
+    navegador()
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} />)
+    expect(await screen.findByRole('button', { name: 'Ligar avisos' })).toBeTruthy()
+    expect(screen.queryAllByRole('switch')).toHaveLength(0)
+  })
+
+  it('tocar numa chave grava a escolha sem mexer no aviso deste celular', async () => {
+    navegador()
+    const s = salvar()
+    const a = acoes()
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={a} preferencias={prefs} chaves={['contas', 'compromissos', 'resumo']} salvar={s} />)
+    await userEvent.click(await screen.findByRole('switch', { name: 'Aviso: Resumo da manhã' }))
+    expect(s).toHaveBeenCalledWith({ chave: 'resumo', valor: false })
+    expect(a.ligar).not.toHaveBeenCalled()
+    expect(a.desligar).not.toHaveBeenCalled()
+  })
+
+  it('navegador sem aviso: some na aba Pagar, mas na tela de Configurações mostra o motivo e as chaves', async () => {
+    const { container, unmount } = render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['contas', 'compromissos', 'resumo']} salvar={salvar()} />)
+    await act(async () => {})
+    expect(container.innerHTML).toBe('')
+    unmount()
+    render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} preferencias={prefs} chaves={['contas', 'compromissos', 'resumo']} salvar={salvar()} semprePresente />)
+    expect(await screen.findByText(/Este navegador não recebe avisos/)).toBeTruthy()
+    expect(screen.getAllByRole('switch')).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Ligar avisos' })).toBeNull()
+  })
+})

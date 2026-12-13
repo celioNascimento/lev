@@ -12,6 +12,7 @@ describe('PainelConfiguracoes (lista)', () => {
     expect(screen.getByRole('region', { name: 'Privacidade' })).toBeTruthy()
     const caminhos: Record<string, string> = {
       'Meu perfil': '/contas/configuracoes/meu-nome',
+      'Avisos no celular': '/contas/configuracoes/avisos',
       'Trocar senha': '/seguranca/senha',
       'Cadastrar outro aparelho': '/seguranca/configurar',
       Tags: '/contas/tags',
@@ -32,7 +33,7 @@ describe('PainelConfiguracoes (lista)', () => {
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(19)
+    expect(screen.getAllByRole('listitem')).toHaveLength(20)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)
