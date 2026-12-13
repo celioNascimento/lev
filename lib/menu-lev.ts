@@ -18,8 +18,10 @@ export const ROTA_OUTRO_APARELHO = ROTAS_CONFIG.outroAparelho
 export const ROTA_PERSONALIZAR_INICIO = '/personalizar'
 // Investimentos saiu da barra de abas de Contas (06/12/2026) e passou a ser aberto pelo ☰.
 export const ROTA_INVESTIMENTOS = '/contas/investimentos'
+// A análise do Levia (atenção, mês contra mês e próximos dias), aberta pelo ☰. docs/passagem-analises.md.
+export const ROTA_ANALISES = '/analises'
 
-export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos'
+export type ModuloId = 'contas' | 'projetos' | 'cofre' | 'quadro' | 'veiculos' | 'analises'
 
 const rotaDe = (id: 'banco' | 'planejamento' | 'cofre' | 'quadro' | 'veiculo') => FERRAMENTAS.find((f) => f.id === id)?.href ?? '/'
 
@@ -31,6 +33,7 @@ export const MENU_LEV: SecaoMenu[] = [
       { rotulo: 'Início', href: '/', icone: 'inicio' },
       { rotulo: 'Contas', href: rotaDe('banco'), icone: 'contas' },
       { rotulo: 'Investimentos', href: ROTA_INVESTIMENTOS, icone: 'evolucao' },
+      { rotulo: 'Análises', href: ROTA_ANALISES, icone: 'orcamento' },
       { rotulo: 'Projetos', href: rotaDe('planejamento'), icone: 'projetos' },
       { rotulo: 'Veículos', href: rotaDe('veiculo'), icone: 'veiculo' },
       { rotulo: 'Cofre de senhas', href: rotaDe('cofre'), icone: 'cofre' },
@@ -56,6 +59,7 @@ export const ACOES_POR_MODULO: Record<ModuloId, SecaoMenu[]> = {
   cofre: [],
   quadro: [],
   veiculos: [],
+  analises: [],
 }
 
 // ⋮ da lista de projetos: criar um projeto abre a lista já com o formulário aberto.
