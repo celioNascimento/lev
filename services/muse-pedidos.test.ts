@@ -9,7 +9,7 @@ const ID_MUSE = '11111111-1111-4111-8111-111111111111'
 const ID_APP = '22222222-2222-4222-8222-222222222222'
 const ID_PEDIDO = '33333333-3333-4333-8333-333333333333'
 
-function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
+function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null; titulo?: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
   const criados: NovoPedido[] = []
   const repo: PedidosRepo = {
     pendentesDaChave: async () => o.pendentes ?? [],
@@ -168,5 +168,41 @@ describe('proporContaAPagar', () => {
     }
     await proporContaAPagar(repo, CTX, corpo, HOJE, AGORA)
     expect(vistas).toEqual(['casa'])
+  })
+})
+
+describe('aviso ao nascer o pedido (aoCriar)', () => {
+  it('chama uma vez com o pedido novo (criar, conta e excluir) e nunca com o pedido igual que já estava pendente', async () => {
+    const { repo } = repoFalso({ compromissos: { [ID_MUSE]: { origem: 'muse', titulo: 'Dentista' } } })
+    const vistos: PedidoDeAgenda[] = []
+    const aoCriar = (p: PedidoDeAgenda) => void vistos.push(p)
+    await proporCriarCompromisso(repo, CTX, { titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }, HOJE, AGORA, aoCriar)
+    await proporContaAPagar(repo, CTX, { nome: 'Cinema', valor: 50, vencimento: '2026-12-20', grupo: 'Lazer' }, HOJE, AGORA, aoCriar)
+    await proporExcluirCompromisso(repo, CTX, { compromissoId: ID_MUSE }, AGORA, aoCriar)
+    expect(vistos.map((p) => p.acao)).toEqual(['criar', 'conta', 'excluir'])
+    // Excluir leva o título do compromisso só para o aviso (o pedido do banco não o guarda).
+    expect(vistos[2].titulo).toBe('Dentista')
+
+    const igual = repoFalso({ pendentes: [pendente()] })
+    const nenhum: PedidoDeAgenda[] = []
+    const r = await proporCriarCompromisso(igual.repo, CTX, { titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }, HOJE, AGORA, (p) => void nenhum.push(p))
+    expect(r).toMatchObject({ ok: true, criado: false })
+    expect(nenhum).toHaveLength(0)
+  })
+  it('pedido inválido, limite cheio ou compromisso que não é do Muse não avisam', async () => {
+    const cheios = Array.from({ length: 5 }, (_, i) => pendente({ id: `p${i}`, titulo: `Outro ${i}` }))
+    const { repo } = repoFalso({ pendentes: cheios, compromissos: { [ID_APP]: { origem: null, titulo: 'Do app' } } })
+    const vistos: PedidoDeAgenda[] = []
+    const aoCriar = (p: PedidoDeAgenda) => void vistos.push(p)
+    await proporCriarCompromisso(repo, CTX, { titulo: 'x', dia: '2026-12-01' }, HOJE, AGORA, aoCriar)
+    await proporCriarCompromisso(repo, CTX, { titulo: 'Novo', dia: '2026-12-21' }, HOJE, AGORA, aoCriar)
+    await proporExcluirCompromisso(repo, CTX, { compromissoId: ID_APP }, AGORA, aoCriar)
+    expect(vistos).toHaveLength(0)
+  })
+  it('se o aviso quebrar, o pedido continua criado e a resposta não muda', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporCriarCompromisso(repo, CTX, { titulo: 'Dentista', dia: '2026-12-20' }, HOJE, AGORA, () => { throw new Error('boom') })
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados).toHaveLength(1)
   })
 })

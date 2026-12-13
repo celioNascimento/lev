@@ -1,4 +1,6 @@
+import { after } from 'next/server'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
+import { avisarPedidoDoMuseAgora } from '@/services/avisos-muse-agora'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
 import { proporExcluirCompromisso } from '@/services/muse-pedidos'
 import { criarPedidosRepo } from '@/services/muse-pedidos-repo'
@@ -12,7 +14,7 @@ export async function POST(request: Request) {
   return responderMuse(
     request,
     { repo: criarChavesRepo(admin), agora: () => new Date() },
-    async (ctx, _params, agora, corpo) => responderPedido(await proporExcluirCompromisso(criarPedidosRepo(admin), ctx, corpo, agora)),
+    async (ctx, _params, agora, corpo) => responderPedido(await proporExcluirCompromisso(criarPedidosRepo(admin), ctx, corpo, agora, (p) => after(() => avisarPedidoDoMuseAgora(admin, ctx.userId, p)))),
     { exigeAgenda: true, comCorpo: true },
   )
 }

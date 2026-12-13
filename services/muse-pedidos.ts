@@ -27,6 +27,8 @@ export type NovoPedido = ContextoDoPedido & {
   expiraEm: string
 }
 export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaInicio: string | null }
+// Chamado só quando nasce um pedido NOVO (nunca para o pedido igual que já estava pendente). Roda sem esperar e nunca atrapalha a resposta.
+export type AoCriarPedido = (pedido: PedidoDeAgenda) => void
 
 export interface PedidosRepo {
   // Pedidos da chave ainda sem decisão e que não venceram.
@@ -39,7 +41,8 @@ export interface PedidosRepo {
   // Compromissos futuros da casa criados pelo Muse (origem "muse").
   compromissosDoMuse(casaId: string, hoje: string): Promise<CompromissoDoMuse[]>
   // O compromisso da casa (nulo se não existe ou é de outra casa), com a origem.
-  compromissoDaCasa(casaId: string, id: string): Promise<{ origem: string | null } | null>
+  // `titulo` só serve para o aviso "o Muse propõe excluir".
+  compromissoDaCasa(casaId: string, id: string): Promise<{ origem: string | null; titulo?: string | null } | null>
   // As categorias que o Levia conhece para a casa (grupos e as regras de onde vêm as subcategorias). Só para conferir o pedido de conta.
   categoriasDaCasa(casaId: string): Promise<CategoriasConhecidas>
 }
@@ -57,7 +60,7 @@ const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
 }
 
 // Pedido igual já pendente: devolve o que existe. Senão confere os limites e cria.
-async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoComConteudo, agora: Date): Promise<ResultadoDoPedido> {
+async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoComConteudo, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
   const pendentes = await repo.pendentesDaChave(ctx.chaveId, agora)
   const existentes = pendentes.flatMap((p) => {
     const c = conteudo(p)
@@ -77,29 +80,35 @@ async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoC
     conta: novo.acao === 'conta' ? novo.dados : null,
     expiraEm: expiracaoDoPedido(agora).toISOString(),
   })
+  try {
+    aoCriar?.(criado)
+  } catch {
+    // O aviso nunca atrapalha: o pedido já está gravado.
+  }
   return { ok: true, criado: true, pedido: pedidoParaOMuse(criado, agora) }
 }
 
-export async function proporCriarCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date): Promise<ResultadoDoPedido> {
+export async function proporCriarCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
   const v = validarPedidoDeCriar(corpo, hoje)
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
-  return registrar(repo, ctx, { acao: 'criar', dados: v.valor }, agora)
+  return registrar(repo, ctx, { acao: 'criar', dados: v.valor }, agora, aoCriar)
 }
 
 // O Muse propõe uma conta a pagar avulsa. O grupo e a sub têm de existir no Levia (nome oficial é gravado); nada vira conta antes de o dono confirmar.
-export async function proporContaAPagar(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date): Promise<ResultadoDoPedido> {
+export async function proporContaAPagar(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
   const v = validarPedidoDeConta(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
-  return registrar(repo, ctx, { acao: 'conta', dados: v.valor }, agora)
+  return registrar(repo, ctx, { acao: 'conta', dados: v.valor }, agora, aoCriar)
 }
 
-export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date): Promise<ResultadoDoPedido> {
+export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
   const v = validarPedidoDeExcluir(corpo)
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   // Compromisso de outra casa, que não existe ou foi criado no app: tudo responde igual ("não encontrado"), sem dizer qual é o caso.
   const c = await repo.compromissoDaCasa(ctx.casaId, v.compromissoId)
   if (!c || !podeExcluirPeloMuse(c)) return { ok: false, status: 404, erro: 'nao-encontrado' }
-  return registrar(repo, ctx, { acao: 'excluir', compromissoId: v.compromissoId }, agora)
+  // O pedido de excluir não guarda o título; ele vai só para o aviso ("Muse propõe excluir: Jantar"), nunca para o banco.
+  return registrar(repo, ctx, { acao: 'excluir', compromissoId: v.compromissoId }, agora, aoCriar && ((p) => aoCriar({ ...p, titulo: c.titulo ?? null })))
 }
 
 export async function lerSituacaoDoPedido(repo: PedidosRepo, ctx: ContextoDoPedido, id: unknown, agora: Date): Promise<ResultadoDoPedido> {

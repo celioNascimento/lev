@@ -36,7 +36,7 @@ Continua `passagem-avisos-vencimentos.md`. Aqui: **CNH** (`veiculo_vencimentos` 
 - [x] Implementação e testes (4.07x testes; eslint limpo; `tsc` só com o erro antigo de `LayoutProps`).
 - [ ] Merge do Célio.
 - [ ] Teste real no celular (Casa e família, Cartão e orçamento, Vencimentos, CNH e manutenção).
-- [ ] Próximo grupo: **Muse e sistema** (último dos quatro grupos de avisos).
+- [x] Próximo grupo: **Muse e sistema**, em `passagem-avisos-muse.md`.
 
 ## Regras (iguais)
 Só homologação; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; commits com `Co-Authored-By`.
