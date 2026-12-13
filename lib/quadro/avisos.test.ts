@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoNovaTarefa, avisoNovoConvite, avisoNovoLembrete, avisoNovoPedido, avisoRespostaDoPedido, diaCurto } from './avisos'
+import { avisoDoLembreteNaHora, avisoNovaTarefa, avisoNovoConvite, avisoNovoLembrete, avisoNovoPedido, avisoRespostaDoPedido, diaCurto } from './avisos'
 
 describe('avisos do Quadro', () => {
   it('novo pedido: avisa os adultos sem dizer o que foi pedido', () => {
@@ -26,5 +26,11 @@ describe('avisos na hora da casa e da família', () => {
   it('tarefa e lembrete apontam para a própria tela', () => {
     expect(avisoNovaTarefa({ titulo: 'Dever', prazo: '2026-12-07' })).toMatchObject({ corpo: 'Tarefa nova para você: Dever, até 07/12', url: '/quadro/tarefas' })
     expect(avisoNovoLembrete({ titulo: 'Uniforme', dia: '2026-12-05', hora: '07:30' })).toMatchObject({ corpo: 'Lembrete novo para você: Uniforme, 05/12 7h30', url: '/quadro/lembretes' })
+  })
+
+  it('lembrete na hora marcada: só título e hora, com tag própria por vez', () => {
+    const a = avisoDoLembreteNaHora({ id: 'l1', titulo: 'Uniforme', dia: '2026-12-14', hora: '07:30' })
+    expect(a).toMatchObject({ corpo: 'Lembrete: Uniforme, 7h30', url: '/quadro/lembretes', tag: 'lembrete:l1:2026-12-14' })
+    expect(avisoDoLembreteNaHora({ id: 'l1', titulo: 'Remédio da vó', dia: '2026-12-14', hora: '19:00' }).corpo).toBe('Lembrete: Remédio da vó, 19h')
   })
 })

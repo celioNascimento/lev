@@ -107,6 +107,23 @@ describe('confirmarPedidoDoMuse — criar', () => {
       ['ana', 'leo'], 'muse',
     )
   })
+  it('avisa os convidados na hora, menos o dono, com o texto do convite', async () => {
+    const avisar = vi.fn(async () => {})
+    expect(await confirmarPedidoDoMuse(decisoes(), agenda(), contas(), DONO, ID, HOJE, avisar)).toEqual({ ok: true })
+    expect(avisar).toHaveBeenCalledTimes(1)
+    expect(avisar).toHaveBeenCalledWith(['leo'], expect.objectContaining({ corpo: 'Convite: Dentista, 18/12 14h', url: '/quadro' }))
+  })
+  it('sem avisador, ninguém é avisado (o padrão não quebra nada)', async () => {
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(decisoes(), a, contas(), DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(a.criar).toHaveBeenCalledTimes(1)
+  })
+  it('pedido recusado pela validação ou compromisso que falhou ao criar não avisa ninguém', async () => {
+    const avisar = vi.fn(async () => {})
+    await confirmarPedidoDoMuse(decisoes(pedido({ dia: '2026-12-01' })), agenda(), contas(), DONO, ID, HOJE, avisar)
+    await confirmarPedidoDoMuse(decisoes(), agenda({ criar: vi.fn(async () => { throw new Error('banco') }) }), contas(), DONO, ID, HOJE, avisar)
+    expect(avisar).not.toHaveBeenCalled()
+  })
   it('dia que já passou: não grava decisão nem cria', async () => {
     const d = decisoes(pedido({ dia: '2026-12-01' }))
     const a = agenda()
