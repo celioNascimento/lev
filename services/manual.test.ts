@@ -63,6 +63,25 @@ describe('apagarContaManual', () => {
   })
 })
 
+describe('criarLancamento com subcategoria (pedido do Muse)', () => {
+  it('guarda a categoria com a subcategoria e a nota', async () => {
+    const repo = repoFalso()
+    expect(await criarLancamento(repo, { ...entrada, grupo: 'Lazer', sub: 'Cinema' }, HOJE)).toEqual({ ok: true })
+    expect(repo.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', LANC, 'Lazer', 'Cinema')
+  })
+  it('sem subcategoria segue como antes (só a categoria)', async () => {
+    const repo = repoFalso()
+    await criarLancamento(repo, { ...entrada, grupo: 'Lazer' }, HOJE)
+    expect(repo.salvarRegraTransacao).toHaveBeenCalledWith('casa-1', LANC, 'Lazer')
+  })
+  it('subcategoria sem categoria (cairia em Outros) ou com mais de 40 letras é recusada sem gravar', async () => {
+    const repo = repoFalso()
+    expect(await criarLancamento(repo, { ...entrada, grupo: undefined, sub: 'Cinema' }, HOJE)).toMatchObject({ ok: false })
+    expect(await criarLancamento(repo, { ...entrada, grupo: 'Lazer', sub: 'a'.repeat(41) }, HOJE)).toMatchObject({ ok: false })
+    expect(repo.criarLancamento).not.toHaveBeenCalled()
+  })
+})
+
 describe('criarLancamento', () => {
   it('grava o gasto negativo na conta corrente, com data ao meio-dia, categoria e observação', async () => {
     const repo = repoFalso()

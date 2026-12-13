@@ -14,7 +14,7 @@ export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
   return (
     <section aria-label="Pedidos do Muse" className="flex flex-col gap-3">
       <h2 className="text-base font-semibold text-zinc-900">Pedidos do Muse</h2>
-      <p className="text-sm text-zinc-600">O Muse só propõe. Nada entra na agenda, nem vira conta a pagar, sem você confirmar. Cada pedido vale por 24 horas.</p>
+      <p className="text-sm text-zinc-600">O Muse só propõe. Nada entra na agenda, nem vira conta a pagar ou gasto, sem você confirmar. Cada pedido vale por 24 horas.</p>
       {f.erro && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">
           {f.erro}
@@ -33,6 +33,11 @@ export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
               {p.quando && <span className="text-base text-zinc-800">{p.quando}</span>}
               {p.local && <span className="break-words text-base text-zinc-800">{p.local}</span>}
               {p.detalhe && <span className="break-words text-base text-zinc-800">{p.detalhe}</span>}
+              {p.alerta && (
+                <p role="status" className="rounded-xl bg-amber-100 px-3 py-2 text-sm font-medium text-amber-900">
+                  {p.alerta}
+                </p>
+              )}
               {p.aviso && <p className="text-sm text-zinc-700">{p.aviso}</p>}
               <div className="flex flex-wrap gap-2">
                 {p.podeConfirmar && (

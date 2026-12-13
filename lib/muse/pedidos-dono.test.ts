@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { AVISO_GASTO_PARECIDO } from './gasto-pedidos'
 import { AVISO_CONTA, AVISO_GASTO, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
@@ -75,6 +76,16 @@ describe('descreverPedido: gasto', () => {
   })
   it('valor ilegível volta como "valor inválido"', () => {
     expect(descreverPedido(gasto({ valor: null }), null, AGORA).detalhe).toBe('valor inválido · Lazer › Cinema · Com as crianças')
+  })
+  it('gasto que parece já lançado ganha o alerta, mas continua confirmável; sem parecido não há alerta', () => {
+    const t = descreverPedido(gasto(), null, AGORA, 2)
+    expect(t.alerta).toBe(AVISO_GASTO_PARECIDO)
+    expect(t.podeConfirmar).toBe(true)
+    expect(descreverPedido(gasto(), null, AGORA, 0).alerta).toBeNull()
+    expect(descreverPedido(gasto(), null, AGORA).alerta).toBeNull()
+  })
+  it('o alerta só existe no pedido de gasto', () => {
+    expect(descreverPedido(criar(), null, AGORA, 3).alerta).toBeUndefined()
   })
   it('o aviso diz que é gasto manual e que não mexe na fatura do cartão', () => {
     expect(AVISO_GASTO).toMatch(/gasto manual/)
