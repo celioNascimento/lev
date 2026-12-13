@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Compromisso, Convite, Membro } from '@/lib/quadro/agenda'
 import type { CompromissoParaAvisar, PreferenciasDeAviso } from '@/lib/quadro/avisos-compromissos'
+import type { AvisosCasaRepo } from './avisos-casa'
 import { enviarAvisosDeCompromissos, montarExtrasDoResumo, type AvisosCompromissosRepo, type Envio } from './avisos-compromissos'
 
 const membros: Membro[] = [
@@ -118,5 +119,31 @@ describe('montarExtrasDoResumo', () => {
     expect(extras.itens.has('gih')).toBe(false)
     expect(extras.itens.get('leo')).toHaveLength(1)
     expect([...extras.contasDesligadas]).toEqual(['leo'])
+  })
+})
+
+describe('montarExtrasDoResumo com a casa', () => {
+  const casaRepo = (o: Partial<AvisosCasaRepo> = {}): AvisosCasaRepo => ({
+    tarefas: async () => [{ casaId: 'c', tarefa: { responsavelId: 'celio', titulo: 'Dever', prazo: '2026-12-14', feitaEm: null, conferidaEm: null } }],
+    lembretes: async () => [],
+    membros: async () => [{ casaId: 'c', userId: 'celio', papel: 'adulto' }],
+    ...o,
+  })
+  it('leva tarefas e lembretes do dia de quem mantém ligadas as chaves', async () => {
+    const { repo } = repoFalso([])
+    const extras = await montarExtrasDoResumo(repo, '2026-12-14', casaRepo())
+    expect(extras.casa.get('celio')?.tarefas).toEqual([{ titulo: 'Dever', hora: null }])
+  })
+  it('quem desligou "casa" ou o resumo fica de fora', async () => {
+    const a = await montarExtrasDoResumo(repoFalso([], { celio: { casa: false } }).repo, '2026-12-14', casaRepo())
+    expect(a.casa.size).toBe(0)
+    const b = await montarExtrasDoResumo(repoFalso([], { celio: { resumo: false } }).repo, '2026-12-14', casaRepo())
+    expect(b.casa.size).toBe(0)
+  })
+  it('se ler tarefas e lembretes falha, o resumo sai só com o resto', async () => {
+    const { repo } = repoFalso([item({ titulo: 'Dentista', horaInicio: '10:30' })])
+    const extras = await montarExtrasDoResumo(repo, '2026-12-14', casaRepo({ tarefas: async () => { throw new Error('banco fora') } }))
+    expect(extras.casa.size).toBe(0)
+    expect(extras.itens.get('celio')).toHaveLength(1)
   })
 })

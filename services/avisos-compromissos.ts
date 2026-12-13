@@ -11,6 +11,8 @@ import {
   type ItemDoAviso,
   type PreferenciasDeAviso,
 } from '@/lib/quadro/avisos-compromissos'
+import type { ItensDaCasa } from '@/lib/quadro/avisos-casa'
+import { montarItensDaCasa, type AvisosCasaRepo } from './avisos-casa'
 import type { Avisar } from './quadro-avisos'
 
 // Aviso dos compromissos no celular. Sem banco e sem rede aqui: tudo entra por interfaces, para testar.
@@ -82,14 +84,24 @@ export async function enviarAvisosDeCompromissos(repo: AvisosCompromissosRepo, a
 
 // ---- resumo das 8h ----
 
-// O que entra no aviso das 8h, além das contas: os compromissos do dia de cada pessoa (só de quem não desligou o resumo)
-// e quem desligou as contas (para o aviso das 8h não levar contas a quem não quer).
-export type ExtrasDoResumo = { itens: Map<string, ItemDoAviso[]>; contasDesligadas: Set<string> }
+// O que entra no aviso das 8h, além das contas: os compromissos do dia de cada pessoa (só de quem não desligou o resumo),
+// tarefas e lembretes do dia e atrasados (só de quem mantém ligadas "Casa e família" e o resumo) e quem desligou as contas
+// (para o aviso das 8h não levar contas a quem não quer).
+export type ExtrasDoResumo = { itens: Map<string, ItemDoAviso[]>; contasDesligadas: Set<string>; casa: Map<string, ItensDaCasa> }
 
-export async function montarExtrasDoResumo(repo: Pick<AvisosCompromissosRepo, 'compromissos' | 'preferencias'>, hoje: string): Promise<ExtrasDoResumo> {
+export async function montarExtrasDoResumo(repo: Pick<AvisosCompromissosRepo, 'compromissos' | 'preferencias'>, hoje: string, repoCasa?: AvisosCasaRepo): Promise<ExtrasDoResumo> {
   const [lista, preferencias] = await Promise.all([repo.compromissos(hoje, hoje), repo.preferencias()])
   const itens = itensDoResumoPorPessoa(lista, hoje)
   for (const userId of [...itens.keys()]) if (!preferenciaDe(preferencias, userId).resumo) itens.delete(userId)
   const contasDesligadas = new Set([...preferencias].filter(([, p]) => !p.contas).map(([userId]) => userId))
-  return { itens, contasDesligadas }
+  // A parte da casa nunca derruba o resto do resumo: se falhar, o aviso sai só com compromissos e contas.
+  let casa = new Map<string, ItensDaCasa>()
+  if (repoCasa) {
+    try {
+      casa = await montarItensDaCasa(repoCasa, preferencias, hoje)
+    } catch (e) {
+      console.error('Falha ao ler tarefas e lembretes do resumo:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+  }
+  return { itens, contasDesligadas, casa }
 }

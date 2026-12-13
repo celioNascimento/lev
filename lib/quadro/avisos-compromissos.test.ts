@@ -210,3 +210,23 @@ describe('relógio e janela da véspera', () => {
     expect(naJanelaDaVespera({ dia: '2026-12-14', hora: '22:00' })).toBe(false)
   })
 })
+
+describe('resumo da manhã com a casa e a família', () => {
+  const contas = { titulo: 'Contas', corpo: 'Vence hoje: Água', url: '/contas/pagar', tag: 'contas' }
+  const casa = { tarefas: [{ titulo: 'Dever', hora: null }], lembretes: [{ titulo: 'Uniforme', hora: '07:30' }], atrasados: 2 }
+  it('junta compromissos, tarefas, lembretes, atrasados e contas num aviso só', () => {
+    const a = montarResumoDaManha([{ titulo: 'Cinema', hora: '19:00' }], contas, casa)!
+    expect(a.corpo).toBe('Hoje: Cinema 19h · Tarefas: Dever · Lembretes: Uniforme 7h30 · 2 em atraso · Vence hoje: Água')
+    expect(a.titulo).toBe('Seu dia')
+  })
+  it('só a casa: aviso do Quadro, sem contas', () => {
+    const a = montarResumoDaManha([], null, { tarefas: [{ titulo: 'Dever', hora: null }], lembretes: [], atrasados: 0 })!
+    expect(a).toMatchObject({ titulo: 'Seu dia', corpo: 'Tarefas: Dever', url: '/quadro' })
+  })
+  it('casa vazia não muda nada do que já existia', () => {
+    const vazia = { tarefas: [], lembretes: [], atrasados: 0 }
+    expect(montarResumoDaManha([], contas, vazia)).toBe(contas)
+    expect(montarResumoDaManha([], null, vazia)).toBeNull()
+    expect(montarResumoDaManha([{ titulo: 'Cinema', hora: '19:00' }], null, vazia)!.titulo).toBe('Compromissos de hoje')
+  })
+})
