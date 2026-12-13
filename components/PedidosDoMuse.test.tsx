@@ -16,6 +16,17 @@ const pedido = (o: Partial<PedidoNaTela> = {}): PedidoNaTela => ({
 
 beforeEach(() => refresh.mockReset())
 
+describe('PedidosDoMuse — conta', () => {
+  it('mostra valor e categoria do pedido de conta e confirma como os outros', async () => {
+    const a = acoes()
+    render(<PedidosDoMuse pedidos={[pedido({ id: 'c1', acao: 'conta', rotulo: 'Criar conta a pagar', titulo: 'Ingresso cinema', quando: 'Vence Sex 18/12', local: null, detalhe: 'R$ 80,00 · Lazer › Cinema', aviso: 'Entra nas contas a pagar da família como conta avulsa.' })]} acoes={a} />)
+    expect(screen.getByText('Ingresso cinema')).toBeTruthy()
+    expect(screen.getByText('R$ 80,00 · Lazer › Cinema')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar: Ingresso cinema' }))
+    await waitFor(() => expect(a.confirmar).toHaveBeenCalledWith('c1'))
+  })
+})
+
 describe('PedidosDoMuse', () => {
   it('sem pedidos, avisa e explica que o Muse só propõe', () => {
     render(<PedidosDoMuse pedidos={[]} acoes={acoes()} />)

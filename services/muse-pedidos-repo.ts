@@ -1,11 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { GRUPOS } from '@/lib/financas/categorias'
+import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import type { CompromissoDoMuse, NovoPedido, PedidosRepo } from './muse-pedidos'
+import { carregarCategorias } from './personalizacao-repo'
 
 // Tudo aqui usa o cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Quem chama já conferiu a chave do Muse
 // e passa a chave, a pessoa e a casa que vêm do banco, nunca do corpo do pedido.
 
-const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, expira_em, decisao'
+const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, expira_em, decisao'
 
 type Linha = {
   id: string
@@ -16,6 +19,9 @@ type Linha = {
   hora_fim: string | null
   local: string | null
   compromisso_id: string | null
+  valor: number | string | null
+  grupo: string | null
+  sub: string | null
   expira_em: string
   decisao: string | null
 }
@@ -25,13 +31,16 @@ const hhmm = (h: string | null) => (h ? h.slice(0, 5) : null)
 
 const paraPedido = (l: Linha): PedidoDeAgenda => ({
   id: l.id,
-  acao: l.acao === 'excluir' ? 'excluir' : 'criar',
+  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : 'criar',
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),
   horaFim: hhmm(l.hora_fim),
   local: l.local,
   compromissoId: l.compromisso_id,
+  valor: l.valor === null ? null : Number(l.valor),
+  grupo: l.grupo,
+  sub: l.sub,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,
 })
@@ -63,8 +72,11 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
           user_id: d.userId,
           casa_id: d.casaId,
           acao: d.acao,
-          titulo: d.dados?.titulo ?? null,
-          dia: d.dados?.dia ?? null,
+          titulo: d.conta?.nome ?? d.dados?.titulo ?? null,
+          dia: d.conta?.vencimento ?? d.dados?.dia ?? null,
+          valor: d.conta?.valor ?? null,
+          grupo: d.conta?.grupo ?? null,
+          sub: d.conta?.sub ?? null,
           hora_inicio: d.dados?.horaInicio ?? null,
           hora_fim: d.dados?.horaFim ?? null,
           local: d.dados?.local ?? null,
@@ -93,6 +105,12 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
       const { data, error } = await db.from('quadro_compromissos').select('origem').eq('casa_id', casaId).eq('id', id).maybeSingle()
       if (error) falha('ler o compromisso', error)
       return data ? { origem: (data.origem as string | null) ?? null } : null
+    },
+
+    // Leitura com a chave de serviço, presa à casa da chave (nunca a casa do corpo do pedido).
+    async categoriasDaCasa(casaId) {
+      const c = await carregarCategorias(comFiltroDeEspaco(db, [casaId]))
+      return { grupos: [...new Set([...c.grupos, ...GRUPOS])], regras: c.regras }
     },
   }
 }

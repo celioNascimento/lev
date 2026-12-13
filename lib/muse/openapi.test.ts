@@ -8,10 +8,10 @@ type Doc = { servers: { url: string }[]; paths: Record<string, { get?: Operacao;
 const doc = documentoOpenApi('https://levia.exemplo') as unknown as Doc
 
 describe('documentoOpenApi', () => {
-  it('usa o endereço informado; só os dois pedidos de agenda são POST, o resto é leitura (GET)', () => {
+  it('usa o endereço informado; só os três pedidos (compromisso, exclusão e conta) são POST, o resto é leitura (GET)', () => {
     expect(doc.servers).toEqual([{ url: 'https://levia.exemplo' }])
     const posts = Object.entries(doc.paths).filter(([, c]) => 'post' in c).map(([k]) => k)
-    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-exclusao'])
+    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao'])
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
@@ -30,7 +30,7 @@ describe('documentoOpenApi', () => {
     expect(op.parameters.filter((p) => p.required).map((p) => p.name).sort()).toEqual(['categoria', 'valor'])
   })
   it('as rotas de pedido exigem a chave e prometem os campos da lista branca do pedido', () => {
-    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
+    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos-conta', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
       const op = doc.paths[caminho][metodo]!
       expect(op.security).toEqual([{ chave: [] }])
       const resposta = op.responses[metodo === 'post' ? '201' : '200'] ?? op.responses['200']
@@ -39,11 +39,19 @@ describe('documentoOpenApi', () => {
       expect(campos).toEqual([...CAMPOS_DO_MUSE[caminho.endsWith('criados-pelo-muse') ? 'criados-pelo-muse' : 'pedido']].sort())
     }
   })
+  it('o pedido de conta exige nome, valor, vencimento e grupo, e não aceita campo a mais', () => {
+    const op = doc.paths['/api/muse/agenda/pedidos-conta'].post as unknown as { requestBody: { content: { 'application/json': { schema: { required: string[]; additionalProperties: boolean; properties: Record<string, unknown> } } } } }
+    const corpo = op.requestBody.content['application/json'].schema
+    expect(corpo.required.sort()).toEqual(['grupo', 'nome', 'valor', 'vencimento'])
+    expect(corpo.additionalProperties).toBe(false)
+    expect(Object.keys(corpo.properties).sort()).toEqual(['grupo', 'nome', 'sub', 'valor', 'vencimento'])
+  })
   it('tem estas rotas e nenhuma outra', () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/api/muse/agenda',
       '/api/muse/agenda/criados-pelo-muse',
       '/api/muse/agenda/pedidos',
+      '/api/muse/agenda/pedidos-conta',
       '/api/muse/agenda/pedidos-exclusao',
       '/api/muse/agenda/pedidos/{id}',
       '/api/muse/atencao',

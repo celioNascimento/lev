@@ -1,7 +1,9 @@
 import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
+import { entradaDaConta, pedidoDeContaGuardado } from '@/lib/muse/conta-pedidos'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
 import { ehUuid } from '@/lib/widget/aparelhos'
+import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
 import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
 
 // Confirmar ou recusar os pedidos do Muse (docs/passagem-muse-agenda.md, PR 4).
@@ -78,7 +80,8 @@ export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id:
 
 // `hoje` é AAAA-MM-DD no fuso da família. Ordem: confere tudo, grava a decisão (só um chamado ganha), cria ou apaga como o dono e,
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
-export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, q: QuemDecide, id: unknown, hoje: string): Promise<RespostaDeDecisao> {
+// `contas` é o repositório de contas a pagar da FAMÍLIA, com a sessão do dono: o pedido de conta vira conta avulsa pelo mesmo serviço do app.
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, q: QuemDecide, id: unknown, hoje: string): Promise<RespostaDeDecisao> {
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
@@ -92,6 +95,14 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
     executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse')
+  } else if (p.acao === 'conta') {
+    const v = pedidoDeContaGuardado(p, hoje)
+    if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
+    // A conta só é criada na casa do pedido, e só se a sessão do dono enxerga essa mesma casa.
+    const casaDasContas = await contas.obterCasaId()
+    if (!casaDasContas) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+    if (casaDasContas !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+    executar = () => criarContaAPagar(contas, entradaDaConta(v.valor), hoje)
   } else {
     const compromissoId = p.compromissoId
     if (!compromissoId) return { ok: false, erro: ERRO_DECISAO_SUMIU }

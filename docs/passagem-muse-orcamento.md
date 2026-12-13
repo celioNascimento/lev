@@ -1,6 +1,6 @@
 # Levia – passagem: Muse e Levia se complementam entre compromissos e orçamento (desenho, 12/12/2026; atualizada em 12/12/2026)
 
-Complementa `passagem-muse.md` (leitura), `passagem-muse-agenda.md` (criar e excluir compromissos) e `passagem-orcamentos.md`. **Status: PRs 1 e 2 na main (#269 e #270: regras puras e as quatro rotas de leitura). PR 3 (custo no compromisso) pronta, com a migration `quadro_compromisso_custos` já aplicada na homologação. Faltam as PRs 4 a 6.**
+Complementa `passagem-muse.md` (leitura), `passagem-muse-agenda.md` (criar e excluir compromissos) e `passagem-orcamentos.md`. **Status: PRs 1, 2 e 3 na main (#269, #270 e #271). PR 4 (conta a pagar proposta pelo Muse) pronta, com a migration `muse_pedidos_conta` aplicada na homologação. Faltam as PRs 5 e 6.**
 
 ## Ideia do Célio (12/12)
 O Muse e o Levia trabalharem como assistentes que se complementam: o Muse ajuda a **analisar** e **organizar** o orçamento a partir dos compromissos, e o Levia mostra o custo e o impacto no próprio app.
@@ -34,9 +34,16 @@ Decisões pequenas da implementação: gasto por categoria pela **data da compra
 - **Limite conhecido:** o impacto considera **só aquele compromisso**; vários compromissos da mesma categoria no mesmo mês não se somam na linha. Se quiser somar, é ajuste futuro em `impactosDosCustos`.
 - **Código:** regra pura `lib/quadro/custo.ts`; serviço `services/quadro-custos.ts` (ação `salvarCustoAcao` em `app/quadro/acoes.ts`); leitura e impacto `services/quadro-custos-repo.ts`; tela `components/CustoDoCompromisso.tsx`; LGPD: `lgpd-inventario.md` e exportação "Meus dados". O custo **não sai para o Muse** nesta etapa.
 
-## 3. Conta a pagar proposta pelo Muse (PR 4; depende da agenda do Muse, `passagem-muse-agenda.md`)
-- Novo tipo de pedido em `muse_pedidos`: `conta` (nome, valor, vencimento, categoria). **Altera a tabela `muse_pedidos` (check de `acao` e colunas novas); migration só criada, só com "pode aplicar".**
-- Mesmo fluxo: Muse propõe → pendente 24 h → faixa na home e lista em Configurações > Muse → o Célio confirma → o app cria a conta a pagar pelo serviço que já existe, com a sessão dele. Só o dono da chave confirma. Mesmos limites (5 pendentes, 10 por hora). Exige chave com escopo "agenda".
+## 3. Conta a pagar proposta pelo Muse (PR 4; migration `20261213030000_muse_pedidos_conta` aplicada na homologação)
+- **Decisões (12/12):** só **avulsa** (uma data de vencimento; mensal/anual o Célio cria no app); a **categoria tem de existir** no Levia (grupo e, se vier, sub); **vencimento passado é recusado** (hoje vale); no app o Célio **só confirma ou recusa** (sem editar valor ou data: para mudar, recusa e o Muse pede de novo).
+- **Rota:** `POST /api/muse/agenda/pedidos-conta` (chave com escopo "agenda"). Corpo: `nome` (2 a 30 letras, como toda conta a pagar), `valor` (**número** em reais, até 2 casas, > 0), `vencimento` (AAAA-MM-DD), `grupo` e `sub` opcional. Qualquer outro campo (casaId, recorrencia, pago...) = 400. A casa, a pessoa e a chave vêm sempre da chave autenticada. Resposta: o pedido (lista branca `pedido`, agora com `valor`, `grupo` e `sub`), 201 ao criar, 200 se já existe um igual pendente. Erros 400 trazem um detalhe **fixo** (nunca o texto que o Muse mandou).
+- **Categoria:** grupo e sub são trocados pelo nome oficial (sem diferenciar maiúsculas e acentos); grupo desconhecido ou sub que não existe naquele grupo = 400. Os grupos vêm do Levia mais os da casa; as subs, das sugeridas mais as criadas nas regras da casa (`subcategoriasDoGrupo`).
+- **Banco:** `muse_pedidos` ganha `valor`, `grupo` e `sub` (nulos nos pedidos antigos); `acao` aceita `conta`; o check que amarra os campos à ação foi refeito (conta: nome em `titulo` de 2 a 30 letras, vencimento em `dia`, valor > 0 e grupo obrigatórios; sem hora, local nem compromisso). Teste: `supabase/tests/rls_muse_pedidos_conta.sql`.
+- **Limites:** os mesmos dos compromissos e **compartilhados** (5 pendentes e 10 pedidos por hora por chave, somando criar, excluir e conta). Pedido igual a um pendente devolve o existente.
+- **Confirmar:** mesmo fluxo da agenda (faixa na home e lista em Configurações > Muse; só o dono da chave, adulto com 2º fator; vale 24 h). O pedido é conferido de novo (dado estragado ou vencimento que passou = não cria, e o Célio recusa). A conta é criada por `criarContaAPagar` (o mesmo serviço do app), com a sessão dele, **sempre no espaço Família** e só se a casa da sessão for a do pedido. **Nasce solta**, avulsa, sem pagamento e sem ligação com compromisso. Se criar falha, o pedido volta a pendente.
+- **Tela:** o card do pedido mostra o nome, "Vence Sex 18/12", "R$ 80,00 · Lazer › Cinema" e o aviso de que entra nas contas a pagar da família como avulsa e não paga nada. A home mostra "Muse propõe uma conta: <nome>".
+- **Código:** regras puras `lib/muse/conta-pedidos.ts`; proposta `proporContaAPagar` em `services/muse-pedidos.ts` (+ `categoriasDaCasa` no repo); confirmação em `services/muse-decisoes.ts` (`confirmarPedidoDoMuse` agora recebe o repositório de contas); rota `app/api/muse/agenda/pedidos-conta`; OpenAPI e lista branca atualizados; LGPD (`muse_pedidos` e a Meta como origem de dado) atualizada.
+- **Não testado com dado real:** só os testes automáticos (suíte inteira, eslint, `tsc` com o erro antigo do `LayoutProps`). A migration está aplicada na homologação, mas o teste `rls_muse_pedidos_conta.sql` **ainda não foi rodado** (a execução pelo assistente ficou sem resposta); rodar no SQL Editor e conferir a linha RESULTADO.
 
 ## 4. Ajuste de orçamento: só texto
 Sem rota de escrita. O Muse sugere com base nas leituras; o Célio muda em Saúde > Orçamentos.
@@ -48,7 +55,7 @@ Mais dado financeiro passa a sair para a Meta (orçamento, gasto por categoria e
 1. **Feita (#269, na main)** `lib/muse/orcamento.ts` puro com testes.
 2. **Feita (#270, na main)** rotas, leitores e OpenAPI das quatro leituras.
 3. **Feita** migration `quadro_compromisso_custos` (aplicada na homologação) + serviço + tela do custo e do impacto.
-4. Pedido `conta` do Muse (migration em `muse_pedidos`, rota, tela de confirmação).
+4. **Feita** pedido `conta` do Muse (migration em `muse_pedidos` aplicada na homologação, rota, confirmação e tela).
 5. Documentação (LGPD seção 3.5, `modulos.md`, `arquitetura.md`, `passagem-muse.md`).
 6. Teste real no Muse (do Célio).
 
@@ -64,6 +71,8 @@ Mais dado financeiro passa a sair para a Meta (orçamento, gasto por categoria e
 - [ ] Texto da política de privacidade com a Meta recebendo orçamento, gasto por categoria e previsão (advogado).
 - [ ] As rotas novas ainda não foram testadas com o Muse de verdade. Depois do deploy, testar "esse compromisso cabe no orçamento de Lazer?".
 - [ ] Testar a tela do custo de verdade na homologação (agenda do Quadro, com um compromisso e uma categoria com teto).
+- [ ] Testar o pedido de conta de verdade: o Muse propõe ("cria uma conta de R$ 80 para o cinema de sexta, categoria Lazer"), conferir a faixa na home, confirmar e ver a conta avulsa em Contas a pagar.
+- [ ] Escopo: a chave "Leitura e agenda" agora também propõe conta. Chave que já existe com esse escopo passa a poder propor conta sem gerar outra.
 
 ## Regras (iguais)
 Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By` e `Claude-Session`.

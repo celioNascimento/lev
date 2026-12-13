@@ -77,6 +77,22 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
         required: ['compromissoId'],
         properties: { compromissoId: { type: 'string', format: 'uuid' } },
       }),
+      '/api/muse/agenda/pedidos-conta': pedido(
+        'pedido',
+        'Propõe criar uma conta a pagar avulsa (só chave com escopo "agenda"). A categoria tem de existir no Levia (veja /api/muse/orcamentos). A conta nasce solta, sem ligação com compromisso, e só vale depois da confirmação no Levia. O Levia não paga nada.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['nome', 'valor', 'vencimento', 'grupo'],
+          properties: {
+            nome: { type: 'string', minLength: 2, maxLength: 30 },
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Em reais, como número (ex.: 150.5), no máximo 2 casas decimais.' },
+            vencimento: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, de hoje em diante.' },
+            grupo: { ...texto(40), description: 'Categoria, como em /api/muse/orcamentos (sem diferenciar maiúsculas e acentos).' },
+            sub: { ...texto(40), description: 'Subcategoria opcional, que já exista nessa categoria.' },
+          },
+        },
+      ),
       '/api/muse/agenda/pedidos/{id}': {
         get: {
           summary: 'Situação de um pedido: pendente, confirmado, recusado ou expirado. Só pedidos da própria chave.',

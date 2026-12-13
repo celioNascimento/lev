@@ -5,7 +5,7 @@ import type { DecisoesRepo } from './muse-decisoes'
 // Cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Todas as leituras e gravações levam o `user_id` do dono
 // (que vem da sessão, nunca do pedido), então ninguém decide o pedido de outra pessoa.
 
-const COLUNAS = 'id, user_id, casa_id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, criado_em, expira_em, decisao'
+const COLUNAS = 'id, user_id, casa_id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, criado_em, expira_em, decisao'
 
 type Linha = {
   id: string
@@ -18,6 +18,9 @@ type Linha = {
   hora_fim: string | null
   local: string | null
   compromisso_id: string | null
+  valor: number | string | null
+  grupo: string | null
+  sub: string | null
   criado_em: string
   expira_em: string
   decisao: string | null
@@ -29,13 +32,16 @@ const paraPedido = (l: Linha): PedidoDoDono => ({
   id: l.id,
   userId: l.user_id,
   casaId: l.casa_id,
-  acao: l.acao === 'excluir' ? 'excluir' : 'criar',
+  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : 'criar',
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),
   horaFim: hhmm(l.hora_fim),
   local: l.local,
   compromissoId: l.compromisso_id,
+  valor: l.valor === null ? null : Number(l.valor),
+  grupo: l.grupo,
+  sub: l.sub,
   criadoEm: l.criado_em,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,

@@ -4,6 +4,7 @@
 
 import { MAX_LOCAL, MAX_TITULO, validarNovoCompromisso, type NovoCompromisso } from '@/lib/quadro/agenda'
 import { INVISIVEIS } from './chave'
+import type { PedidoDeConta } from './conta-pedidos'
 
 // ---- escopo da chave ----
 
@@ -116,11 +117,13 @@ export function podeDecidirPedido(e: {
 export type PedidoComConteudo =
   | { acao: 'criar'; dados: PedidoDeCriar }
   | { acao: 'excluir'; compromissoId: string }
+  | { acao: 'conta'; dados: PedidoDeConta }
 
-const chave = (p: PedidoComConteudo): string =>
-  p.acao === 'excluir'
-    ? `excluir|${p.compromissoId.toLowerCase()}`
-    : `criar|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? ''].join('\u0001').toLowerCase()}`
+const chave = (p: PedidoComConteudo): string => {
+  if (p.acao === 'excluir') return `excluir|${p.compromissoId.toLowerCase()}`
+  if (p.acao === 'conta') return `conta|${[p.dados.nome, p.dados.valor.toFixed(2), p.dados.vencimento, p.dados.grupo, p.dados.sub ?? ''].join('\u0001').toLowerCase()}`
+  return `criar|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? ''].join('\u0001').toLowerCase()}`
+}
 
 // O Muse pode repetir um pedido por engano ou falha de rede: se já existe um igual pendente, devolve-se o existente em vez de criar outro.
 export function acharPedidoIgual<T extends PedidoComConteudo>(pendentes: readonly T[], novo: PedidoComConteudo): T | undefined {

@@ -6,6 +6,7 @@ import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
+import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
 import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAgendaRepo } from '@/services/quadro-repo'
@@ -25,6 +26,7 @@ async function quem(): Promise<QuemDecide | null> {
 function atualizarTelas() {
   revalidatePath('/seguranca/muse')
   revalidatePath('/quadro', 'layout')
+  revalidatePath('/contas', 'layout')
   revalidatePath('/', 'layout')
 }
 
@@ -32,7 +34,10 @@ export async function confirmarPedidoAcao(id: unknown): Promise<RespostaDeDecisa
   try {
     const q = await quem()
     if (!q) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(criarClienteAdmin()), criarAgendaRepo(await criarClienteServidor(), criarClienteAdmin()), q, id, diaDeHoje())
+    const db = await criarClienteServidor()
+    const admin = criarClienteAdmin()
+    // O Muse só enxerga a casa Família, então a conta nasce sempre no espaço "familia", seja qual for o seletor do app.
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), q, id, diaDeHoje())
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {

@@ -13,7 +13,7 @@ const classeBotao = 'min-h-12 rounded-xl px-5 text-base font-medium disabled:opa
 const ROTULO_ESTADO = { ativa: 'Ativa', expirada: 'Expirada', revogada: 'Revogada' } as const
 const ESCOPO_NA_TELA: Record<EscopoDaChave, { rotulo: string; descricao: string }> = {
   leitura: { rotulo: 'Só leitura', descricao: 'O Muse lê contas a pagar, o mês, o que pede atenção e a agenda. Não muda nada.' },
-  agenda: { rotulo: 'Leitura e agenda', descricao: 'Além de ler, o Muse pode propor criar e excluir compromissos. O Muse só propõe. Nada entra na agenda sem você confirmar aqui.' },
+  agenda: { rotulo: 'Leitura e agenda', descricao: 'Além de ler, o Muse pode propor criar e excluir compromissos e criar uma conta a pagar avulsa. O Muse só propõe. Nada entra na agenda, nem vira conta, sem você confirmar aqui.' },
 }
 
 // Chaves pessoais do Muse (agente da Meta). Leitura (contas a pagar, mês, atenção, agenda) e, se a chave tiver o escopo, propor compromissos. A chave aparece UMA vez, ao ser gerada.
@@ -35,7 +35,7 @@ export function ChavesDoMuse({ chaves, urlDoDocumento, acoes = ACOES_DAS_CHAVES 
   return (
     <div className="flex flex-col gap-6">
       <p className="text-base text-zinc-700">
-        O Muse é da Meta. Os dados que você liberar saem do Levia e vão para os servidores dela. Você escolhe o que cada chave permite: só ler (contas a pagar, mês, o que pede atenção e agenda) ou também propor compromissos, que só valem depois da sua confirmação. Ele não consegue lançar gastos nem mudar nada sozinho. Nada de filhos, presente oculto, veículos ou investimentos sai daqui.
+        O Muse é da Meta. Os dados que você liberar saem do Levia e vão para os servidores dela. Você escolhe o que cada chave permite: só ler (contas a pagar, mês, o que pede atenção e agenda) ou também propor compromissos e contas a pagar, que só valem depois da sua confirmação. Ele não consegue lançar gastos nem mudar nada sozinho. Nada de filhos, presente oculto, veículos ou investimentos sai daqui.
       </p>
 
       {f.chaveNova && (
