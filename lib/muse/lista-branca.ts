@@ -1,7 +1,7 @@
 // Lista branca de campos: o que o Muse pode receber em cada rota. Campo que não está aqui não sai, e é descartado
 // mesmo que o servidor monte o objeto com ele por engano. O teste trava a lista: mudar um campo exige mudar o teste.
 
-export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse'] as const
+export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto'] as const
 export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
 
 // Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
@@ -13,6 +13,11 @@ export const CAMPOS_DO_MUSE = {
   // Pedido do Muse para criar ou excluir compromisso (docs/passagem-muse-agenda.md). Só o que o próprio Muse mandou e a situação.
   pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId'],
   'criados-pelo-muse': ['id', 'titulo', 'dia', 'horaInicio'],
+  // Orçamento e previsão (docs/passagem-muse-orcamento.md): só valores agregados por categoria e por mês. Nunca lançamento individual, descrição, nota, tag nem nome de quem recebeu.
+  orcamentos: ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'restante'],
+  'gastos-por-categoria': ['grupo', 'sub', 'total'],
+  previsao: ['mes', 'entra', 'sai', 'sobra'],
+  impacto: ['categoria', 'mes', 'valor', 'teto', 'gasto', 'restante', 'restanteAposValor', 'cabe', 'sobraDoMesAposValor'],
 } as const satisfies Record<RotaDoMuse, readonly string[]>
 
 type Item = Record<string, unknown>

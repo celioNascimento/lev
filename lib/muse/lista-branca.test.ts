@@ -11,6 +11,10 @@ describe('lista branca de campos', () => {
       agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
       pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId'],
       'criados-pelo-muse': ['id', 'titulo', 'dia', 'horaInicio'],
+      orcamentos: ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'restante'],
+      'gastos-por-categoria': ['grupo', 'sub', 'total'],
+      previsao: ['mes', 'entra', 'sai', 'sobra'],
+      impacto: ['categoria', 'mes', 'valor', 'teto', 'gasto', 'restante', 'restanteAposValor', 'cabe', 'sobraDoMesAposValor'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {
