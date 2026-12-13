@@ -3,6 +3,7 @@ import { somarDias, type Convite } from '@/lib/quadro/agenda'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { DataDaFamilia } from '@/lib/familia/datas'
 import { semPresenteOculto } from '@/lib/muse/exclusoes'
+import { datasParaOMuse } from '@/lib/muse/datas'
 import { agendaParaOMuse, atencaoParaOMuse, contasParaOMuse, mesParaOMuse, type CompraLida, type TarefaLida } from '@/lib/muse/respostas'
 import { listarContasAPagar, listarPagamentosConta } from './contas-a-pagar-repo'
 import { lerCaixaDoMes } from './home-mes'
@@ -79,6 +80,29 @@ export async function lerAtencaoDoMuse(admin: SupabaseClient, e: { casaId: strin
     convites: agenda.convites,
     tarefas: (tarefas.data ?? []).map((t) => ({ id: String(t.id), titulo: String(t.titulo), materia: (t.materia as string | null) ?? null, prazo: (t.prazo as string | null) ?? null, responsavelId: (t.responsavel_id as string | null) ?? null, feita: t.feita_em !== null })),
     lembretes,
+    adultos: ids.map((id) => {
+      const p = porId.get(id)
+      return { userId: id, nome: (p?.nome as string | null) ?? null, data: dataDe(p?.nasc_dia, p?.nasc_mes, p?.nasc_ano) }
+    }),
+    casamento: casamento.data ? dataDe(casamento.data.dia, casamento.data.mes, casamento.data.ano) : null,
+    userId: e.userId,
+    hoje: e.hoje,
+  })
+}
+
+// As datas dos adultos e o casamento (docs/passagem-datas-da-familia.md). Só adultos: nome e aniversário de filho nunca são lidos.
+export async function lerDatasDoMuse(admin: SupabaseClient, e: { casaId: string; userId: string; hoje: string }): Promise<Record<string, unknown>[]> {
+  const [membros, casamento] = await Promise.all([
+    admin.from('casa_membros').select('user_id').eq('casa_id', e.casaId).eq('papel', 'adulto'),
+    admin.from('casa_datas').select('dia, mes, ano').eq('casa_id', e.casaId).eq('tipo', 'casamento').maybeSingle(),
+  ])
+  if (membros.error) falha('os adultos da casa', membros.error)
+  if (casamento.error) falha('o aniversário de casamento', casamento.error)
+  const ids = (membros.data ?? []).map((m) => m.user_id as string)
+  const perfis = ids.length > 0 ? await admin.from('perfis_pessoa').select('user_id, nome, nasc_dia, nasc_mes, nasc_ano').in('user_id', ids) : { data: [], error: null }
+  if (perfis.error) falha('os perfis dos adultos', perfis.error)
+  const porId = new Map((perfis.data ?? []).map((p) => [p.user_id as string, p]))
+  return datasParaOMuse({
     adultos: ids.map((id) => {
       const p = porId.get(id)
       return { userId: id, nome: (p?.nome as string | null) ?? null, data: dataDe(p?.nasc_dia, p?.nasc_mes, p?.nasc_ano) }

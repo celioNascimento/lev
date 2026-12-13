@@ -15,7 +15,7 @@ describe('documentoOpenApi', () => {
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
-    for (const rota of ['contas-a-pagar', 'agenda', 'atencao', 'mes', 'orcamentos', 'gastos-por-categoria', 'previsao'] as const) {
+    for (const rota of ['contas-a-pagar', 'agenda', 'atencao', 'mes', 'orcamentos', 'gastos-por-categoria', 'previsao', 'datas'] as const) {
       const caminho = doc.paths[`/api/muse/${rota}`]
       expect(caminho.get!.security).toEqual([{ chave: [] }])
       const esquema = caminho.get!.responses['200'].content!['application/json'].schema
@@ -65,6 +65,7 @@ describe('documentoOpenApi', () => {
       '/api/muse/analise',
       '/api/muse/atencao',
       '/api/muse/contas-a-pagar',
+      '/api/muse/datas',
       '/api/muse/gastos-por-categoria',
       '/api/muse/mes',
       '/api/muse/orcamentos',

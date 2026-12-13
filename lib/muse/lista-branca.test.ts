@@ -20,6 +20,7 @@ describe('lista branca de campos', () => {
       'analise-comparativo': ['grupo', 'atual', 'anterior', 'diferenca', 'variacaoPercentual'],
       'analise-proximos': ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
       'analise-frases': ['texto'],
+      datas: ['id', 'tipo', 'titulo', 'dia', 'faltam', 'lembrarPresente'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {
