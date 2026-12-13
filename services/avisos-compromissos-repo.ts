@@ -5,6 +5,7 @@ import type { CompromissoParaAvisar, PreferenciasDeAviso } from '@/lib/quadro/av
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 import { COLUNAS_COMPROMISSO, compromissoDaLinha } from './quadro-repo'
 import { DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO, PREFIXO_DAS_CHAVES_DE_CARTAO } from '@/lib/financas/avisos-cartao'
+import { DIAS_DE_GUARDA_DAS_CHAVES_DE_MANUTENCAO, PREFIXO_DAS_CHAVES_DE_MANUTENCAO } from '@/lib/veiculos/avisos-manutencao'
 import { somarDias } from '@/lib/quadro/agenda'
 import { DIAS_DE_GUARDA_DOS_ENVIOS, type AvisosCompromissosRepo, type Envio } from './avisos-compromissos'
 
@@ -89,11 +90,15 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
 
     async apagarEnviosAntes(dia) {
       // As chaves de cartão ("uma vez por fatura") ficam guardadas por mais tempo que as outras: só saem depois de DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO.
-      const { error } = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${dia}T00:00:00Z`).not('chave', 'like', `${PREFIXO_DAS_CHAVES_DE_CARTAO}%`)
+      const { error } = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${dia}T00:00:00Z`).not('chave', 'like', `${PREFIXO_DAS_CHAVES_DE_CARTAO}%`).not('chave', 'like', `${PREFIXO_DAS_CHAVES_DE_MANUTENCAO}%`)
       if (error && !ausente(error)) falha('limpar os avisos antigos', error)
       const limiteDoCartao = somarDias(dia, DIAS_DE_GUARDA_DOS_ENVIOS - DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO)
       const cartao = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${limiteDoCartao}T00:00:00Z`).like('chave', `${PREFIXO_DAS_CHAVES_DE_CARTAO}%`)
       if (cartao.error && !ausente(cartao.error)) falha('limpar os avisos de cartão antigos', cartao.error)
+      // As chaves de manutenção ("perto" e "atrasada" uma vez por ciclo) ficam ainda mais: DIAS_DE_GUARDA_DAS_CHAVES_DE_MANUTENCAO.
+      const limiteDaManutencao = somarDias(dia, DIAS_DE_GUARDA_DOS_ENVIOS - DIAS_DE_GUARDA_DAS_CHAVES_DE_MANUTENCAO)
+      const manutencao = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${limiteDaManutencao}T00:00:00Z`).like('chave', `${PREFIXO_DAS_CHAVES_DE_MANUTENCAO}%`)
+      if (manutencao.error && !ausente(manutencao.error)) falha('limpar os avisos de manutenção antigos', manutencao.error)
     },
   }
 }

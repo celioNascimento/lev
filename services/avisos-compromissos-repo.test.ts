@@ -98,7 +98,8 @@ describe('apagarEnviosAntes', () => {
     expect(chamadas.find((c) => c.metodo === 'not')!.args).toEqual(['chave', 'like', 'cartao:%'])
     expect(chamadas.find((c) => c.metodo === 'like')!.args).toEqual(['chave', 'cartao:%'])
     const cortes = chamadas.filter((c) => c.metodo === 'lt').map((c) => c.args[1])
-    expect(cortes).toEqual(['2026-12-07T00:00:00Z', '2026-08-16T00:00:00Z'])
+    expect(chamadas.filter((c) => c.metodo === 'not').map((c) => c.args[2])).toEqual(['cartao:%', 'manut:%'])
+    expect(cortes).toEqual(['2026-12-07T00:00:00Z', '2026-08-16T00:00:00Z', '2025-11-09T00:00:00Z'])
   })
   it('erro real quebra; tabela ausente não', async () => {
     await expect(criarAvisosCompromissosRepo(clienteFalso({ avisos_compromissos_enviados: { error: { message: 'boom', code: '500' } } }).db).apagarEnviosAntes('2026-12-07')).rejects.toThrow('Falha ao limpar')

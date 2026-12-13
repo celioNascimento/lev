@@ -20,6 +20,7 @@ import * as km from '@/services/veiculo-km'
 import { criarVeiculoKmRepo } from '@/services/veiculo-km-repo'
 import * as vc from '@/services/veiculos'
 import { criarVeiculosRepo } from '@/services/veiculos-repo'
+import { avisarManutencaoDepois } from './avisar-manutencao'
 
 // Ações chamadas pelas telas de Veículos. Cada uma confere o login antes de qualquer coisa; a casa, o segundo fator
 // e o papel de adulto são conferidos de novo dentro do serviço (obterCasaId) e no banco (RLS).
@@ -71,11 +72,15 @@ async function executarKm(f: (r: km.VeiculoKmRepo) => Promise<RespostaAcao>): Pr
 }
 
 export async function registrarAbastecimentoAcao(e: km.EntradaAbastecimento & { pagamento?: vg.PagamentoAbastecimento }) {
-  return executarDinheiro((kmRepo, gastos, manual) => vg.registrarAbastecimentoPago(kmRepo, gastos, manual, e))
+  const resposta = await executarDinheiro((kmRepo, gastos, manual) => vg.registrarAbastecimentoPago(kmRepo, gastos, manual, e))
+  if (resposta.ok) await avisarManutencaoDepois(e.veiculoId)
+  return resposta
 }
 
 export async function atualizarAbastecimentoAcao(e: km.EntradaAbastecimento & { id: unknown }) {
-  return executarKm((r) => km.atualizarAbastecimento(r, e))
+  const resposta = await executarKm((r) => km.atualizarAbastecimento(r, e))
+  if (resposta.ok) await avisarManutencaoDepois(e.veiculoId)
+  return resposta
 }
 
 export async function apagarAbastecimentoAcao(e: { veiculoId: unknown; id: unknown }) {
@@ -83,7 +88,9 @@ export async function apagarAbastecimentoAcao(e: { veiculoId: unknown; id: unkno
 }
 
 export async function registrarKmAcao(e: km.EntradaLeitura) {
-  return executarKm((r) => km.registrarLeituraKm(r, e))
+  const resposta = await executarKm((r) => km.registrarLeituraKm(r, e))
+  if (resposta.ok) await avisarManutencaoDepois(e.veiculoId)
+  return resposta
 }
 
 export async function apagarLeituraKmAcao(e: { veiculoId: unknown; id: unknown }) {
@@ -159,6 +166,7 @@ export async function registrarServicoAcao(e: vm.EntradaServico) {
   if (resposta.ok) {
     revalidatePath('/veiculos', 'layout')
     revalidatePath('/contas', 'layout')
+    await avisarManutencaoDepois(e.veiculoId)
   }
   return resposta
 }
