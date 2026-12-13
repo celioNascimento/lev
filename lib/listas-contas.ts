@@ -1,10 +1,9 @@
 import { ROTAS_CONFIG } from './configuracoes'
 import { conexaoBancariaLigada } from './recursos'
-import type { SecaoLista } from './lista-padrao'
 import { ACOES_POR_MODULO, type SecaoMenu } from './menu-lev'
 
-// Para onde ir a partir das telas de Contas. Mês, Cartão, Saúde e Pagar levam isso no ⋮ do cabeçalho (listas de ações abaixo);
-// Investimentos e a tela de um cartão ainda mostram uma lista embaixo dos números. Só dados, sem React.
+// Para onde ir a partir das telas de Contas. Todas levam isso no ⋮ do cabeçalho (listas de ações abaixo) e nenhuma termina
+// com cards de atalhos. Só dados, sem React.
 
 export const ROTAS_CONTAS = {
   orcamentos: '/contas/orcamentos',
@@ -55,21 +54,26 @@ export const ACOES_CARTAO: SecaoMenu[] = [
   },
 ]
 
-// Tela de um cartão: a conferência da fatura já tem atalho no topo, então aqui ficam só as datas e a importação.
-export const LISTA_CARTAO_DETALHE: SecaoLista[] = [
+// ⋮ da tela de um cartão: a conferência da fatura já tem atalho no topo, então aqui ficam só as datas e a importação.
+export const ACOES_CARTAO_DETALHE: SecaoMenu[] = [
+  ...ACOES_POR_MODULO.contas,
   {
     titulo: 'Cuidar do cartão',
-    itens: [datasDoCartao, importar],
+    itens: [
+      { rotulo: datasDoCartao.rotulo, href: datasDoCartao.href, icone: datasDoCartao.icone },
+      { rotulo: importar.rotulo, href: importar.href, icone: importar.icone },
+    ],
   },
 ]
 
-// Aba Investimentos.
-export const LISTA_INVESTIMENTOS: SecaoLista[] = [
+// ⋮ da tela de Investimentos: o que ficava no card Dados, embaixo da lista.
+export const ACOES_INVESTIMENTOS: SecaoMenu[] = [
+  ...ACOES_POR_MODULO.contas,
   {
     titulo: 'Dados',
     itens: [
-      ...atalhoAdicionarBanco,
-      { rotulo: 'Nomes dos bancos', descricao: 'Um nome curto para suas contas, cartões e corretoras.', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' },
+      ...atalhoAdicionarBanco.map((a) => ({ rotulo: a.rotulo, href: a.href, icone: a.icone })),
+      { rotulo: 'Nomes dos bancos', href: ROTAS_CONFIG.nomesDosBancos, icone: 'bancos' as const },
     ],
   },
 ]

@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { AcoesCartao } from '@/components/AcoesCartao'
-import { ListaDeCards } from '@/components/ListaDeCards'
 import { PagamentosFatura, type CartaoOpcao } from '@/components/PagamentosFatura'
 import type { PagamentoFatura } from '@/lib/financas/caixa'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
@@ -23,7 +22,7 @@ import type { ConferenciaFatura, ResumoFatura } from '@/lib/financas/fatura-exat
 import { formatarDia, formatarReais, primeiraMaiuscula } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 import { limiteFuturo } from '@/lib/financas/previsao'
-import { LISTA_CARTAO_DETALHE } from '@/lib/listas-contas'
+import { ACOES_CARTAO_DETALHE } from '@/lib/listas-contas'
 import type { Cartao } from '@/services/financas-repo'
 import type { OpcaoProjeto } from '@/services/projetos-repo'
 
@@ -60,6 +59,7 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
         mesAbaixo
         valor={vf ? undefined : formatarReais(fatura)}
         voltar={{ href: '/contas/cartao', rotulo: 'Cartões' }}
+        acoes={ACOES_CARTAO_DETALHE}
         mes={{ atual: mes, hoje: mesAtual, rota, limite: limiteFuturo(mesAtual), consulta: grupo ? `grupo=${encodeURIComponent(grupo)}` : undefined }}
              />
 
@@ -229,7 +229,6 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
           )}
         </section>
 
-        <ListaDeCards secoes={LISTA_CARTAO_DETALHE} />
       </main>
     </>
   )

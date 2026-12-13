@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { PainelInvestimentos } from './PainelInvestimentos'
 import { montarPainelInvestimentos, type Investimento } from '@/lib/financas/investimentos'
@@ -75,15 +76,20 @@ describe('PainelInvestimentos (visão geral)', () => {
   })
 })
 
-describe('PainelInvestimentos: lista de baixo', () => {
-  it('leva a adicionar outro banco ou corretora e aos nomes dos bancos', () => {
+describe('PainelInvestimentos: atalhos no ⋮', () => {
+  it('o ⋮ leva a adicionar outro banco ou corretora e aos nomes dos bancos', async () => {
+    const u = userEvent.setup()
     render(<PainelInvestimentos painel={montarPainelInvestimentos(lista)} />)
-    const dados = within(screen.getByRole('region', { name: 'Dados' }))
-    expect(dados.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
-    expect(dados.getByRole('link', { name: /^Nomes dos bancos/ }).getAttribute('href')).toBe('/contas/configuracoes/nomes-dos-bancos')
+    expect(screen.queryByRole('region', { name: 'Dados' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: /^Adicionar outro banco/ }).getAttribute('href')).toBe('/contas/configuracoes/adicionar-banco')
+    expect(menu.getByRole('link', { name: /^Nomes dos bancos/ }).getAttribute('href')).toBe('/contas/configuracoes/nomes-dos-bancos')
   })
-  it('a lista aparece mesmo sem investimentos lidos', () => {
+  it('o ⋮ aparece mesmo sem investimentos lidos', async () => {
+    const u = userEvent.setup()
     render(<PainelInvestimentos painel={montarPainelInvestimentos([])} />)
-    expect(screen.getByRole('region', { name: 'Dados' })).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(within(screen.getByRole('dialog', { name: 'Mais ações' })).getByRole('link', { name: /^Nomes dos bancos/ })).toBeTruthy()
   })
 })
