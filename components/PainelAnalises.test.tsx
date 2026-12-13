@@ -1,14 +1,17 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { PainelAnalises, rotuloDaVariacao } from './PainelAnalises'
-import { montarAnalise, type Analise } from '@/lib/analises/analise'
+import { PainelAnalises } from './PainelAnalises'
+import { ROTA_DA_ATENCAO } from './AbasDasAnalises'
+import { formatarReais } from '@/lib/financas/formatar'
+import { montarAnalise, rotuloDaVariacao, type EntradaDaAnalise } from '@/lib/analises/analise'
 
-const f = (grupo: string, total: number) => ({ grupo, sub: null, total })
+const f = (grupo: string, total: number, sub: string | null = null) => ({ grupo, sub, total })
 
-const analise: Analise = montarAnalise({
+const entrada: EntradaDaAnalise = {
   hoje: '2026-12-13',
   tetos: [{ grupo: 'Mercado', sub: null, teto: 800, gasto: 900 }],
-  atual: [f('Mercado', 720), f('Lazer', 100), f('Viagem', 300)],
+  atual: [f('Mercado', 500), f('Mercado', 220, 'Padaria'), f('Lazer', 100), f('Viagem', 300)],
   anterior: [f('Mercado', 600), f('Lazer', 400)],
   contas: [
     { nome: 'Luz', valor: 100, vencimento: '2026-12-10', situacao: 'atrasada' },
@@ -16,73 +19,150 @@ const analise: Analise = montarAnalise({
   ],
   agenda: [{ tipo: 'compromisso', titulo: 'Dentista', dia: '2026-12-14', hora: '09:00' }],
   sobraDoMes: -50,
-})
+}
+const analise = montarAnalise(entrada)
+const calma = montarAnalise({ ...entrada, tetos: [], contas: [], sobraDoMes: 200 })
+const vazia = montarAnalise({ ...entrada, tetos: [], atual: [], anterior: [], contas: [], agenda: [], sobraDoMes: 0 })
 
-describe('PainelAnalises', () => {
-  it('mostra o título, o dia e até onde o mês foi comparado', () => {
+const painel = () => within(screen.getByRole('tabpanel'))
+const categorias = () => within(painel().getByRole('list', { name: 'Categorias' }))
+
+describe('PainelAnalises: o topo', () => {
+  it('título, três números e a frase principal (a urgente primeiro)', () => {
     render(<PainelAnalises analise={analise} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Análises' })).toBeTruthy()
-    expect(screen.getByText(/Hoje, 13\/12\. O mês é comparado com novembro até o dia 13\./)).toBeTruthy()
+    expect(screen.getByText('Sobra do mês')).toBeTruthy()
+    expect(screen.getByText(formatarReais(-50))).toBeTruthy()
+    expect(screen.getByText('Pedem atenção')).toBeTruthy()
+    expect(screen.getByText('Gasto vs novembro')).toBeTruthy()
+    expect(screen.getByText('A sobra do mês está negativa. Faltam R$ 50,00 para fechar o mês.')).toBeTruthy()
+    expect(screen.getByText(/Comparado com novembro até o dia 13\./)).toBeTruthy()
   })
-
-  it('tem as quatro seções, com as frases primeiro', () => {
-    render(<PainelAnalises analise={analise} />)
-    const nomes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label')).filter((n) => n !== 'Análises')
-    expect(nomes).toEqual(['Em poucas palavras', 'Pontos de atenção', 'Mês contra mês', 'Próximos 7 dias'])
+  it('sem dado: traços onde não há como comparar e a frase de calma', () => {
+    render(<PainelAnalises analise={vazia} />)
+    expect(screen.getByText('Nada a pagar nem compromissos nos próximos 7 dias.')).toBeTruthy()
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
   })
+})
 
-  it('pontos de atenção: urgentes marcados com a palavra, não só com cor', () => {
-    render(<PainelAnalises analise={analise} />)
-    const secao = within(screen.getByRole('region', { name: 'Pontos de atenção' }))
-    expect(secao.getByText('A sobra do mês está negativa')).toBeTruthy()
-    expect(secao.getByText('Luz: atrasada')).toBeTruthy()
-    expect(secao.getByText('Mercado: passou do teto')).toBeTruthy()
-    expect(secao.getAllByText('Urgente')).toHaveLength(3)
+describe('PainelAnalises: abas', () => {
+  it('tem três abas; abre na Atenção se há urgência, senão em Mês × mês', () => {
+    const { unmount } = render(<PainelAnalises analise={analise} />)
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Atenção3', 'Mês × mês', 'Semana2'])
+    expect(screen.getByRole('tab', { name: /Atenção/ }).getAttribute('aria-selected')).toBe('true')
+    unmount()
+    render(<PainelAnalises analise={calma} />)
+    expect(screen.getByRole('tab', { name: /Mês × mês/ }).getAttribute('aria-selected')).toBe('true')
   })
-
-  it('comparativo: sinal escrito, valores dos dois meses e "novo" para categoria sem gasto antes', () => {
+  it('mostra uma seção por vez e troca ao tocar', async () => {
+    const u = userEvent.setup()
     render(<PainelAnalises analise={analise} />)
-    const secao = within(screen.getByRole('region', { name: 'Mês contra mês' }))
-    const linhas = secao.getAllByRole('listitem').map((l) => l.textContent ?? '')
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
+    expect(painel().getByText('Luz: atrasada')).toBeTruthy()
+    await u.click(screen.getByRole('tab', { name: /Semana/ }))
+    expect(screen.getByRole('tab', { name: /Semana/ }).getAttribute('aria-selected')).toBe('true')
+    expect(painel().queryByText('Luz: atrasada')).toBeNull()
+    expect(painel().getByText('Dentista')).toBeTruthy()
+  })
+})
+
+describe('Atenção', () => {
+  it('urgentes marcados com a palavra e cada ponto leva à tela onde se resolve', () => {
+    render(<PainelAnalises analise={analise} />)
+    const links = painel().getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([ROTA_DA_ATENCAO.sobra, ROTA_DA_ATENCAO.conta, ROTA_DA_ATENCAO.teto])
+    expect(ROTA_DA_ATENCAO).toEqual({ teto: '/contas/orcamentos', conta: '/contas/pagar', sobra: '/contas' })
+    expect(painel().getAllByText('Urgente')).toHaveLength(3)
+  })
+  it('sem nada: mensagem tranquila', () => {
+    render(<PainelAnalises analise={{ ...vazia, resumo: { ...vazia.resumo, urgentes: 1 } }} />)
+    expect(painel().getByText(/Nada pedindo atenção agora/)).toBeTruthy()
+  })
+})
+
+describe('Mês × mês', () => {
+  const abrir = async () => {
+    const u = userEvent.setup()
+    render(<PainelAnalises analise={calma} />)
+    return u
+  }
+  it('uma linha por categoria com valores dos dois meses, sinal escrito e "novo"', async () => {
+    await abrir()
+    const linhas = painel().getAllByRole('listitem').filter((l) => l.parentElement?.getAttribute('aria-label') === 'Categorias').map((l) => l.textContent ?? '')
     const mercado = linhas.find((l) => l.startsWith('Mercado')) ?? ''
     expect(mercado).toContain('R$ 720,00 agora')
     expect(mercado).toContain('R$ 600,00 em novembro')
     expect(mercado).toContain('+ 20%')
-    expect(mercado).toContain('+ R$ 120,00')
     expect(linhas.find((l) => l.startsWith('Lazer'))).toContain('− 75%')
     expect(linhas.find((l) => l.startsWith('Viagem'))).toContain('novo')
   })
-
-  it('próximos dias: data curta, tipo, hora e valor da conta', () => {
-    render(<PainelAnalises analise={analise} />)
-    const itens = within(screen.getByRole('region', { name: 'Próximos 7 dias' })).getAllByRole('listitem').map((l) => l.textContent ?? '')
-    expect(itens[0]).toContain('14/12')
-    expect(itens[0]).toContain('Compromisso · 09:00')
-    expect(itens[1]).toContain('15/12')
-    expect(itens[1]).toContain('Conta a pagar')
-    expect(itens[1]).toContain('R$ 80,50')
+  it('tocar numa categoria com subcategorias abre e fecha o detalhe', async () => {
+    const u = await abrir()
+    const botao = categorias().getByRole('button', { name: /^Mercado/ })
+    expect(botao.getAttribute('aria-expanded')).toBe('false')
+    expect(painel().queryByRole('list', { name: 'Subcategorias de Mercado' })).toBeNull()
+    await u.click(botao)
+    expect(botao.getAttribute('aria-expanded')).toBe('true')
+    const subs = within(painel().getByRole('list', { name: 'Subcategorias de Mercado' }))
+    expect(subs.getByText('Padaria')).toBeTruthy()
+    expect(subs.getByText('Sem subcategoria')).toBeTruthy()
+    await u.click(botao)
+    expect(painel().queryByRole('list', { name: 'Subcategorias de Mercado' })).toBeNull()
   })
-
-  it('sem nada: cada seção explica que está tranquilo, sem lista vazia', () => {
-    const vazia = montarAnalise({ hoje: '2026-12-13', tetos: [], atual: [], anterior: [], contas: [], agenda: [], sobraDoMes: 0 })
+  it('categoria sem subcategoria não vira botão', async () => {
+    await abrir()
+    expect(categorias().queryByRole('button', { name: /^Lazer/ })).toBeNull()
+  })
+  it('o filtro por categoria deixa só ela e "Todas" volta tudo; tocar de novo desfaz', async () => {
+    const u = await abrir()
+    const filtro = within(painel().getByRole('group', { name: 'Filtrar por categoria' }))
+    const itens = () => painel().getByRole('list', { name: 'Categorias' }).children.length
+    expect(itens()).toBe(3)
+    await u.click(filtro.getByRole('button', { name: 'Lazer' }))
+    expect(itens()).toBe(1)
+    expect(filtro.getByRole('button', { name: 'Lazer' }).getAttribute('aria-pressed')).toBe('true')
+    await u.click(filtro.getByRole('button', { name: 'Lazer' }))
+    expect(itens()).toBe(3)
+    await u.click(filtro.getByRole('button', { name: 'Viagem' }))
+    await u.click(filtro.getByRole('button', { name: 'Todas' }))
+    expect(itens()).toBe(3)
+  })
+  it('sem gasto nos dois meses: mensagem em vez de lista', () => {
     render(<PainelAnalises analise={vazia} />)
-    expect(screen.getByText(/Nada pedindo atenção agora/)).toBeTruthy()
-    expect(screen.getByText(/Ainda não há gasto neste mês nem no anterior/)).toBeTruthy()
-    expect(screen.getByText(/Nenhuma conta a vencer nem compromisso nesta semana/)).toBeTruthy()
+    expect(painel().getByText(/Ainda não há gasto neste mês nem no anterior/)).toBeTruthy()
   })
+})
 
+describe('Semana', () => {
+  it('agrupa por dia com "Hoje"/"Amanhã", mostra tipo, hora e valor; conta leva a Pagar', async () => {
+    const u = userEvent.setup()
+    render(<PainelAnalises analise={montarAnalise({ ...entrada, contas: [{ nome: 'Água', valor: 80.5, vencimento: '2026-12-13', situacao: 'vence-hoje' }, ...entrada.contas.slice(1)] })} />)
+    await u.click(screen.getByRole('tab', { name: /Semana/ }))
+    const dias = painel().getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(dias).toEqual(['Hoje', 'Amanhã', 'ter 15/12'])
+    const hoje = within(painel().getByRole('region', { name: 'Hoje' }))
+    expect(hoje.getByRole('link', { name: /Água/ }).getAttribute('href')).toBe('/contas/pagar')
+    expect(hoje.getByText('R$ 80,50')).toBeTruthy()
+    expect(within(painel().getByRole('region', { name: 'Amanhã' })).getByText('Compromisso · 09:00')).toBeTruthy()
+  })
+  it('sem nada na semana: mensagem', async () => {
+    const u = userEvent.setup()
+    render(<PainelAnalises analise={vazia} />)
+    await u.click(screen.getByRole('tab', { name: /Semana/ }))
+    expect(painel().getByText(/Nenhuma conta a vencer nem compromisso nesta semana/)).toBeTruthy()
+  })
+})
+
+describe('segurança da tela', () => {
   it('não traz formulário nem botão de gravar: a tela só mostra', () => {
     render(<PainelAnalises analise={analise} />)
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button', { name: /salvar|gravar|enviar/i })).toBeNull()
   })
-})
-
-describe('rotuloDaVariacao', () => {
-  it('sinal escrito, igual e novo', () => {
-    expect(rotuloDaVariacao({ variacaoPercentual: 20, diferenca: 10 })).toBe('+ 20%')
-    expect(rotuloDaVariacao({ variacaoPercentual: -66.7, diferenca: -10 })).toBe('− 67%')
-    expect(rotuloDaVariacao({ variacaoPercentual: 0, diferenca: 0 })).toBe('igual')
-    expect(rotuloDaVariacao({ variacaoPercentual: null, diferenca: 30 })).toBe('novo')
+  it('rotuloDaVariacao: sinal escrito, igual e novo', () => {
+    expect(rotuloDaVariacao({ variacaoPercentual: 20 })).toBe('+ 20%')
+    expect(rotuloDaVariacao({ variacaoPercentual: -66.7 })).toBe('− 67%')
+    expect(rotuloDaVariacao({ variacaoPercentual: 0 })).toBe('igual')
+    expect(rotuloDaVariacao({ variacaoPercentual: null })).toBe('novo')
   })
 })

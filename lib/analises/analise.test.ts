@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
+import { agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, fraseDoTopo, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, resumirAnalise, rotuloDoDia, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
 
 const f = (grupo: string, total: number, sub: string | null = null) => ({ grupo, sub, total })
 const conta = (o: Partial<ContaDaAnalise>): ContaDaAnalise => ({ nome: 'Luz', valor: 100, vencimento: '2026-12-15', situacao: 'a-vencer', ...o })
@@ -67,8 +67,14 @@ describe('comparativo', () => {
   it('soma as subcategorias por categoria e ordena pela maior diferença em reais', () => {
     const c = comparativoDeGastos([f('Mercado', 600), f('Mercado', 100, 'Padaria'), f('Lazer', 100)], [f('Mercado', 500), f('Lazer', 300)])
     expect(c.map((l) => l.grupo)).toEqual(['Lazer', 'Mercado'])
-    expect(c[0]).toEqual({ grupo: 'Lazer', atual: 100, anterior: 300, diferenca: -200, variacaoPercentual: -66.7 })
-    expect(c[1]).toEqual({ grupo: 'Mercado', atual: 700, anterior: 500, diferenca: 200, variacaoPercentual: 40 })
+    expect(c[0]).toEqual({ grupo: 'Lazer', atual: 100, anterior: 300, diferenca: -200, variacaoPercentual: -66.7, subs: [] })
+    expect(c[1]).toEqual({
+      grupo: 'Mercado', atual: 700, anterior: 500, diferenca: 200, variacaoPercentual: 40,
+      subs: [
+        { sub: 'Padaria', atual: 100, anterior: 0, diferenca: 100 },
+        { sub: 'Sem subcategoria', atual: 600, anterior: 500, diferenca: 100 },
+      ],
+    })
   })
   it('categoria nova não tem percentual (divisão por zero); categoria que sumiu mostra -100%', () => {
     const c = comparativoDeGastos([f('Viagem', 300)], [f('Escola', 200)])
@@ -79,6 +85,57 @@ describe('comparativo', () => {
     expect(comparativoDeGastos([], [])).toEqual([])
     const muitos = Array.from({ length: 30 }, (_, i) => f(`C${i}`, 10 + i))
     expect(comparativoDeGastos(muitos, [])).toHaveLength(12)
+  })
+})
+
+describe('comparativo: subcategorias', () => {
+  it('abre as subcategorias, soma o que não tem sub em "Sem subcategoria" e ordena pela maior diferença', () => {
+    const c = comparativoDeGastos([f('Mercado', 500), f('Mercado', 150, 'Padaria'), f('Mercado', 50, 'Feira')], [f('Mercado', 300), f('Mercado', 100, 'Padaria')])
+    expect(c[0].subs).toEqual([
+      { sub: 'Sem subcategoria', atual: 500, anterior: 300, diferenca: 200 },
+      { sub: 'Feira', atual: 50, anterior: 0, diferenca: 50 },
+      { sub: 'Padaria', atual: 150, anterior: 100, diferenca: 50 },
+    ])
+    // A soma das subs é o total da categoria.
+    expect(c[0].subs.reduce((t, x) => t + x.atual, 0)).toBe(c[0].atual)
+  })
+  it('categoria sem nenhuma subcategoria nomeada não tem o que abrir', () => {
+    expect(comparativoDeGastos([f('Lazer', 100)], [f('Lazer', 50)])[0].subs).toEqual([])
+  })
+})
+
+describe('resumo e frase do topo', () => {
+  it('resume sobra, gasto contra o mês anterior e a contagem de pontos', () => {
+    const a = montarAnalise({ ...base, sobraDoMes: 120, atual: [f('Mercado', 720), f('Lazer', 80)], anterior: [f('Mercado', 600), f('Lazer', 400)], contas: [conta({ situacao: 'atrasada' })], tetos: [{ grupo: 'Mercado', sub: null, teto: 800, gasto: 720 }] })
+    expect(a.resumo).toEqual({ sobraDoMes: 120, gastoAtual: 800, gastoAnterior: 1000, variacaoPercentual: -20, pontos: 2, urgentes: 1 })
+  })
+  it('sem gasto no mês anterior não há percentual', () => {
+    expect(resumirAnalise({ atual: [f('X', 10)], anterior: [], sobraDoMes: null }, []).variacaoPercentual).toBeNull()
+  })
+  it('a frase do topo é o ponto urgente; sem urgência, a primeira frase pronta', () => {
+    const urgente = montarAnalise({ ...base, contas: [conta({ nome: 'Luz', situacao: 'atrasada', vencimento: '2026-12-10' })] })
+    expect(fraseDoTopo(urgente)).toBe('Luz: atrasada. R$ 100,00, vencimento 10/12.')
+    const calmo = montarAnalise({ ...base, atual: [f('Mercado', 720)], anterior: [f('Mercado', 600)] })
+    expect(fraseDoTopo(calmo)).toBe('Mercado: 20% a mais que em novembro (até o dia 13), R$ 120,00 a mais.')
+    expect(fraseDoTopo({ atencao: [], frases: [] })).toBe('')
+  })
+  it('só ponto não urgente (perto do teto) não vira frase do topo', () => {
+    const a = montarAnalise({ ...base, tetos: [{ grupo: 'Mercado', sub: null, teto: 1000, gasto: 850 }] })
+    expect(a.atencao).toHaveLength(1)
+    expect(fraseDoTopo(a)).toBe(a.frases[0])
+  })
+})
+
+describe('rotuloDoDia', () => {
+  it('Hoje, Amanhã e dia da semana com data', () => {
+    expect(rotuloDoDia('2026-12-13', '2026-12-13')).toBe('Hoje')
+    expect(rotuloDoDia('2026-12-14', '2026-12-13')).toBe('Amanhã')
+    expect(rotuloDoDia('2026-12-15', '2026-12-13')).toBe('ter 15/12')
+    expect(rotuloDoDia('2026-12-19', '2026-12-13')).toBe('sáb 19/12')
+    expect(rotuloDoDia('2026-12-20', '2026-12-13')).toBe('dom 20/12')
+  })
+  it('Amanhã atravessa a virada do mês e do ano', () => {
+    expect(rotuloDoDia('2027-01-01', '2026-12-31')).toBe('Amanhã')
   })
 })
 

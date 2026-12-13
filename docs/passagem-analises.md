@@ -20,12 +20,18 @@ Uma análise que o **Levia calcula por regras** (sem IA, sem enviar dado a ningu
 Os mesmos limites do Muse (`passagem-muse.md`): presente oculto, dados de menores, veículos, projetos e investimentos. A análise lê **só pelos leitores do Muse** (`lerContasDoMuse`, `lerAgendaDoMuse`, `orcamentosParaOMuse`, caixa sem presente oculto), então qualquer exclusão futura vale nos dois lados. Só valor agregado por categoria; nenhum lançamento individual.
 
 ## Tela (`/analises`)
-`app/analises/page.tsx` → `components/TelaAnalises.tsx` (lê a sessão, exige papel adulto, lê pela chave de serviço presa à casa da sessão) → `components/PainelAnalises.tsx` (só desenho). Entrada no ☰ (`MENU_LEV`, `ROTA_ANALISES`). O sinal da variação vai escrito ("+ 20%", "− 67%", "novo") e "Urgente" é palavra, não só cor. Filho e tablet veem uma mensagem. Módulo novo `analises` no cabeçalho (sem ações no ⋮).
+`app/analises/page.tsx` → `components/TelaAnalises.tsx` (lê a sessão, exige papel adulto, lê pela chave de serviço presa à casa da sessão) → `components/PainelAnalises.tsx` (topo, no servidor) → `components/AbasDasAnalises.tsx` (abas, no cliente). Entrada no ☰ (`MENU_LEV`, `ROTA_ANALISES`). Filho e tablet veem uma mensagem. Módulo `analises` no cabeçalho (sem ações no ⋮).
+- **Topo (redesenho de 13/12):** três números (sobra do mês, quantos pedem atenção, gasto contra o mês anterior até o mesmo dia) e a frase principal (`fraseDoTopo`: o ponto urgente; sem urgência, a primeira frase pronta).
+- **Abas:** Atenção (abre primeiro se há urgência), Mês × mês (abre primeiro nos outros casos) e Semana; uma por vez, com o número na aba. Nada é relido ao trocar.
+- **Atenção:** cada linha leva à tela onde se resolve (`ROTA_DA_ATENCAO`: teto → `/contas/orcamentos`, conta → `/contas/pagar`, sobra → `/contas`).
+- **Mês × mês:** barra única por categoria (o gasto de agora) com um traço no ponto do mês anterior; vermelha se passou do traço, verde se não. Filtro por categoria no alto; tocar numa categoria com subcategorias abre o detalhe (`subs`, com "Sem subcategoria" para o que não tem). A barra enche ao abrir; com "reduzir movimento" a animação some.
+- **Semana:** agrupada por dia ("Hoje", "Amanhã", "ter 15/12"); conta leva a Pagar.
+- O sinal da variação vai escrito ("+ 20%", "− 67%", "novo") e "Urgente" é palavra, não só cor. `subs` e `resumo` só existem na tela: a lista branca do Muse não os leva.
 
 ## Rota do Muse (`GET /api/muse/analise`)
 Chave de leitura basta; sem parâmetros. Resposta: `{ hoje, mes, mesAnterior, ateODia, atencao[], comparativo[], proximosDias[], frases[{texto}] }`. Lista branca por peça em `lib/muse/lista-branca.ts` (`analise`, `analise-atencao`, `analise-comparativo`, `analise-proximos`, `analise-frases`), montagem em `lib/muse/analise.ts`, documento OpenAPI atualizado. O Muse deve usar o resultado como está e só explicar.
 
-## PRs (todos contra a `main`, independentes na ordem de merge)
+## PRs (1 a 4 já na `main`; o redesenho da tela é o PR `feat/analises-tela-dinamica`)
 1. `feat/analises-calculo`: `lib/analises/` + `services/analises-leitor.ts` (+ `export` de `lerBase`).
 2. `feat/analises-tela`: inclui o 1; tela e entrada no ☰.
 3. `feat/analises-rota-muse`: inclui o 1; rota, lista branca e OpenAPI.

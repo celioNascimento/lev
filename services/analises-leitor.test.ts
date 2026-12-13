@@ -37,7 +37,7 @@ describe('lerAnaliseDaCasa', () => {
     expect(lerAgendaDoMuse).toHaveBeenCalledWith(admin, { casaId: 'casa-1', userId: 'u-1', hoje: '2026-12-13', dias: 7 })
     expect(a.atencao.map((p) => p.tipo)).toEqual(['sobra', 'conta', 'teto'])
     // Comparativo até o dia 13: a compra de 20/11 fica de fora.
-    expect(a.comparativo).toEqual([{ grupo: 'Mercado', atual: 720, anterior: 600, diferenca: 120, variacaoPercentual: 20 }])
+    expect(a.comparativo).toEqual([{ grupo: 'Mercado', atual: 720, anterior: 600, diferenca: 120, variacaoPercentual: 20, subs: [] }])
     expect(a.proximosDias.map((p) => p.titulo)).toEqual(['Dentista'])
   })
   it('lê também o mês seguinte quando a janela de 7 dias atravessa a virada', async () => {
