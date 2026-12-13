@@ -31,6 +31,14 @@ Os mesmos limites do Muse (`passagem-muse.md`): presente oculto, dados de menore
 ## Rota do Muse (`GET /api/muse/analise`)
 Chave de leitura basta; sem parâmetros. Resposta: `{ hoje, mes, mesAnterior, ateODia, atencao[], comparativo[], proximosDias[], frases[{texto}] }`. Lista branca por peça em `lib/muse/lista-branca.ts` (`analise`, `analise-atencao`, `analise-comparativo`, `analise-proximos`, `analise-frases`), montagem em `lib/muse/analise.ts`, documento OpenAPI atualizado. O Muse deve usar o resultado como está e só explicar.
 
+## Balanço semanal no celular (13/12, `feat/balanco-semanal`)
+- **O que é:** domingo às 20h de Brasília (`0 23 * * 0` em UTC, `vercel.json`), cada adulto recebe um aviso curto com a análise: gasto até hoje contra o mês anterior, sobra, quantos pontos pedem atenção (e quantos urgentes) e quantas contas e compromissos vêm nos próximos 7 dias. Tocar abre `/analises`. Um balanço novo substitui o anterior (mesma tag).
+- **Quem recebe:** adulto de casa de família com o aviso ligado no celular **e** a chave "Resumo da manhã" ligada (sem linha guardada = ligada). **Sem chave nova e sem migration:** a descrição da chave passou a citar o balanço. Se quiser um liga/desliga só do balanço, é uma coluna nova (migration só com "pode aplicar").
+- **Privacidade (o aviso passa pelo FCM, fora do Brasil):** só contagens e percentuais; valor em reais só com "Mostrar valores" ligado; nunca título de compromisso, nome de conta, de categoria nem de pessoa. Texto em `lib/analises/balanco.ts`, testado.
+- **Uma vez por pessoa e por domingo:** a chave `balanco:AAAA-MM-DD` entra em `avisos_compromissos_enviados` (tabela que já existe, faxina automática). A leitura vem antes da reserva: se falhar, nada fica marcado e uma nova chamada ainda avisa. Uma pessoa com falha não derruba as outras.
+- **Código:** `services/avisos-balanco.ts` (regra), `services/avisos-balanco-repo.ts` (leitura pela mesma `lerAnaliseDaCasa`), `app/api/cron/avisar-balanco-semanal/route.ts`.
+- **O Muse nesse lado (a conferir na conta do Célio):** a rota `GET /api/muse/analise` já existe. Para o Muse mandar o balanço por iniciativa dele, peça no Muse algo como: "Todo domingo às 20h, leia /api/muse/analise com a chave do Levia e me mande um balanço curto." Isso só funciona se o Muse agendar tarefas (item em aberto em `passagem-muse.md`); sem isso, ele responde quando você perguntar e o aviso do Levia cobre o domingo.
+
 ## PRs (1 a 4 já na `main`; o redesenho da tela é o PR `feat/analises-tela-dinamica`)
 1. `feat/analises-calculo`: `lib/analises/` + `services/analises-leitor.ts` (+ `export` de `lerBase`).
 2. `feat/analises-tela`: inclui o 1; tela e entrada no ☰.

@@ -38,6 +38,11 @@
       "schedule": "*/5 * * * *",
       "path": "/api/cron/avisar-compromissos",
       "requestMethod": "GET"
+    },
+    "avisar-balanco-semanal": {
+      "schedule": "0 23 * * 0",
+      "path": "/api/cron/avisar-balanco-semanal",
+      "requestMethod": "GET"
     }
   }
 }
