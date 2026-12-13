@@ -1,6 +1,6 @@
 # Levia – passagem: Muse e Levia se complementam entre compromissos e orçamento (desenho, 12/12/2026; atualizada em 12/12/2026)
 
-Complementa `passagem-muse.md` (leitura), `passagem-muse-agenda.md` (criar e excluir compromissos) e `passagem-orcamentos.md`. **Status: PRs 1, 2 e 3 na main (#269, #270 e #271). PR 4 (conta a pagar proposta pelo Muse) pronta, com a migration `muse_pedidos_conta` aplicada na homologação. Faltam as PRs 5 e 6.**
+Complementa `passagem-muse.md` (leitura), `passagem-muse-agenda.md` (criar e excluir compromissos) e `passagem-orcamentos.md`. **Status: PRs 1 a 4 na main (#269 a #272). PR 4 (#272, conta a pagar proposta pelo Muse) na main, com a migration `muse_pedidos_conta` aplicada na homologação. PR 5 (documentação) pronta. Falta a PR 6 (teste real no Muse).**
 
 ## Ideia do Célio (12/12)
 O Muse e o Levia trabalharem como assistentes que se complementam: o Muse ajuda a **analisar** e **organizar** o orçamento a partir dos compromissos, e o Levia mostra o custo e o impacto no próprio app.
@@ -56,7 +56,7 @@ Mais dado financeiro passa a sair para a Meta (orçamento, gasto por categoria e
 2. **Feita (#270, na main)** rotas, leitores e OpenAPI das quatro leituras.
 3. **Feita** migration `quadro_compromisso_custos` (aplicada na homologação) + serviço + tela do custo e do impacto.
 4. **Feita** pedido `conta` do Muse (migration em `muse_pedidos` aplicada na homologação, rota, confirmação e tela).
-5. Documentação (LGPD seção 3.5, `modulos.md`, `arquitetura.md`, `passagem-muse.md`).
+5. **Feita** documentação (LGPD seção 3.5 e RIPD, `modulos.md`, `arquitetura.md`, `passagem.md`, `passagem-muse.md`).
 6. Teste real no Muse (do Célio).
 
 ## Decisões confirmadas depois (12/12)
