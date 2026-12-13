@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ROTAS_CONFIG } from './configuracoes'
-import { ACOES_MES, LISTA_CARTAO, LISTA_INVESTIMENTOS, listaSaude } from './listas-contas'
+import { ACOES_CARTAO, ACOES_MES, LISTA_CARTAO_DETALHE, LISTA_INVESTIMENTOS, listaSaude } from './listas-contas'
 import type { SecaoLista } from './lista-padrao'
 import { ICONES_LISTA } from '../components/icones-lista'
 
-const todas: Record<string, SecaoLista[]> = { cartao: LISTA_CARTAO, investimentos: LISTA_INVESTIMENTOS, saude: listaSaude({ conferir: 2 }) }
+const todas: Record<string, SecaoLista[]> = { 'cartão (tela de um cartão)': LISTA_CARTAO_DETALHE, investimentos: LISTA_INVESTIMENTOS, saude: listaSaude({ conferir: 2 }) }
 
 describe('listas de Contas', () => {
   it('toda linha tem descrição, caminho interno e ícone conhecido', () => {
@@ -17,8 +17,8 @@ describe('listas de Contas', () => {
     }
   })
 
-  it('⋮ da aba Mês: caminho interno, ícone conhecido e nenhum caminho repetido', () => {
-    const itens = ACOES_MES.flatMap((s) => s.itens)
+  it.each([['Mês', ACOES_MES], ['Cartão', ACOES_CARTAO]])('⋮ da aba %s: caminho interno, ícone conhecido e nenhum caminho repetido', (_aba, acoes) => {
+    const itens = acoes.flatMap((s) => s.itens)
     for (const item of itens) {
       expect(item.href?.startsWith('/'), item.rotulo).toBe(true)
       expect(ICONES_LISTA[item.icone], item.rotulo).toBeTruthy()
@@ -34,8 +34,8 @@ describe('listas de Contas', () => {
   })
 
   it('reusa os caminhos de Configurações (nada de endereço escrito duas vezes)', () => {
-    const cartao = LISTA_CARTAO.flatMap((s) => s.itens.map((i) => i.href))
-    expect(cartao).toEqual([ROTAS_CONFIG.cartao, ROTAS_CONFIG.conferirFatura, ROTAS_CONFIG.importar])
+    const cartao = ACOES_CARTAO.flatMap((s) => s.itens.map((i) => i.href))
+    expect(cartao).toEqual(['/contas/lancamento', ROTAS_CONFIG.cartao, ROTAS_CONFIG.conferirFatura, ROTAS_CONFIG.importar])
   })
 
   it('Saúde: o contador da Conferência só aparece quando há pontos', () => {

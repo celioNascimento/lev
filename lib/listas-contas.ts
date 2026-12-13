@@ -1,7 +1,7 @@
 import { ROTAS_CONFIG } from './configuracoes'
 import { conexaoBancariaLigada } from './recursos'
 import type { SecaoLista } from './lista-padrao'
-import type { SecaoMenu } from './menu-lev'
+import { ACOES_POR_MODULO, type SecaoMenu } from './menu-lev'
 
 // Para onde ir a partir das telas de Contas. Mês, Cartão, Saúde e Pagar levam isso no ⋮ do cabeçalho (listas de ações abaixo);
 // Investimentos e a tela de um cartão ainda mostram uma lista embaixo dos números. Só dados, sem React.
@@ -40,14 +40,17 @@ export const ACOES_MES: SecaoMenu[] = [
   },
 ]
 
-// Aba Cartão.
-export const LISTA_CARTAO: SecaoLista[] = [
+const datasDoCartao = { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' } as const
+
+// ⋮ da aba Cartão: o que ficava no card "Cuidar do cartão". O lançar à mão, que o ⋮ das telas de Contas sempre teve, continua em cima.
+export const ACOES_CARTAO: SecaoMenu[] = [
+  ...ACOES_POR_MODULO.contas,
   {
     titulo: 'Cuidar do cartão',
     itens: [
-      { rotulo: 'Cartão: fechamento e vencimento', descricao: 'Os dias da fatura de cada cartão.', href: ROTAS_CONFIG.cartao, icone: 'cartao' },
-      conferirFatura,
-      importar,
+      { rotulo: datasDoCartao.rotulo, href: datasDoCartao.href, icone: datasDoCartao.icone },
+      { rotulo: conferirFatura.rotulo, href: conferirFatura.href, icone: conferirFatura.icone },
+      { rotulo: importar.rotulo, href: importar.href, icone: importar.icone },
     ],
   },
 ]
@@ -56,7 +59,7 @@ export const LISTA_CARTAO: SecaoLista[] = [
 export const LISTA_CARTAO_DETALHE: SecaoLista[] = [
   {
     titulo: 'Cuidar do cartão',
-    itens: [LISTA_CARTAO[0].itens[0], importar],
+    itens: [datasDoCartao, importar],
   },
 ]
 
