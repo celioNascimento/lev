@@ -2,6 +2,8 @@
 // A lista de campos vem de lista-branca.ts, então o documento nunca promete um campo que a rota não entrega.
 
 import { CAMPOS_DO_MUSE, type RotaDoMuse } from './lista-branca'
+import { MESES_A_FRENTE } from '@/lib/financas/previsao'
+import { MAX_CATEGORIA, MESES_PADRAO } from './orcamento'
 import { DIAS_MAXIMOS, DIAS_PADRAO } from './respostas'
 
 const campos = (rota: RotaDoMuse) => ({ type: 'object', additionalProperties: false, properties: Object.fromEntries(CAMPOS_DO_MUSE[rota].map((c) => [c, {}])) })
@@ -84,6 +86,36 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
         },
       },
       '/api/muse/agenda/criados-pelo-muse': lista('criados-pelo-muse', 'Compromissos futuros que o próprio Muse criou (para escolher qual propor excluir). Só chave com escopo "agenda".'),
+      '/api/muse/orcamentos': lista(
+        'orcamentos',
+        'Orçamentos do mês: uma linha por teto, da categoria (sub nula) e de cada subcategoria que tem teto, com gasto, percentualUsado (pode passar de 100) e restante (negativo = estourou). Gasto pela data da compra; presente oculto fora da conta.',
+        [{ name: 'mes', in: 'query', required: false, description: 'AAAA-MM. Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } }],
+      ),
+      '/api/muse/orcamentos/impacto': {
+        get: {
+          summary: 'Cabe no orçamento? O Levia calcula o impacto de um valor numa categoria no mês; use o resultado como está e só explique. Sem teto na categoria, teto, restante, restanteAposValor e cabe vêm nulos. Mês futuro usa o gasto previsto. Nada é gravado.',
+          security: [{ chave: [] }],
+          parameters: [
+            { name: 'categoria', in: 'query', required: true, description: 'Nome da categoria, como em /api/muse/orcamentos ou /api/muse/gastos-por-categoria (sem diferenciar maiúsculas e acentos).', schema: { type: 'string', minLength: 1, maxLength: MAX_CATEGORIA } },
+            { name: 'valor', in: 'query', required: true, description: 'Valor em reais, positivo, com ponto e até 2 casas (ex.: 150.50).', schema: { type: 'string', pattern: '^\\d{1,9}(\\.\\d{1,2})?$' } },
+            { name: 'mes', in: 'query', required: false, description: 'AAAA-MM, do mês atual até 12 meses à frente (ou meses passados). Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } },
+          ],
+          responses: {
+            '200': { description: 'O impacto.', content: { 'application/json': { schema: campos('impacto') } } },
+            '400': { description: 'Parâmetro inválido.' },
+            '404': { description: 'Categoria desconhecida (erro categoria-desconhecida); confira o nome em /api/muse/orcamentos.' },
+            ...ERROS,
+          },
+        },
+      },
+      '/api/muse/gastos-por-categoria': lista(
+        'gastos-por-categoria',
+        'Gasto do mês por categoria e subcategoria (só o total; sub nula = sem subcategoria). A soma das linhas de uma categoria é o gasto dela. Sem lançamentos individuais.',
+        [{ name: 'mes', in: 'query', required: false, description: 'AAAA-MM. Padrão: o mês atual.', schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } }],
+      ),
+      '/api/muse/previsao': lista('previsao', 'Previsão dos próximos meses: entra (renda cadastrada, nula se não houver), sai (gasto previsto) e sobra (nula sem renda). Projetos ficam de fora.', [
+        { name: 'meses', in: 'query', required: false, description: `Quantos meses à frente, a partir do próximo. Padrão ${MESES_PADRAO}, máximo ${MESES_A_FRENTE}.`, schema: { type: 'integer', minimum: 1, maximum: MESES_A_FRENTE, default: MESES_PADRAO } },
+      ]),
       '/api/muse/agenda': lista('agenda', 'Compromissos, tarefas e lista de compras da família.', [
         { name: 'dias', in: 'query', required: false, description: `Quantos dias à frente. Padrão ${DIAS_PADRAO}, máximo ${DIAS_MAXIMOS}.`, schema: { type: 'integer', minimum: 1, maximum: DIAS_MAXIMOS, default: DIAS_PADRAO } },
       ]),
