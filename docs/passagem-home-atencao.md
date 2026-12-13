@@ -49,7 +49,7 @@ Testes: `lib/home/*.test.ts`, `components/ListaDeAtencao.test.tsx`. Sem migratio
 # Tela inicial em blocos (cada pessoa monta a sua)
 
 ## O que é
-A tela inicial é uma lista de **blocos**. Cada pessoa liga, desliga e move os blocos na tela **Personalizar a tela inicial** (☰ > Personalizar tela inicial, ou o botão no fim da home). Ex.: o Célio põe "Falta pagar" no topo e a urgência abaixo; a Giselle faz o contrário. A organização é **por pessoa**, igual nos três espaços (Meu, Família, Tudo).
+A tela inicial é uma lista de **blocos**. Cada pessoa liga, desliga e move os blocos na tela **Personalizar a tela inicial** (☰ > Ajustes > Personalizar tela inicial; o card solto no fim da home saiu). Ex.: o Célio põe "Falta pagar" no topo e a urgência abaixo; a Giselle faz o contrário. A organização é **por pessoa**, igual nos três espaços (Meu, Família, Tudo).
 
 ## Blocos (catálogo em `lib/home/blocos.ts`; a ordem do catálogo é o padrão)
 | Bloco | Forma | Quem |

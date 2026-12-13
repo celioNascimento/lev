@@ -3,12 +3,10 @@ import { redirect } from 'next/navigation'
 import { FaixaDaHome } from '@/components/AtencaoDaHome'
 import { BlocoDeCartao } from '@/components/BlocoDeCartao'
 import { EsqueletoResumoHome } from '@/components/EsqueletoContas'
-import { ListaDeCards } from '@/components/ListaDeCards'
 import { FichasDaHome } from '@/components/ResumoDaHome'
 import type { FichaId } from '@/components/ResumoHome'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { pecasDaHome } from '@/lib/home/blocos'
-import { ROTA_PERSONALIZAR_INICIO } from '@/lib/menu-lev'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { criarClienteServidor } from '@/lib/supabase/server'
@@ -36,7 +34,6 @@ export async function AreaProtegida() {
           {peca.tipo === 'fichas' ? <FichasDaHome ordem={peca.ids as FichaId[]} /> : <BlocoDeCartao id={peca.id} />}
         </Suspense>
       ))}
-      <ListaDeCards secoes={[{ titulo: null, itens: [{ rotulo: 'Personalizar a tela inicial', descricao: 'Escolha o que aparece aqui e em que ordem.', href: ROTA_PERSONALIZAR_INICIO, icone: 'personalizar' }] }]} />
     </>
   )
 }
