@@ -31,7 +31,8 @@ export type RelatorioDeAvisos = { itens: number; pessoas: number; enviados: numb
 // `casa` = tarefas e lembretes do dia (e a contagem de atrasados) de cada pessoa que mantém ligadas "Casa e família" e o resumo.
 // `valoresDesligados` = quem desligou "Mostrar valores". Sem `extras` (preferências não lidas), nenhum aviso leva valor.
 // `cartao` = frases de cartão de cada pessoa para o resumo (limite alto, fatura que não confere, conferência pendente).
-export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; valoresDesligados: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa>; cartao?: ReadonlyMap<string, readonly string[]> }
+// `vencimentos` = frases de vencimento de veículo (30 e 7 dias antes) de cada pessoa para o resumo.
+export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; valoresDesligados: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa>; cartao?: ReadonlyMap<string, readonly string[]>; vencimentos?: ReadonlyMap<string, readonly string[]> }
 
 // Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço):
 // contas e, se houver `extras`, os compromissos do dia no mesmo aviso. Uma assinatura que falha não impede as outras.
@@ -42,7 +43,8 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const vazio: RelatorioDeAvisos = { itens: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 }
   const haCasa = [...(extras?.casa?.values() ?? [])].some(temItensDaCasa)
   const haCartao = [...(extras?.cartao?.values() ?? [])].some((l) => l.length > 0)
-  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa && !haCartao) return vazio
+  const haVencimentos = [...(extras?.vencimentos?.values() ?? [])].some((l) => l.length > 0)
+  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa && !haCartao && !haVencimentos) return vazio
 
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
   // Contas a pagar são assunto de adulto (decisão de 13/12): filho e tablet nunca recebem o aviso de contas, nem só com os nomes.
@@ -63,7 +65,7 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
     const doDia = extras?.itens.get(userId) ?? []
     const comValor = extras !== undefined && !naoAdultos.has(userId) && !extras.valoresDesligados.has(userId)
     const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDeContas.get(userId) ?? []), comValor)
-    const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null, extras?.cartao?.get(userId) ?? [])
+    const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null, extras?.cartao?.get(userId) ?? [], extras?.vencimentos?.get(userId) ?? [])
     if (!aviso) continue
     relatorio.pessoas += 1
     for (const celular of celulares) {
