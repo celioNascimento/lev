@@ -133,12 +133,12 @@ export function itensDePedidos(e: { pedidos: readonly Pedido[]; vistos: readonly
     }))
 }
 
-// Pedidos do Muse (criar ou excluir compromisso) esperando a confirmação do dono da chave. Pedem resposta AGORA e valem 24 h, por isso o dia é hoje.
-export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta'; titulo: string; validade: string }[]; hoje: string }): ItemAtencao[] {
+// Pedidos do Muse (criar ou excluir compromisso, criar conta ou lançar gasto) esperando a confirmação do dono da chave. Pedem resposta AGORA e valem 24 h, por isso o dia é hoje.
+export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta' | 'gasto'; titulo: string; validade: string }[]; hoje: string }): ItemAtencao[] {
   return e.pedidos.map((p) => ({
     id: `muse:${p.id}`,
     fonte: 'muse' as const,
-    titulo: p.acao === 'excluir' ? `Muse quer excluir: ${p.titulo}` : p.acao === 'conta' ? `Muse propõe uma conta: ${p.titulo}` : `Muse propõe: ${p.titulo}`,
+    titulo: p.acao === 'excluir' ? `Muse quer excluir: ${p.titulo}` : p.acao === 'conta' ? `Muse propõe uma conta: ${p.titulo}` : p.acao === 'gasto' ? `Muse propõe um gasto: ${p.titulo}` : `Muse propõe: ${p.titulo}`,
     detalhe: `Confirmar ou recusar · ${p.validade}`,
     dia: e.hoje,
     hora: null,

@@ -5,6 +5,7 @@
 import { MAX_LOCAL, MAX_TITULO, validarNovoCompromisso, type NovoCompromisso } from '@/lib/quadro/agenda'
 import { INVISIVEIS } from './chave'
 import type { PedidoDeConta } from './conta-pedidos'
+import type { PedidoDeGasto } from './gasto-pedidos'
 
 // ---- escopo da chave ----
 
@@ -118,10 +119,12 @@ export type PedidoComConteudo =
   | { acao: 'criar'; dados: PedidoDeCriar }
   | { acao: 'excluir'; compromissoId: string }
   | { acao: 'conta'; dados: PedidoDeConta }
+  | { acao: 'gasto'; dados: PedidoDeGasto }
 
 const chave = (p: PedidoComConteudo): string => {
   if (p.acao === 'excluir') return `excluir|${p.compromissoId.toLowerCase()}`
   if (p.acao === 'conta') return `conta|${[p.dados.nome, p.dados.valor.toFixed(2), p.dados.vencimento, p.dados.grupo, p.dados.sub ?? ''].join('\u0001').toLowerCase()}`
+  if (p.acao === 'gasto') return `gasto|${[p.dados.descricao, p.dados.valor.toFixed(2), p.dados.data, p.dados.grupo ?? '', p.dados.sub ?? '', p.dados.nota].join('\u0001').toLowerCase()}`
   return `criar|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? ''].join('\u0001').toLowerCase()}`
 }
 

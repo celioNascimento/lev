@@ -18,6 +18,10 @@ export function avisoDoPedidoDoMuse(p: PedidoDeAgenda, comValor: boolean): Aviso
     return { titulo: TITULO, corpo: titulo ? `Muse propõe excluir: ${titulo}` : 'Muse propõe excluir um compromisso', url: URL_PEDIDOS_DO_MUSE, tag }
   }
   if (!p.titulo || !p.dia) return null
+  if (p.acao === 'gasto') {
+    const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''
+    return { titulo: TITULO, corpo: `Muse propõe gasto: ${p.titulo}, ${diaCurto(p.dia)}${valor}`, url: URL_PEDIDOS_DO_MUSE, tag }
+  }
   if (p.acao === 'conta') {
     const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''
     return { titulo: TITULO, corpo: `Muse propõe conta: ${p.titulo}, vence ${diaCurto(p.dia)}${valor}`, url: URL_PEDIDOS_DO_MUSE, tag }

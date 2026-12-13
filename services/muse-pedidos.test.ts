@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
-import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
+import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporGasto, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -16,7 +16,7 @@ function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromis
     contarDesde: async () => o.naHora ?? 0,
     criar: async (d) => {
       criados.push(d)
-      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.dados?.dia ?? null, horaInicio: d.dados?.horaInicio ?? null, horaFim: d.dados?.horaFim ?? null, local: d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? null, grupo: d.conta?.grupo ?? null, sub: d.conta?.sub ?? null, expiraEm: d.expiraEm, decisao: null }
+      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.dados?.dia ?? null, horaInicio: d.dados?.horaInicio ?? null, horaFim: d.dados?.horaFim ?? null, local: d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, expiraEm: d.expiraEm, decisao: null }
     },
     porId: async (chaveId, id) => (chaveId === 'k1' ? (o.pedidos ?? []).find((p) => p.id === id) ?? null : null),
     compromissosDoMuse: async () => [{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }],
@@ -26,7 +26,7 @@ function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromis
   return { repo, criados }
 }
 
-const pendente = (p: Partial<PedidoDeAgenda> = {}): PedidoDeAgenda => ({ id: ID_PEDIDO, acao: 'criar', titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00', horaFim: null, local: null, compromissoId: null, valor: null, grupo: null, sub: null, expiraEm: '2026-12-13T15:00:00.000Z', decisao: null, ...p })
+const pendente = (p: Partial<PedidoDeAgenda> = {}): PedidoDeAgenda => ({ id: ID_PEDIDO, acao: 'criar', titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00', horaFim: null, local: null, compromissoId: null, valor: null, grupo: null, sub: null, nota: null, expiraEm: '2026-12-13T15:00:00.000Z', decisao: null, ...p })
 
 describe('proporCriarCompromisso', () => {
   it('cria o pedido pendente com a chave, a pessoa e a casa da chave, validade de 24 h, e responde só o que a lista branca deixa', async () => {
@@ -37,7 +37,7 @@ describe('proporCriarCompromisso', () => {
     expect(criados[0]).toMatchObject({ chaveId: 'k1', userId: 'celio', casaId: 'casa', acao: 'criar', compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z' })
     if (r.ok) {
       expect(r.pedido.situacao).toBe('pendente')
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'situacao', 'sub', 'titulo', 'valor'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
     }
   })
   it('pedido inválido (dia passado, campo a mais) = 400 com detalhe e nada criado', async () => {
@@ -129,7 +129,7 @@ describe('proporContaAPagar', () => {
     expect(criados[0].conta).toEqual({ nome: 'Ingresso cinema', valor: 80, vencimento: '2026-12-18', grupo: 'Lazer', sub: 'Cinema' })
     if (r.ok) {
       expect(r.pedido).toMatchObject({ acao: 'conta', situacao: 'pendente', titulo: 'Ingresso cinema', dia: '2026-12-18', valor: 80, grupo: 'Lazer', sub: 'Cinema' })
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'situacao', 'sub', 'titulo', 'valor'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
     }
   })
   it('a casa, a pessoa e a chave do corpo nunca valem (campo a mais = 400, nada criado)', async () => {
@@ -168,6 +168,65 @@ describe('proporContaAPagar', () => {
     }
     await proporContaAPagar(repo, CTX, corpo, HOJE, AGORA)
     expect(vistas).toEqual(['casa'])
+  })
+})
+
+describe('proporGasto', () => {
+  const corpo = { descricao: 'Pipoca no cinema', valor: 42.9, data: '2026-12-11', grupo: 'lazer', sub: 'cinema', nota: 'Com as crianças' }
+  it('cria o pedido pendente com a chave, a pessoa e a casa da chave, nomes oficiais e validade de 24 h', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporGasto(repo, CTX, corpo, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados).toHaveLength(1)
+    expect(criados[0]).toMatchObject({ chaveId: 'k1', userId: 'celio', casaId: 'casa', acao: 'gasto', dados: null, conta: null, compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z' })
+    expect(criados[0].gasto).toEqual({ descricao: 'Pipoca no cinema', valor: 42.9, data: '2026-12-11', grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
+    if (r.ok) {
+      expect(r.pedido).toMatchObject({ acao: 'gasto', situacao: 'pendente', titulo: 'Pipoca no cinema', dia: '2026-12-11', valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
+    }
+  })
+  it('só descrição e valor: data de hoje, sem categoria e sem nota', async () => {
+    const { repo, criados } = repoFalso()
+    await proporGasto(repo, CTX, { descricao: 'Padaria', valor: 15 }, HOJE, AGORA)
+    expect(criados[0].gasto).toEqual({ descricao: 'Padaria', valor: 15, data: HOJE, grupo: null, sub: null, nota: '' })
+  })
+  it('a casa, a pessoa e a chave do corpo nunca valem (campo a mais = 400, nada criado)', async () => {
+    const { repo, criados } = repoFalso()
+    for (const extra of [{ casaId: 'outra' }, { userId: 'outro' }, { contaId: 'x' }]) {
+      expect(await proporGasto(repo, CTX, { ...corpo, ...extra }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('data futura, de mais de 7 dias, valor em texto, categoria e sub desconhecidas = 400 e nada criado', async () => {
+    const { repo, criados } = repoFalso()
+    for (const c of [{ ...corpo, data: '2026-12-13' }, { ...corpo, data: '2026-12-04' }, { ...corpo, valor: '42.9' }, { ...corpo, grupo: 'Viagem' }, { ...corpo, sub: 'Teatro' }, null]) {
+      expect(await proporGasto(repo, CTX, c, HOJE, AGORA)).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('pedido igual já pendente devolve o existente (200) em vez de criar outro', async () => {
+    const existente = pendente({ acao: 'gasto', titulo: 'Pipoca no cinema', dia: '2026-12-11', horaInicio: null, valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
+    const { repo, criados } = repoFalso({ pendentes: [existente] })
+    expect(await proporGasto(repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: true, criado: false })
+    expect(criados).toHaveLength(0)
+  })
+  it('gasto de mesmo valor em outro dia ou com outra nota não é o mesmo pedido', async () => {
+    const existente = pendente({ acao: 'gasto', titulo: 'Pipoca no cinema', dia: '2026-12-11', horaInicio: null, valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
+    const { repo, criados } = repoFalso({ pendentes: [existente] })
+    expect(await proporGasto(repo, CTX, { ...corpo, data: '2026-12-10' }, HOJE, AGORA)).toMatchObject({ ok: true, criado: true })
+    expect(await proporGasto(repo, CTX, { ...corpo, nota: 'Outra' }, HOJE, AGORA)).toMatchObject({ ok: true, criado: true })
+    expect(criados).toHaveLength(2)
+  })
+  it('gasto no limite de 5 pendentes ou 10 por hora (compartilhado com os outros pedidos) = 429', async () => {
+    const cinco = Array.from({ length: 5 }, (_, i) => pendente({ id: `p${i}`, titulo: `Outro ${i}` }))
+    expect(await proporGasto(repoFalso({ pendentes: cinco }).repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 429, erro: 'limite-de-pedidos' })
+    expect(await proporGasto(repoFalso({ naHora: 10 }).repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 429, erro: 'limite-de-pedidos' })
+  })
+  it('chama o aviso uma vez para o pedido novo', async () => {
+    const { repo } = repoFalso()
+    const vistos: PedidoDeAgenda[] = []
+    await proporGasto(repo, CTX, corpo, HOJE, AGORA, (p) => void vistos.push(p))
+    expect(vistos.map((p) => p.acao)).toEqual(['gasto'])
   })
 })
 

@@ -8,7 +8,7 @@ import { carregarCategorias } from './personalizacao-repo'
 // Tudo aqui usa o cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Quem chama já conferiu a chave do Muse
 // e passa a chave, a pessoa e a casa que vêm do banco, nunca do corpo do pedido.
 
-const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, expira_em, decisao'
+const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, expira_em, decisao'
 
 type Linha = {
   id: string
@@ -22,6 +22,7 @@ type Linha = {
   valor: number | string | null
   grupo: string | null
   sub: string | null
+  nota: string | null
   expira_em: string
   decisao: string | null
 }
@@ -31,7 +32,7 @@ const hhmm = (h: string | null) => (h ? h.slice(0, 5) : null)
 
 const paraPedido = (l: Linha): PedidoDeAgenda => ({
   id: l.id,
-  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : 'criar',
+  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : l.acao === 'gasto' ? 'gasto' : 'criar',
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),
@@ -41,6 +42,7 @@ const paraPedido = (l: Linha): PedidoDeAgenda => ({
   valor: l.valor === null ? null : Number(l.valor),
   grupo: l.grupo,
   sub: l.sub,
+  nota: l.nota,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,
 })
@@ -72,11 +74,12 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
           user_id: d.userId,
           casa_id: d.casaId,
           acao: d.acao,
-          titulo: d.conta?.nome ?? d.dados?.titulo ?? null,
-          dia: d.conta?.vencimento ?? d.dados?.dia ?? null,
-          valor: d.conta?.valor ?? null,
-          grupo: d.conta?.grupo ?? null,
-          sub: d.conta?.sub ?? null,
+          titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.dados?.titulo ?? null,
+          dia: d.conta?.vencimento ?? d.gasto?.data ?? d.dados?.dia ?? null,
+          valor: d.conta?.valor ?? d.gasto?.valor ?? null,
+          grupo: d.conta?.grupo ?? d.gasto?.grupo ?? null,
+          sub: d.conta?.sub ?? d.gasto?.sub ?? null,
+          nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null,
           hora_inicio: d.dados?.horaInicio ?? null,
           hora_fim: d.dados?.horaFim ?? null,
           local: d.dados?.local ?? null,

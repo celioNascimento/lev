@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AVISO_CONTA, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
+import { AVISO_CONTA, AVISO_GASTO, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const criar = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => ({
-  id: 'p1', userId: 'u', casaId: 'c', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica Centro', compromissoId: null, valor: null, grupo: null, sub: null,
+  id: 'p1', userId: 'u', casaId: 'c', acao: 'criar', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '14:00', horaFim: '15:00', local: 'Clínica Centro', compromissoId: null, valor: null, grupo: null, sub: null, nota: null,
   criadoEm: '2026-12-12T14:00:00Z', expiraEm: '2026-12-13T14:00:00Z', decisao: null, ...o,
 })
 const excluir = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => criar({ acao: 'excluir', titulo: null, dia: null, horaInicio: null, horaFim: null, local: null, compromissoId: 'k1', ...o })
@@ -61,5 +61,23 @@ describe('descreverPedido — conta', () => {
   it('o aviso diz que a conta é avulsa e que nada é pago', () => {
     expect(AVISO_CONTA).toMatch(/avulsa/)
     expect(AVISO_CONTA).toMatch(/Não paga nada/)
+  })
+})
+
+describe('descreverPedido: gasto', () => {
+  const gasto = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => criar({ acao: 'gasto', titulo: 'Pipoca no cinema', dia: '2026-12-11', horaInicio: null, horaFim: null, local: null, valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças', ...o })
+  it('mostra descrição, data, valor, categoria e nota, e deixa confirmar', () => {
+    expect(descreverPedido(gasto(), null, AGORA)).toMatchObject({ acao: 'gasto', rotulo: 'Lançar gasto', titulo: 'Pipoca no cinema', quando: 'Sex 11/12', local: null, detalhe: 'R$ 42,90 · Lazer › Cinema · Com as crianças', aviso: AVISO_GASTO, podeConfirmar: true })
+  })
+  it('sem sub mostra só o grupo; sem categoria mostra Outros; sem nota não mostra nota', () => {
+    expect(descreverPedido(gasto({ sub: null, nota: null }), null, AGORA).detalhe).toBe('R$ 42,90 · Lazer')
+    expect(descreverPedido(gasto({ grupo: null, sub: null, nota: null }), null, AGORA).detalhe).toBe('R$ 42,90 · Outros')
+  })
+  it('valor ilegível volta como "valor inválido"', () => {
+    expect(descreverPedido(gasto({ valor: null }), null, AGORA).detalhe).toBe('valor inválido · Lazer › Cinema · Com as crianças')
+  })
+  it('o aviso diz que é gasto manual e que não mexe na fatura do cartão', () => {
+    expect(AVISO_GASTO).toMatch(/gasto manual/)
+    expect(AVISO_GASTO).toMatch(/fatura do cartão/)
   })
 })

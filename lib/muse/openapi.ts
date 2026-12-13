@@ -93,6 +93,23 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
           },
         },
       ),
+      '/api/muse/agenda/pedidos-gasto': pedido(
+        'pedido',
+        'Propõe lançar um gasto manual (só chave com escopo "agenda"), em dinheiro ou débito. A categoria, se vier, tem de existir no Levia (veja /api/muse/orcamentos). O gasto só vale depois da confirmação no Levia, não mexe na fatura do cartão e não paga nada.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['descricao', 'valor'],
+          properties: {
+            descricao: { type: 'string', minLength: 2, maxLength: 80 },
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Em reais, como número (ex.: 42.9), no máximo 2 casas decimais.' },
+            data: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, de hoje até 7 dias atrás. Sem data, vale hoje. Data futura é recusada.' },
+            grupo: { ...texto(40), description: 'Categoria, como em /api/muse/orcamentos (sem diferenciar maiúsculas e acentos). Sem categoria, o gasto entra em "Outros".' },
+            sub: { ...texto(40), description: 'Subcategoria opcional, que já exista nessa categoria. Exige o grupo.' },
+            nota: { type: 'string', maxLength: 200, description: 'Observação opcional, só para o dono ver no Levia.' },
+          },
+        },
+      ),
       '/api/muse/agenda/pedidos/{id}': {
         get: {
           summary: 'Situação de um pedido: pendente, confirmado, recusado ou expirado. Só pedidos da própria chave.',
