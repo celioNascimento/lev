@@ -810,3 +810,7 @@ Regras:
 - Testes: `lib/muse/*.test.ts`, `services/muse-decisoes.test.ts`, `services/muse-pedidos.test.ts`, `services/chaves-muse.test.ts`, `services/muse-rotas.test.ts`; banco em `supabase/tests/rls_chaves_muse.sql`, `rls_muse_agenda.sql` e `rls_muse_pedidos_conta.sql`.
 - Documentação de privacidade: `lgpd-inventario.md`, seção 3.5 (Meta como destinatária, transferência internacional).
 
+## 33. Análises (tela no ☰ e rota do Muse, feat/analises-*, 13/12/2026)
+- Desenho e decisões em [`passagem-analises.md`](passagem-analises.md). A análise é calculada por regras (sem IA): pontos de atenção, mês contra mês até o mesmo dia, próximos 7 dias e frases prontas. Regras puras em `lib/analises/analise.ts` e `lib/analises/gastos.ts`; leitura única em `services/analises-leitor.ts`, pelos leitores do Muse (nada que o Muse não vê chega à análise).
+- Tela `/analises` (só adulto, espaço Família; `components/TelaAnalises.tsx` e `PainelAnalises.tsx`), aberta pelo ☰. Rota `GET /api/muse/analise` com a mesma análise, passando pela lista branca (`lib/muse/analise.ts`). Sem migration; nada é gravado.
+- Testes: `lib/analises/*.test.ts`, `services/analises-leitor.test.ts`, `components/PainelAnalises.test.tsx`, `lib/muse/analise.test.ts`.
