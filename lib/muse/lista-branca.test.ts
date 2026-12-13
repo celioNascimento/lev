@@ -15,6 +15,11 @@ describe('lista branca de campos', () => {
       'gastos-por-categoria': ['grupo', 'sub', 'total'],
       previsao: ['mes', 'entra', 'sai', 'sobra'],
       impacto: ['categoria', 'mes', 'valor', 'teto', 'gasto', 'restante', 'restanteAposValor', 'cabe', 'sobraDoMesAposValor'],
+      analise: ['hoje', 'mes', 'mesAnterior', 'ateODia'],
+      'analise-atencao': ['id', 'tipo', 'titulo', 'detalhe', 'urgente'],
+      'analise-comparativo': ['grupo', 'atual', 'anterior', 'diferenca', 'variacaoPercentual'],
+      'analise-proximos': ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
+      'analise-frases': ['texto'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {
