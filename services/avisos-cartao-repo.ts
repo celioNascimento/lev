@@ -5,7 +5,7 @@ import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 import { listarCartoes, listarConfigCartoes, listarFaturasMes, listarFaturasPagas, listarTransacoes } from './financas-repo'
 import { listarConfigCartao } from './personalizacao-repo'
-import type { AvisosCartaoRepo } from './avisos-cartao'
+import type { AvisosCartaoRepo, CasaParaAvisar } from './avisos-cartao'
 import type { Envio } from './avisos-compromissos'
 
 // Cliente de SERVIÇO (cron, sem pessoa logada). Para ler UMA casa com as mesmas funções das telas, o cliente de serviço vai
@@ -19,33 +19,34 @@ function falha(acao: string, erro: { message: string }): never {
 
 const ausente = (e: { code?: string }) => Boolean(e.code && TABELA_AUSENTE.has(e.code))
 
+// Casas em que pelo menos um adulto tem o aviso ligado no celular (as outras nem são lidas). Serve também aos avisos de orçamento.
+export async function lerCasasComAviso(db: SupabaseClient, apenasCasaId?: string): Promise<CasaParaAvisar[]> {
+  const consulta = db.from('casa_membros').select('casa_id, user_id, papel').limit(5000)
+  const [membros, assinaturas] = await Promise.all([apenasCasaId ? consulta.eq('casa_id', apenasCasaId) : consulta, db.from('assinaturas_push').select('user_id').limit(5000)])
+  if (membros.error) falha('ler os membros das casas', membros.error)
+  if (assinaturas.error) {
+    if (ausente(assinaturas.error)) return []
+    falha('ler as assinaturas de aviso', assinaturas.error)
+  }
+  // Só interessa a casa em que algum adulto tem o aviso ligado no celular.
+  const comAviso = new Set((assinaturas.data ?? []).map((a) => String(a.user_id)))
+  const adultosDe = new Map<string, string[]>()
+  for (const m of membros.data ?? []) {
+    if (m.papel !== 'adulto') continue
+    const casaId = String(m.casa_id)
+    adultosDe.set(casaId, [...(adultosDe.get(casaId) ?? []), String(m.user_id)])
+  }
+  return [...adultosDe]
+    .filter(([, adultos]) => adultos.some((u) => comAviso.has(u)))
+    .map(([casaId, adultos]) => ({ casaId, adultos }))
+}
+
 export function criarAvisosCartaoRepo(
   db: SupabaseClient,
   base: { preferencias: AvisosCartaoRepo['preferencias']; reservar: (envios: Envio[]) => Promise<Envio[]> },
 ): AvisosCartaoRepo {
   return {
-    async casas() {
-      const [membros, assinaturas] = await Promise.all([
-        db.from('casa_membros').select('casa_id, user_id, papel').limit(5000),
-        db.from('assinaturas_push').select('user_id').limit(5000),
-      ])
-      if (membros.error) falha('ler os membros das casas', membros.error)
-      if (assinaturas.error) {
-        if (ausente(assinaturas.error)) return []
-        falha('ler as assinaturas de aviso', assinaturas.error)
-      }
-      // Só interessa a casa em que algum adulto tem o aviso ligado no celular.
-      const comAviso = new Set((assinaturas.data ?? []).map((a) => String(a.user_id)))
-      const adultosDe = new Map<string, string[]>()
-      for (const m of membros.data ?? []) {
-        if (m.papel !== 'adulto') continue
-        const casaId = String(m.casa_id)
-        adultosDe.set(casaId, [...(adultosDe.get(casaId) ?? []), String(m.user_id)])
-      }
-      return [...adultosDe]
-        .filter(([, adultos]) => adultos.some((u) => comAviso.has(u)))
-        .map(([casaId, adultos]) => ({ casaId, adultos }))
-    },
+    casas: () => lerCasasComAviso(db),
 
     async dados(casaId, hoje) {
       const casa = comFiltroDeEspaco(db, [casaId])

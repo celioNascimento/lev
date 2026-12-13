@@ -33,7 +33,7 @@ export function quemDesligouACasa(db: SupabaseClient): (userIds: string[]) => Pr
   }
 }
 
-// O avisador SEM o filtro da chave "Casa e família": para os grupos que têm chave própria e filtram quem recebe antes de avisar (ex.: Cartão e fatura).
+// O avisador SEM o filtro da chave "Casa e família": para os grupos que têm chave própria e filtram quem recebe antes de avisar (ex.: Cartão e orçamento).
 export function criarAvisadorBasicoDoServidor(db: SupabaseClient, env: Record<string, string | undefined> = process.env): Avisar {
   try {
     return criarAvisador(criarAssinaturasDePessoasRepo(db), criarEnviador(lerConfigPush(env)))

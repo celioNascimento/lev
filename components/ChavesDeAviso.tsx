@@ -8,7 +8,7 @@ const TEXTOS: Record<ChaveDeAviso, { titulo: string; descricao: string }> = {
   contas: { titulo: 'Contas a pagar', descricao: 'Às 8h, as contas que vencem hoje, amanhã ou estão atrasadas.' },
   compromissos: { titulo: 'Compromissos', descricao: 'Uma hora antes de cada compromisso e na véspera, às 20h.' },
   casa: { titulo: 'Casa e família', descricao: 'Na hora: convite novo, tarefa ou lembrete para você e pedidos de permissão.' },
-  cartao: { titulo: 'Cartão e fatura', descricao: 'Fatura que vence amanhã ou hoje, fatura que fechou sem o total do app, limite alto e fatura que não confere.' },
+  cartao: { titulo: 'Cartão e orçamento', descricao: 'Fatura que vence ou fechou sem o total do app, limite alto, fatura que não confere, orçamento perto do teto e orçamento estourado.' },
   resumo: { titulo: 'Resumo da manhã', descricao: 'Os compromissos do dia no aviso das 8h.' },
   valores: { titulo: 'Mostrar valores', descricao: 'Os avisos de contas mostram quanto é cada uma. O valor pode aparecer na tela bloqueada.' },
 }

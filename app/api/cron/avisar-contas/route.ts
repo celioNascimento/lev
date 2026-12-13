@@ -10,9 +10,11 @@ import { criarAvisosCompromissosRepo } from '@/services/avisos-compromissos-repo
 import { criarAvisosCasaRepo } from '@/services/avisos-casa-repo'
 import { montarAvisosDeCartao, type ResultadoDeCartao } from '@/services/avisos-cartao'
 import { criarAvisosCartaoRepo } from '@/services/avisos-cartao-repo'
+import { montarAvisosDeOrcamento } from '@/services/avisos-orcamento'
+import { criarAvisosOrcamentoRepo } from '@/services/avisos-orcamento-repo'
 import { criarAvisadorBasicoDoServidor } from '@/services/quadro-avisos-repo'
 
-// Chamada 1x por dia pelo cron da Vercel (vercel.json), às 8h de Brasília. Também manda os avisos de cartão e fatura (docs/passagem-avisos-cartao-orcamento.md). Manda o aviso das contas a pagar
+// Chamada 1x por dia pelo cron da Vercel (vercel.json), às 8h de Brasília. Também manda os avisos de cartão, fatura e orçamento (docs/passagem-avisos-cartao-orcamento.md). Manda o aviso das contas a pagar
 // para o celular de quem ligou o aviso. Os compromissos do dia, as tarefas e os lembretes entram no MESMO aviso (resumo da manhã); se ler os compromissos
 // falhar, o aviso de contas sai como sempre saiu. A Vercel envia "Authorization: Bearer <CRON_SECRET>"; sem esse segredo, recusa tudo.
 
@@ -43,7 +45,18 @@ export async function GET(request: Request) {
     } catch (e) {
       console.error('Falha nos avisos de cartão:', e instanceof Error ? e.message : 'erro desconhecido')
     }
-    if (extras && cartao && cartao.resumo.size > 0) extras = { ...extras, cartao: cartao.resumo }
+    // Orçamento: o que estourou e ainda não foi avisado sai em aviso próprio; perto do teto (80%) entra no resumo, junto com o cartão.
+    const resumoDoCartao = new Map(cartao?.resumo)
+    try {
+      const envios = criarAvisosCompromissosRepo(admin)
+      const orcamento = await montarAvisosDeOrcamento(criarAvisosOrcamentoRepo(admin, { preferencias: envios.preferencias, reservar: envios.reservar }), hoje)
+      const avisar = criarAvisadorBasicoDoServidor(admin)
+      for (const s of orcamento.separados) await avisar(s.userIds, s.aviso)
+      for (const [userId, linhas] of orcamento.resumo) resumoDoCartao.set(userId, [...(resumoDoCartao.get(userId) ?? []), ...linhas])
+    } catch (e) {
+      console.error('Falha nos avisos de orçamento:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+    if (extras && resumoDoCartao.size > 0) extras = { ...extras, cartao: resumoDoCartao }
     const relatorio = await enviarAvisosDeContas(criarAvisosRepo(admin), enviar, hoje, extras)
     // As contas do dia mudam o que o widget mostra: pede a releitura (melhor esforço, nunca falha a rota).
     await pedirAtualizacaoDosWidgets()

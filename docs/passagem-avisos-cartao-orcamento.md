@@ -1,6 +1,6 @@
 # Levia – passagem: avisos de Cartão e orçamento no celular (13/12/2026)
 
-**Estado (13/12):** PR 1 mesclada (#281) e migration `20261213180000_avisos_cartao_valores` **aplicada na homologação** (colunas `cartao` e `mostrar_valores`, padrão ligadas; advisors só com os avisos antigos). PR 2 (cartão e fatura) pronta para empurrar. Faltam PR 3 (orçamento) e PR 4 (tela, docs e LGPD).
+**Estado (13/12):** PR 1 mesclada (#281) e migration `20261213180000_avisos_cartao_valores` **aplicada na homologação** (colunas `cartao` e `mostrar_valores`, padrão ligadas; advisors só com os avisos antigos). PR 2 (cartão e fatura) mesclada (#282). PR 3 (orçamento) empurrada, sem migration. Falta a PR 4 (tela, docs e LGPD).
 
 Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta só o teste real no celular). Aqui: o segundo grupo de avisos, **Cartão e orçamento**.
 
@@ -54,9 +54,31 @@ Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta s
 - O lançamento escondido por "presente oculto" entra na soma da fatura do aviso (a leitura é da casa, não de uma pessoa). Só o total e a diferença aparecem, nunca o item.
 - Sem Pluggy no MVP, "fatura vence" usa o total digitado do app; sem ele, a soma lida pelo Levia (fatura fechada) ou o saldo do banco (fatura aberta).
 
+## Decisões do Célio para a PR 3 (13/12)
+- **Estourou, na hora:** logo depois de um lançamento manual (criar ou alterar), de uma importação e de uma leitura do banco ("Atualizar agora"); a rotina das 8h confere de novo como rede de segurança.
+- **Só o mês atual:** importar extrato antigo ou lançar gasto de mês passado nunca avisa.
+- **Teto alterado:** reinicia. Subir ou baixar o teto vale como começo limpo: se o gasto passar do teto novo, avisa de novo.
+- **Perto do teto (80%):** só no resumo das 8h, uma vez por limiar. Quem passa de 100% gera só "estourou".
+
+## O que a PR 3 entrega (sem migration)
+- **Regras puras** em `lib/financas/avisos-orcamento.ts` (`eventosDeOrcamento`, `avisoDeEstouro`, `linhaDoResumoDeOrcamento`): o gasto vem de `folhasDoMes` (o mesmo das telas e do Muse), sem presente oculto e sem "Em processamento". Categoria e subcategoria no mesmo limiar viram um aviso só (o da subcategoria).
+- **Não repete:** chave `cartao:orc:<tipo>:<casa>:<mês>:<categoria>\u001f<sub>:<teto em centavos>` em `avisos_compromissos_enviados`. O prefixo `cartao:` faz a guarda de 120 dias valer sem mudar a faxina. O teto na chave é o que faz "teto alterado reinicia".
+- **Serviço** `services/avisos-orcamento.ts` (`montarAvisosDeOrcamento` nas 8h, `avisarEstourosDaCasa` na hora), repo `services/avisos-orcamento-repo.ts` (cliente de serviço embrulhado em `comFiltroDeEspaco`; a leitura das casas com aviso foi extraída para `lerCasasComAviso`, usada também pelo cartão) e `services/avisos-orcamento-agora.ts` (roda em segundo plano e nunca derruba a ação).
+- **Onde dispara:** `criarLancamentoAcao` e `atualizarLancamentoAcao`, `confirmarImportacaoAcao` (via `app/contas/avisar-orcamento.ts`, que usa `after`) e, depois de `sincronizarTudo` em segundo plano ("Atualizar agora"), todas as casas com aviso ligado. Cron das 8h (`avisar-contas`): estourou ainda não avisado sai em aviso próprio e "perto" entra no resumo junto com o cartão.
+- **Textos:** "Orçamento estourou" (com valor: "Mercado: R$ 820,00 de R$ 800,00"; sem valor: só o nome); vários de uma vez = "N orçamentos estouraram" com até 3 nomes; resumo: "Orçamento perto do teto: Mercado 85%, Lazer 90%" (porcentagem, sem valor em reais).
+- **Quem recebe:** adultos da casa com a chave "Cartão e orçamento" ligada (a mesma chave `cartao`, agora com esse nome na tela); valor só com "Mostrar valores". Filho e tablet nunca.
+
+## Pontos para o Célio objetar (PR 3)
+- A chave é a mesma do cartão (`cartao`): desligar "Cartão e orçamento" desliga os dois. Uma chave só para orçamento exigiria migration.
+- A leitura diária do banco (cron das 6h) e a leitura a cada 10 minutos (`sincronizar-pendentes`) **não** disparam o aviso na hora; o estouro vindo delas sai às 8h. Só o "Atualizar agora" dispara na hora.
+- Alterar categoria de um lançamento (corrigir categoria) e dividir lançamento também podem estourar um orçamento, mas só avisam às 8h.
+- Cada conferência na hora lê 3 meses de lançamentos da casa. Em lançamento em sequência isso se repete; se pesar, vale um intervalo mínimo entre conferências.
+- Se a leitura falhar, nada é reservado, então o aviso sai na próxima conferência.
+
 ## Falta
 - [x] "Pode aplicar" da migration na homologação (feito em 13/12).
-- [ ] PRs 3 e 4.
+- [x] PR 3 (orçamento) empurrada.
+- [ ] PR 4 (tela, docs e LGPD: inventário com as chaves `cartao:orc:*`).
 - [ ] Teste real no celular.
 
 ## Regras (iguais)

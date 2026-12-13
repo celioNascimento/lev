@@ -7,6 +7,7 @@ import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
 import { lerEspacoDoPedido } from '@/lib/espaco/servidor'
 import * as imp from '@/services/importacao'
 import { criarImportacaoRepo } from '@/services/importacao-repo'
+import { avisarOrcamentoDepois } from '../avisar-orcamento'
 
 // Ações da tela de importar extratos. Cada uma confere o login antes de qualquer coisa; a casa e o segundo
 // fator são conferidos de novo dentro do serviço (obterCasaId).
@@ -28,7 +29,11 @@ export async function confirmarImportacaoAcao(e: { contaId: unknown; arquivos: u
   const r = await repo()
   if (!r) return NEGADO
   const resposta = await imp.confirmarImportacao(r, e)
-  if (resposta.ok) revalidatePath('/contas', 'layout')
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    // Uma importação em lote gera, no máximo, um aviso com tudo o que estourou.
+    await avisarOrcamentoDepois()
+  }
   return resposta
 }
 
