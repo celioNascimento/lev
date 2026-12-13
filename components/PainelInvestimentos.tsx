@@ -2,13 +2,12 @@ import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EspacoNaBarra } from '@/components/EspacoNaBarra'
-import { ListaDeCards } from '@/components/ListaDeCards'
 import { NotaAplicado } from '@/components/NotaAplicado'
 import { corDaPosicao, RoscaProporcoes } from '@/components/RoscaProporcoes'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { PainelInvestimentos as Dados } from '@/lib/financas/investimentos'
 import { fatiasDaRosca, slugInstituicao } from '@/lib/financas/investimentos-telas'
-import { LISTA_INVESTIMENTOS } from '@/lib/listas-contas'
+import { ACOES_INVESTIMENTOS } from '@/lib/listas-contas'
 
 export const comSinal = (n: number) => `${n >= 0 ? '+' : '−'} ${formatarReais(Math.abs(n))}`
 
@@ -28,6 +27,7 @@ export function PainelInvestimentos({ painel }: { painel: Dados }) {
           { rotulo: 'Total investido', valor: formatarReais(painel.total) },
           { rotulo: 'Lucro', valor: comSinal(painel.lucro), tom: painel.lucro >= 0 ? 'bom' : 'ruim' },
         ]}
+        acoes={ACOES_INVESTIMENTOS}
         espaco={<EspacoNaBarra />}
       >
         <NotaAplicado painel={painel} />
@@ -62,7 +62,6 @@ export function PainelInvestimentos({ painel }: { painel: Dados }) {
           </section>
         )}
 
-        <ListaDeCards secoes={LISTA_INVESTIMENTOS} />
       </main>
     </>
   )

@@ -216,12 +216,15 @@ describe('PainelCartao: dias recolhíveis', () => {
   })
 })
 
-describe('PainelCartao: lista de baixo', () => {
-  it('leva às datas do cartão e à importação (a conferência já tem atalho no topo)', () => {
+describe('PainelCartao: atalhos no ⋮', () => {
+  it('o ⋮ leva às datas do cartão e à importação (a conferência já tem atalho no topo)', async () => {
+    const u = userEvent.setup()
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
-    const lista = within(screen.getByRole('region', { name: 'Cuidar do cartão' }))
-    expect(lista.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
-    expect(lista.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
-    expect(lista.queryByRole('link', { name: /^Conferir fatura/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Cuidar do cartão' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Mais ações' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Mais ações' }))
+    expect(menu.getByRole('link', { name: /^Cartão: fechamento e vencimento/ }).getAttribute('href')).toBe('/contas/configuracoes/cartao')
+    expect(menu.getByRole('link', { name: /^Importar extratos/ }).getAttribute('href')).toBe('/contas/importar')
+    expect(menu.queryByRole('link', { name: /^Conferir fatura/ })).toBeNull()
   })
 })

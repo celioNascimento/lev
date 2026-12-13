@@ -9,7 +9,7 @@ async function carregar(valor?: string) {
   const rotulos = (secoes: { itens: { rotulo: string }[] }[]) => secoes.flatMap((s) => s.itens.map((i) => i.rotulo))
   return {
     mes: rotulos(listas.ACOES_MES),
-    investimentos: rotulos(listas.LISTA_INVESTIMENTOS),
+    investimentos: rotulos(listas.ACOES_INVESTIMENTOS),
     config: rotulos(config.SECOES_CONFIG),
   }
 }

@@ -14,10 +14,13 @@ Muda a decisão de 04/12 ("as listas ficam embaixo das telas"): os cards de atal
 - `lib/listas-contas.ts` agora tem as ações de cada aba (`SecaoMenu[]`); `CabecalhoModulo`/`CabecalhoSaldos` recebem `acoes`.
 - `ItemMenu` (lib/menu-lev.ts) aceita `valor`, `tom` e `ponto` (o número da Conferência) e o ícone `avisos`.
 - A aba Pagar não carrega mais as preferências de aviso (uma leitura a menos).
-- **Ficam como estavam:** a lista de Investimentos e a lista da tela de um cartão (`LISTA_INVESTIMENTOS`, `LISTA_CARTAO_DETALHE`).
+- **Segunda rodada (13/12, auditoria da aplicação toda):** Investimentos (card Dados → `ACOES_INVESTIMENTOS`) e a tela de um cartão (card Cuidar do cartão → `ACOES_CARTAO_DETALHE`) também passaram para o ⋮; o card "Personalizar a tela inicial" saiu do Início (continua em ☰ › Ajustes) e "Gerir a família" virou uma linha em Configurações, sem o link solto no Quadro. Nenhuma tela de Contas termina mais com card de atalhos.
 
 ## Merge
 Os 4 PRs são **cumulativos** (cada um contém os anteriores e todos apontam para a `main`): pode mesclar em ordem ou só o último. Nada de PR apontando para a branch do anterior.
+
+## Já estava certo (auditoria 13/12)
+Projeto, Veículo, Tag e Saúde guardam as configurações numa folha do ⋮ (a zona de perigo vai junto); Configurações reúne Avisos, Muse, Widget, categorias, tags, importar e privacidade; a aba "Segurança" do Cofre é do próprio cofre. O ☰ › Ajustes repete Trocar senha e Cadastrar outro aparelho de propósito.
 
 ## Falta
 - [ ] Testar no celular: o ⋮ de cada aba abre com os atalhos, a Saúde mostra "4 · Pede atenção" na Conferência e Pagar leva a Configurações › Avisos.
