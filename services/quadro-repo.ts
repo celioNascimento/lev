@@ -336,9 +336,9 @@ export function criarPedidosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
 
 // ---- tarefas ----
 
-const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, privada, feita_em, conferida_em'
+export const COLUNAS_TAREFA = 'id, responsavel_id, criado_por, titulo, materia, prazo, repete_semanal, privada, feita_em, conferida_em'
 
-const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
+export const paraTarefa = (l: Record<string, unknown>): Tarefa => ({
   id: String(l.id),
   responsavelId: String(l.responsavel_id),
   criadoPor: l.criado_por === null ? null : String(l.criado_por),
@@ -426,9 +426,9 @@ export function criarTarefasRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
 
 // ---- lembretes ----
 
-const COLUNAS_LEMBRETE = 'id, responsavel_id, criado_por, titulo, dia, ancora, hora, repete, da_familia, feito_em'
+export const COLUNAS_LEMBRETE = 'id, responsavel_id, criado_por, titulo, dia, ancora, hora, repete, da_familia, feito_em'
 
-const paraLembrete = (l: Record<string, unknown>): Lembrete => ({
+export const paraLembrete = (l: Record<string, unknown>): Lembrete => ({
   id: String(l.id),
   responsavelId: String(l.responsavel_id),
   criadoPor: l.criado_por === null ? null : String(l.criado_por),

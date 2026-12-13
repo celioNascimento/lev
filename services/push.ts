@@ -1,4 +1,5 @@
 import { itensDaPessoa, itensDeAviso, montarAviso, type Aviso, type ContaComCasa } from '@/lib/financas/contas-a-pagar-push'
+import { temItensDaCasa, type ItensDaCasa } from '@/lib/quadro/avisos-casa'
 import { montarResumoDaManha, type ItemDoAviso } from '@/lib/quadro/avisos-compromissos'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { Resultado } from '@/lib/financas/validar'
@@ -25,7 +26,8 @@ export type RelatorioDeAvisos = { itens: number; pessoas: number; enviados: numb
 
 // O que o resumo das 8h leva além das contas (compromissos do dia de cada pessoa) e quem desligou o aviso de contas.
 // Sem isto (o padrão), o aviso é só de contas, como sempre foi.
-export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string> }
+// `casa` = tarefas e lembretes do dia (e a contagem de atrasados) de cada pessoa que mantém ligadas "Casa e família" e o resumo.
+export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa> }
 
 // Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço):
 // contas e, se houver `extras`, os compromissos do dia no mesmo aviso. Uma assinatura que falha não impede as outras.
@@ -34,7 +36,8 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const [contas, pagamentos] = await Promise.all([repo.contas(), repo.pagamentos()])
   const itens = itensDeAviso(contas, pagamentos, hoje)
   const vazio: RelatorioDeAvisos = { itens: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 }
-  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0) return vazio
+  const haCasa = [...(extras?.casa?.values() ?? [])].some(temItensDaCasa)
+  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa) return vazio
 
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
   const casasDe = new Map<string, string[]>()
@@ -47,7 +50,7 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   for (const [userId, celulares] of celularesDe) {
     const doDia = extras?.itens.get(userId) ?? []
     const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []))
-    const aviso = montarResumoDaManha(doDia, contasDela)
+    const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null)
     if (!aviso) continue
     relatorio.pessoas += 1
     for (const celular of celulares) {

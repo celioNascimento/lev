@@ -187,3 +187,20 @@ describe('enviarAvisosDeContas com o resumo da manhã', () => {
     expect(enviadas).toEqual([['celio', 'Vencem hoje: Academia, Luz'], ['gih', 'Vence hoje: Luz']])
   })
 })
+
+describe('enviarAvisosDeContas com tarefas e lembretes', () => {
+  const casa = new Map([['gih', { tarefas: [{ titulo: 'Dever', hora: null }], lembretes: [], atrasados: 1 }]])
+  it('junta a casa no aviso das 8h, mesmo sem nenhuma conta', async () => {
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const repo = repoFalso({ contas: async () => [] })
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10', { itens: new Map(), contasDesligadas: new Set(), casa })
+    expect(r).toMatchObject({ pessoas: 1, enviados: 1 })
+    expect(enviar.mock.calls[0][0].userId).toBe('gih')
+    expect(enviar.mock.calls[0][1].corpo).toBe('Tarefas: Dever · 1 em atraso')
+  })
+  it('sem a parte da casa, nada muda', async () => {
+    const enviar = vi.fn<Enviar>(async () => 'ok')
+    const r = await enviarAvisosDeContas(repoFalso({ contas: async () => [] }), enviar, '2026-12-10', { itens: new Map(), contasDesligadas: new Set() })
+    expect(r.pessoas).toBe(0)
+  })
+})

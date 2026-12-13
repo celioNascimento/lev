@@ -1,5 +1,6 @@
 import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
 import { diaLocal, horaLocal } from '@/lib/financas/classificar'
+import { temItensDaCasa, type ItensDaCasa } from './avisos-casa'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro, type Ocorrencia } from './agenda'
 
 // Regras puras dos avisos de compromisso no celular (sem banco, sem rede, sem relógio: quem chama diz que horas são).
@@ -152,13 +153,22 @@ export function itensDoResumoPorPessoa(lista: readonly CompromissoParaAvisar[], 
 
 export const chaveDoResumo = (hoje: string) => `resumo:${hoje}`
 
-// Junta os compromissos da pessoa com o aviso de contas dela num aviso só (premissa confirmada pelo Célio):
-// "Hoje: Cinema 19h · Vence hoje: Água". Só contas: devolve o aviso de contas como está. Só compromissos: aviso só de agenda.
-export function montarResumoDaManha(itens: readonly ItemDoAviso[], contas: Aviso | null): Aviso | null {
-  if (itens.length === 0) return contas
-  const hoje = `Hoje: ${listar(itens)}`
-  if (!contas) return { titulo: 'Compromissos de hoje', corpo: hoje, url: URL_DO_AVISO_DE_COMPROMISSO, tag: TAG_DO_RESUMO }
-  return { titulo: 'Seu dia', corpo: `${hoje} · ${contas.corpo}`, url: '/', tag: TAG_DO_RESUMO }
+// Junta os compromissos da pessoa, o que a casa tem para hoje e o aviso de contas num aviso só (premissa confirmada pelo Célio):
+// "Hoje: Cinema 19h · Tarefas: Dever · Lembretes: Uniforme 7h30 · 2 em atraso · Vence hoje: Água".
+// Só contas: devolve o aviso de contas como está. Só compromissos: aviso só de agenda.
+export function montarResumoDaManha(itens: readonly ItemDoAviso[], contas: Aviso | null, casa: ItensDaCasa | null = null): Aviso | null {
+  const doDia = temItensDaCasa(casa) ? casa : null
+  if (itens.length === 0 && !doDia) return contas
+  const partes: string[] = []
+  if (itens.length > 0) partes.push(`Hoje: ${listar(itens)}`)
+  if (doDia && doDia.tarefas.length > 0) partes.push(`Tarefas: ${listar(doDia.tarefas)}`)
+  if (doDia && doDia.lembretes.length > 0) partes.push(`Lembretes: ${listar(doDia.lembretes)}`)
+  if (doDia && doDia.atrasados > 0) partes.push(`${doDia.atrasados} em atraso`)
+  if (!contas) {
+    const soAgenda = !doDia
+    return { titulo: soAgenda ? 'Compromissos de hoje' : 'Seu dia', corpo: partes.join(' · '), url: URL_DO_AVISO_DE_COMPROMISSO, tag: TAG_DO_RESUMO }
+  }
+  return { titulo: 'Seu dia', corpo: `${partes.join(' · ')} · ${contas.corpo}`, url: '/', tag: TAG_DO_RESUMO }
 }
 
 // ---- véspera ----
