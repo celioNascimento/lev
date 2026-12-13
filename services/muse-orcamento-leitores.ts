@@ -20,7 +20,7 @@ import { carregarCategorias, listarConfigCartao, listarOrcamentos, listarRenda }
 type Db = SupabaseClient
 
 // Os lançamentos que a tela lê (3 meses antes do mês pedido, para pegar cartão e "gasto de outro mês"), já sem presente oculto.
-async function lerBase(db: Db, mes: string) {
+export async function lerBase(db: Db, mes: string) {
   const [todas, categorias] = await Promise.all([listarTransacoes(db, inicioBusca(deslocarMes(mes, -3))), carregarCategorias(db)])
   return { transacoes: semPresenteOculto(todas), regras: categorias.regras, grupos: categorias.grupos }
 }
