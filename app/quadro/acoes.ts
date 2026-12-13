@@ -9,6 +9,8 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import type { RespostaAcao } from '@/services/personalizacao'
 import * as a from '@/services/quadro-agenda'
 import * as c from '@/services/quadro-compras'
+import * as custos from '@/services/quadro-custos'
+import { criarCustosRepo } from '@/services/quadro-custos-repo'
 import * as p from '@/services/quadro-pedidos'
 import * as l from '@/services/quadro-lembretes'
 import * as t from '@/services/quadro-tarefas'
@@ -69,6 +71,15 @@ export async function responderConviteAcao(e: { compromissoId: unknown; resposta
 
 export async function apagarCompromissoAcao(id: unknown) {
   return executarAgenda((r) => a.apagarCompromisso(r, id))
+}
+
+// Custo previsto do compromisso (só adulto; o serviço confere o papel). Os dois campos vazios tiram o custo.
+export async function salvarCustoAcao(e: { compromissoId: unknown; valor?: unknown; categoria?: unknown }): Promise<RespostaAcao> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return NEGADO
+  const resposta = await custos.salvarCusto(criarCustosRepo(await criarClienteServidor(), criarClienteAdmin()), e)
+  if (resposta.ok) revalidatePath('/quadro', 'layout')
+  return resposta
 }
 
 // ---- pedidos de permissão ----

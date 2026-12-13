@@ -1,5 +1,6 @@
 'use client'
 
+import { CustoDoCompromisso } from '@/components/CustoDoCompromisso'
 import { ACOES_AGENDA, useAgenda, type AcoesAgenda } from '@/hooks/useAgenda'
 import { formatarDia } from '@/lib/financas/formatar'
 import {
@@ -7,8 +8,14 @@ import {
   type Convite, type DiaDaAgenda, type Membro, type Ocorrencia,
 } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
+import { chaveDoImpacto, podeVerCusto, type Custo, type ImpactoDoCusto } from '@/lib/quadro/custo'
 
-type Props = { dias: DiaDaAgenda[]; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; hoje: string; acoes?: AcoesAgenda }
+// `custos`, `impactos` e `categorias` só chegam para adulto (o custo é dinheiro da casa); sem eles o cartão não mostra nada de custo.
+type Props = {
+  dias: DiaDaAgenda[]; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; hoje: string; acoes?: AcoesAgenda
+  custos?: Custo[]; impactos?: Record<string, ImpactoDoCusto>; categorias?: string[]
+}
+type DadosDeCusto = { custos: Custo[]; impactos: Record<string, ImpactoDoCusto>; categorias: string[] }
 
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
 const rotulo = 'text-sm text-zinc-600'
@@ -20,8 +27,9 @@ function tituloDoDia(dia: string, hoje: string): string {
 }
 
 // A agenda da família: o que vem pela frente, dia a dia, com os convites. Só adulto cria, edita e apaga; todo convidado responde (menos o tablet, que só lê).
-export function QuadroAgenda({ dias, convites, membros, eu, papel, hoje, acoes = ACOES_AGENDA }: Props) {
+export function QuadroAgenda({ dias, convites, membros, eu, papel, hoje, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [] }: Props) {
   const a = useAgenda(acoes, hoje)
+  const dadosDeCusto: DadosDeCusto | null = podeVerCusto(papel) ? { custos, impactos, categorias } : null
   const pode = podeCriarCompromisso(papel)
 
   return (
@@ -52,7 +60,7 @@ export function QuadroAgenda({ dias, convites, membros, eu, papel, hoje, acoes =
               return a.editando?.chave === chave ? (
                 <FormCompromisso key={chave} a={a} membros={membros} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
               ) : (
-                <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} />
+                <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} dadosDeCusto={dadosDeCusto} />
               )
             })}
           </section>
@@ -64,7 +72,7 @@ export function QuadroAgenda({ dias, convites, membros, eu, papel, hoje, acoes =
 
 type Hook = ReturnType<typeof useAgenda>
 
-function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a }: { o: Ocorrencia; chave: string; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; a: Hook }) {
+function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeCusto }: { o: Ocorrencia; chave: string; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; a: Hook; dadosDeCusto: DadosDeCusto | null }) {
   const c = o.compromisso
   const meu = convites.find((x) => x.userId === eu)
   const resumo = resumirRespostas(convites)
@@ -123,6 +131,16 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a }: { o: O
             ))}
           </ul>
         </details>
+      )}
+
+      {dadosDeCusto && (
+        <CustoDoCompromisso
+          compromissoId={c.id}
+          mes={o.dia.slice(0, 7)}
+          custo={dadosDeCusto.custos.find((x) => x.compromissoId === c.id)}
+          impacto={dadosDeCusto.impactos[chaveDoImpacto(c.id, o.dia.slice(0, 7))]}
+          categorias={dadosDeCusto.categorias}
+        />
       )}
     </article>
   )
