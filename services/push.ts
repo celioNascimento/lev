@@ -1,4 +1,5 @@
 import { itensDaPessoa, itensDeAviso, montarAviso, type Aviso, type ContaComCasa } from '@/lib/financas/contas-a-pagar-push'
+import { montarResumoDaManha, type ItemDoAviso } from '@/lib/quadro/avisos-compromissos'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { Resultado } from '@/lib/financas/validar'
 
@@ -22,13 +23,18 @@ export type Enviar = (assinatura: Assinatura, aviso: Aviso) => Promise<Resultado
 
 export type RelatorioDeAvisos = { itens: number; pessoas: number; enviados: number; expiradas: number; falhas: number }
 
-// Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço).
-// Uma assinatura que falha não impede as outras. Nunca grava nada além de remover assinaturas mortas.
-export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoje: string): Promise<RelatorioDeAvisos> {
+// O que o resumo das 8h leva além das contas (compromissos do dia de cada pessoa) e quem desligou o aviso de contas.
+// Sem isto (o padrão), o aviso é só de contas, como sempre foi.
+export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string> }
+
+// Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço):
+// contas e, se houver `extras`, os compromissos do dia no mesmo aviso. Uma assinatura que falha não impede as outras.
+// Nunca grava nada além de remover assinaturas mortas.
+export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoje: string, extras?: ExtrasDoAviso): Promise<RelatorioDeAvisos> {
   const [contas, pagamentos] = await Promise.all([repo.contas(), repo.pagamentos()])
   const itens = itensDeAviso(contas, pagamentos, hoje)
   const vazio: RelatorioDeAvisos = { itens: 0, pessoas: 0, enviados: 0, expiradas: 0, falhas: 0 }
-  if (itens.length === 0) return vazio
+  if (itens.length === 0 && (extras?.itens.size ?? 0) === 0) return vazio
 
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
   const casasDe = new Map<string, string[]>()
@@ -39,7 +45,9 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const relatorio = { ...vazio, itens: itens.length }
   const mortas: string[] = []
   for (const [userId, celulares] of celularesDe) {
-    const aviso = montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []))
+    const doDia = extras?.itens.get(userId) ?? []
+    const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []))
+    const aviso = montarResumoDaManha(doDia, contasDela)
     if (!aviso) continue
     relatorio.pessoas += 1
     for (const celular of celulares) {

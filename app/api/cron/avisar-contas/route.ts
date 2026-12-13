@@ -5,9 +5,12 @@ import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { enviarAvisosDeContas } from '@/services/push'
 import { criarEnviador, lerConfigPush } from '@/services/push-envio'
 import { criarAvisosRepo } from '@/services/push-repo'
+import { montarExtrasDoResumo, type ExtrasDoResumo } from '@/services/avisos-compromissos'
+import { criarAvisosCompromissosRepo } from '@/services/avisos-compromissos-repo'
 
 // Chamada 1x por dia pelo cron da Vercel (vercel.json), às 8h de Brasília. Manda o aviso das contas a pagar
-// para o celular de quem ligou o aviso. A Vercel envia "Authorization: Bearer <CRON_SECRET>"; sem esse segredo, recusa tudo.
+// para o celular de quem ligou o aviso. Os compromissos do dia entram no MESMO aviso (resumo da manhã); se ler os compromissos
+// falhar, o aviso de contas sai como sempre saiu. A Vercel envia "Authorization: Bearer <CRON_SECRET>"; sem esse segredo, recusa tudo.
 
 export const maxDuration = 60
 
@@ -17,7 +20,15 @@ export async function GET(request: Request) {
 
   try {
     const enviar = criarEnviador(lerConfigPush())
-    const relatorio = await enviarAvisosDeContas(criarAvisosRepo(criarClienteAdmin()), enviar, diaDeHoje())
+    const admin = criarClienteAdmin()
+    const hoje = diaDeHoje()
+    let extras: ExtrasDoResumo | undefined
+    try {
+      extras = await montarExtrasDoResumo(criarAvisosCompromissosRepo(admin), hoje)
+    } catch (e) {
+      console.error('Falha ao ler os compromissos do resumo:', e instanceof Error ? e.message : 'erro desconhecido')
+    }
+    const relatorio = await enviarAvisosDeContas(criarAvisosRepo(admin), enviar, hoje, extras)
     // As contas do dia mudam o que o widget mostra: pede a releitura (melhor esforço, nunca falha a rota).
     await pedirAtualizacaoDosWidgets()
     return Response.json({ ok: true, ...relatorio })

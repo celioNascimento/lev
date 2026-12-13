@@ -6,6 +6,9 @@ vi.mock('@/lib/supabase/admin', () => ({ criarClienteAdmin: () => ({}) }))
 const pedirWidgets = vi.fn()
 vi.mock('@/services/widget-push', () => ({ pedirAtualizacaoDosWidgets: (...a: unknown[]) => pedirWidgets(...a) }))
 vi.mock('@/services/push-repo', () => ({ criarAvisosRepo: () => ({}) }))
+const montarExtras = vi.fn()
+vi.mock('@/services/avisos-compromissos', () => ({ montarExtrasDoResumo: (...a: unknown[]) => montarExtras(...a) }))
+vi.mock('@/services/avisos-compromissos-repo', () => ({ criarAvisosCompromissosRepo: () => ({}) }))
 
 import { GET } from './route'
 
@@ -20,6 +23,7 @@ const configurar = () => {
 afterEach(() => {
   vi.unstubAllEnvs()
   enviarAvisosDeContas.mockReset()
+  montarExtras.mockReset().mockResolvedValue({ itens: new Map(), contasDesligadas: new Set() })
   pedirWidgets.mockReset().mockResolvedValue({ enviados: 0, expirados: 0, falhas: 0 })
 })
 
@@ -79,5 +83,24 @@ describe('GET /api/cron/avisar-contas', () => {
     const r = await GET(pedido('Bearer segredo-certo'))
     expect(r.status).toBe(500)
     expect(JSON.stringify(await r.json())).not.toContain('chave-privada-secreta')
+  })
+
+  it('passa os compromissos do dia para o mesmo aviso (resumo da manhã)', async () => {
+    configurar()
+    const extras = { itens: new Map([['gih', [{ titulo: 'Cinema', hora: '19:00' }]]]), contasDesligadas: new Set<string>() }
+    montarExtras.mockResolvedValue(extras)
+    enviarAvisosDeContas.mockResolvedValue({ itens: 0, pessoas: 1, enviados: 1, expiradas: 0, falhas: 0 })
+    await GET(pedido('Bearer segredo-certo'))
+    expect(enviarAvisosDeContas.mock.calls[0][3]).toBe(extras)
+  })
+
+  it('se ler os compromissos falhar, o aviso de contas sai como sempre', async () => {
+    configurar()
+    montarExtras.mockRejectedValue(new Error('banco fora'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    enviarAvisosDeContas.mockResolvedValue({ itens: 1, pessoas: 1, enviados: 1, expiradas: 0, falhas: 0 })
+    const r = await GET(pedido('Bearer segredo-certo'))
+    expect(r.status).toBe(200)
+    expect(enviarAvisosDeContas.mock.calls[0][3]).toBeUndefined()
   })
 })

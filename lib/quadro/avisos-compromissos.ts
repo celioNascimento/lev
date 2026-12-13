@@ -1,4 +1,5 @@
 import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
+import { diaLocal, horaLocal } from '@/lib/financas/classificar'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro, type Ocorrencia } from './agenda'
 
 // Regras puras dos avisos de compromisso no celular (sem banco, sem rede, sem relógio: quem chama diz que horas são).
@@ -32,6 +33,25 @@ export type CompromissoParaAvisar = { compromisso: Compromisso; convites: readon
 // `chave` é única por pessoa + momento + ocorrência: é o que a PR 2 grava para nunca avisar duas vezes.
 export type AvisoParaPessoa = { userId: string; tipo: TipoDeAvisoDeCompromisso; chave: string; aviso: Aviso }
 export type ItemDoAviso = { titulo: string; hora: string | null }
+
+// ---- relógio ----
+
+// Que dia e que hora são em Brasília. O relógio entra por parâmetro para os testes.
+export function agoraEmBrasilia(instante: Date = new Date()): Agora {
+  const iso = instante.toISOString()
+  return { dia: diaLocal(iso), hora: horaLocal(iso) }
+}
+
+// A véspera sai a partir das 20h. Como o cron roda a cada 5 minutos, vale até as 22h (se o cron falhar às 20h, ainda dá tempo);
+// a chave `vespera:<dia>` impede o aviso repetido dentro dessa janela.
+export const FIM_DA_JANELA_DA_VESPERA = '22:00'
+export const naJanelaDaVespera = (agora: Agora): boolean => agora.hora >= HORA_DA_VESPERA && agora.hora < FIM_DA_JANELA_DA_VESPERA
+
+// ---- preferências ----
+
+export type PreferenciasDeAviso = { contas: boolean; compromissos: boolean; resumo: boolean }
+// Sem linha guardada = tudo ligado.
+export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromissos: true, resumo: true }
 
 // ---- quem recebe ----
 
