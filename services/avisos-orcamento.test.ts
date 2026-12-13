@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PreferenciasDeAviso } from '@/lib/quadro/avisos-compromissos'
-import { avisarEstourosDaCasa, montarAvisosDeOrcamento, type AvisosOrcamentoRepo, type DadosDeOrcamento } from './avisos-orcamento'
+import { avisarEstourosDaCasa, avisarEstourosDepoisDaJanela, JANELA_DO_AVISO_MS, montarAvisosDeOrcamento, type AvisosOrcamentoRepo, type DadosDeOrcamento, type RelogioDaJanela } from './avisos-orcamento'
 import type { Envio } from './avisos-compromissos'
 
 // Dados inventados; nada de valores reais no repositório.
@@ -127,5 +127,58 @@ describe('avisarEstourosDaCasa (na hora)', () => {
     expect(await avisarEstourosDaCasa(repo, 'outra', HOJE)).toEqual([])
     const falha = repoFalso({ casa1: new Error('falhou') })
     await expect(avisarEstourosDaCasa(falha.repo, 'casa1', HOJE)).rejects.toThrow('falhou')
+  })
+})
+
+describe('avisarEstourosDepoisDaJanela (2 minutos)', () => {
+  const relogio = (inicio: number, hoje = HOJE) => {
+    let t = inicio
+    const esperas: number[] = []
+    const r: RelogioDaJanela = { agora: () => t, esperar: async (ms) => { esperas.push(ms); t += ms }, hoje: () => hoje }
+    return { r, esperas, andar: (ms: number) => { t += ms } }
+  }
+  const INICIO = 10 * JANELA_DO_AVISO_MS + 30_000 // 30 s depois do começo de uma janela
+
+  it('a primeira chamada espera a janela acabar e confere uma vez', async () => {
+    const { repo, lidos } = repoFalso({ casa1: dados(120) })
+    const { r, esperas } = relogio(INICIO)
+    const separados = await avisarEstourosDepoisDaJanela(repo, 'casa1', r)
+    expect(esperas).toEqual([JANELA_DO_AVISO_MS - 30_000 + 1000])
+    expect(lidos).toEqual(['casa1'])
+    expect(separados).toHaveLength(1)
+  })
+
+  it('outra chamada na mesma janela não espera nem lê o banco de novo', async () => {
+    const { repo, lidos } = repoFalso({ casa1: dados(120) })
+    const b = relogio(INICIO + 40_000)
+    // A segunda chega enquanto a primeira ainda espera: a vaga já está reservada.
+    await repo.reservar([{ userId: 'celio', chave: `janela:orc:casa1:${Math.floor(INICIO / JANELA_DO_AVISO_MS)}` }])
+    expect(await avisarEstourosDepoisDaJanela(repo, 'casa1', b.r)).toEqual([])
+    expect(b.esperas).toEqual([])
+    expect(lidos).toEqual([])
+  })
+
+  it('em outra janela confere de novo', async () => {
+    const { repo, lidos } = repoFalso({ casa1: dados(90) })
+    await avisarEstourosDepoisDaJanela(repo, 'casa1', relogio(INICIO).r)
+    await avisarEstourosDepoisDaJanela(repo, 'casa1', relogio(INICIO + JANELA_DO_AVISO_MS).r)
+    expect(lidos).toEqual(['casa1', 'casa1'])
+  })
+
+  it('sem adulto com o aviso ligado, não reserva nem espera', async () => {
+    const { repo, gravados } = repoFalso({ casa1: dados(120) })
+    const { r, esperas } = relogio(INICIO)
+    expect(await avisarEstourosDepoisDaJanela(repo, 'outra', r)).toEqual([])
+    expect(esperas).toEqual([])
+    expect(gravados.size).toBe(0)
+  })
+
+  it('o dia é lido depois da espera (janela que cruza a meia-noite)', async () => {
+    const { repo, gravados } = repoFalso({ casa1: dados(120) })
+    let dia = '2026-12-31'
+    const r: RelogioDaJanela = { agora: () => INICIO, esperar: async () => { dia = '2027-01-01' }, hoje: () => dia }
+    await avisarEstourosDepoisDaJanela(repo, 'casa1', r)
+    expect([...gravados].some((k) => k.includes(':2027-01:'))).toBe(true)
+    expect([...gravados].some((k) => k.includes(':2026-12:'))).toBe(false)
   })
 })

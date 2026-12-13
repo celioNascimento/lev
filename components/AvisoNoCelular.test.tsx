@@ -61,11 +61,11 @@ describe('AvisoNoCelular', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('desligado: explica que não mostra valor e oferece ligar', async () => {
+  it('desligado: explica de que depende o valor e oferece ligar', async () => {
     navegador()
     render(<AvisoNoCelular chavePublica={CHAVE} acoes={acoes()} />)
     expect(await screen.findByRole('button', { name: 'Ligar avisos' })).toBeTruthy()
-    expect(screen.getByText(/Sem valores na tela bloqueada/)).toBeTruthy()
+    expect(screen.getByText(/Os valores aparecem conforme "Mostrar valores"/)).toBeTruthy()
   })
 
   it('ligar: pede permissão, assina no navegador e guarda no servidor', async () => {

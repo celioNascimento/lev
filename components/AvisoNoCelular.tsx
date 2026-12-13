@@ -28,6 +28,10 @@ export function AvisoNoCelular({ chavePublica = process.env.NEXT_PUBLIC_VAPID_PU
   if (a.estado === 'indisponivel' && !semprePresente) return null
   const comChaves = Boolean(preferencias && chaves && chaves.length > 0)
   const oQue = chaves && !chaves.includes('contas') ? 'dos compromissos' : 'das contas e dos compromissos'
+  // Valores no aviso dependem da chave "Mostrar valores" (só adulto a tem). Sem as chaves na tela, o cartão aponta para onde ela fica.
+  const sobreValores = chaves
+    ? chaves.includes('valores') ? 'Os valores só aparecem se "Mostrar valores" estiver ligado.' : 'Os avisos chegam sem valores.'
+    : 'Os valores aparecem conforme "Mostrar valores", em Configurações › Avisos no celular.'
   return (
     <section aria-label="Avisos no celular" className="rounded-2xl bg-lev-card px-4 py-3 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-base font-semibold text-zinc-900">Avisos no celular</h2>
@@ -39,8 +43,8 @@ export function AvisoNoCelular({ chavePublica = process.env.NEXT_PUBLIC_VAPID_PU
         <>
           <p className="mt-1 text-base text-zinc-700">
             {a.estado === 'ligado'
-              ? 'Ligado neste celular. Os avisos chegam só com o nome e a hora, sem valores na tela bloqueada.'
-              : `Receba neste celular o aviso ${oQue}. Sem valores na tela bloqueada.`}
+              ? `Ligado neste celular. ${sobreValores}`
+              : `Receba neste celular o aviso ${oQue}. ${sobreValores}`}
           </p>
           <div className="mt-2">
             {a.estado === 'ligado' ? (

@@ -106,3 +106,25 @@ export async function avisarEstourosDaCasa(repo: AvisosOrcamentoRepo, casaId: st
   await avaliarCasa(repo, casa, hoje, await repo.preferencias(), false, resultado)
   return resultado.separados
 }
+
+// ---- Janela de 2 minutos (PR 4) ----
+// Lançar vários gastos em sequência não pode reler 3 meses de lançamentos a cada um. A primeira chamada de cada janela
+// reserva a vaga (no banco, porque cada pedido roda numa execução diferente), espera a janela acabar e confere UMA vez,
+// já com todos os gastos lançados nela. As demais chamadas da mesma janela não fazem nada: a conferência do fim as cobre.
+// A vaga fica numa chave "janela:orc:..." (fora do prefixo "cartao:"), que a faxina de 7 dias apaga.
+export const JANELA_DO_AVISO_MS = 2 * 60 * 1000
+export const PREFIXO_DAS_CHAVES_DE_JANELA = 'janela:orc:'
+const FOLGA_DA_JANELA_MS = 1000
+
+export type RelogioDaJanela = { agora(): number; esperar(ms: number): Promise<void>; hoje(): string }
+
+export async function avisarEstourosDepoisDaJanela(repo: AvisosOrcamentoRepo, casaId: string, relogio: RelogioDaJanela): Promise<AvisoSeparado[]> {
+  const casa = await repo.casa(casaId)
+  if (!casa || casa.adultos.length === 0) return []
+  const janela = Math.floor(relogio.agora() / JANELA_DO_AVISO_MS)
+  const vaga = await repo.reservar([{ userId: casa.adultos[0], chave: `${PREFIXO_DAS_CHAVES_DE_JANELA}${casaId}:${janela}` }])
+  if (vaga.length === 0) return []
+  await relogio.esperar(Math.max(0, (janela + 1) * JANELA_DO_AVISO_MS - relogio.agora()) + FOLGA_DA_JANELA_MS)
+  // O dia é lido depois da espera: uma janela que cruza a meia-noite confere o mês certo.
+  return avisarEstourosDaCasa(repo, casaId, relogio.hoje())
+}
