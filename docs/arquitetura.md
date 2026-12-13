@@ -113,6 +113,8 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `sugestoes_recusadas` | Saídas do extrato que a pessoa disse que não são de uma conta/mês (PK conta + mês + saída) | Ações do servidor |
 | `pagamentos_conta` | O que foi pago em cada mês (PK conta + competência; valor real, forma banco/dinheiro, gasto manual ligado) | Ações do servidor |
 | `assinaturas_push` | Celulares que ligaram o aviso das contas (endereço e chaves do Web Push; um por navegador). **Sem nenhuma permissão para o navegador**, só o servidor lê e grava | Ações do servidor e cron |
+| `avisos_preferencias` | Chaves de aviso por pessoa (`contas`, `compromissos`, `resumo`; sem linha = tudo ligado). A pessoa **lê só a própria linha**; grava só o servidor | Ações do servidor |
+| `avisos_compromissos_enviados` | Chave de cada aviso de compromisso já enviado (pessoa + chave), para não repetir. **Sem nenhuma permissão para o navegador**; sem texto do aviso; apagada depois de 7 dias | Cron |
 | `tags`, `tag_transacao` | Tags nos gastos (nome, período, "fora da média") e as compras de cada uma | Ações do servidor |
 | `config_cartao` | Dia de fechamento (nulo = último dia), de vencimento e `contar_fatura` (`compra` ou `vencimento`) | Ações do servidor |
 | `categorias_usuario` | Categorias criadas pela pessoa (nome por casa), mesmo sem compras | Ações do servidor |
@@ -132,7 +134,7 @@ Presente oculto: `ocultacoes_transacao` (só quem marcou lê), `transacoes_banca
 
 Regras de RLS: todas as tabelas só permitem `select` para membro com `aal2`; ninguém grava pelo navegador.
 
-Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`, `orcamentos_excluidos`, `contas_a_pagar`, `sugestoes_recusadas`; `assinaturas_push` escrita no PR 4 e **ainda não aplicada**):
+Migrations em `supabase/migrations/` (todas aplicadas em homologação; as mais novas: `presente_oculto`, `perfis_pessoa`, `orcamentos_excluidos`, `contas_a_pagar`, `sugestoes_recusadas`; `avisos_preferencias` e `avisos_compromissos_enviados` aplicadas em 13/12):
 `casas_e_membros`, `exigir_segundo_fator_no_banco`, `dados_bancarios`, `historico_investimentos_e_parcelas`, `categorias_renda_orcamento`, `fatura_cartao`, `categorias_usuario_e_contar_fatura` (todas aplicadas), `projetos`, `projeto_item_links` (todas aplicadas), `tags`, `subcategorias`, `orcamentos_subcategoria`, `projeto_gastos` (aplicadas em 01/12).
 Testes de RLS (SQL, rodados na homologação): `supabase/tests/rls_*.sql`.
 `tests/migrations.test.ts` barra comandos destrutivos em migrations novas.

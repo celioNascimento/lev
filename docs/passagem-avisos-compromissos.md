@@ -2,7 +2,7 @@
 
 Complementa `passagem-quadro-da-familia.md` (PR 6 do Quadro: avisos no celular), `passagem-contas-a-pagar.md` (aviso diário de contas, já existe) e `passagem-datas-da-familia.md` (aviso de aniversário).
 
-**Status (13/12): PR 1 (#274) e PR 2 (#275) já MESCLADAS na main. Migration `20261213150000_avisos_compromissos` APLICADA na `lev-homologacao` (com "pode aplicar" do Célio em 13/12) e teste de RLS ok. PR 3 (tela de liga/desliga) pronta, sem migration (branch `feat/avisos-compromissos-tela`, base `main`). Falta a PR 4 (docs) e a 5 (teste real no celular).**
+**Status (13/12): PR 1 (#274) e PR 2 (#275) já MESCLADAS na main. Migration `20261213150000_avisos_compromissos` APLICADA na `lev-homologacao` (com "pode aplicar" do Célio em 13/12) e teste de RLS ok. PR 3 (#276, tela de liga/desliga) também MESCLADA, sem migration. PR 4 (docs: `modulos.md`, `arquitetura.md`, `passagem.md`, `lgpd-inventario.md`) pronta na branch `docs/avisos-compromissos`. Falta só a PR 5 (teste real no celular do Célio).**
 Branches: PR 1 = `feat/avisos-compromissos-regras` e PR 2 = `feat/avisos-compromissos-envio` (as duas já na main); PR 3 = `feat/avisos-compromissos-tela` (base `main`). O Célio faz o merge.
 
 ## Ideia do Célio (13/12)
@@ -52,7 +52,7 @@ Simplificar o uso do Levia: ele avisar dos compromissos que estão para acontece
 1. **Regras puras com testes: pronta.**
 2. **Migration + serviço + cron + resumo e véspera: pronta, migration aplicada na homologação.**
 3. **Tela: liga/desliga por tipo no cartão "Avisos no celular": pronta (sem migration).** Ver "O que a PR 3 entregou".
-4. Documentação (`modulos.md`, `arquitetura.md`, `passagem.md`, `lgpd-inventario.md`; o inventário ganha as duas tabelas novas e o texto do aviso).
+4. **Documentação: pronta (sem código, sem migration).** (`modulos.md`, `arquitetura.md`, `passagem.md`, `lgpd-inventario.md`; o inventário ganha as duas tabelas novas e o texto do aviso).
 5. Teste real no celular do Célio (dele): ver o "1 hora antes" de um compromisso de teste, o resumo das 8h juntando contas e compromissos, a véspera às 20h; conferir que não repete.
 
 ## O que a PR 3 entregou (tela)
