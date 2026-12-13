@@ -22,3 +22,6 @@ Os 4 PRs são **cumulativos** (cada um contém os anteriores e todos apontam par
 ## Falta
 - [ ] Testar no celular: o ⋮ de cada aba abre com os atalhos, a Saúde mostra "4 · Pede atenção" na Conferência e Pagar leva a Configurações › Avisos.
 - [ ] O botão "+" flutuante cobre o fim de algumas telas (visto nos prints): ajuste de espaço no rodapé, fora desta entrega.
+
+## Gerir a família (13/12)
+A porta para `/familia` saiu do fim do Quadro (era um link solto) e virou a linha "Gerir a família" em Configurações › Perfil e segurança. Só aparece para adulto com permissão de gerir e com a chave do cadastro ligada (`lib/familia/pode-gerir.ts`; a leitura fica em `components/PainelConfiguracoesDaPessoa.tsx`, dentro de Suspense: a lista abre na hora e a linha chega depois). Sem migration.

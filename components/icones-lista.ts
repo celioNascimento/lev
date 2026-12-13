@@ -49,6 +49,7 @@ export const ICONES_LISTA: Record<IconeLista, LucideIcon> = {
   espacos: ArrowLeftRight,
   pessoa: UserRound,
   avisos: Bell,
+  familia: Users,
   privacidade: ShieldCheck,
   termos: FileText,
   dados: DatabaseZap,

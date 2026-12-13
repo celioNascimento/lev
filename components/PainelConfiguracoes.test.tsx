@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PainelConfiguracoes } from './PainelConfiguracoes'
 import { ROTAS_CONFIG, SECOES_CONFIG } from '@/lib/configuracoes'
@@ -39,6 +39,16 @@ describe('PainelConfiguracoes (lista)', () => {
     render(<PainelConfiguracoes />)
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Atualizar agora' })).toBeNull()
+  })
+  it('"Gerir a família" só aparece em Perfil e segurança para quem pode gerir', () => {
+    const { unmount } = render(<PainelConfiguracoes />)
+    expect(screen.queryByRole('link', { name: /^Gerir a família/ })).toBeNull()
+    unmount()
+    render(<PainelConfiguracoes gerirFamilia />)
+    const link = screen.getByRole('link', { name: /^Gerir a família/ })
+    expect(link.getAttribute('href')).toBe('/familia')
+    expect(within(screen.getByRole('region', { name: 'Perfil e segurança' })).getByRole('link', { name: /^Gerir a família/ })).toBe(link)
+    expect(screen.getAllByRole('listitem')).toHaveLength(21)
   })
   it('volta para o Mês', () => {
     render(<PainelConfiguracoes />)

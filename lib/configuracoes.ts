@@ -19,6 +19,7 @@ export const ROTAS_CONFIG = {
   outroAparelho: '/seguranca/configurar',
   aparelhosDoWidget: '/seguranca/widget',
   muse: '/seguranca/muse',
+  familia: '/familia',
   privacidade: '/privacidade',
   termos: '/termos',
   meusDados: '/meus-dados',
@@ -44,9 +45,22 @@ export type IconeConfig =
   | 'tag'
   | 'seguranca'
   | 'senha'
+  | 'familia'
 
 export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
+
+const ITEM_FAMILIA: ItemConfig = {
+  rotulo: 'Gerir a família',
+  descricao: 'Cadastre quem faz parte da família e escolha o que cada pessoa pode ver e fazer.',
+  href: ROTAS_CONFIG.familia,
+  icone: 'familia',
+}
+
+// A lista das Configurações. "Gerir a família" só entra para quem pode gerir (adulto com permissão, chave ligada): quem decide é a tela.
+export function secoesConfig({ gerirFamilia = false }: { gerirFamilia?: boolean } = {}): SecaoConfig[] {
+  return SECOES_CONFIG.map((secao) => (gerirFamilia && secao.titulo === 'Perfil e segurança' ? { ...secao, itens: [...secao.itens, ITEM_FAMILIA] } : secao))
+}
 
 export const SECOES_CONFIG: SecaoConfig[] = [
   {
