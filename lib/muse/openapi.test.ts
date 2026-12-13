@@ -15,13 +15,19 @@ describe('documentoOpenApi', () => {
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
-    for (const rota of ['contas-a-pagar', 'agenda', 'atencao', 'mes'] as const) {
+    for (const rota of ['contas-a-pagar', 'agenda', 'atencao', 'mes', 'orcamentos', 'gastos-por-categoria', 'previsao'] as const) {
       const caminho = doc.paths[`/api/muse/${rota}`]
       expect(caminho.get!.security).toEqual([{ chave: [] }])
       const esquema = caminho.get!.responses['200'].content!['application/json'].schema
       const campos = Object.keys((esquema.items ?? esquema).properties as object)
       expect(campos.sort()).toEqual([...CAMPOS_DO_MUSE[rota]].sort())
     }
+  })
+  it('o impacto exige a chave e promete os campos da lista branca; categoria e valor são obrigatórios', () => {
+    const op = doc.paths['/api/muse/orcamentos/impacto'].get as unknown as Operacao & { parameters: { name: string; required: boolean }[] }
+    expect(op.security).toEqual([{ chave: [] }])
+    expect(Object.keys(op.responses['200'].content!['application/json'].schema.properties as object).sort()).toEqual([...CAMPOS_DO_MUSE.impacto].sort())
+    expect(op.parameters.filter((p) => p.required).map((p) => p.name).sort()).toEqual(['categoria', 'valor'])
   })
   it('as rotas de pedido exigem a chave e prometem os campos da lista branca do pedido', () => {
     for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
@@ -42,7 +48,11 @@ describe('documentoOpenApi', () => {
       '/api/muse/agenda/pedidos/{id}',
       '/api/muse/atencao',
       '/api/muse/contas-a-pagar',
+      '/api/muse/gastos-por-categoria',
       '/api/muse/mes',
+      '/api/muse/orcamentos',
+      '/api/muse/orcamentos/impacto',
+      '/api/muse/previsao',
     ])
   })
   it('descreve os erros de chave e limite', () => {
