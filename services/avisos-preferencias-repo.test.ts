@@ -23,10 +23,10 @@ function clienteFalso(resposta: Resposta = {}) {
 }
 
 describe('ler', () => {
-  it('lê só a linha da pessoa e devolve as três chaves', async () => {
-    const { db, chamadas } = clienteFalso({ data: { contas: true, compromissos: false, casa: true, resumo: true } })
+  it('lê só a linha da pessoa e devolve as chaves', async () => {
+    const { db, chamadas } = clienteFalso({ data: { contas: true, compromissos: false, casa: true, resumo: true, mostrar_valores: true } })
     const r = await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')
-    expect(r).toEqual({ contas: true, compromissos: false, casa: true, resumo: true })
+    expect(r).toEqual({ contas: true, compromissos: false, casa: true, resumo: true, valores: true })
     expect(chamadas.find((c) => c.metodo === 'eq')?.args).toEqual(['user_id', 'u1'])
   })
   it('sem linha, devolve nulo (tudo ligado)', async () => {
@@ -40,11 +40,18 @@ describe('ler', () => {
   })
   it('valor estranho conta como ligado (só false desliga)', async () => {
     const { db } = clienteFalso({ data: { contas: null, compromissos: 'x', casa: true, resumo: false } })
-    expect(await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')).toEqual({ contas: true, compromissos: true, casa: true, resumo: false })
+    expect(await criarAvisosPreferenciasRepo(db, clienteFalso().db).ler('u1')).toEqual({ contas: true, compromissos: true, casa: true, resumo: false, valores: true })
   })
 })
 
 describe('gravar', () => {
+  it('a chave "valores" grava na coluna mostrar_valores', async () => {
+    const escrita = clienteFalso()
+    await criarAvisosPreferenciasRepo(clienteFalso().db, escrita.db).gravar('u1', 'valores', false)
+    const up = escrita.chamadas.find((c) => c.metodo === 'upsert')
+    expect(Object.keys(up?.args[0] as object).sort()).toEqual(['atualizado_em', 'mostrar_valores', 'user_id'])
+    expect(up?.args[0]).toMatchObject({ mostrar_valores: false })
+  })
   it('upsert só com a chave pedida, pelo cliente de serviço (nunca pelo da pessoa)', async () => {
     const leitura = clienteFalso()
     const escrita = clienteFalso()

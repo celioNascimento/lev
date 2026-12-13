@@ -20,7 +20,7 @@ function montar(lista: LembreteParaAvisar[], prefs: Record<string, Partial<Prefe
   const periodo = vi.fn(async () => lista)
   const repo: LembretesDaHoraRepo = { lembretesDoPeriodo: periodo, membros: async () => membros }
   const envios = {
-    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, resumo: true, ...p }])),
+    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, resumo: true, valores: true, ...p }])),
     reservar: async (e: Envio[]) => {
       const novos: Envio[] = []
       for (const x of e) {

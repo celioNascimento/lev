@@ -32,9 +32,9 @@ export function criarAvisosRepo(db: SupabaseClient): AvisosRepo {
     },
 
     async membros() {
-      const { data, error } = await db.from('casa_membros').select('casa_id, user_id').limit(5000)
+      const { data, error } = await db.from('casa_membros').select('casa_id, user_id, papel').limit(5000)
       if (error) falha('ler os membros das casas', error)
-      return (data ?? []).map((m) => ({ userId: String(m.user_id), casaId: String(m.casa_id) }))
+      return (data ?? []).map((m) => ({ userId: String(m.user_id), casaId: String(m.casa_id), papel: m.papel === 'filho' || m.papel === 'quadro' ? (m.papel as 'filho' | 'quadro') : m.papel === 'adulto' ? ('adulto' as const) : undefined }))
     },
 
     async assinaturas(): Promise<Assinatura[]> {

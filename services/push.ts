@@ -3,6 +3,7 @@ import { temItensDaCasa, type ItensDaCasa } from '@/lib/quadro/avisos-casa'
 import { montarResumoDaManha, type ItemDoAviso } from '@/lib/quadro/avisos-compromissos'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { Resultado } from '@/lib/financas/validar'
+import type { PapelQuadro } from '@/lib/quadro/compras'
 
 // Aviso das contas a pagar no celular (Web Push). Sem banco e sem rede aqui: tudo entra por interfaces, para testar.
 
@@ -13,7 +14,8 @@ export type NovaAssinatura = { endpoint: string; p256dh: string; auth: string }
 export interface AvisosRepo {
   contas(): Promise<ContaComCasa[]>
   pagamentos(): Promise<PagamentoConta[]>
-  membros(): Promise<{ userId: string; casaId: string }[]>
+  // `papel` ausente conta como "não é adulto": sem saber o papel, o aviso não leva valor.
+  membros(): Promise<{ userId: string; casaId: string; papel?: PapelQuadro }[]>
   assinaturas(): Promise<Assinatura[]>
   removerAssinaturas(ids: string[]): Promise<void>
 }
@@ -27,7 +29,8 @@ export type RelatorioDeAvisos = { itens: number; pessoas: number; enviados: numb
 // O que o resumo das 8h leva além das contas (compromissos do dia de cada pessoa) e quem desligou o aviso de contas.
 // Sem isto (o padrão), o aviso é só de contas, como sempre foi.
 // `casa` = tarefas e lembretes do dia (e a contagem de atrasados) de cada pessoa que mantém ligadas "Casa e família" e o resumo.
-export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa> }
+// `valoresDesligados` = quem desligou "Mostrar valores". Sem `extras` (preferências não lidas), nenhum aviso leva valor.
+export type ExtrasDoAviso = { itens: ReadonlyMap<string, readonly ItemDoAviso[]>; contasDesligadas: ReadonlySet<string>; valoresDesligados: ReadonlySet<string>; casa?: ReadonlyMap<string, ItensDaCasa> }
 
 // Roda uma vez por dia (8h). Cada pessoa com o aviso ligado recebe UM aviso com o que é dela (família + o seu espaço):
 // contas e, se houver `extras`, os compromissos do dia no mesmo aviso. Uma assinatura que falha não impede as outras.
@@ -42,6 +45,8 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
   const casasDe = new Map<string, string[]>()
   for (const m of membros) casasDe.set(m.userId, [...(casasDe.get(m.userId) ?? []), m.casaId])
+  // Valor só para quem é adulto em TODAS as casas em que está (filho e tablet nunca recebem valor).
+  const naoAdultos = new Set(membros.filter((m) => m.papel !== 'adulto').map((m) => m.userId))
   const celularesDe = new Map<string, Assinatura[]>()
   for (const a of assinaturas) celularesDe.set(a.userId, [...(celularesDe.get(a.userId) ?? []), a])
 
@@ -49,7 +54,8 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   const mortas: string[] = []
   for (const [userId, celulares] of celularesDe) {
     const doDia = extras?.itens.get(userId) ?? []
-    const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []))
+    const comValor = extras !== undefined && !naoAdultos.has(userId) && !extras.valoresDesligados.has(userId)
+    const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []), comValor)
     const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null)
     if (!aviso) continue
     relatorio.pessoas += 1

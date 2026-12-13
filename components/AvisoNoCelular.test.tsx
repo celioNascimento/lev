@@ -129,7 +129,7 @@ describe('AvisoNoCelular', () => {
 })
 
 describe('AvisoNoCelular com as chaves', () => {
-  const prefs = { contas: true, compromissos: false, casa: true, resumo: true }
+  const prefs = { contas: true, compromissos: false, casa: true, resumo: true, valores: true }
   const salvar = () => vi.fn(async () => ({ ok: true as const }))
 
   it('com este celular desligado, as chaves aparecem mesmo assim, com a nota de que só chegam onde o aviso está ligado', async () => {

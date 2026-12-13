@@ -22,7 +22,7 @@ function repoFalso(lista: CompromissoParaAvisar[], prefs: Record<string, Partial
   const apagou: string[] = []
   const repo: AvisosCompromissosRepo = {
     compromissos: async () => lista,
-    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, resumo: true, ...p }])),
+    preferencias: async () => new Map(Object.entries(prefs).map(([u, p]) => [u, { contas: true, compromissos: true, casa: true, resumo: true, valores: true, ...p }])),
     reservar: async (envios: Envio[]) => {
       const novos: Envio[] = []
       for (const e of envios) {
@@ -145,5 +145,13 @@ describe('montarExtrasDoResumo com a casa', () => {
     const extras = await montarExtrasDoResumo(repo, '2026-12-14', casaRepo({ tarefas: async () => { throw new Error('banco fora') } }))
     expect(extras.casa.size).toBe(0)
     expect(extras.itens.get('celio')).toHaveLength(1)
+  })
+})
+
+describe('montarExtrasDoResumo: valores', () => {
+  it('lista quem desligou "Mostrar valores"', async () => {
+    const { repo } = repoFalso([], { gih: { valores: false } })
+    const r = await montarExtrasDoResumo(repo, '2026-12-14')
+    expect([...r.valoresDesligados]).toEqual(['gih'])
   })
 })

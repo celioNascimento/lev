@@ -1,4 +1,5 @@
 import { atrasadasAntes, ocorrenciasDoMes, type ContaAPagar, type PagamentoConta } from './contas-a-pagar'
+import { formatarReais } from './formatar'
 import { somarDias } from './ocultar'
 
 // Aviso no celular das contas a pagar: regras puras (sem rede, sem banco). Quem envia está em services/push.ts.
@@ -6,11 +7,12 @@ import { somarDias } from './ocultar'
 //  - no dia do vencimento ("hoje"),
 //  - na véspera ("amanhã"),
 //  - todo dia, enquanto a conta ficar atrasada e sem pagamento.
-// Na tela bloqueada aparece SÓ o nome da conta, nunca valor.
+// Na tela bloqueada aparece o nome da conta e, só para adulto que mantém "Mostrar valores" ligado, o valor estimado (13/12).
+// Quem decide se o valor entra é quem chama `montarAviso` (filho e tablet nunca recebem valor).
 
 export type ContaComCasa = ContaAPagar & { casaId: string }
 export type QuandoAvisar = 'hoje' | 'amanha' | 'atrasada'
-export type ItemDeAviso = { contaId: string; casaId: string; nome: string; quando: QuandoAvisar }
+export type ItemDeAviso = { contaId: string; casaId: string; nome: string; valor: number; quando: QuandoAvisar }
 export type Aviso = { titulo: string; corpo: string; url: string; tag: string }
 
 export const TITULO_DO_AVISO = 'Contas a pagar'
@@ -30,9 +32,9 @@ export function itensDeAviso(contas: ContaComCasa[], pagamentos: PagamentoConta[
   const doMesDeAmanha = amanha.slice(0, 7) === mesDeHoje ? doMes : ocorrenciasDoMes(contas, pagamentos, amanha.slice(0, 7), hoje)
 
   const saida: ItemDeAviso[] = []
-  const item = (o: { contaId: string; nome: string }, quando: QuandoAvisar) => {
+  const item = (o: { contaId: string; nome: string; valorEstimado: number }, quando: QuandoAvisar) => {
     const casaId = casaDe.get(o.contaId)
-    if (casaId) saida.push({ contaId: o.contaId, casaId, nome: o.nome, quando })
+    if (casaId) saida.push({ contaId: o.contaId, casaId, nome: o.nome, valor: o.valorEstimado, quando })
   }
 
   for (const o of atrasadasAntes(contas, pagamentos, mesDeHoje, hoje)) item(o, 'atrasada')
@@ -54,10 +56,12 @@ const rotulos: Record<QuandoAvisar, [string, string]> = {
 const ORDEM: QuandoAvisar[] = ['atrasada', 'hoje', 'amanha']
 
 // Junta os itens de UMA pessoa num aviso só: "Atrasada: Aluguel · Vence hoje: Luz, Água". Sem itens, não há aviso.
-export function montarAviso(itens: ItemDeAviso[]): Aviso | null {
+// `comValor` (padrão: não) põe o valor estimado ao lado de cada nome: "Vence hoje: Luz R$ 120,00, Água R$ 80,00".
+export function montarAviso(itens: ItemDeAviso[], comValor = false): Aviso | null {
   const partes: string[] = []
   for (const quando of ORDEM) {
-    const nomes = [...new Set(itens.filter((i) => i.quando === quando).map((i) => i.nome))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    const doGrupo = itens.filter((i) => i.quando === quando)
+    const nomes = [...new Set(doGrupo.map((i) => (comValor ? `${i.nome} ${formatarReais(i.valor)}` : i.nome)))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
     if (nomes.length === 0) continue
     const [singular, plural] = rotulos[quando]
     const mostrados = nomes.slice(0, NOMES_POR_GRUPO).join(', ')

@@ -67,7 +67,7 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
         if (ausente(error)) return new Map()
         falha('ler as preferências de aviso', error)
       }
-      return new Map((data ?? []).map((p) => [String(p.user_id), { contas: p.contas !== false, compromissos: p.compromissos !== false, casa: p.casa !== false, resumo: p.resumo !== false } as PreferenciasDeAviso]))
+      return new Map((data ?? []).map((p) => [String(p.user_id), { contas: p.contas !== false, compromissos: p.compromissos !== false, casa: p.casa !== false, resumo: p.resumo !== false, valores: p.mostrar_valores !== false } as PreferenciasDeAviso]))
     },
 
     async reservar(envios: Envio[]) {

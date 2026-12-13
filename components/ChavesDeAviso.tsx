@@ -9,6 +9,7 @@ const TEXTOS: Record<ChaveDeAviso, { titulo: string; descricao: string }> = {
   compromissos: { titulo: 'Compromissos', descricao: 'Uma hora antes de cada compromisso e na véspera, às 20h.' },
   casa: { titulo: 'Casa e família', descricao: 'Na hora: convite novo, tarefa ou lembrete para você e pedidos de permissão.' },
   resumo: { titulo: 'Resumo da manhã', descricao: 'Os compromissos do dia no aviso das 8h.' },
+  valores: { titulo: 'Mostrar valores', descricao: 'Os avisos de contas mostram quanto é cada uma. O valor pode aparecer na tela bloqueada.' },
 }
 
 // As chaves valem para a PESSOA (todos os celulares dela). Só aparecem as que o papel dela pode ter (filho não vê "Contas").
