@@ -32,6 +32,15 @@ describe('enviarAvisosDeContas', () => {
     expect(r).toMatchObject({ itens: 2, pessoas: 2, enviados: 2, expiradas: 0, falhas: 0 })
   })
 
+  it('só cartão no resumo: manda o aviso mesmo sem contas, só para quem tem frases', async () => {
+    const enviadas: [string, string][] = []
+    const enviar: Enviar = async (a, aviso) => { enviadas.push([a.userId, aviso.corpo]); return 'ok' }
+    const extras = { itens: new Map(), contasDesligadas: new Set<string>(), valoresDesligados: new Set<string>(), cartao: new Map([['gih', ['Nubank em 85% do limite']]]) }
+    const r = await enviarAvisosDeContas(repoFalso(), enviar, '2026-12-03', extras)
+    expect(enviadas).toEqual([['gih', 'Cartão: Nubank em 85% do limite']])
+    expect(r).toMatchObject({ pessoas: 1, enviados: 1 })
+  })
+
   it('sem nada para avisar, nem consulta membros e assinaturas nem envia', async () => {
     const membros = vi.fn(async () => [])
     const assinaturas = vi.fn(async () => [])

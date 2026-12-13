@@ -50,11 +50,12 @@ export const naJanelaDaVespera = (agora: Agora): boolean => agora.hora >= HORA_D
 
 // ---- preferências ----
 
+// `cartao` = avisos de fatura, limite e conferência do cartão (docs/passagem-avisos-cartao-orcamento.md).
 // `casa` = avisos na hora da casa e da família (convite novo, tarefa e lembrete para você, pedido de permissão).
 // `valores` = os avisos de adulto levam o valor (hoje, nas contas a pagar). Filho e tablet nunca recebem valor.
-export type PreferenciasDeAviso = { contas: boolean; compromissos: boolean; casa: boolean; resumo: boolean; valores: boolean }
+export type PreferenciasDeAviso = { contas: boolean; compromissos: boolean; casa: boolean; cartao: boolean; resumo: boolean; valores: boolean }
 // Sem linha guardada = tudo ligado.
-export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromissos: true, casa: true, resumo: true, valores: true }
+export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromissos: true, casa: true, cartao: true, resumo: true, valores: true }
 
 // ---- quem recebe ----
 
@@ -157,16 +158,17 @@ export const chaveDoResumo = (hoje: string) => `resumo:${hoje}`
 // Junta os compromissos da pessoa, o que a casa tem para hoje e o aviso de contas num aviso só (premissa confirmada pelo Célio):
 // "Hoje: Cinema 19h · Tarefas: Dever · Lembretes: Uniforme 7h30 · 2 em atraso · Vence hoje: Água".
 // Só contas: devolve o aviso de contas como está. Só compromissos: aviso só de agenda.
-export function montarResumoDaManha(itens: readonly ItemDoAviso[], contas: Aviso | null, casa: ItensDaCasa | null = null): Aviso | null {
+export function montarResumoDaManha(itens: readonly ItemDoAviso[], contas: Aviso | null, casa: ItensDaCasa | null = null, cartao: readonly string[] = []): Aviso | null {
   const doDia = temItensDaCasa(casa) ? casa : null
-  if (itens.length === 0 && !doDia) return contas
+  if (itens.length === 0 && !doDia && cartao.length === 0) return contas
   const partes: string[] = []
   if (itens.length > 0) partes.push(`Hoje: ${listar(itens)}`)
   if (doDia && doDia.tarefas.length > 0) partes.push(`Tarefas: ${listar(doDia.tarefas)}`)
   if (doDia && doDia.lembretes.length > 0) partes.push(`Lembretes: ${listar(doDia.lembretes)}`)
   if (doDia && doDia.atrasados > 0) partes.push(`${doDia.atrasados} em atraso`)
+  if (cartao.length > 0) partes.push(`Cartão: ${cartao.join(', ')}`)
   if (!contas) {
-    const soAgenda = !doDia
+    const soAgenda = !doDia && cartao.length === 0
     return { titulo: soAgenda ? 'Compromissos de hoje' : 'Seu dia', corpo: partes.join(' · '), url: URL_DO_AVISO_DE_COMPROMISSO, tag: TAG_DO_RESUMO }
   }
   return { titulo: 'Seu dia', corpo: `${partes.join(' · ')} · ${contas.corpo}`, url: '/', tag: TAG_DO_RESUMO }

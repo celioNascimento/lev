@@ -33,6 +33,15 @@ export function quemDesligouACasa(db: SupabaseClient): (userIds: string[]) => Pr
   }
 }
 
+// O avisador SEM o filtro da chave "Casa e família": para os grupos que têm chave própria e filtram quem recebe antes de avisar (ex.: Cartão e fatura).
+export function criarAvisadorBasicoDoServidor(db: SupabaseClient, env: Record<string, string | undefined> = process.env): Avisar {
+  try {
+    return criarAvisador(criarAssinaturasDePessoasRepo(db), criarEnviador(lerConfigPush(env)))
+  } catch {
+    return semAviso
+  }
+}
+
 // O avisador de verdade. Enquanto as chaves VAPID não estiverem na Vercel, devolve o "sem aviso" e o Quadro funciona igual,
 // só sem o aviso no celular. Quando as chaves entrarem, os avisos começam a chegar sem mudar mais nada.
 export function criarAvisadorDoServidor(db: SupabaseClient, env: Record<string, string | undefined> = process.env): Avisar {

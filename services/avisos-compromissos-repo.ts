@@ -4,7 +4,9 @@ import type { PapelQuadro } from '@/lib/quadro/compras'
 import type { CompromissoParaAvisar, PreferenciasDeAviso } from '@/lib/quadro/avisos-compromissos'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 import { COLUNAS_COMPROMISSO, compromissoDaLinha } from './quadro-repo'
-import type { AvisosCompromissosRepo, Envio } from './avisos-compromissos'
+import { DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO, PREFIXO_DAS_CHAVES_DE_CARTAO } from '@/lib/financas/avisos-cartao'
+import { somarDias } from '@/lib/quadro/agenda'
+import { DIAS_DE_GUARDA_DOS_ENVIOS, type AvisosCompromissosRepo, type Envio } from './avisos-compromissos'
 
 // Cliente de SERVIÇO (cron, sem pessoa logada). As tabelas de envio não têm permissão para nenhum cliente do navegador.
 // Sem as migrations (tabela ausente), as leituras devolvem vazio e o aviso simplesmente não sai; nada quebra.
@@ -67,7 +69,7 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
         if (ausente(error)) return new Map()
         falha('ler as preferências de aviso', error)
       }
-      return new Map((data ?? []).map((p) => [String(p.user_id), { contas: p.contas !== false, compromissos: p.compromissos !== false, casa: p.casa !== false, resumo: p.resumo !== false, valores: p.mostrar_valores !== false } as PreferenciasDeAviso]))
+      return new Map((data ?? []).map((p) => [String(p.user_id), { contas: p.contas !== false, compromissos: p.compromissos !== false, casa: p.casa !== false, cartao: p.cartao !== false, resumo: p.resumo !== false, valores: p.mostrar_valores !== false } as PreferenciasDeAviso]))
     },
 
     async reservar(envios: Envio[]) {
@@ -86,8 +88,12 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
     },
 
     async apagarEnviosAntes(dia) {
-      const { error } = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${dia}T00:00:00Z`)
+      // As chaves de cartão ("uma vez por fatura") ficam guardadas por mais tempo que as outras: só saem depois de DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO.
+      const { error } = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${dia}T00:00:00Z`).not('chave', 'like', `${PREFIXO_DAS_CHAVES_DE_CARTAO}%`)
       if (error && !ausente(error)) falha('limpar os avisos antigos', error)
+      const limiteDoCartao = somarDias(dia, DIAS_DE_GUARDA_DOS_ENVIOS - DIAS_DE_GUARDA_DAS_CHAVES_DE_CARTAO)
+      const cartao = await db.from('avisos_compromissos_enviados').delete().lt('enviado_em', `${limiteDoCartao}T00:00:00Z`).like('chave', `${PREFIXO_DAS_CHAVES_DE_CARTAO}%`)
+      if (cartao.error && !ausente(cartao.error)) falha('limpar os avisos de cartão antigos', cartao.error)
     },
   }
 }

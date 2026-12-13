@@ -1,5 +1,7 @@
 # Levia – passagem: avisos de Cartão e orçamento no celular (13/12/2026)
 
+**Estado (13/12):** PR 1 mesclada (#281) e migration `20261213180000_avisos_cartao_valores` **aplicada na homologação** (colunas `cartao` e `mostrar_valores`, padrão ligadas; advisors só com os avisos antigos). PR 2 (cartão e fatura) pronta para empurrar. Faltam PR 3 (orçamento) e PR 4 (tela, docs e LGPD).
+
 Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta só o teste real no celular). Aqui: o segundo grupo de avisos, **Cartão e orçamento**.
 
 ## Decisões do Célio (13/12)
@@ -31,9 +33,30 @@ Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta s
 - O aviso de contas hoje chega a quem tem assinatura e é membro da casa, **inclusive filho** (só nomes). Não mudei isso; com valor, filho segue sem valor. Se quiser, uma PR à parte tira o aviso de contas do filho.
 - O valor no aviso é o **estimado** da conta (não o real do mês).
 
+## Decisões do Célio para a PR 2 (13/12)
+- **Fatura fechou sem total:** às 8h do dia do fechamento, em aviso separado do resumo, **uma vez só** (não repete nos dias seguintes).
+- **Fatura que não confere:** no resumo das 8h, **uma vez por fatura** (no primeiro dia em que a diferença aparece; não repete se ela continuar).
+- **Conferência pendente:** no resumo das 8h **só quando o total aumenta** desde o último aviso (cair não avisa; zerar apaga a marca; subir de novo avisa).
+- **Limite do cartão em 80%:** no resumo das 8h, **uma vez por fatura**.
+- **Fatura vence amanhã e hoje:** às 8h, aviso separado; fatura paga ou sem nada a pagar nunca avisa.
+
+## O que a PR 2 entrega (sem migration)
+- **Chave `cartao`** ("Cartão e fatura") na tela Avisos no celular; só adulto vê. Sem linha guardada = ligada.
+- **Regras puras** em `lib/financas/avisos-cartao.ts`: `eventosDeCartao` usa as MESMAS regras das telas (`contextoDoCartao`, `faturaDoCartao`, `valorDaFatura`, `faturasParaConfirmar`, `limiteDoCartao`), então o aviso nunca discorda do que a pessoa vê.
+- **Serviço** `services/avisos-cartao.ts` (`montarAvisosDeCartao`) e **repo** `services/avisos-cartao-repo.ts`: lê cada casa com o cliente de serviço embrulhado em `comFiltroDeEspaco` (nada de outra casa se mistura); só lê casas em que algum adulto tem o aviso ligado no celular; uma casa com leitura falha não derruba as outras.
+- **Cron das 8h** (`avisar-contas`): os avisos separados saem por `criarAvisadorBasicoDoServidor` (sem o filtro da chave Casa e família); as frases do resumo entram em `ExtrasDoAviso.cartao` e `montarResumoDaManha` as junta ("Cartão: Nubank em 85% do limite, Conferir lançamentos (3)"). Se ler o cartão falhar, o resto do aviso sai como sempre.
+- **Não repete:** chaves `cartao:vence:<conta>:<mês>:<amanha|hoje>`, `cartao:fechou:<conta>:<mês>`, `cartao:limite:<conta>:<mês>`, `cartao:naoconfere:<conta>:<mês>` e `cartao:conf:<casa>:<N>` em `avisos_compromissos_enviados` (sem migration). A faxina de 7 dias poupa as `cartao:*`; uma segunda limpa as de mais de 120 dias.
+- **Quem recebe:** adultos da casa com "Cartão e fatura" ligada (Família os dois; Meu só o dono). Valor ("Nubank · R$ 250,00", "(R$ 250,00 de diferença)") só com "Mostrar valores"; o aviso "fechou" nunca leva valor.
+
+## Pontos para o Célio objetar (PR 2)
+- A leitura por casa carrega 3 meses de lançamentos de cada casa com aviso ligado, todo dia às 8h. Para o MVP aberto isso pode pesar; se pesar, vale um filtro (só casas com cartão) ou uma leitura mais enxuta.
+- Se a leitura dos dados do resumo (`montarExtrasDoResumo`) falhar, as frases de cartão do dia **não entram no resumo** (e as chaves já foram reservadas, então não voltam). Os avisos separados saem normalmente.
+- O lançamento escondido por "presente oculto" entra na soma da fatura do aviso (a leitura é da casa, não de uma pessoa). Só o total e a diferença aparecem, nunca o item.
+- Sem Pluggy no MVP, "fatura vence" usa o total digitado do app; sem ele, a soma lida pelo Levia (fatura fechada) ou o saldo do banco (fatura aberta).
+
 ## Falta
-- [ ] "Pode aplicar" da migration na homologação (depois do teste local/preview).
-- [ ] PRs 2, 3 e 4.
+- [x] "Pode aplicar" da migration na homologação (feito em 13/12).
+- [ ] PRs 3 e 4.
 - [ ] Teste real no celular.
 
 ## Regras (iguais)
