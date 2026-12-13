@@ -74,22 +74,17 @@ export const LISTA_INVESTIMENTOS: SecaoLista[] = [
   },
 ]
 
-// Aba Saúde: leva ao que a tela só resume. O contador da Conferência mostra o estado sem precisar abrir
-// (o dos orçamentos em alerta já aparece no card de orçamentos, por isso não se repete aqui).
-export function listaSaude({ conferir }: { conferir: number }): SecaoLista[] {
+// ⋮ da aba Saúde: leva ao que a tela só resume. O contador da Conferência mostra o estado sem precisar abrir (e a aba Saúde
+// segue com a bolinha na barra de baixo). O dos orçamentos em alerta já aparece no card de orçamentos, por isso não se repete aqui.
+export function acoesSaude({ conferir }: { conferir: number }): SecaoMenu[] {
   return [
+    ...ACOES_POR_MODULO.contas,
     {
       titulo: 'Acompanhar',
       itens: [
-        {
-          rotulo: 'Orçamentos por categoria',
-          descricao: 'Todos os tetos, categoria por categoria.',
-          href: ROTAS_CONTAS.orcamentos,
-          icone: 'orcamento',
-        },
+        { rotulo: 'Orçamentos por categoria', href: ROTAS_CONTAS.orcamentos, icone: 'orcamento' },
         {
           rotulo: 'Conferir lançamentos',
-          descricao: 'Repetidos, valores estranhos e pagamentos sem par.',
           href: ROTAS_CONTAS.conferencia,
           icone: 'conferir',
           ...(conferir > 0 ? { valor: String(conferir), tom: 'atencao' as const, ponto: true } : {}),

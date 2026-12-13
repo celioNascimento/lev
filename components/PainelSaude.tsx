@@ -3,10 +3,9 @@ import { FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { AtualizarSaldosNaBarra } from '@/components/AtualizarSaldosNaBarra'
 import { EspacoNaBarra } from '@/components/EspacoNaBarra'
-import { ListaDeCards } from '@/components/ListaDeCards'
 import { ConfiguracaoSaude } from '@/components/ConfiguracaoSaude'
 import { formatarPct, formatarReais } from '@/lib/financas/formatar'
-import { listaSaude } from '@/lib/listas-contas'
+import { acoesSaude } from '@/lib/listas-contas'
 import type { Saude } from '@/lib/financas/saude'
 
 // `conferir`: quantos pontos a Conferência encontrou (a lista em si mora em /contas/conferencia).
@@ -47,6 +46,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
       <CabecalhoModulo
         rotulo="Saúde financeira"
         titulo="Saúde financeira"
+        acoes={acoesSaude({ conferir })}
         espaco={<EspacoNaBarra />}
           atualizar={<AtualizarSaldosNaBarra />}
         painel={{
@@ -169,7 +169,6 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
           </div>
         </section>
 
-        <ListaDeCards secoes={listaSaude({ conferir })} />
 
         <p className="px-1 text-sm text-zinc-600">Estas leituras usam referências comuns de educação financeira e os seus dados. Não substituem a orientação de um profissional.</p>
       </main>

@@ -1,5 +1,6 @@
 import { ROTAS_CONFIG } from './configuracoes'
 import { FERRAMENTAS } from './ferramentas'
+import type { TomLista } from './lista-padrao'
 
 // Os dois menus do cabeçalho dos módulos. Só dados, sem React: o componente desenha e os testes conferem os caminhos.
 // ☰ (esquerda) = menu do Levia: para onde ir. ⋮ (direita) = ações da tela, que mudam conforme o módulo.
@@ -7,7 +8,8 @@ import { FERRAMENTAS } from './ferramentas'
 export type IconeMenu = 'novo' | 'orcamento' | 'plano' | 'inicio' | 'contas' | 'projetos' | 'configuracoes' | 'seguranca' | 'senha' | 'lancar' | 'categorias' | 'bancos' | 'cartao' | 'adicionar' | 'conferir' | 'importar' | 'atualizar' | 'tag' | 'evolucao' | 'lista' | 'cofre' | 'quadro' | 'veiculo' | 'personalizar'
 
 // `href` nulo = ainda não existe (aparece apagado, com a `nota`).
-export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string }
+// `valor`, `tom` e `ponto` aparecem à direita da linha (ex.: o número de lançamentos a conferir, com o ponto de aviso).
+export type ItemMenu = { rotulo: string; href: string | null; icone: IconeMenu; nota?: string; valor?: string; tom?: TomLista; ponto?: boolean }
 export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 
 // Onde se cadastra o segundo aparelho (o menu ☰ destaca esta linha enquanto falta o segundo).
