@@ -10,6 +10,7 @@ import { listarChaves } from '@/services/chaves-muse'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
 import { limparPedidosAntigos, pedidosPendentesDoDono } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
+import { criarGastosProximosRepo } from '@/services/muse-gastos-repo'
 import type { PedidoNaTela } from '@/lib/muse/pedidos-dono'
 
 // Lê a sessão no servidor e mostra as chaves do Muse da pessoa. Só adulto com senha + código vê a lista; quem não pode vê um aviso.
@@ -25,7 +26,7 @@ export async function ChavesDoMuseServidor() {
     try {
       const repo = criarDecisoesRepo(criarClienteAdmin())
       await limparPedidosAntigos(repo, usuario.id, new Date())
-      pedidos = await pedidosPendentesDoDono(repo, usuario.id, new Date())
+      pedidos = await pedidosPendentesDoDono(repo, usuario.id, new Date(), criarGastosProximosRepo(supabase))
     } catch (e) {
       console.error('Falha ao ler os pedidos do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
     }

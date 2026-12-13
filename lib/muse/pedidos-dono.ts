@@ -2,6 +2,7 @@
 // O pedido mostra o texto INTEIRO que o Muse mandou, porque é isso que o dono vai confirmar.
 
 import type { DecisaoDoPedido } from './agenda-pedidos'
+import { AVISO_GASTO_PARECIDO } from './gasto-pedidos'
 
 export type PedidoDoDono = {
   id: string
@@ -44,6 +45,8 @@ export type PedidoNaTela = {
   validade: string
   // O que o dono precisa saber antes de tocar em Confirmar. Vazio quando não há aviso.
   aviso: string | null
+  // Destaque quando o pedido pede atenção extra antes de confirmar (hoje: gasto que parece já lançado). Nulo quando não há.
+  alerta?: string | null
   // Falso quando só dá para recusar (o compromisso do pedido de excluir já não existe).
   podeConfirmar: boolean
 }
@@ -83,7 +86,8 @@ const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 // Valor ilegível volta como "valor inválido" (nunca esconde o que o Muse mandou nem inventa um número).
 export const rotuloDoValor = (v: number | null): string => (v === null || !Number.isFinite(v) ? 'valor inválido' : REAIS.format(v).replace(/\u00a0/g, ' '))
 
-export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date): PedidoNaTela {
+// `parecidos`: quantos gastos já lançados parecem ser o mesmo do pedido de gasto (só avisa; nunca bloqueia).
+export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos = 0): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
   if (p.acao === 'conta') {
     return {
@@ -111,6 +115,7 @@ export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto |
       detalhe: `${rotuloDoValor(p.valor)} · ${categoria}${p.nota ? ` · ${p.nota}` : ''}`,
       validade,
       aviso: AVISO_GASTO,
+      alerta: parecidos > 0 ? AVISO_GASTO_PARECIDO : null,
       podeConfirmar: true,
     }
   }

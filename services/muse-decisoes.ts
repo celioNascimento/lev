@@ -1,9 +1,12 @@
 import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
 import { entradaDaConta, pedidoDeContaGuardado } from '@/lib/muse/conta-pedidos'
+import { DIAS_DE_FOLGA_DA_DUPLICIDADE, contarGastosParecidos, entradaDoGasto, pedidoDeGastoGuardado, type GastoExistente } from '@/lib/muse/gasto-pedidos'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
+import { somarDias } from '@/lib/quadro/agenda'
 import { ehUuid } from '@/lib/widget/aparelhos'
 import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
+import { criarLancamento, type ManualRepo } from './manual'
 import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
 import { semAviso, type Avisar } from './quadro-avisos'
 
@@ -26,6 +29,12 @@ export interface DecisoesRepo {
   compromisso(casaId: string, id: string): Promise<CompromissoVisto | null>
 }
 
+// Gastos já lançados perto de uma data (manuais e de extrato), só para o aviso "Parece já lançado". Lê com a sessão do DONO (RLS), então o que
+// está escondido dele (presente oculto) nunca entra na conta. Falha de leitura = sem aviso (nunca derruba a tela).
+export interface GastosProximosRepo {
+  proximos(casaId: string, de: string, ate: string): Promise<GastoExistente[]>
+}
+
 export type QuemDecide = { userId: string; papel: 'adulto' | 'filho' | 'quadro' | null; nivel: 'aal1' | 'aal2' | null; agora: Date }
 export type RespostaDeDecisao = { ok: true } | { ok: false; erro: string }
 
@@ -35,7 +44,6 @@ export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça ao Muse para propo
 export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
-export const ERRO_DECISAO_GASTO_EM_BREVE = 'Ainda não dá para confirmar um gasto proposto pelo Muse. Recuse este pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
@@ -45,19 +53,30 @@ export async function limparPedidosAntigos(repo: DecisoesRepo, userId: string, a
 }
 
 // Os pedidos pendentes já com o texto da tela. Para pedido de excluir, lê o compromisso (falha de leitura vira "não existe").
-export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string, agora: Date): Promise<PedidoNaTela[]> {
+export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string, agora: Date, gastos?: GastosProximosRepo): Promise<PedidoNaTela[]> {
   const pedidos = await repo.pendentes(userId, agora)
   return Promise.all(
     pedidos.map(async (p) => {
       const compromisso = p.acao === 'excluir' && p.compromissoId ? await repo.compromisso(p.casaId, p.compromissoId).catch(() => null) : null
-      return descreverPedido(p, compromisso, agora)
+      return descreverPedido(p, compromisso, agora, await gastosParecidosDoPedido(gastos, p))
     }),
   )
 }
 
-export async function listarPedidosDoMuse(repo: DecisoesRepo, q: QuemDecide): Promise<{ ok: true; pedidos: PedidoNaTela[] } | { ok: false; erro: string }> {
+// Quantos gastos já lançados parecem ser o mesmo do pedido (mesmo valor, até 3 dias de diferença). Só avisa; nunca bloqueia.
+async function gastosParecidosDoPedido(gastos: GastosProximosRepo | undefined, p: PedidoDoDono): Promise<number> {
+  if (!gastos || p.acao !== 'gasto' || !p.dia || p.valor === null) return 0
+  try {
+    const existentes = await gastos.proximos(p.casaId, somarDias(p.dia, -DIAS_DE_FOLGA_DA_DUPLICIDADE), somarDias(p.dia, DIAS_DE_FOLGA_DA_DUPLICIDADE))
+    return contarGastosParecidos({ valor: p.valor, data: p.dia }, existentes)
+  } catch {
+    return 0
+  }
+}
+
+export async function listarPedidosDoMuse(repo: DecisoesRepo, q: QuemDecide, gastos?: GastosProximosRepo): Promise<{ ok: true; pedidos: PedidoNaTela[] } | { ok: false; erro: string }> {
   if (!podeGerirChaves(q)) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
-  return { ok: true, pedidos: await pedidosPendentesDoDono(repo, q.userId, q.agora) }
+  return { ok: true, pedidos: await pedidosPendentesDoDono(repo, q.userId, q.agora, gastos) }
 }
 
 // Carrega o pedido e confere quem decide. Devolve o pedido ou a resposta de recusa.
@@ -84,7 +103,8 @@ export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id:
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
 // `avisar`: os convidados do compromisso criado são avisados na hora (decisão do Célio, 13/12), como num convite criado no app; por padrão ninguém.
 // `contas` é o repositório de contas a pagar da FAMÍLIA, com a sessão do dono: o pedido de conta vira conta avulsa pelo mesmo serviço do app.
-export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso): Promise<RespostaDeDecisao> {
+// `manual` é o repositório de lançamentos manuais da FAMÍLIA, com a sessão do dono: o pedido de gasto vira gasto manual (em dinheiro/débito) pelo mesmo serviço do app.
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, manual: ManualRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso): Promise<RespostaDeDecisao> {
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
@@ -99,8 +119,18 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
     executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar)
   } else if (p.acao === 'gasto') {
-    // A confirmação do gasto chega na PR 3 (docs/passagem-muse-gasto.md). Até lá o pedido só pode ser recusado, para nada ser criado pela metade.
-    return { ok: false, erro: ERRO_DECISAO_GASTO_EM_BREVE }
+    const v = pedidoDeGastoGuardado(p, hoje)
+    if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
+    // O gasto só é criado na casa do pedido, e só se a sessão do dono enxerga essa mesma casa.
+    const casaDosGastos = await manual.obterCasaId()
+    if (!casaDosGastos) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+    if (casaDosGastos !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+    // A conta manual de dinheiro/débito é a mesma que o app usa para o gasto em dinheiro (a primeira; se não há nenhuma, nasce "Dinheiro").
+    executar = async () => {
+      const contaId = await contas.contaDinheiro(casaDosGastos, null)
+      const g = entradaDoGasto(v.valor)
+      return criarLancamento(manual, { contaId, descricao: g.descricao, valor: g.valor, tipo: g.tipo, data: g.data, grupo: g.grupo, sub: g.sub, nota: g.nota }, hoje)
+    }
   } else if (p.acao === 'conta') {
     const v = pedidoDeContaGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }

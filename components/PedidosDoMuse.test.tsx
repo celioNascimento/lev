@@ -16,6 +16,25 @@ const pedido = (o: Partial<PedidoNaTela> = {}): PedidoNaTela => ({
 
 beforeEach(() => refresh.mockReset())
 
+describe('PedidosDoMuse — gasto', () => {
+  const gasto = (o: Partial<PedidoNaTela> = {}) => pedido({ id: 'g1', acao: 'gasto', rotulo: 'Lançar gasto', titulo: 'Pipoca no cinema', quando: 'Sex 11/12', local: null, detalhe: 'R$ 42,90 · Lazer › Cinema', aviso: 'Entra como gasto manual da família, em dinheiro ou débito.', alerta: null, ...o })
+  it('mostra descrição, valor e categoria e confirma como os outros', async () => {
+    const a = acoes()
+    render(<PedidosDoMuse pedidos={[gasto()]} acoes={a} />)
+    expect(screen.getByText('Pipoca no cinema')).toBeTruthy()
+    expect(screen.getByText('R$ 42,90 · Lazer › Cinema')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar: Pipoca no cinema' }))
+    await waitFor(() => expect(a.confirmar).toHaveBeenCalledWith('g1'))
+  })
+  it('destaca o alerta de gasto parecido sem esconder o botão Confirmar', () => {
+    render(<PedidosDoMuse pedidos={[gasto({ alerta: 'Parece já lançado: há um gasto de mesmo valor em data próxima. Confira antes de confirmar.' })]} acoes={acoes()} />)
+    expect(screen.getByRole('status').textContent).toMatch(/Parece já lançado/)
+    expect(screen.getByRole('button', { name: 'Confirmar: Pipoca no cinema' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Recusar: Pipoca no cinema' })).toBeTruthy()
+  })
+})
+
 describe('PedidosDoMuse — conta', () => {
   it('mostra valor e categoria do pedido de conta e confirma como os outros', async () => {
     const a = acoes()

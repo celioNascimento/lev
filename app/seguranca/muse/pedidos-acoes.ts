@@ -9,6 +9,7 @@ import { criarClienteServidor } from '@/lib/supabase/server'
 import type { Avisar } from '@/services/quadro-avisos'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
 import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
+import { criarManualRepo } from '@/services/manual-repo'
 import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
@@ -46,8 +47,8 @@ export async function confirmarPedidoAcao(id: unknown): Promise<RespostaDeDecisa
     if (!q) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
     const db = await criarClienteServidor()
     const admin = criarClienteAdmin()
-    // O Muse só enxerga a casa Família, então a conta nasce sempre no espaço "familia", seja qual for o seletor do app.
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin))
+    // O Muse só enxerga a casa Família, então a conta e o gasto nascem sempre no espaço "familia", seja qual for o seletor do app.
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin))
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {
