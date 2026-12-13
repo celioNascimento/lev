@@ -227,14 +227,30 @@ describe('enviarAvisosDeContas com valores', () => {
   }
   const extras = (valoresDesligados: string[] = []) => ({ itens: new Map(), contasDesligadas: new Set<string>(), valoresDesligados: new Set(valoresDesligados) })
 
-  it('adulto com a chave ligada recebe o valor; quem desligou, não; filho nunca', async () => {
+  it('adulto com a chave ligada recebe o valor; quem desligou, só os nomes; filho não recebe o aviso de contas', async () => {
     const { enviadas, enviar } = coletar()
     await enviarAvisosDeContas(comTodos(), enviar, '2026-12-10', extras(['gih']))
     expect(enviadas).toEqual([
       ['celio', 'Vencem hoje: Academia R$ 100,00, Luz R$ 100,00'],
       ['gih', 'Vence hoje: Luz'],
-      ['leo', 'Vence hoje: Luz'],
     ])
+  })
+
+  it('filho e tablet da casa nunca recebem o aviso de contas', async () => {
+    const { enviadas, enviar } = coletar()
+    const membros = [{ userId: 'gih', casaId: 'familia', papel: 'adulto' as const }, { userId: 'leo', casaId: 'familia', papel: 'filho' as const }, { userId: 'tab', casaId: 'familia', papel: 'quadro' as const }]
+    const repo = repoFalso({ membros: async () => membros, assinaturas: async () => [cel('g1', 'gih'), cel('l1', 'leo'), cel('t1', 'tab')] })
+    const r = await enviarAvisosDeContas(repo, enviar, '2026-12-10', extras())
+    expect(enviadas.map(([u]) => u)).toEqual(['gih'])
+    expect(r.pessoas).toBe(1)
+  })
+
+  it('adulto numa casa e filho em outra recebe só as contas da casa onde é adulto', async () => {
+    const { enviadas, enviar } = coletar()
+    const membros = [{ userId: 'x', casaId: 'familia', papel: 'adulto' as const }, { userId: 'x', casaId: 'outra', papel: 'filho' as const }]
+    const repo = repoFalso({ membros: async () => membros, assinaturas: async () => [cel('x1', 'x')] })
+    await enviarAvisosDeContas(repo, enviar, '2026-12-10', extras())
+    expect(enviadas).toHaveLength(1)
   })
 
   it('sem as preferências lidas (sem extras), nenhum aviso leva valor', async () => {

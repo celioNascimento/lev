@@ -1,6 +1,6 @@
 # Levia – passagem: avisos de Cartão e orçamento no celular (13/12/2026)
 
-**Estado (13/12):** PR 1 mesclada (#281) e migration `20261213180000_avisos_cartao_valores` **aplicada na homologação** (colunas `cartao` e `mostrar_valores`, padrão ligadas; advisors só com os avisos antigos). PR 2 (cartão e fatura) mesclada (#282). PR 3 (orçamento) empurrada, sem migration. Falta a PR 4 (tela, docs e LGPD).
+**Estado (13/12):** PR 1 mesclada (#281) e migration `20261213180000_avisos_cartao_valores` **aplicada na homologação** (colunas `cartao` e `mostrar_valores`, padrão ligadas; advisors só com os avisos antigos). PR 2 (cartão e fatura) mesclada (#282). PR 3 (orçamento) mesclada (#283). PR 4 (tela, ajustes e docs) empurrada, sem migration. Falta o teste real no celular das PRs 1 a 4.
 
 Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta só o teste real no celular). Aqui: o segundo grupo de avisos, **Cartão e orçamento**.
 
@@ -75,10 +75,29 @@ Continua `passagem-avisos-casa-familia.md` (grupo Casa e família feito; falta s
 - Cada conferência na hora lê 3 meses de lançamentos da casa. Em lançamento em sequência isso se repete; se pesar, vale um intervalo mínimo entre conferências.
 - Se a leitura falhar, nada é reservado, então o aviso sai na próxima conferência.
 
+## Decisões do Célio para a PR 4 (13/12)
+- **Intervalo mínimo entre conferências de estouro:** 2 minutos, com uma conferência agendada no fim da janela (delegou a escolha: "melhor opção"). Vários gastos lançados em sequência geram uma leitura só, que já pega todos.
+- **Aviso de contas a pagar:** filho e tablet **nunca** recebem (nem só com os nomes). Quem é adulto numa casa e filho em outra recebe só as contas da casa onde é adulto. Papel desconhecido segue como antes (recebe, sem valor).
+- **Estouro na hora também** depois de corrigir a categoria, dividir ou desfazer a divisão e mover o gasto de mês (escolher mês do gasto e voltar ao padrão). Apagar lançamento nunca estoura.
+- **Tela de Avisos:** só os grupos que existem (Contas e agenda, Casa e família, Cartão e orçamento, Valores nos avisos), com texto explicando cada chave e um exemplo do aviso (texto fixo montado pelas mesmas funções do aviso real) que muda com "Mostrar valores". Vencimentos e Muse e sistema entram quando existirem. Recomendação do Claude, aceita por ele ("qual a melhor opção?").
+- **Próximo grupo de avisos:** Vencimentos (IPVA, licenciamento, seguro e CNH).
+
+## O que a PR 4 entrega (sem migration)
+- **Janela de 2 minutos** (`avisarEstourosDepoisDaJanela` em `services/avisos-orcamento.ts`): a primeira chamada da janela reserva a vaga em `avisos_compromissos_enviados` (chave `janela:orc:<casa>:<número da janela>`, para o adulto de menor posição da casa), espera a janela acabar (+1 s) e confere uma vez; as outras chamadas da janela saem sem fazer nada. A leitura depois da sincronização dos bancos ("Atualizar agora") não usa janela (já é um lote). O dia é lido depois da espera.
+- **Gatilhos novos:** `corrigirCategoriaAcao`, `dividirLancamentoAcao`/`desfazerDivisaoAcao`, `escolherMesGastoAcao` e `desfazerMesGastoAcao` chamam `avisarOrcamentoDepois()` depois de gravar.
+- **Filho sem aviso de contas** em `services/push.ts` (`casasDeContas`).
+- **Tela:** `components/ChavesDeAviso.tsx` em grupos, com descrições novas e `ExemploDoAviso`; `AvisoNoCelular` deixa de dizer "sem valores na tela bloqueada" (agora depende de "Mostrar valores").
+- **LGPD:** inventário com as chaves `cartao:orc:*` e `janela:orc:*`.
+
+## Pontos para o Célio objetar (PR 4)
+- **Espera dentro do servidor:** a primeira chamada de cada janela fica até ~2 min rodando em segundo plano (`after`) na Vercel. Depende do tempo máximo da função (plano Pro cobre). O aviso de estouro pode atrasar até 2 min.
+- **"Tudo":** com o seletor em "Tudo" a casa do pedido pode não ser conhecida; nesse caso a conferência na hora não roda e o estouro sai às 8h.
+- **Texto legal:** a política de privacidade ainda diz que os avisos levam "apenas o mínimo necessário"; com "Mostrar valores" ligado o valor vai pelo FCM. Vale revisar com o advogado (não mexi no texto legal).
+
 ## Falta
 - [x] "Pode aplicar" da migration na homologação (feito em 13/12).
 - [x] PR 3 (orçamento) empurrada.
-- [ ] PR 4 (tela, docs e LGPD: inventário com as chaves `cartao:orc:*`).
+- [x] PR 4 (tela, ajustes e docs) empurrada.
 - [ ] Teste real no celular.
 
 ## Regras (iguais)

@@ -20,6 +20,27 @@ describe('ChavesDeAviso', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(2)
   })
 
+  it('agrupa as chaves por assunto e some o grupo que o papel não tem', () => {
+    const { rerender } = render(<ChavesDeAviso inicial={ligadas} chaves={['contas', 'compromissos', 'casa', 'cartao', 'resumo', 'valores']} salvar={vi.fn()} />)
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Contas e agenda', 'Casa e família', 'Cartão e orçamento', 'Valores nos avisos'])
+    rerender(<ChavesDeAviso inicial={ligadas} chaves={['compromissos', 'casa', 'resumo']} salvar={vi.fn()} />)
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Contas e agenda', 'Casa e família'])
+  })
+
+  it('o exemplo do aviso segue a chave "Mostrar valores"', async () => {
+    render(<ChavesDeAviso inicial={ligadas} chaves={['contas', 'cartao', 'valores']} salvar={vi.fn(async () => ({ ok: true as const }))} />)
+    expect(screen.getByLabelText('Exemplo de aviso').textContent).toContain('Exemplo com valores')
+    expect(screen.getByLabelText('Exemplo de aviso').textContent).toContain('Mercado: R$ 820,00 de R$ 800,00')
+    await userEvent.click(screen.getByRole('switch', { name: 'Aviso: Mostrar valores' }))
+    await waitFor(() => expect(screen.getByLabelText('Exemplo de aviso').textContent).toContain('Exemplo sem valores'))
+    expect(screen.getByLabelText('Exemplo de aviso').textContent).not.toContain('R$')
+  })
+
+  it('filho não vê o exemplo (não tem "Mostrar valores")', () => {
+    render(<ChavesDeAviso inicial={ligadas} chaves={['compromissos', 'casa', 'resumo']} salvar={vi.fn()} />)
+    expect(screen.queryByLabelText('Exemplo de aviso')).toBeNull()
+  })
+
   it('sem nenhuma chave (tablet), não mostra nada', () => {
     const { container } = render(<ChavesDeAviso inicial={ligadas} chaves={[]} salvar={vi.fn()} />)
     expect(container.innerHTML).toBe('')

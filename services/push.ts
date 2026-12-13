@@ -45,8 +45,13 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   if (itens.length === 0 && (extras?.itens.size ?? 0) === 0 && !haCasa && !haCartao) return vazio
 
   const [membros, assinaturas] = await Promise.all([repo.membros(), repo.assinaturas()])
-  const casasDe = new Map<string, string[]>()
-  for (const m of membros) casasDe.set(m.userId, [...(casasDe.get(m.userId) ?? []), m.casaId])
+  // Contas a pagar são assunto de adulto (decisão de 13/12): filho e tablet nunca recebem o aviso de contas, nem só com os nomes.
+  // Papel desconhecido (ausente) segue como sempre: recebe, mas sem valor.
+  const casasDeContas = new Map<string, string[]>()
+  for (const m of membros) {
+    if (m.papel === 'filho' || m.papel === 'quadro') continue
+    casasDeContas.set(m.userId, [...(casasDeContas.get(m.userId) ?? []), m.casaId])
+  }
   // Valor só para quem é adulto em TODAS as casas em que está (filho e tablet nunca recebem valor).
   const naoAdultos = new Set(membros.filter((m) => m.papel !== 'adulto').map((m) => m.userId))
   const celularesDe = new Map<string, Assinatura[]>()
@@ -57,7 +62,7 @@ export async function enviarAvisosDeContas(repo: AvisosRepo, enviar: Enviar, hoj
   for (const [userId, celulares] of celularesDe) {
     const doDia = extras?.itens.get(userId) ?? []
     const comValor = extras !== undefined && !naoAdultos.has(userId) && !extras.valoresDesligados.has(userId)
-    const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDe.get(userId) ?? []), comValor)
+    const contasDela = extras?.contasDesligadas.has(userId) ? null : montarAviso(itensDaPessoa(itens, casasDeContas.get(userId) ?? []), comValor)
     const aviso = montarResumoDaManha(doDia, contasDela, extras?.casa?.get(userId) ?? null, extras?.cartao?.get(userId) ?? [])
     if (!aviso) continue
     relatorio.pessoas += 1

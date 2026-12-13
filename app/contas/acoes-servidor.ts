@@ -62,11 +62,15 @@ async function repo() {
   return criarPersonalizacaoRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido())
 }
 
-async function executar(f: (r: NonNullable<Awaited<ReturnType<typeof repo>>>) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+async function executar(f: (r: NonNullable<Awaited<ReturnType<typeof repo>>>) => Promise<p.RespostaAcao>, { gravaGasto = false }: { gravaGasto?: boolean } = {}): Promise<p.RespostaAcao> {
   const r = await repo()
   if (!r) return NEGADO
   const resposta = await f(r)
-  if (resposta.ok) revalidatePath('/contas', 'layout')
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    // Trocar a categoria de um gasto pode estourar um orçamento: confere em segundo plano.
+    if (gravaGasto) await avisarOrcamentoDepois()
+  }
   return resposta
 }
 
@@ -84,7 +88,7 @@ export async function corrigirCategoriaAcao(e: p.EntradaCorrecao) {
     const recusa = await recusarOculta(e.transacaoId)
     if (recusa) return recusa
   }
-  return executar((r) => p.corrigirCategoria(r, e))
+  return executar((r) => p.corrigirCategoria(r, e), { gravaGasto: true })
 }
 
 export async function corrigirCategoriaRendaAcao(e: p.EntradaCorrecaoRenda) {
@@ -100,7 +104,11 @@ async function executarDivisao(f: (r: dv.DivisoesRepo) => Promise<p.RespostaAcao
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const resposta = await f(criarDivisoesRepo(await criarClienteDoEspaco(), criarClienteAdmin()))
-  if (resposta.ok) revalidatePath('/contas', 'layout')
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    // Dividir ou desfazer a divisão muda o gasto de cada categoria: confere o orçamento em segundo plano.
+    await avisarOrcamentoDepois()
+  }
   return resposta
 }
 
@@ -284,11 +292,15 @@ export async function desfazerInternaAcao(e: { transacaoId: unknown }) {
 }
 
 // Escolhas do caixa: entrada que vale como renda e mês da fatura paga.
-async function executarCaixa(f: (r: caixa.CaixaRepo) => Promise<p.RespostaAcao>): Promise<p.RespostaAcao> {
+async function executarCaixa(f: (r: caixa.CaixaRepo) => Promise<p.RespostaAcao>, { gravaGasto = false }: { gravaGasto?: boolean } = {}): Promise<p.RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const resposta = await f(criarCaixaRepo(await criarClienteDoEspaco(), criarClienteAdmin(), await lerEspacoDoPedido()))
-  if (resposta.ok) revalidatePath('/contas', 'layout')
+  if (resposta.ok) {
+    revalidatePath('/contas', 'layout')
+    // Mover um gasto de mês (ou voltar ao mês padrão) muda o gasto do mês atual: confere o orçamento em segundo plano.
+    if (gravaGasto) await avisarOrcamentoDepois()
+  }
   return resposta
 }
 
@@ -300,11 +312,11 @@ export async function escolherMesFaturaAcao(e: { transacaoId: unknown; mes: unkn
 export async function escolherMesGastoAcao(e: { transacaoId: unknown; mes: unknown }) {
   const recusa = await recusarOculta(e.transacaoId)
   if (recusa) return recusa
-  return executarCaixa((r) => caixa.escolherMesGasto(r, e))
+  return executarCaixa((r) => caixa.escolherMesGasto(r, e), { gravaGasto: true })
 }
 
 export async function desfazerMesGastoAcao(e: { transacaoId: unknown }) {
-  return executarCaixa((r) => caixa.desfazerMesGasto(r, e))
+  return executarCaixa((r) => caixa.desfazerMesGasto(r, e), { gravaGasto: true })
 }
 
 // Fatura exata: total digitado do app por mês e a fatura de cada compra do cartão.
