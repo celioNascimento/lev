@@ -105,17 +105,18 @@ describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras
     orcamentos: Object.fromEntries(seteGrupos.map((grupo) => [grupo, 100])),
   }
 
-  it('mostra só os 5 orçamentos com maior % usada e leva aos demais por "Ver todos"', () => {
+  it('mostra só os 3 orçamentos com maior % usada e leva aos demais por "Ver todos"', () => {
     render(<PainelSaude saude={avaliarSaude(muitos)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
-    // G (700%) ... C (300%) aparecem; B e A ficam de fora
-    for (const g of ['G', 'F', 'E', 'D', 'C']) expect(screen.getByText(g)).toBeTruthy()
+    // G (700%), F e E aparecem; D, C, B e A ficam de fora
+    for (const g of ['G', 'F', 'E']) expect(screen.getByText(g)).toBeTruthy()
+    expect(screen.queryByText('D')).toBeNull()
     expect(screen.queryByText('B')).toBeNull()
     expect(screen.queryByText('A')).toBeNull()
     const link = screen.getByRole('link', { name: /Ver todos os orçamentos \(7\)/ })
     expect(link.getAttribute('href')).toBe('/contas/orcamentos')
     expect(screen.getByText('7 em alerta')).toBeTruthy()
   })
-  it('com 5 ou menos, não mostra "Ver todos"; sem alerta, diz que está tudo certo', () => {
+  it('com 3 ou menos, não mostra "Ver todos"; sem alerta, diz que está tudo certo', () => {
     const calmo = avaliarSaude({ ...entrada, gastosPorGrupo: [{ grupo: 'Mercado', total: 100 }], orcamentos: { Mercado: 1000 } })
     render(<PainelSaude saude={calmo} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.queryByRole('link', { name: /Ver todos os orçamentos/ })).toBeNull()
@@ -136,6 +137,16 @@ describe('Saúde reorganizada (alertas primeiro, ritmo compacto, outras leituras
     render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
     expect(screen.getByText(/Projeção do fim do mês/)).toBeTruthy()
     expect(screen.queryByText(/No ritmo atual, o mês fecha em/)).toBeNull()
+  })
+  it('o ritmo não repete o gasto nem o % da renda que o topo já mostra', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
+    expect(screen.queryByText(/da renda\. Projeção/)).toBeNull()
+  })
+  it('o peso do cartão não repete o valor da fatura (já está na aba Cartão), só as parcelas futuras', () => {
+    render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={0} mesAtual="2026-11" conferir={0} />)
+    expect(screen.getByText(/parte da renda mensal que a fatura atual ocupa/)).toBeTruthy()
+    expect(screen.queryByText(/3\.400,00/)).toBeNull()
+    expect(screen.getByText(/600,00 em parcelas futuras/)).toBeTruthy()
   })
   it('a explicação longa da reserva fica atrás de "Saiba mais"', () => {
     render(<PainelSaude saude={avaliarSaude(entrada)} renda={8000} investido={12000} mesAtual="2026-11" conferir={0} />)

@@ -13,7 +13,7 @@ import type { Saude } from '@/lib/financas/saude'
 type Props = { saude: Saude; renda: number | null; investido: number; mesAtual: string; conferir: number }
 
 // Quantos orçamentos aparecem na Saúde; o resto fica na tela Orçamentos (link "Ver todos").
-const LIMITE_ORCAMENTOS = 5
+const LIMITE_ORCAMENTOS = 3
 
 const SITUACAO = {
   tranquilo: { rotulo: 'Tranquilo', classe: 'text-lev-verde' },
@@ -128,7 +128,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
               <div className="absolute -top-1 h-5 w-0.5 bg-lev-ouro" style={{ left: `${Math.min(99.5, g.projecaoPct)}%` }} />
             </div>
             <p className="mt-2 text-sm text-zinc-600">
-              {formatarPct(g.pct)} da renda. Projeção do fim do mês (linha dourada): <span className="tabular-nums">{formatarReais(g.projecao)}</span> ({formatarPct(g.projecaoPct)}).
+              Projeção do fim do mês (linha dourada): <span className="tabular-nums">{formatarReais(g.projecao)}</span> ({formatarPct(g.projecaoPct)}).
             </p>
           </section>
         )}
@@ -165,7 +165,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
                   <strong className="whitespace-nowrap text-xl tabular-nums text-zinc-900">{formatarPct(saude.cartao.pctRenda)}</strong>
                 </div>
                 <p className="mt-1 text-sm text-zinc-600">
-                  A fatura atual de {formatarReais(saude.cartao.fatura)} é essa parte da renda mensal.
+                  É a parte da renda mensal que a fatura atual ocupa.
                   {saude.cartao.parcelasFuturas > 0 && ` Há ainda ${formatarReais(saude.cartao.parcelasFuturas)} em parcelas futuras conhecidas.`}
                 </p>
               </div>
