@@ -7,7 +7,7 @@ import type { LancamentoManual } from '@/services/financas-repo'
 
 type Props = { contasParaLancar: ContaParaLancar[]; contasManuais: ContaManual[]; lancamentos: LancamentoManual[]; grupos: string[]; hoje: string; contaDaSaida?: DadosDaSaida }
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelLancamento({ contasParaLancar, contasManuais, lancamentos, grupos, hoje, contaDaSaida }: Props) {
   return (

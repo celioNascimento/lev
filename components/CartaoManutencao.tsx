@@ -8,7 +8,7 @@ import { useAlternar } from '@/hooks/useAlternar'
 import type { CompraLivre } from '@/lib/veiculos/gastos'
 import type { ManutencaoDaTela } from '@/lib/veiculos/manutencao-tela'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 const botaoCheio = 'min-h-11 rounded-full bg-lev-azul px-4 text-base font-semibold text-white'
 const botaoTexto = 'min-h-11 rounded-full px-3 text-base font-semibold text-lev-destaque'
 

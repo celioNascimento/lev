@@ -10,7 +10,7 @@ import { separarVeiculos, type Veiculo } from '@/lib/veiculos/tipos'
 
 export type VeiculoNaLista = { veiculo: Veiculo; atencao?: number }
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Lista de veículos da casa (os arquivados ficam recolhidos) e o botão para cadastrar um novo. Só desenha; os dados vêm prontos.
 export function PainelVeiculos({ veiculos, abrirNovo = false, cnh = null, mostrarCnh = false }: { veiculos: VeiculoNaLista[]; abrirNovo?: boolean; cnh?: VencimentoVisto | null; mostrarCnh?: boolean }) {

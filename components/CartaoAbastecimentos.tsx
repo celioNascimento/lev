@@ -7,7 +7,7 @@ import { ordenarAbastecimentos } from '@/lib/veiculos/consumo'
 import type { CompraLivre } from '@/lib/veiculos/gastos'
 import type { Abastecimento } from '@/lib/veiculos/km'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Abastecimentos do veículo: botão para registrar, formulário que abre ao tocar e a lista (mais novo primeiro), com editar e apagar.
 export function CartaoAbastecimentos({ veiculoId, abastecimentos, eletrico, hoje, compras = [], inicialAberto = false }: { veiculoId: string; abastecimentos: Abastecimento[]; eletrico: boolean; hoje: string; compras?: CompraLivre[]; inicialAberto?: boolean }) {

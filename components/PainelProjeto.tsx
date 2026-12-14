@@ -12,7 +12,7 @@ import { montarPlano } from '@/lib/projetos/plano'
 import type { OpcaoProjeto } from '@/services/projetos-repo'
 import { ROTULO_STATUS, ROTULO_TIPO, type NotaMes, type Projeto } from '@/lib/projetos/tipos'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Tela de um projeto: orçamento previsto (um cartão por item, com os meses) e, no fim, as configurações. Só desenha.
 export type GastosDaTela = { opcao: OpcaoProjeto; dados: Gastos; comparativo: PrevistoXGasto; avulsas: CompraAvulsa[] }

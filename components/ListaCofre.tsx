@@ -34,7 +34,7 @@ export function ListaCofre({ itens, abrir, copiarSenha, copiado, familiaId = nul
         </div>
       )}
       {itens.length === 0 ? (
-        <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 ring-1 ring-zinc-200">Nada guardado aqui ainda. Toque em “Novo item” para guardar a primeira senha.</p>
+        <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">Nada guardado aqui ainda. Toque em “Novo item” para guardar a primeira senha.</p>
       ) : visiveis.length === 0 ? (
         <p className="text-base text-zinc-600">Nada encontrado.</p>
       ) : (

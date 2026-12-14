@@ -21,7 +21,7 @@ export function CartaoEmAndamento({ dados }: { dados: Dados }) {
   )
 
   return (
-    <section aria-label="Cartão em andamento" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Cartão em andamento" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-medium text-zinc-900">Cartão: o que está sendo gasto</h2>
         <p className="shrink-0 text-xl font-medium tabular-nums text-zinc-900">{formatarReais(dados.total)}</p>

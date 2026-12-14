@@ -27,8 +27,8 @@ export function ListaContas({ contas, mes, total }: Props) {
         <ul className="mt-2 flex flex-col">
           {lista.map((c) => (
             <li key={c.id} className="flex items-center gap-1">
-              <Link href={`/contas/extrato?conta=${c.id}&mes=${mes}`} aria-label={`Ver extrato de ${c.nome}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2">
-                <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full text-base font-semibold ${corDaConta(c.nome)}`}>
+              <Link href={`/contas/extrato?conta=${c.id}&mes=${mes}`} aria-label={`Ver extrato de ${c.nome}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5">
+                <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full text-base font-semibold ${corDaConta(c.nome)}`}>
                   {inicialDaConta(c.nome)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-base text-zinc-900">
@@ -42,7 +42,7 @@ export function ListaContas({ contas, mes, total }: Props) {
           ))}
         </ul>
       )}
-      <div className="mt-2 flex items-center justify-between rounded-xl bg-zinc-100 px-4 py-3">
+      <div className="mt-2 flex items-center justify-between rounded-xl bg-zinc-100 px-4 py-2.5">
         <span className="text-base font-medium text-zinc-900">Total</span>
         <span className={`text-base font-semibold tabular-nums ${total < 0 ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{formatarReais(total)}</span>
       </div>

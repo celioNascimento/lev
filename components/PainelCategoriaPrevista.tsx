@@ -14,7 +14,7 @@ export function PainelCategoriaPrevista({ origem, mesAtual }: Props) {
   const { mes, grupo, total, parcelas, totalParcelas, comprasFeitas, totalComprasFeitas, mediaConta, mediaCartao, mesesNaMedia } = origem
   const media = Math.round((mediaConta + mediaCartao) * 100) / 100
   const base = mesesNaMedia.map((m) => nomeDoMes(m).slice(0, 3)).join(', ')
-  const card = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+  const card = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
   return (
     <>
       <CabecalhoModulo

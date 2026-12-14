@@ -8,15 +8,15 @@ export function LinhaCategoria({ href, rotulo, semToque, grupo, children }: { hr
   // Com `grupo`, o círculo colorido da categoria vem à esquerda (como nos gastos do cartão); sem ele, a linha é só o texto e as barras.
   const conteudo = grupo ? (
     <span className="flex items-center gap-3">
-      <IconeCategoria grupo={grupo} tamanho={40} />
+      <IconeCategoria grupo={grupo} tamanho={36} />
       <span className="block min-w-0 flex-1">{children}</span>
     </span>
   ) : (
     children
   )
-  if (semToque) return <div className="block rounded-xl py-2">{conteudo}</div>
+  if (semToque) return <div className="block rounded-xl py-1.5">{conteudo}</div>
   return (
-    <Link href={href} aria-label={rotulo} className="block rounded-xl py-2">
+    <Link href={href} aria-label={rotulo} className="block rounded-xl py-1.5">
       {conteudo}
     </Link>
   )

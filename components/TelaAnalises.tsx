@@ -18,7 +18,7 @@ export async function TelaAnalises() {
       <>
         <CabecalhoModulo rotulo="Análises" modulo="analises" voltar={{ href: '/', rotulo: 'Início' }} />
         <main className="mx-auto mt-4 w-full max-w-2xl px-4">
-          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">As análises são só para os adultos da família.</p>
+          <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">As análises são só para os adultos da família.</p>
         </main>
       </>
     )

@@ -15,7 +15,7 @@ export function CardParesDuplicados({ pares, acoes = ACOES_CONCILIACAO }: { pare
   const ocupado = h.lendo || h.juntando || h.recusando
 
   return (
-    <section aria-label="Parece duplicado: à mão e banco" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Parece duplicado: à mão e banco" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Parece duplicado</h2>
       <p className="mt-2 text-base text-zinc-700">
         {pares.length === 1 ? 'Um gasto que você lançou à mão parece ser o mesmo que o banco trouxe.' : `${pares.length} gastos que você lançou à mão parecem ser os mesmos que o banco trouxe.`} Contando os dois, o gasto aparece em dobro.

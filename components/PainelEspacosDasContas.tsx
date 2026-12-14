@@ -3,7 +3,7 @@ import { FormEspacosDasContas, type ContaParaMover } from '@/components/FormEspa
 import { FormEspacosDosInvestimentos, type InvestimentoParaMover } from '@/components/FormEspacosDosInvestimentos'
 import { ROTAS_CONFIG } from '@/lib/configuracoes'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelEspacosDasContas({ contas = [], investimentos = [], temEspacos = true }: { contas?: ContaParaMover[]; investimentos?: InvestimentoParaMover[]; temEspacos?: boolean }) {
   return (

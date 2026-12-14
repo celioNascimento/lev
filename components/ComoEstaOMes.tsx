@@ -81,7 +81,7 @@ export function ComoEstaOMes({ dados }: { dados: BlocoDoMes }) {
           <ul className="mt-4 flex flex-col gap-3">
             {dados.grupos.map((g) => (
               <li key={g.grupo} className="flex items-center gap-3">
-                <IconeCategoria grupo={g.grupo} tamanho={44} />
+                <IconeCategoria grupo={g.grupo} tamanho={36} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-semibold">{g.grupo}</span>
                   <span className="block text-sm text-[#c4c4e6]">{g.pct}%</span>

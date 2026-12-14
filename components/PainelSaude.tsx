@@ -33,7 +33,7 @@ const RESERVA = {
   forte: 'Acima de 6 meses: reserva folgada.',
 } as const
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Props) {
   const g = saude.gastoDaRenda
@@ -92,7 +92,7 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
               <ul className="mt-3 divide-y divide-zinc-100">
                 {visiveis.map((o) => (
                   <li key={`${o.grupo}/${o.sub ?? ''}`} className="flex items-start gap-3 py-3 first:pt-0">
-                    <IconeCategoria grupo={o.grupo} tamanho={36} />
+                    <IconeCategoria grupo={o.grupo} tamanho={32} />
                     <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className={`text-base ${ESTADO_ORCAMENTO[o.estado].rotuloLinha}`}>{o.sub ? `${o.grupo} › ${o.sub}` : o.grupo}</span>

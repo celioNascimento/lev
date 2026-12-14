@@ -8,7 +8,7 @@ import { formatarReais } from '@/lib/financas/formatar'
 import { dataBR } from '@/lib/veiculos/formatar'
 
 const ACOES_REAIS: AcoesCompletar = { completar: completarAbastecimentoAcao }
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export type CompraParaCompletar = { gastoId: string; descricao: string; data: string; valor: number }
 

@@ -4,7 +4,7 @@ import { BotaoApagarTag, FormTag } from '@/components/FormTag'
 import { formatarDia, formatarPct, formatarReais } from '@/lib/financas/formatar'
 import type { CompraDaTag, ResumoDaTag, Tag } from '@/lib/financas/tags'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 type Props = { tag: Tag; resumo: ResumoDaTag; sugestoes: CompraDaTag[] }
 

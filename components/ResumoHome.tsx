@@ -44,7 +44,7 @@ export function FichasDoResumo({ ordem, saldoContas, fatura, investimentos, proj
 export function ProjetosAtivos({ projetos }: { projetos: ResumoProjetosHome | null }) {
   if (projetos === null || projetos.projetos.length === 0) return null
   return (
-    <section aria-label="Resumo dos projetos" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Resumo dos projetos" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-lg font-semibold text-zinc-900">Projetos ativos</h2>
       <p className="text-sm text-zinc-600">
         {projetos.faltaNoMes > 0 ? `Ainda deve sair ${formatarReais(projetos.faltaNoMes)} neste mês` : 'Nada a pagar dos projetos neste mês'}

@@ -9,7 +9,7 @@ import type { Projeto } from '@/lib/projetos/tipos'
 
 export type ProjetoNaLista = { projeto: Projeto; previsto: number; itens: number }
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Lista de projetos da casa (os encerrados ficam recolhidos) e o botão para criar um novo. Só desenha; os dados vêm prontos.
 export function PainelProjetos({ projetos, abrirNovo = false }: { projetos: ProjetoNaLista[]; abrirNovo?: boolean }) {

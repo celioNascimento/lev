@@ -35,11 +35,11 @@ export function PainelInvestimentos({ painel }: { painel: Dados }) {
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
         {painel.quantidade === 0 ? (
-          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">
+          <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 shadow-sm ring-1 ring-zinc-200">
             Nenhum investimento lido ainda. Eles chegam na próxima sincronização com o banco.
           </p>
         ) : (
-          <section aria-label="Por instituição" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+          <section aria-label="Por instituição" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-xl font-medium text-zinc-900">Por instituição</h2>
             <div className="mt-4">
               <RoscaProporcoes fatias={fatias} descricao={`Proporção do total por instituição: ${fatias.map((f) => `${f.rotulo} ${formatarPct(f.pct)}`).join(', ')}`} />
