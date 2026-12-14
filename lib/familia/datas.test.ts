@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   aniversariosParaAvisar,
   anosNaProxima,
+  avisarCasamento,
   avisoDoAniversario,
   descreverData,
   diasAte,
@@ -184,5 +185,14 @@ describe('descreverData', () => {
     expect(descreverData({ dia: 4, mes: 12, ano: 2025 }, HOJE)).toBe('4 de dezembro · 1 ano')
     expect(descreverData({ dia: 12, mes: 3, ano: null }, HOJE)).toBe('12 de março')
     expect(descreverData({ dia: 12, mes: 3, ano: 2018 }, null)).toBe('12 de março')
+  })
+})
+
+describe('avisarCasamento', () => {
+  it('avisa no dia, nos 7 dias antes e aos 14 e 30 dias', () => {
+    for (const f of [0, 1, 7, 14, 30]) expect(avisarCasamento(f)).toBe(true)
+  })
+  it('não avisa nos outros dias', () => {
+    for (const f of [8, 13, 15, 29, 31, 365, -1]) expect(avisarCasamento(f)).toBe(false)
   })
 })

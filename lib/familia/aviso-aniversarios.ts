@@ -2,10 +2,10 @@
 // O texto não leva idade nem nenhum dado financeiro (aparece na tela bloqueada). Decisões de 04/12:
 //  - no dia: todos da casa, menos o aniversariante (filho só recebe se ligou o aviso no próprio celular: sem assinatura, nada chega);
 //  - 7 dias antes: só adultos, com o lembrete do presente;
-//  - aniversário de casamento: só adultos, no dia e 7 dias antes.
+//  - aniversário de casamento: só adultos, no dia, nos 7 dias antes e aos 14 e 30 dias.
 
 import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
-import { avisoDoAniversario, diasAte, proximaOcorrencia, type DataDaFamilia } from '@/lib/familia/datas'
+import { avisarCasamento, avisoDoAniversario, diasAte, proximaOcorrencia, type DataDaFamilia } from '@/lib/familia/datas'
 
 export type PessoaDaCasa = { userId: string; nome: string | null; papel: 'adulto' | 'filho' | 'quadro'; data: DataDaFamilia | null }
 export type CasaParaAvisar = { casaId: string; pessoas: readonly PessoaDaCasa[]; casamento: DataDaFamilia | null }
@@ -43,7 +43,7 @@ export function montarAvisosDeAniversarios(casas: readonly CasaParaAvisar[], hoj
     }
     if (casa.casamento && adultos.length > 0) {
       const faltam = diasAte(casa.casamento, hoje)
-      if (avisoDoAniversario(faltam, 'adulto')) {
+      if (avisarCasamento(faltam)) {
         avisos.push({
           userIds: adultos,
           aviso: {
