@@ -11,6 +11,22 @@ import {
 import { validarPedidoDeConta, type CategoriasConhecidas, type PedidoDeConta } from '@/lib/muse/conta-pedidos'
 import { validarPedidoDeGasto, type PedidoDeGasto } from '@/lib/muse/gasto-pedidos'
 import { validarPedidoDePlano, type PedidoDePlano } from '@/lib/muse/plano-pedidos'
+import {
+  acharVeiculoPorApelido,
+  resolverItensDoServico,
+  resolverVencimentoDoPedido,
+  validarFormaDoPedidoDeAbastecimento,
+  validarFormaDoPedidoDeKm,
+  validarFormaDoPedidoDeServico,
+  validarFormaDoPedidoDeVencimento,
+  type ItemDoPlano,
+  type PedidoDeAbastecimento,
+  type PedidoDeKm,
+  type PedidoDeServico,
+  type PedidoDeVencimento,
+  type VencimentoDoVeiculo,
+} from '@/lib/muse/veiculo-pedidos'
+import { conferirKm, type RegistroKm } from '@/lib/veiculos/km'
 import { criadosParaOMuse, pedidoParaOMuse, type PedidoDeAgenda } from '@/lib/muse/respostas'
 import { ehUuid } from '@/lib/widget/aparelhos'
 
@@ -21,7 +37,7 @@ import { ehUuid } from '@/lib/widget/aparelhos'
 export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
 
 export type NovoPedido = ContextoDoPedido & {
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
   dados: PedidoDeCriar | null
   compromissoId: string | null
   // Só no pedido de conta (nome vai em `titulo` e o vencimento em `dia`, no banco).
@@ -30,8 +46,19 @@ export type NovoPedido = ContextoDoPedido & {
   gasto: PedidoDeGasto | null
   // Só no pedido de plano (compromisso com valor previsto).
   plano: PedidoDePlano | null
+  // Só nos pedidos de veículo: o veículo (já conferido, da casa da chave) e o pedido com o apelido OFICIAL dele.
+  veiculo: PedidoDeVeiculoParaGravar | null
   expiraEm: string
 }
+
+export type PedidoDeVeiculoParaGravar =
+  | { acao: 'km'; veiculoId: string; dados: PedidoDeKm }
+  | { acao: 'abastecimento'; veiculoId: string; dados: PedidoDeAbastecimento }
+  | { acao: 'servico'; veiculoId: string; dados: PedidoDeServico }
+  | { acao: 'vencimento'; veiculoId: string; dados: PedidoDeVencimento }
+
+// O veículo como o Muse pode pedir: só os ativos da casa Família. `combustivel` só decide a unidade (kWh no elétrico).
+export type VeiculoDoPedido = { id: string; apelido: string; combustivel: string | null; arquivado: boolean }
 export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaInicio: string | null }
 // Chamado só quando nasce um pedido NOVO (nunca para o pedido igual que já estava pendente). Roda sem esperar e nunca atrapalha a resposta.
 export type AoCriarPedido = (pedido: PedidoDeAgenda) => void
@@ -51,6 +78,14 @@ export interface PedidosRepo {
   compromissoDaCasa(casaId: string, id: string): Promise<{ origem: string | null; titulo?: string | null } | null>
   // As categorias que o Levia conhece para a casa (grupos e as regras de onde vêm as subcategorias). Só para conferir o pedido de conta.
   categoriasDaCasa(casaId: string): Promise<CategoriasConhecidas>
+  // Veículos da casa (lidos com a chave de serviço, presos à casa da chave). Só para identificar o veículo do pedido pelo apelido.
+  veiculosDaCasa(casaId: string): Promise<VeiculoDoPedido[]>
+  // Registros de km do veículo (leituras, abastecimentos e serviços), para a regra "o km só cresce".
+  registrosDeKm(casaId: string, veiculoId: string): Promise<RegistroKm[]>
+  // Itens do plano de manutenção do veículo.
+  planosDoVeiculo(casaId: string, veiculoId: string): Promise<ItemDoPlano[]>
+  // Vencimentos do veículo, com `contaAberta` (tem conta a pagar ligada e ela ainda não foi paga).
+  vencimentosDoVeiculo(casaId: string, veiculoId: string): Promise<VencimentoDoVeiculo[]>
 }
 
 export type ResultadoDoPedido =
@@ -64,11 +99,28 @@ const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
   if (p.acao === 'conta') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'conta', dados: { nome: p.titulo, valor: p.valor, vencimento: p.dia, grupo: p.grupo, sub: p.sub } } : null
   if (p.acao === 'plano') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'plano', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local, valor: p.valor, grupo: p.grupo } } : null
   if (p.acao === 'gasto') return p.titulo && p.dia && p.valor !== null ? { acao: 'gasto', dados: { descricao: p.titulo, valor: p.valor, data: p.dia, grupo: p.grupo, sub: p.sub, nota: p.nota ?? '' } } : null
+  if (p.acao === 'km') return p.apelido && p.dia && p.km != null ? { acao: 'km', dados: { apelido: p.apelido, km: p.km, data: p.dia } } : null
+  if (p.acao === 'abastecimento') {
+    return p.apelido && p.dia && p.km != null && p.quantidade != null && p.tanqueCheio != null ? { acao: 'abastecimento', dados: { apelido: p.apelido, data: p.dia, quantidade: p.quantidade, km: p.km, tanqueCheio: p.tanqueCheio, valor: p.valor } } : null
+  }
+  if (p.acao === 'servico') return p.apelido && p.dia && p.km != null && p.itens ? { acao: 'servico', dados: { apelido: p.apelido, data: p.dia, km: p.km, itens: [...p.itens], valor: p.valor } } : null
+  if (p.acao === 'vencimento') {
+    const tipo = p.tipoVencimento === 'ipva' || p.tipoVencimento === 'licenciamento' || p.tipoVencimento === 'seguro' || p.tipoVencimento === 'outro' ? p.tipoVencimento : null
+    return p.apelido && p.dia && tipo ? { acao: 'vencimento', dados: { apelido: p.apelido, tipo, nome: tipo === 'outro' ? p.titulo : null, novaData: p.dia, valor: p.valor } } : null
+  }
   return p.titulo && p.dia ? { acao: 'criar', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local } } : null
 }
 
 // Pedido igual já pendente: devolve o que existe. Senão confere os limites e cria.
-async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoComConteudo, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+const ehDeVeiculo = (p: PedidoComConteudo): p is Extract<PedidoComConteudo, { acao: 'km' | 'abastecimento' | 'servico' | 'vencimento' }> => p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento'
+
+// Pedido de veículo sem o veículo conferido é erro de programação: nunca grava um pedido solto.
+function veiculoDoPedido(_p: PedidoComConteudo, veiculoId: string | undefined): string {
+  if (!veiculoId) throw new Error('Pedido de veículo sem veículo conferido.')
+  return veiculoId
+}
+
+async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoComConteudo, agora: Date, aoCriar?: AoCriarPedido, veiculoId?: string): Promise<ResultadoDoPedido> {
   const pendentes = await repo.pendentesDaChave(ctx.chaveId, agora)
   const existentes = pendentes.flatMap((p) => {
     const c = conteudo(p)
@@ -88,6 +140,7 @@ async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoC
     conta: novo.acao === 'conta' ? novo.dados : null,
     gasto: novo.acao === 'gasto' ? novo.dados : null,
     plano: novo.acao === 'plano' ? novo.dados : null,
+    veiculo: ehDeVeiculo(novo) ? ({ acao: novo.acao, veiculoId: veiculoDoPedido(novo, veiculoId), dados: novo.dados } as PedidoDeVeiculoParaGravar) : null,
     expiraEm: expiracaoDoPedido(agora).toISOString(),
   })
   try {
@@ -123,6 +176,65 @@ export async function proporPlano(repo: PedidosRepo, ctx: ContextoDoPedido, corp
   const v = validarPedidoDePlano(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   return registrar(repo, ctx, { acao: 'plano', dados: v.valor }, agora, aoCriar)
+}
+
+// ---------- Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md) ----------
+// O Muse só conhece o apelido. Ele tem de casar com UM veículo ativo da casa da chave (a casa vem da chave, nunca do corpo). O pedido é gravado com o apelido
+// OFICIAL do veículo, para o "pedido igual" funcionar mesmo que o Muse escreva o apelido de outro jeito. Nada é gravado no veículo antes de o dono confirmar.
+
+const recusa = (detalhe: string): ResultadoDoPedido => ({ ok: false, status: 400, erro: 'pedido-invalido', detalhe })
+
+type VeiculoAchado = { ok: true; veiculo: VeiculoDoPedido } | { ok: false; resposta: ResultadoDoPedido }
+
+async function achar(repo: PedidosRepo, ctx: ContextoDoPedido, apelido: unknown): Promise<VeiculoAchado> {
+  if (typeof apelido !== 'string') return { ok: false, resposta: recusa('Informe o apelido do veículo, como em /api/muse/veiculos.') }
+  const r = acharVeiculoPorApelido(apelido, await repo.veiculosDaCasa(ctx.casaId))
+  return r.ok ? { ok: true, veiculo: r.valor } : { ok: false, resposta: recusa(r.erro) }
+}
+
+const apelidoDoCorpo = (corpo: unknown): unknown => (typeof corpo === 'object' && corpo !== null && !Array.isArray(corpo) ? (corpo as Record<string, unknown>).apelido : undefined)
+
+export async function proporKm(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const v = validarFormaDoPedidoDeKm(corpo, hoje)
+  if (!v.ok) return recusa(v.erro)
+  const achado = await achar(repo, ctx, apelidoDoCorpo(corpo))
+  if (!achado.ok) return achado.resposta
+  const erroKm = conferirKm(await repo.registrosDeKm(ctx.casaId, achado.veiculo.id), { data: v.valor.data, km: v.valor.km })
+  if (erroKm) return recusa(erroKm)
+  return registrar(repo, ctx, { acao: 'km', dados: { ...v.valor, apelido: achado.veiculo.apelido } }, agora, aoCriar, achado.veiculo.id)
+}
+
+export async function proporAbastecimento(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const achado = await achar(repo, ctx, apelidoDoCorpo(corpo))
+  if (!achado.ok) return achado.resposta
+  const v = validarFormaDoPedidoDeAbastecimento(corpo, hoje, { unidade: achado.veiculo.combustivel === 'eletrico' ? 'kWh' : 'L' })
+  if (!v.ok) return recusa(v.erro)
+  const erroKm = conferirKm(await repo.registrosDeKm(ctx.casaId, achado.veiculo.id), { data: v.valor.data, km: v.valor.km })
+  if (erroKm) return recusa(erroKm)
+  return registrar(repo, ctx, { acao: 'abastecimento', dados: { ...v.valor, apelido: achado.veiculo.apelido } }, agora, aoCriar, achado.veiculo.id)
+}
+
+export async function proporServico(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const v = validarFormaDoPedidoDeServico(corpo, hoje)
+  if (!v.ok) return recusa(v.erro)
+  const achado = await achar(repo, ctx, apelidoDoCorpo(corpo))
+  if (!achado.ok) return achado.resposta
+  // Itens com o nome de um item do plano atualizam o status dele; no máximo UM item fora da lista (o serviço avulso do app).
+  const itens = resolverItensDoServico(v.valor.itens, await repo.planosDoVeiculo(ctx.casaId, achado.veiculo.id))
+  if (!itens.ok) return recusa(itens.erro)
+  const erroKm = conferirKm(await repo.registrosDeKm(ctx.casaId, achado.veiculo.id), { data: v.valor.data, km: v.valor.km })
+  if (erroKm) return recusa(erroKm)
+  return registrar(repo, ctx, { acao: 'servico', dados: { ...v.valor, apelido: achado.veiculo.apelido } }, agora, aoCriar, achado.veiculo.id)
+}
+
+export async function proporVencimento(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const v = validarFormaDoPedidoDeVencimento(corpo)
+  if (!v.ok) return recusa(v.erro)
+  const achado = await achar(repo, ctx, apelidoDoCorpo(corpo))
+  if (!achado.ok) return achado.resposta
+  const venc = resolverVencimentoDoPedido(v.valor, await repo.vencimentosDoVeiculo(ctx.casaId, achado.veiculo.id))
+  if (!venc.ok) return recusa(venc.erro)
+  return registrar(repo, ctx, { acao: 'vencimento', dados: { ...v.valor, apelido: achado.veiculo.apelido } }, agora, aoCriar, achado.veiculo.id)
 }
 
 export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {

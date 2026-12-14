@@ -9,7 +9,7 @@ describe('lista branca de campos', () => {
       mes: ['mes', 'entrou', 'gastou', 'faturaDoMes', 'faturaPaga', 'sobrou', 'faturaEmAberto'],
       'contas-a-pagar': ['id', 'nome', 'valor', 'vencimento', 'situacao'],
       agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
-      pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId', 'valor', 'grupo', 'sub', 'nota'],
+      pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId', 'valor', 'grupo', 'sub', 'nota', 'apelido', 'km', 'quantidade', 'tanqueCheio', 'itens', 'tipoVencimento'],
       'criados-pelo-muse': ['id', 'titulo', 'dia', 'horaInicio'],
       orcamentos: ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'restante'],
       'gastos-por-categoria': ['grupo', 'sub', 'total'],

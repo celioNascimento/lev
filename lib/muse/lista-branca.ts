@@ -10,8 +10,8 @@ export const CAMPOS_DO_MUSE = {
   mes: ['mes', 'entrou', 'gastou', 'faturaDoMes', 'faturaPaga', 'sobrou', 'faturaEmAberto'],
   'contas-a-pagar': ['id', 'nome', 'valor', 'vencimento', 'situacao'],
   agenda: ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
-  // Pedido do Muse para criar ou excluir compromisso (docs/passagem-muse-agenda.md) ou criar conta a pagar (docs/passagem-muse-orcamento.md) ou lançar gasto (docs/passagem-muse-gasto.md). Só o que o próprio Muse mandou e a situação.
-  pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId', 'valor', 'grupo', 'sub', 'nota'],
+  // Pedido do Muse para criar ou excluir compromisso (docs/passagem-muse-agenda.md) ou criar conta a pagar (docs/passagem-muse-orcamento.md) ou lançar gasto (docs/passagem-muse-gasto.md) ou registrar km, abastecimento, serviço e vencimento de veículo (docs/passagem-muse-veiculos-escrita.md; o veículo sai só pelo apelido). Só o que o próprio Muse mandou e a situação.
+  pedido: ['id', 'acao', 'situacao', 'expiraEm', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'compromissoId', 'valor', 'grupo', 'sub', 'nota', 'apelido', 'km', 'quantidade', 'tanqueCheio', 'itens', 'tipoVencimento'],
   'criados-pelo-muse': ['id', 'titulo', 'dia', 'horaInicio'],
   // Orçamento e previsão (docs/passagem-muse-orcamento.md): só valores agregados por categoria e por mês. Nunca lançamento individual, descrição, nota, tag nem nome de quem recebeu.
   orcamentos: ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'restante'],

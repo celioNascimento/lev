@@ -4,11 +4,17 @@ import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import type { CompromissoDoMuse, NovoPedido, PedidosRepo } from './muse-pedidos'
 import { carregarCategorias } from './personalizacao-repo'
+import { registrosDeKm } from '@/lib/veiculos/km'
+import { listarKmDoVeiculo, listarKmDosServicos } from './veiculo-km-repo'
+import { listarPlanos } from './veiculo-manutencao-repo'
+import { listarVencimentosDoVeiculo } from './veiculo-vencimentos-repo'
+import { listarVeiculos } from './veiculos-repo'
 
 // Tudo aqui usa o cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Quem chama já conferiu a chave do Muse
 // e passa a chave, a pessoa e a casa que vêm do banco, nunca do corpo do pedido.
 
-const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, expira_em, decisao'
+// `veiculos(apelido)` traz só o apelido do veículo do pedido (nunca id, placa, marca nem modelo).
+const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, km, quantidade, tanque_cheio, itens, tipo_vencimento, expira_em, decisao, veiculos(apelido)'
 
 type Linha = {
   id: string
@@ -23,16 +29,28 @@ type Linha = {
   grupo: string | null
   sub: string | null
   nota: string | null
+  km: number | null
+  quantidade: number | string | null
+  tanque_cheio: boolean | null
+  itens: string[] | null
+  tipo_vencimento: string | null
   expira_em: string
   decisao: string | null
+  veiculos: { apelido: string } | { apelido: string }[] | null
 }
+
+const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento'] as const
+const acaoDe = (a: string): PedidoDeAgenda['acao'] => (ACOES as readonly string[]).includes(a) ? (a as PedidoDeAgenda['acao']) : 'criar'
+
+// O embed pode vir como objeto ou como lista de um item, conforme a relação; sem veículo = nulo.
+const apelidoDe = (v: Linha['veiculos']): string | null => (Array.isArray(v) ? (v[0]?.apelido ?? null) : (v?.apelido ?? null))
 
 // O banco devolve "HH:MM:SS"; o app e o Muse falam "HH:MM".
 const hhmm = (h: string | null) => (h ? h.slice(0, 5) : null)
 
 const paraPedido = (l: Linha): PedidoDeAgenda => ({
   id: l.id,
-  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : l.acao === 'gasto' ? 'gasto' : l.acao === 'plano' ? 'plano' : 'criar',
+  acao: acaoDe(l.acao),
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),
@@ -43,6 +61,12 @@ const paraPedido = (l: Linha): PedidoDeAgenda => ({
   grupo: l.grupo,
   sub: l.sub,
   nota: l.nota,
+  apelido: apelidoDe(l.veiculos),
+  km: l.km,
+  quantidade: l.quantidade === null ? null : Number(l.quantidade),
+  tanqueCheio: l.tanque_cheio,
+  itens: l.itens,
+  tipoVencimento: l.tipo_vencimento,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,
 })
@@ -74,9 +98,15 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
           user_id: d.userId,
           casa_id: d.casaId,
           acao: d.acao,
-          titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? null,
-          dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? null,
-          valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? null,
+          titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null,
+          dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? (d.veiculo ? (d.veiculo.acao === 'vencimento' ? d.veiculo.dados.novaData : d.veiculo.dados.data) : null),
+          valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null,
+          veiculo_id: d.veiculo?.veiculoId ?? null,
+          km: d.veiculo && d.veiculo.acao !== 'vencimento' ? d.veiculo.dados.km : null,
+          quantidade: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.quantidade : null,
+          tanque_cheio: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.tanqueCheio : null,
+          itens: d.veiculo?.acao === 'servico' ? d.veiculo.dados.itens : null,
+          tipo_vencimento: d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.tipo : null,
           grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null,
           sub: d.conta?.sub ?? d.gasto?.sub ?? null,
           nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null,
@@ -108,6 +138,27 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
       const { data, error } = await db.from('quadro_compromissos').select('origem, titulo').eq('casa_id', casaId).eq('id', id).maybeSingle()
       if (error) falha('ler o compromisso', error)
       return data ? { origem: (data.origem as string | null) ?? null, titulo: (data.titulo as string | null) ?? null } : null
+    },
+
+    // Os quatro leitores de veículo usam a chave de serviço presa à casa da chave (nunca a casa do corpo do pedido).
+    async veiculosDaCasa(casaId) {
+      const veiculos = await listarVeiculos(comFiltroDeEspaco(db, [casaId]))
+      return veiculos.map((v) => ({ id: v.id, apelido: v.apelido, combustivel: v.combustivel, arquivado: v.arquivado }))
+    },
+
+    async registrosDeKm(casaId, veiculoId) {
+      const filtrado = comFiltroDeEspaco(db, [casaId])
+      const [km, servicos] = await Promise.all([listarKmDoVeiculo(filtrado, veiculoId), listarKmDosServicos(filtrado, veiculoId)])
+      return registrosDeKm(km.leituras, km.abastecimentos, servicos)
+    },
+
+    async planosDoVeiculo(casaId, veiculoId) {
+      return (await listarPlanos(comFiltroDeEspaco(db, [casaId]), veiculoId)).map((p) => ({ id: p.id, nome: p.nome }))
+    },
+
+    async vencimentosDoVeiculo(casaId, veiculoId) {
+      const lidos = await listarVencimentosDoVeiculo(comFiltroDeEspaco(db, [casaId]), veiculoId)
+      return lidos.vencimentos.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, venceEm: v.venceEm, contaAberta: v.contaId !== null && !lidos.pagamentos.some((p) => p.contaId === v.contaId) }))
     },
 
     // Leitura com a chave de serviço, presa à casa da chave (nunca a casa do corpo do pedido).

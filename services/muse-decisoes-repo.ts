@@ -5,7 +5,8 @@ import type { DecisoesRepo } from './muse-decisoes'
 // Cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Todas as leituras e gravações levam o `user_id` do dono
 // (que vem da sessão, nunca do pedido), então ninguém decide o pedido de outra pessoa.
 
-const COLUNAS = 'id, user_id, casa_id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, criado_em, expira_em, decisao'
+// `veiculos(apelido, combustivel)`: só o que a tela precisa para mostrar o pedido de veículo (apelido e a unidade do abastecimento).
+const COLUNAS = 'id, user_id, casa_id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, veiculo_id, km, quantidade, tanque_cheio, itens, tipo_vencimento, criado_em, expira_em, decisao, veiculos(apelido, combustivel)'
 
 type Linha = {
   id: string
@@ -22,18 +23,29 @@ type Linha = {
   grupo: string | null
   sub: string | null
   nota: string | null
+  veiculo_id: string | null
+  km: number | null
+  quantidade: number | string | null
+  tanque_cheio: boolean | null
+  itens: string[] | null
+  tipo_vencimento: string | null
   criado_em: string
   expira_em: string
   decisao: string | null
+  veiculos: { apelido: string; combustivel: string | null } | { apelido: string; combustivel: string | null }[] | null
 }
 
 const hhmm = (h: string | null) => (h ? h.slice(0, 5) : null)
+
+const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento'] as const
+const acaoDe = (a: string): PedidoDoDono['acao'] => ((ACOES as readonly string[]).includes(a) ? (a as PedidoDoDono['acao']) : 'criar')
+const veiculoDe = (v: Linha['veiculos']) => (Array.isArray(v) ? (v[0] ?? null) : v)
 
 const paraPedido = (l: Linha): PedidoDoDono => ({
   id: l.id,
   userId: l.user_id,
   casaId: l.casa_id,
-  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : l.acao === 'gasto' ? 'gasto' : l.acao === 'plano' ? 'plano' : 'criar',
+  acao: acaoDe(l.acao),
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),
@@ -44,6 +56,14 @@ const paraPedido = (l: Linha): PedidoDoDono => ({
   grupo: l.grupo,
   sub: l.sub,
   nota: l.nota,
+  veiculoId: l.veiculo_id,
+  apelido: veiculoDe(l.veiculos)?.apelido ?? null,
+  unidade: veiculoDe(l.veiculos)?.combustivel === 'eletrico' ? 'kWh' : 'L',
+  km: l.km,
+  quantidade: l.quantidade === null ? null : Number(l.quantidade),
+  tanqueCheio: l.tanque_cheio,
+  itens: l.itens,
+  tipoVencimento: l.tipo_vencimento,
   criadoEm: l.criado_em,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,

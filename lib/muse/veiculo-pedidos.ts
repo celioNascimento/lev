@@ -245,6 +245,42 @@ export function resolverVencimentoDoPedido(p: Pick<PedidoDeVencimento, 'tipo' | 
   return { ok: true, valor: v }
 }
 
+// ---------- O que o banco guardou (conferido de novo ao confirmar) ----------
+
+// O pedido vale 24 h, então a data pode ter ficado 1 dia mais velha desde que foi proposto: ao confirmar, a janela é de 8 dias, não de 7.
+export const DIAS_PARA_TRAS_AO_CONFIRMAR = DIAS_PARA_TRAS_DO_REGISTRO + 1
+
+const semNulos = (o: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined))
+const semData = (): { ok: false; erro: string } => ({ ok: false, erro: ERRO_DATA_DO_REGISTRO })
+
+// Km: a leitura vale pelo dia em que foi proposta (guardado em `dia`), conferido na mesma janela.
+export function pedidoDeKmGuardado(p: { apelido: string | null; km: number | null; dia: string | null }, hoje: string): Resultado<PedidoDeKm> {
+  const v = validarFormaDoPedidoDeKm(semNulos({ apelido: p.apelido, km: p.km }), hoje)
+  if (!v.ok) return v
+  if (typeof p.dia !== 'string') return semData()
+  const d = dataDoCorpo(p.dia, hoje, DIAS_PARA_TRAS_AO_CONFIRMAR)
+  return d.ok ? { ok: true, valor: { ...v.valor, data: d.valor } } : d
+}
+
+export function pedidoDeAbastecimentoGuardado(
+  p: { apelido: string | null; dia: string | null; quantidade: number | null; km: number | null; tanqueCheio: boolean | null; valor: number | null },
+  hoje: string,
+  unidade: 'L' | 'kWh' = 'L',
+): Resultado<PedidoDeAbastecimento> {
+  if (typeof p.dia !== 'string') return semData()
+  return validarFormaDoPedidoDeAbastecimento(semNulos({ apelido: p.apelido, data: p.dia, quantidade: p.quantidade, km: p.km, tanqueCheio: p.tanqueCheio, valor: p.valor }), hoje, { unidade, diasParaTras: DIAS_PARA_TRAS_AO_CONFIRMAR })
+}
+
+export function pedidoDeServicoGuardado(p: { apelido: string | null; dia: string | null; km: number | null; itens: readonly string[] | null; valor: number | null }, hoje: string): Resultado<PedidoDeServico> {
+  if (typeof p.dia !== 'string') return semData()
+  return validarFormaDoPedidoDeServico(semNulos({ apelido: p.apelido, data: p.dia, km: p.km, itens: p.itens === null ? null : [...p.itens], valor: p.valor }), hoje, DIAS_PARA_TRAS_AO_CONFIRMAR)
+}
+
+// Vencimento: `titulo` guarda o nome do tipo "outro" e `dia` guarda a NOVA data.
+export function pedidoDeVencimentoGuardado(p: { apelido: string | null; tipoVencimento: string | null; titulo: string | null; dia: string | null; valor: number | null }): Resultado<PedidoDeVencimento> {
+  return validarFormaDoPedidoDeVencimento(semNulos({ apelido: p.apelido, tipo: p.tipoVencimento, nome: p.titulo, novaData: p.dia, valor: p.valor }))
+}
+
 // ---------- Gasto que acompanha o pedido ----------
 
 // Tipo do gasto em dinheiro criado ao confirmar (só existe se o pedido trouxe valor).

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
-  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VENCEU,
+  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VEICULO_EM_BREVE, ERRO_DECISAO_VENCEU,
   confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
 } from './muse-decisoes'
 import type { ContasAPagarRepo } from './contas-a-pagar'
@@ -493,4 +493,24 @@ describe('confirmarPedidoDoMuse — plano com valor', () => {
     expect(r).toMatchObject({ ok: true, pedidos: [{ acao: 'plano', rotulo: 'Propor plano do casal', escolheQuemVe: true, detalhe: 'R$ 450,00 · Lazer' }] })
     expect(d.compromisso).not.toHaveBeenCalled()
   })
+})
+
+describe('pedidos de veículo nesta etapa: só dá para recusar', () => {
+  const deVeiculo = (acao: 'km' | 'abastecimento' | 'servico' | 'vencimento') => pedido({ acao, titulo: null, dia: '2026-12-12', horaInicio: null, horaFim: null, local: null, veiculoId: 'v1', apelido: 'Moto', km: 1000 })
+  for (const acao of ['km', 'abastecimento', 'servico', 'vencimento'] as const) {
+    it(`confirmar "${acao}" devolve o aviso e não grava nada: o pedido continua pendente`, async () => {
+      const d = decisoes(deVeiculo(acao))
+      const a = agenda(), c = contas(), m = manual()
+      expect(await confirmarPedidoDoMuse(d, a, c, m, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_VEICULO_EM_BREVE })
+      expect(d.marcar).not.toHaveBeenCalled()
+      expect(a.criar).not.toHaveBeenCalled()
+      expect(c.criar).not.toHaveBeenCalled()
+      expect(m.criarLancamento).not.toHaveBeenCalled()
+    })
+    it(`recusar "${acao}" funciona`, async () => {
+      const d = decisoes(deVeiculo(acao))
+      expect(await recusarPedidoDoMuse(d, DONO, ID)).toEqual({ ok: true })
+      expect(d.marcar).toHaveBeenCalled()
+    })
+  }
 })
