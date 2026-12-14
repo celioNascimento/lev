@@ -13,16 +13,21 @@ describe('CartaoEmAndamento', () => {
     expect(s.getByText(/123,45/)).toBeTruthy()
     expect(s.getByText(/Fatura de janeiro: fecha 30\/12 e vence 07\/01/)).toBeTruthy()
     expect(s.getByText(/ainda não estão nos números do mês/)).toBeTruthy()
-    expect(s.getByText(/COMPRA 0/)).toBeTruthy()
-    expect(s.queryByText(/Ver todas/)).toBeNull()
   })
-  it('mostra as 10 primeiras e deixa o resto em "Ver todas"', () => {
+  it('é só um resumo: sem lista de compras, com um link para as compras no cartão', () => {
     const { container } = render(<CartaoEmAndamento dados={dados(13)} />)
-    expect(screen.getByText('Ver todas (13)')).toBeTruthy()
-    expect(container.querySelectorAll('details li')).toHaveLength(3)
+    expect(screen.queryByText(/COMPRA 0/)).toBeNull()
+    expect(container.querySelectorAll('li')).toHaveLength(0)
+    const link = screen.getByRole('link', { name: 'Ver as 13 compras no cartão' })
+    expect(link.getAttribute('href')).toBe('/contas/cartao?mes=2027-01')
   })
-  it('sem compras, avisa', () => {
+  it('com uma compra, fala no singular', () => {
+    render(<CartaoEmAndamento dados={dados(1)} />)
+    expect(screen.getByRole('link', { name: 'Ver a compra no cartão' })).toBeTruthy()
+  })
+  it('sem compras, avisa e não mostra o link', () => {
     render(<CartaoEmAndamento dados={dados(0)} />)
     expect(screen.getByText(/Nenhuma compra nesta fatura ainda/)).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

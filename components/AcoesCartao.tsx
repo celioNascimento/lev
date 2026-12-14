@@ -23,10 +23,10 @@ export function AcoesCartao({ contaId, mes, faturas = [] }: Props) {
   return (
     <>
       <nav aria-label="Atalhos do cartão" className="grid grid-cols-4 gap-2">
-        <a href="#compras" className={tile}>
+        <Link href={`/contas/cartao/${contaId}/compras?mes=${mes}`} className={tile}>
           <ShoppingBag aria-hidden size={22} className="text-lev-destaque" />
           Compras
-        </a>
+        </Link>
         <Link href={conferir(mes)} className={tile}>
           <ClipboardCheck aria-hidden size={22} className="text-lev-destaque" />
           Conferir
