@@ -7,7 +7,7 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
 - **Por onde:** base + Home primeiro; as outras telas (abas de Contas, Projetos, Veículos, Quadro...) em PRs seguintes.
-- **Tema:** escuro primeiro; o claro segue depois, com a mesma lógica. Só o escuro muda nesta etapa.
+- **Tema:** escuro primeiro; o claro segue depois, com a mesma lógica. O claro entrou na etapa 4.
 - **Cores:** mantém a paleta da logo (marinho, azul, dourado); o dourado é o toque de destaque.
 - **Gostou de:** cantos bem arredondados, número grande e destaque, barras e gráficos coloridos.
 - **Bloco novo "Como está o mês" (opção para compor a Home):** número grande = sobrou, com entrou e gastou; barra colorida e as **3 maiores categorias** (o "Ver mais N grupos" abre a aba Mês); gráfico do **sobrou dos últimos 6 meses** (em vez do acumulado dia a dia, que daria um degrau no pagamento da fatura pela regra do cartão); **desligado no padrão e 1º da lista** em Personalizar; só adultos.
@@ -50,7 +50,6 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 
 ## Em aberto
 - [ ] Etapa 4 (tema claro) aguardando o merge do Célio.
-- [ ] Depois: abas de Contas (Mês, Cartão, Saúde, Pagar), Projetos, Veículos, Quadro e Configurações, em PRs separados; por último o tema claro.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)
