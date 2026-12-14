@@ -63,6 +63,22 @@ describe('validarDisposicao', () => {
   })
 })
 
+describe('bloco "Como está o mês"', () => {
+  it('é o primeiro do catálogo, vem desligado e só os adultos o têm (dinheiro)', () => {
+    expect(CATALOGO[0].id).toBe('como-esta-o-mes')
+    expect(disposicaoPadrao('adulto')[0]).toEqual({ id: 'como-esta-o-mes', ligado: false })
+    for (const papel of ['filho', 'quadro'] as const) expect(disposicaoPadrao(papel).some((e) => e.id === 'como-esta-o-mes')).toBe(false)
+  })
+
+  it('quem já personalizou a tela recebe o bloco novo no fim da lista, desligado', () => {
+    const antes = [{ id: 'proximos-dias', ligado: true }, { id: 'saldo', ligado: false }]
+    const r = resolverDisposicao(antes, 'adulto')
+    expect(r.slice(0, 2)).toEqual([{ id: 'proximos-dias', ligado: true }, { id: 'saldo', ligado: false }])
+    expect(r.at(-1)?.id === 'como-esta-o-mes' || r.some((e) => e.id === 'como-esta-o-mes' && !e.ligado)).toBe(true)
+    expect(r.find((e) => e.id === 'como-esta-o-mes')?.ligado).toBe(false)
+  })
+})
+
 describe('alternarBloco e moverBloco', () => {
   const base = disposicaoPadrao('adulto')
 
@@ -74,14 +90,14 @@ describe('alternarBloco e moverBloco', () => {
   })
 
   it('sobe e desce trocando com o vizinho', () => {
-    expect(moverBloco(base, 'saldo', -1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'proximos-dias'])
-    expect(moverBloco(base, 'proximos-dias', 1).map((e) => e.id).slice(0, 2)).toEqual(['saldo', 'proximos-dias'])
+    expect(moverBloco(base, 'proximos-dias', -1).map((e) => e.id).slice(0, 2)).toEqual(['proximos-dias', 'como-esta-o-mes'])
+    expect(moverBloco(base, 'como-esta-o-mes', 1).map((e) => e.id).slice(0, 2)).toEqual(['proximos-dias', 'como-esta-o-mes'])
   })
 
   it('no começo não sobe e no fim não desce', () => {
-    expect(moverBloco(base, 'proximos-dias', -1)).toEqual(base)
+    expect(moverBloco(base, 'como-esta-o-mes', -1)).toEqual(base)
     expect(moverBloco(base, base[base.length - 1].id, 1)).toEqual(base)
-    expect(moverBloco(base, 'proximos-dias', 1)).not.toBe(base)
+    expect(moverBloco(base, 'como-esta-o-mes', 1)).not.toBe(base)
   })
 })
 

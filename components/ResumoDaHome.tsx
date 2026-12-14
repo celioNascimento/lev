@@ -1,6 +1,9 @@
 import { cache } from 'react'
+import { ComoEstaOMes } from '@/components/ComoEstaOMes'
 import { FichasDoResumo, ProjetosAtivos, type FichaId } from '@/components/ResumoHome'
+import { diaDeHoje, mesDeHoje } from '@/lib/financas/periodo'
 import { criarClienteDoEspaco } from '@/lib/supabase/leitura'
+import { lerBlocoDoMes } from '@/services/home-mes'
 import { lerResumoDasContas, lerResumoDasContasAPagar, lerResumoDosProjetos } from '@/services/home-resumo'
 
 // A leitura dos números está em `services/home-resumo.ts` (a mesma que o widget usa).
@@ -23,4 +26,16 @@ export async function FichasDaHome({ ordem }: { ordem: FichaId[] }) {
 
 export async function ProjetosAtivosDaHome() {
   return <ProjetosAtivos projetos={await lerProjetos(await criarClienteDoEspaco())} />
+}
+
+// O bloco "Como está o mês": as mesmas contas da aba Mês (ver `lib/home/mes-bloco.ts`). Sem movimento no mês, ou se a leitura falhar, não aparece:
+// um bloco opcional não pode derrubar a tela inicial.
+export async function ComoEstaOMesDaHome() {
+  let dados: Awaited<ReturnType<typeof lerBlocoDoMes>> = null
+  try {
+    dados = await lerBlocoDoMes(await criarClienteDoEspaco(), mesDeHoje(), diaDeHoje())
+  } catch (erro) {
+    console.error('Bloco "Como está o mês" falhou', erro)
+  }
+  return dados ? <ComoEstaOMes dados={dados} /> : null
 }

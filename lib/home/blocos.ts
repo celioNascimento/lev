@@ -4,7 +4,7 @@
 
 import type { PapelQuadro } from '@/lib/quadro/compras'
 
-export type BlocoId = 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos' | 'lista-de-compras' | 'veiculos' | 'cofre' | 'proximo-compromisso'
+export type BlocoId = 'como-esta-o-mes' | 'proximos-dias' | 'saldo' | 'fatura' | 'falta-pagar' | 'investimentos' | 'falta-projetos' | 'projetos-ativos' | 'lista-de-compras' | 'veiculos' | 'cofre' | 'proximo-compromisso'
 
 // `ficha` = quadradinho do resumo (blocos vizinhos dividem a mesma grade de 2 colunas); `cartao` = bloco de largura inteira.
 export type FormaDoBloco = 'ficha' | 'cartao'
@@ -28,6 +28,7 @@ const ADULTO: readonly PapelQuadro[] = ['adulto']
 
 // A ordem aqui é a ordem PADRÃO (de quem nunca personalizou). A faixa de urgência do topo NÃO é um bloco: fica sempre lá e não se move (lib/home/atencao.ts).
 export const CATALOGO: readonly BlocoDef[] = [
+  { id: 'como-esta-o-mes', titulo: 'Como está o mês', descricao: 'Quanto sobrou no mês, o que entrou e o que saiu, as 3 maiores categorias e o que sobrou nos últimos 6 meses.', exemplo: 'Sobrou R$ 1.851,39 · Entrou R$ 4.500,00 · Gastou R$ 2.648,61', forma: 'cartao', padraoLigado: false, papeis: ADULTO },
   { id: 'proximos-dias', titulo: 'Próximos dias', descricao: 'Consultas, contas, tarefas e vencimentos dos próximos 7 dias que ainda não são urgentes.', exemplo: 'Amanhã: Dentista · 09:00', forma: 'cartao', padraoLigado: true, papeis: TODOS },
   { id: 'saldo', titulo: 'Saldo das contas', descricao: 'O total do que você tem nas contas.', exemplo: 'Contas · R$ 3.402,86', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
   { id: 'fatura', titulo: 'Fatura em aberto', descricao: 'Quanto está na fatura do cartão que ainda não fechou.', exemplo: 'Fatura em aberto · R$ 1.250,00', forma: 'ficha', padraoLigado: true, papeis: ADULTO },
