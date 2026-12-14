@@ -819,3 +819,10 @@ Regras:
 - Tela `/analises` (só adulto, espaço Família; `components/TelaAnalises.tsx` e `PainelAnalises.tsx`), aberta pelo ☰. Rota `GET /api/muse/analise` com a mesma análise, passando pela lista branca (`lib/muse/analise.ts`). Sem migration; nada é gravado.
 - Testes: `lib/analises/*.test.ts`, `services/analises-leitor.test.ts`, `components/PainelAnalises.test.tsx`, `lib/muse/analise.test.ts`.
 - **Balanço semanal no celular (feat/balanco-semanal):** domingos às 20h, aviso por adulto com a análise (contagens e percentuais; reais só com "Mostrar valores"), pela chave "Resumo da manhã". Sem migration. `lib/analises/balanco.ts`, `services/avisos-balanco*.ts`, `app/api/cron/avisar-balanco-semanal/`. Ver `passagem-analises.md`.
+
+## 34. Visual mais elegante (tema escuro primeiro) e bloco "Como está o mês" (feat/visual-*, feat/home-bloco-mes, 14/12/2026)
+- Desenho e decisões em [`passagem-visual-escuro.md`](passagem-visual-escuro.md). Só visual: nenhuma função muda, sem migration.
+- **Base escura** (`app/globals.css`, só com a classe `dark`): cantos de 24 px (`--radius-2xl`) e 16 px (`--radius-xl`), borda discreta nos cards, cabeçalho mais fundo e sem sombra (`:root.dark .shadow-sm`).
+- **Home e listas:** ícones em círculo em `ListaDeCards`, faixa de urgência com ícone dourado, fichas (`Bloco`) e Projetos ativos mais respirados.
+- **Bloco opcional `como-esta-o-mes`** (desligado, só adulto, primeiro do catálogo): sobrou, entrou e gastou, 3 maiores categorias e o sobrou dos últimos 6 meses, com as contas da aba Mês. Regras em `lib/home/mes-bloco.ts`, leitura em `services/home-mes.ts` (`lerBlocoDoMes`), desenho em `components/ComoEstaOMes.tsx`. Passou a ser o mesmo bloco do widget (antes só dele).
+- Testes: `lib/home/mes-bloco.test.ts`, `components/ComoEstaOMes.test.tsx`, `lib/home/blocos.test.ts`, `lib/widget/escolha.test.ts`, `components/PainelPersonalizarInicio.test.tsx`.
