@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) aberta aguardando o merge. Sem migration.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) aberta aguardando o merge. Sem migration.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -51,13 +51,21 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Quadro da Família: já estava compacto (cards `p-3.5`); os botões `min-h-11` são área de toque e ficaram. Falta uma captura do Quadro com o que está grande para ajustar com precisão.
 - Testes: 449 arquivos/4417 passando; eslint limpo.
 
+## Etapa 6: compactar mais, a partir da captura da Home no celular (PR `feat/visual-compacto-2`)
+- A #317 está mesclada. A captura do Célio (Home, tema claro, 360 px) mostrou: cantos quase em pílula nas fichas baixas, "Fatura em aberto" quebrando em 3 linhas, faixa de atenção e linhas de lista ainda altas, espaço grande no topo dos cards de lista ("Próximos dias", "Veículos").
+- Cantos: `--radius-2xl` 24 para 20 px e `--radius-xl` 16 para 14 px (`app/globals.css`, nos dois temas).
+- `Bloco`: `rounded-xl`, `p-2.5`, ícone `size-8`, `gap-2`, `min-h-14`: mais largura para o texto, o rótulo quebra menos.
+- `ListaDeCards`: linha `min-h-14 py-1.5`, ícone `size-9` (glifo 18), card `p-2`, título da seção mais colado, valor à direita em `text-sm`. Vale para Próximos dias, Veículos, Projetos, Configurações e menus.
+- `FaixaDeUrgencia`: `min-h-14`, `px-3 py-2`, ícone `size-9`.
+- Testes: 449 arquivos/4417 passando; eslint limpo.
+
 ## Para o Célio testar (preview da Vercel, tema escuro e claro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 5 (compactar) aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
+- [ ] Etapa 6 aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)
