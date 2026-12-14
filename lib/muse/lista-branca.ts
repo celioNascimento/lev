@@ -1,7 +1,7 @@
 // Lista branca de campos: o que o Muse pode receber em cada rota. Campo que não está aqui não sai, e é descartado
 // mesmo que o servidor monte o objeto com ele por engano. O teste trava a lista: mudar um campo exige mudar o teste.
 
-export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases'] as const
+export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases', 'datas'] as const
 export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
 
 // Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
@@ -24,6 +24,8 @@ export const CAMPOS_DO_MUSE = {
   'analise-comparativo': ['grupo', 'atual', 'anterior', 'diferenca', 'variacaoPercentual'],
   'analise-proximos': ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
   'analise-frases': ['texto'],
+  // Datas dos adultos e do casamento (docs/passagem-datas-da-familia.md): sem o ano, sem a idade, sem filho e sem o aniversário de quem lê.
+  datas: ['id', 'tipo', 'titulo', 'dia', 'faltam', 'lembrarPresente'],
 } as const satisfies Record<RotaDoMuse, readonly string[]>
 
 type Item = Record<string, unknown>

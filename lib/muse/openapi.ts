@@ -50,6 +50,7 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
     components: { securitySchemes: { chave: { type: 'http', scheme: 'bearer' } } },
     paths: {
       '/api/muse/atencao': lista('atencao', 'O que pede atenção: atrasado, hoje e os próximos 7 dias (contas, compromissos, tarefas, lembretes e aniversários de adultos).'),
+      '/api/muse/datas': lista('datas', 'Aniversários dos outros adultos da família e o aniversário de casamento, do mais próximo ao mais distante: dia da próxima vez, quantos dias faltam (faltam) e lembrarPresente (verdadeiro quando o aniversário de outro adulto está a 30 dias ou menos). Sem o ano, sem idade, sem filhos e sem o aniversário de quem tem a chave. O Presente oculto nunca é lido.'),
       '/api/muse/mes': lista(
         'mes',
         'Como está o mês: entrou, gastou (sem a fatura do cartão), faturaDoMes (a fatura que conta neste mês, paga ou em aberto), faturaPaga, sobrou (= entrou - gastou - faturaDoMes) e faturaEmAberto (0 se já foi paga). Presente oculto fica de fora da conta.',

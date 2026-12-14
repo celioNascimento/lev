@@ -38,6 +38,13 @@ Frente aberta em 04/12/2026, depois de discussão com o Célio. Siga também `pa
 - Na exclusão de conta a data some junto com o perfil (`on delete cascade` do login); a data de casamento fica com a casa e perde só o "atualizado por".
 - Fora do escopo por ora: saúde, escola, CPF/RG, endereço. Só entram com uma função concreta que os use.
 
+## Planos do casal com o Muse (13/12, discussão com o Célio)
+Roteiro em 3 PRs; as duas primeiras estão feitas, sem migration:
+1. **Avisos do casamento aos 30 e 14 dias** (push, só adultos, mesmo cron das 8h05). A home segue com 7 dias.
+2. **`GET /api/muse/datas`**: o Muse lê aniversários dos outros adultos e o de casamento (sem ano, sem filhos, sem o do próprio dono da chave) e lembra do presente com antecedência (`lembrarPresente` a até 30 dias). Presente oculto nunca é lido.
+3. **Plano com valor (a desenhar antes de construir; migration só com "pode aplicar")**: o Muse propõe um plano do casal (jantar, viagem) com valor e categoria; o dono confirma e o app cria o compromisso com o custo previsto. Decisões: o valor **entra** só pelo pedido que o dono confirma; o Muse **não lê** o custo previsto dos compromissos que já existem. Escolha pedida pelo Célio: ao criar o plano, mostrar ou não ao outro adulto (surpresa). A discutir: como isso convive com a agenda, o orçamento (valor de plano escondido) e a regra de privacidade do custo.
+- Giselle recebe os avisos pelo celular dela; sugestão de plano só chega a ela quando tiver chave própria do Muse.
+
 ## Regras que seguem valendo
 - Homologação antes de produção; nenhuma migration nem dado real sem "pode aplicar" explícito.
 - Nenhum segredo em chat nem em código.
