@@ -2,7 +2,7 @@
 
 Complementa `passagem-visual-escuro.md` (as etapas do visual) e a aba Cartão (`modulos.md`).
 
-**Status (14/12): feito e empurrado em PR (`feat/cartao-compras`); sem migration. O Célio olha no preview e diz o que ajustar.**
+**Status (14/12): feito e mesclado (#321); sem migration. O Célio olha no preview e diz o que ajustar.**
 
 ## Pedido e decisões do Célio
 - Pedido: "eliminar as redundâncias" e "alocar conteúdos em telas próprias". Exemplo dele: o card "Cartão: o que está sendo gasto" (aba Mês) repete as compras do cartão; as compras da aba Cartão merecem tela própria.
@@ -30,7 +30,7 @@ Complementa `passagem-visual-escuro.md` (as etapas do visual) e a aba Cartão (`
 4. Editar categoria, marcar projeto/veículo e "conta a pagar" numa compra continua funcionando na tela de compras.
 
 ## Em aberto
-- [ ] Merge da PR do cartão; depois, levantamento da próxima aba (sugestão: Mês e Previsão, que repetem "Como chegamos nisso" e "Onde o dinheiro foi/deve ir").
+- [ ] Levantamento da aba Mês (e da Previsão, que é o mesmo desenho para meses futuros): ver as decisões pendentes abaixo.
 - [ ] Decidir se "Parcelas futuras" (já comprometido) também ganha tela própria.
 
 ## Regras (iguais)

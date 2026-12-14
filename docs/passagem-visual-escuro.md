@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) mesclada; etapa 7 (card do mês igual aos outros, #319) mesclada; etapa 8 (Quadro compacto) aberta aguardando o merge. Sem migration.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) mesclada; etapa 7 (card do mês igual aos outros, #319) mesclada; etapa 8 (Quadro compacto, #320) mesclada. Redundâncias e telas próprias: ver `passagem-cartao-compras.md` (cartão feito e mesclado, #321). Sem migration.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -81,8 +81,7 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 8 (Quadro compacto) aguardando o merge.
-- [ ] Levantamento da aba Cartão (redundâncias e tela própria das compras) para o Célio aprovar.
+- [ ] Redundâncias e telas próprias das outras abas (Mês, Previsão, Saúde, Pagar): levantamento a aprovar pelo Célio antes do código (ver `passagem-cartao-compras.md`).
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)
