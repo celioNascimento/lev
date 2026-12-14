@@ -15,6 +15,15 @@ export const MIN_VARIACAO_FRASE = 20
 export const MIN_DIFERENCA_FRASE = 50
 export const MAX_FRASES_COMPARATIVO = 3
 export const MAX_LINHAS_COMPARATIVO = 12
+// Soluções (causa do mês negativo e alerta de ritmo): limites em constantes, como os de cima.
+// A renda "não entrou" quando o entrado do mês é menos que esta parte do que entrou no mês anterior inteiro.
+export const RENDA_ATRASADA_ATE = 0.5
+// A fatura "pesa" quando é esta parte (ou mais) de tudo o que saiu (conta + fatura).
+export const PESO_DA_FATURA = 0.25
+// O alerta de ritmo só começa depois destes dias do mês (antes disso a média por dia engana) e olha até estes dias à frente.
+export const DIA_MINIMO_DO_RITMO = 7
+export const MAX_ALERTAS_DE_RITMO = 3
+export const RITMO_URGENTE_EM_DIAS = 3
 
 const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const nomeDoMes = (mes: string) => NOMES_MES[Number(mes.slice(5, 7)) - 1] ?? mes
@@ -37,6 +46,9 @@ export type EntradaDaAnalise = {
   contas: ContaDaAnalise[]
   agenda: ItemDeAgenda[]
   sobraDoMes: number | null
+  // Do caixa do mês (opcionais: sem eles, as soluções de causa simplesmente não aparecem).
+  caixa?: { entrou: number; saiu: number; fatura: number; faturaAberta: boolean }
+  entrouNoMesAnterior?: number | null // o mês anterior inteiro
 }
 
 // ---- saídas (nomes de campo fixos: a lista branca do Muse usa os mesmos) ----
@@ -47,6 +59,17 @@ export type SubDoComparativo = { sub: string; atual: number; anterior: number; d
 export type LinhaDoComparativo = { grupo: string; atual: number; anterior: number; diferenca: number; variacaoPercentual: number | null; subs: SubDoComparativo[] }
 export type ResumoDaAnalise = { sobraDoMes: number | null; gastoAtual: number; gastoAnterior: number; variacaoPercentual: number | null; pontos: number; urgentes: number }
 export type ItemProximo = { id: string; tipo: 'conta' | 'compromisso' | 'tarefa'; titulo: string; dia: string; hora: string | null; detalhe: string | null }
+// Uma solução: um número, o que explica e o que fazer. `rota` é só uma chave; a tela decide para onde ela leva (ROTA_DA_SOLUCAO).
+export type CausaDaSolucao = { rotulo: string; detalhe: string; valor: number }
+export type Solucao = {
+  id: string
+  tipo: 'causa' | 'ritmo'
+  urgente: boolean
+  titulo: string
+  valor: number // o número grande do card
+  causas: CausaDaSolucao[]
+  acao: { texto: string; destino: 'renda' | 'cartao' | 'mes' | 'orcamentos' }
+}
 export type Analise = {
   hoje: string
   mes: string
@@ -57,6 +80,8 @@ export type Analise = {
   comparativo: LinhaDoComparativo[]
   proximosDias: ItemProximo[]
   frases: string[]
+  // Só na tela: a lista branca do Muse não leva este campo (campo novo nasce bloqueado).
+  solucoes: Solucao[]
 }
 
 // ---- datas ----
@@ -158,6 +183,94 @@ export function comparativoDeGastos(atual: readonly FolhaDeGasto[], anterior: re
     .slice(0, MAX_LINHAS_COMPARATIVO)
 }
 
+// ---- soluções ----
+
+const nomeDoMesPorExtenso = (mes: string) => nomeDoMes(mes)
+
+// Por que o mês está negativo: até 3 causas, a maior primeiro. Só entra com a sobra negativa e o caixa conhecido.
+export function causaDoMesNegativo(e: Pick<EntradaDaAnalise, 'hoje' | 'sobraDoMes' | 'caixa' | 'entrouNoMesAnterior'>, comparativo: readonly LinhaDoComparativo[]): Solucao | null {
+  if (e.sobraDoMes === null || e.sobraDoMes >= 0 || !e.caixa) return null
+  const { mes, mesAnterior } = diaDaComparacao(e.hoje)
+  const causas: (CausaDaSolucao & { destino: Solucao['acao']['destino']; texto: string })[] = []
+  const anterior = e.entrouNoMesAnterior ?? 0
+  if (anterior > 0 && e.caixa.entrou < anterior * RENDA_ATRASADA_ATE) {
+    causas.push({
+      rotulo: 'A renda ainda não entrou',
+      detalhe: `Entrou ${formatarReais(e.caixa.entrou)} neste mês; em ${nomeDoMes(mesAnterior)} entrou ${formatarReais(anterior)} no mês todo.`,
+      valor: centavos(anterior - e.caixa.entrou),
+      destino: 'renda',
+      texto: 'Conferir a renda do mês',
+    })
+  }
+  const totalSaiu = e.caixa.saiu + e.caixa.fatura
+  if (e.caixa.fatura > 0 && totalSaiu > 0 && e.caixa.fatura / totalSaiu >= PESO_DA_FATURA) {
+    causas.push({
+      rotulo: e.caixa.faturaAberta ? 'A fatura do cartão pesa' : 'A fatura do cartão já foi paga',
+      detalhe: `${formatarReais(e.caixa.fatura)}, ${Math.round((e.caixa.fatura / totalSaiu) * 100)}% de tudo o que saiu${e.caixa.faturaAberta ? ' (ainda em aberto)' : ''}.`,
+      valor: e.caixa.fatura,
+      destino: 'cartao',
+      texto: 'Ver a fatura do cartão',
+    })
+  }
+  const subiu = comparativo.find((l) => l.diferenca >= MIN_DIFERENCA_FRASE)
+  if (subiu) {
+    causas.push({
+      rotulo: `${subiu.grupo} subiu`,
+      detalhe: `${formatarReais(subiu.atual)} agora contra ${formatarReais(subiu.anterior)} em ${nomeDoMes(mesAnterior)} no mesmo dia.`,
+      valor: subiu.diferenca,
+      destino: 'mes',
+      texto: 'Ver onde o dinheiro foi',
+    })
+  }
+  if (causas.length === 0) return null
+  // A renda que não entrou vem primeiro (explica o mês inteiro); as outras, da maior para a menor.
+  const ordenadas = [...causas].sort((x, y) => Number(y.destino === 'renda') - Number(x.destino === 'renda') || y.valor - x.valor).slice(0, 3)
+  const principal = ordenadas[0]
+  return {
+    id: `causa:${mes}`,
+    tipo: 'causa',
+    urgente: true,
+    titulo: `Por que faltam ${formatarReais(centavos(-e.sobraDoMes))} em ${nomeDoMesPorExtenso(mes)}`,
+    valor: centavos(-e.sobraDoMes),
+    causas: ordenadas.map(({ rotulo, detalhe, valor }) => ({ rotulo, detalhe, valor })),
+    acao: { texto: principal.texto, destino: principal.destino },
+  }
+}
+
+// Alerta antes de acontecer: no ritmo de gasto por dia até hoje, o teto passa de 100% em algum dia que ainda vem.
+export function alertasDeRitmo(e: Pick<EntradaDaAnalise, 'hoje' | 'tetos'>): Solucao[] {
+  const { mes, ateODia } = diaDaComparacao(e.hoje)
+  if (ateODia < DIA_MINIMO_DO_RITMO) return []
+  const total = diasNoMes(mes)
+  return e.tetos
+    .flatMap((l) => {
+      if (!(l.teto > 0) || l.gasto >= l.teto || l.gasto <= 0) return []
+      const porDia = l.gasto / ateODia
+      const dia = Math.ceil(l.teto / porDia)
+      if (dia <= ateODia || dia > total) return []
+      const projecao = centavos(porDia * total)
+      const nome = nomeDoTeto(l)
+      const s: Solucao = {
+        id: `ritmo:${l.grupo}:${l.sub ?? ''}`,
+        tipo: 'ritmo',
+        urgente: dia - ateODia <= RITMO_URGENTE_EM_DIAS,
+        titulo: `${nome}: no ritmo atual passa do teto por volta do dia ${dia}`,
+        valor: centavos(projecao - l.teto),
+        causas: [{ rotulo: 'Ritmo de gasto', detalhe: `${formatarReais(l.gasto)} em ${ateODia} dias de ${formatarReais(l.teto)}. No fim do mês seriam ${formatarReais(projecao)}.`, valor: projecao }],
+        acao: { texto: 'Ajustar o teto ou segurar o gasto', destino: 'orcamentos' },
+      }
+      return [{ s, dia }]
+    })
+    .sort((x, y) => x.dia - y.dia || x.s.titulo.localeCompare(y.s.titulo, 'pt-BR'))
+    .slice(0, MAX_ALERTAS_DE_RITMO)
+    .map((x) => x.s)
+}
+
+export function montarSolucoes(e: EntradaDaAnalise, comparativo: readonly LinhaDoComparativo[]): Solucao[] {
+  const causa = causaDoMesNegativo(e, comparativo)
+  return [...(causa ? [causa] : []), ...alertasDeRitmo(e)]
+}
+
 // ---- próximos dias ----
 
 export function proximosDias(e: Pick<EntradaDaAnalise, 'hoje' | 'contas' | 'agenda'>, dias = DIAS_A_FRENTE): ItemProximo[] {
@@ -255,6 +368,7 @@ export function montarAnalise(e: EntradaDaAnalise): Analise {
     comparativo,
     proximosDias: proximos,
     frases: frasesProntas(comparativo, proximos, mesAnterior, ateODia),
+    solucoes: montarSolucoes(e, comparativo),
   }
 }
 

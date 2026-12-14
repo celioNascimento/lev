@@ -14,6 +14,12 @@ const analise = montarAnalise({
 })
 
 describe('analiseParaOMuse', () => {
+  it('as soluções (só da tela) não saem para o Muse', () => {
+    const com = montarAnalise({ hoje: '2026-12-14', tetos: [{ grupo: 'Mercado', sub: null, teto: 900, gasto: 700 }], atual: [], anterior: [], contas: [], agenda: [], sobraDoMes: 0 })
+    expect(com.solucoes.length).toBeGreaterThan(0)
+    expect(Object.keys(analiseParaOMuse(com))).not.toContain('solucoes')
+    expect(JSON.stringify(analiseParaOMuse(com))).not.toContain('passa do teto por volta')
+  })
   it('cada peça sai só com os campos da lista branca', () => {
     const r = analiseParaOMuse(analise) as Record<string, Record<string, unknown>[] | unknown>
     expect(Object.keys(r).sort()).toEqual([...CAMPOS_DO_MUSE.analise, 'atencao', 'comparativo', 'proximosDias', 'frases'].sort())

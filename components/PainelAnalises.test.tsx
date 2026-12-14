@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { PainelAnalises } from './PainelAnalises'
-import { ROTA_DA_ATENCAO } from './AbasDasAnalises'
+import { ROTA_DA_ATENCAO, ROTA_DA_SOLUCAO } from './AbasDasAnalises'
 import { formatarReais } from '@/lib/financas/formatar'
 import { montarAnalise, rotuloDaVariacao, type EntradaDaAnalise } from '@/lib/analises/analise'
 
@@ -164,5 +164,34 @@ describe('segurança da tela', () => {
     expect(rotuloDaVariacao({ variacaoPercentual: -66.7 })).toBe('− 67%')
     expect(rotuloDaVariacao({ variacaoPercentual: 0 })).toBe('igual')
     expect(rotuloDaVariacao({ variacaoPercentual: null })).toBe('novo')
+  })
+})
+
+describe('PainelAnalises: soluções (causa do mês e ritmo)', () => {
+  const negativo = montarAnalise({
+    ...entrada,
+    hoje: '2026-12-14',
+    sobraDoMes: -4646.04,
+    caixa: { entrou: 20.74, saiu: 3138.66, fatura: 1528.12, faturaAberta: true },
+    entrouNoMesAnterior: 8200,
+  })
+
+  it('a aba Atenção abre com o card da causa: número grande, o que explica e o botão que leva à renda', () => {
+    render(<PainelAnalises analise={negativo} />)
+    const card = within(painel().getByRole('list', { name: 'O que fazer' }))
+    expect(card.getByText('Causa do mês')).toBeTruthy()
+    expect(card.getByRole('heading', { name: /Por que faltam/ })).toBeTruthy()
+    const causas = within(card.getByRole('list', { name: 'O que explica' }))
+    expect(causas.getByText('A renda ainda não entrou')).toBeTruthy()
+    expect(causas.getByText('A fatura do cartão pesa')).toBeTruthy()
+    expect(card.getByRole('link', { name: /Conferir a renda do mês/ }).getAttribute('href')).toBe(ROTA_DA_SOLUCAO.renda)
+  })
+  it('os avisos de sempre continuam abaixo dos cards', () => {
+    render(<PainelAnalises analise={negativo} />)
+    expect(within(painel().getByRole('list', { name: 'Pontos de atenção' })).getByText(/Luz: atrasada/)).toBeTruthy()
+  })
+  it('sem solução, a aba Atenção fica como era', () => {
+    render(<PainelAnalises analise={montarAnalise({ ...entrada, caixa: undefined })} />)
+    expect(screen.queryByRole('list', { name: 'O que fazer' })).toBeNull()
   })
 })
