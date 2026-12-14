@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import { criarAvisosPreferenciasRepo } from './avisos-preferencias-repo'
-import { avisarPedidoDoMuse } from './avisos-muse'
+import { avisarLeituraDoMuse, avisarPedidoDoMuse } from './avisos-muse'
 import { criarChavesRepo } from './chaves-muse-repo'
 import { criarAvisadorBasicoDoServidor } from './quadro-avisos-repo'
 
@@ -16,5 +16,18 @@ export async function avisarPedidoDoMuseAgora(admin: SupabaseClient, userId: str
     },
     userId,
     pedido,
+  )
+}
+
+// "O Muse enviou uma análise" na hora, depois de gravar a leitura (em segundo plano, com `after`).
+export async function avisarLeituraDoMuseAgora(admin: SupabaseClient, userId: string, achados: number): Promise<void> {
+  await avisarLeituraDoMuse(
+    {
+      papel: (id) => criarChavesRepo(admin).papel(id),
+      preferencias: (id) => criarAvisosPreferenciasRepo(admin, admin).ler(id),
+      avisar: criarAvisadorBasicoDoServidor(admin),
+    },
+    userId,
+    achados,
   )
 }

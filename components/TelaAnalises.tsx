@@ -3,9 +3,12 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { PainelAnalises } from '@/components/PainelAnalises'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import { quandoFoiEnviada } from '@/lib/muse/leitura'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { lerAnaliseDaCasa } from '@/services/analises-leitor'
+import { lerLeituraDoMuse } from '@/services/muse-leitura'
+import { criarLeituraRepo } from '@/services/muse-leitura-repo'
 import { contextoGestaoDaPessoa } from '@/services/familia-gestao-repo'
 
 // A análise é da casa Família e só para adulto (igual ao Muse): filho e tablet não veem. A leitura vai pela chave de serviço, presa à casa da sessão.
@@ -23,6 +26,12 @@ export async function TelaAnalises() {
       </>
     )
   }
-  const analise = await lerAnaliseDaCasa(criarClienteAdmin(), { casaId: ctx.casaId, userId: usuario.id, hoje: diaDeHoje() })
-  return <PainelAnalises analise={analise} />
+  const admin = criarClienteAdmin()
+  const agora = new Date()
+  const [analise, leitura] = await Promise.all([
+    lerAnaliseDaCasa(admin, { casaId: ctx.casaId, userId: usuario.id, hoje: diaDeHoje() }),
+    // A leitura do Muse é só do dono da chave: lida pelo id da sessão, nunca de um pedido.
+    lerLeituraDoMuse(criarLeituraRepo(admin), usuario.id, agora),
+  ])
+  return <PainelAnalises analise={analise} leitura={leitura ? { achados: leitura.achados, quando: quandoFoiEnviada(leitura.enviadaEm, agora) } : null} />
 }

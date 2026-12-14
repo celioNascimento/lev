@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDoPedidoDoMuse, URL_PEDIDOS_DO_MUSE } from './avisos'
+import { avisoDaLeituraDoMuse, avisoDoPedidoDoMuse, URL_PEDIDOS_DO_MUSE } from './avisos'
 import type { PedidoDeAgenda } from './respostas'
 
 const base: PedidoDeAgenda = { id: 'p1', acao: 'criar', titulo: 'Jantar', dia: '2026-12-24', horaInicio: '19:30', horaFim: null, local: 'Casa da vó', compromissoId: null, valor: null, grupo: null, sub: null, nota: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
@@ -38,5 +38,13 @@ describe('avisoDoPedidoDoMuse', () => {
   it('pedido sem título ou dia (dado ilegível) não gera aviso', () => {
     expect(avisoDoPedidoDoMuse({ ...base, titulo: null }, true)).toBeNull()
     expect(avisoDoPedidoDoMuse({ ...base, dia: null }, true)).toBeNull()
+  })
+})
+
+describe('avisoDaLeituraDoMuse', () => {
+  it('diz só quantos pontos, leva às Análises e tem tag fixa (a nova substitui a anterior)', () => {
+    const a = avisoDaLeituraDoMuse(3)
+    expect(a).toMatchObject({ titulo: 'Análise do Muse', corpo: 'O Muse enviou uma análise: 3 pontos', url: '/analises', tag: 'muse-leitura' })
+    expect(avisoDaLeituraDoMuse(1).corpo).toBe('O Muse enviou uma análise: 1 ponto')
   })
 })

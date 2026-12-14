@@ -132,6 +132,7 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   P('chaves_muse', 'Chaves do Muse', 'conta', ['user_id'], ['id'], ['hash']),
   // Pedidos que o Muse fez em nome da pessoa (criar ou excluir compromisso) e o que ela decidiu; apagados após 30 dias.
   P('muse_pedidos', 'Pedidos do Muse', 'conta', ['user_id']),
+  P('muse_leituras', 'Leitura do Muse', 'conta', ['user_id']),
 ]
 
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.
