@@ -1,3 +1,4 @@
+import { AtencaoDoMesDaHome } from '@/components/AtencaoDoMesDaHome'
 import { ProximosDiasDaHome } from '@/components/AtencaoDaHome'
 import { CofreDaHome, ComprasDaHome, ProximoCompromissoDaHome, VeiculosDaHome } from '@/components/ModulosDaHome'
 import { ComoEstaOMesDaHome, ProjetosAtivosDaHome } from '@/components/ResumoDaHome'
@@ -20,6 +21,8 @@ export function BlocoDeCartao({ id }: { id: BlocoId }) {
       return <CofreDaHome />
     case 'proximo-compromisso':
       return <ProximoCompromissoDaHome />
+    case 'atencao-do-mes':
+      return <AtencaoDoMesDaHome />
     default:
       return null
   }

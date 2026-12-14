@@ -25,9 +25,9 @@ const ordemNaTela = () => screen.getAllByRole('switch').map((s) => s.getAttribut
 describe('PainelPersonalizarInicio', () => {
   it('lista os blocos na ordem da pessoa, cada um com a sua chave', () => {
     montar()
-    expect(ordemNaTela()).toEqual(['Como está o mês', 'Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos', 'Lista de compras', 'Veículos', 'Cofre de senhas', 'Próximo compromisso'])
-    // O bloco "Como está o mês" (o primeiro) e os de módulos (os quatro últimos) vêm desligados; os demais, ligados.
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'true', 'true', 'true', 'true', 'true', 'true', 'true', 'false', 'false', 'false', 'false'])
+    expect(ordemNaTela()).toEqual(['Como está o mês', 'Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos', 'Lista de compras', 'Veículos', 'Cofre de senhas', 'Próximo compromisso', 'Atenção do mês'])
+    // O bloco "Como está o mês" (o primeiro) e os de módulos (os cinco últimos) vêm desligados; os demais, ligados.
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'true', 'true', 'true', 'true', 'true', 'true', 'true', 'false', 'false', 'false', 'false', 'false'])
   })
 
   it('desligar um bloco salva a lista inteira com ele desligado', async () => {

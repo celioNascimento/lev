@@ -22,7 +22,7 @@ export type EscolhaDoWidget = {
 }
 
 export function escolherBlocos(pedidos: readonly string[] | null, papel: PapelQuadro): EscolhaDoWidget {
-  const doPapel = CATALOGO.filter((b) => b.papeis.includes(papel))
+  const doPapel = CATALOGO.filter((b) => b.papeis.includes(papel) && !b.soNaTela)
   const padrao: string[] = doPapel.filter((b) => b.padraoLigado).map((b) => b.id)
   const permitidos = new Set<string>(doPapel.map((b) => b.id))
   const validos = pedidos === null ? [] : [...new Set(pedidos)].filter((id) => permitidos.has(id))
@@ -35,5 +35,5 @@ export function escolherBlocos(pedidos: readonly string[] | null, papel: PapelQu
 export type BlocoDisponivel = { id: string; rotulo: string; padrao: boolean }
 
 export function blocosDisponiveis(papel: PapelQuadro): BlocoDisponivel[] {
-  return CATALOGO.filter((b) => b.papeis.includes(papel)).map((b) => ({ id: b.id, rotulo: b.titulo, padrao: b.padraoLigado }))
+  return CATALOGO.filter((b) => b.papeis.includes(papel) && !b.soNaTela).map((b) => ({ id: b.id, rotulo: b.titulo, padrao: b.padraoLigado }))
 }

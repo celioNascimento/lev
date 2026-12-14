@@ -147,3 +147,14 @@ describe('blocos de módulos', () => {
     expect(validarDisposicao([{ id: 'cofre', ligado: true }], 'quadro').ok).toBe(false)
   })
 })
+
+describe('bloco Atenção do mês', () => {
+  it('só adulto, desligado de início e no fim do catálogo (quem já organizou a tela o recebe no fim, desligado)', () => {
+    const def = CATALOGO.find((b) => b.id === 'atencao-do-mes')
+    expect(def).toMatchObject({ forma: 'cartao', padraoLigado: false, papeis: ['adulto'] })
+    expect(disposicaoPadrao('adulto').at(-1)).toEqual({ id: 'atencao-do-mes', ligado: false })
+    expect(disposicaoPadrao('filho').map((e) => e.id)).not.toContain('atencao-do-mes')
+    expect(resolverDisposicao([{ id: 'saldo', ligado: true }], 'adulto').at(-1)).toEqual({ id: 'atencao-do-mes', ligado: false })
+    expect(validarDisposicao([{ id: 'atencao-do-mes', ligado: true }], 'filho').ok).toBe(false)
+  })
+})

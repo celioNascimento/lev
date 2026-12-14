@@ -1,6 +1,6 @@
 # Passagem: Análises com soluções (14/12/2026)
 
-Complementa `passagem-analises.md`. **Status: PR 1 (regras do Levia) mesclada (#325). PR 2 (Leitura do Muse devolvida ao Levia) feita em `feat/muse-leitura-analise`; a migration `20261214160000_muse_leituras` está no repositório e NÃO foi aplicada (só com "pode aplicar").**
+Complementa `passagem-analises.md`. **Status: PR 1 (#325) e PR 2 (Leitura do Muse, #326) mescladas; a migration `muse_leituras` já está na homologação. PR 3 (barras de teto e card da Home) aberta em #327, sem migration.**
 
 ## Pedido do Célio (14/12)
 O Muse, ao avaliar os e-mails, achou a CAUSA de um problema (sitemap sem www) e disse o que fazer. A aba Análises deve entregar esse tipo de "solução": causa + o que fazer, em cards no estilo escuro da Home.
@@ -44,3 +44,19 @@ O Muse, ao avaliar os e-mails, achou a CAUSA de um problema (sitemap sem www) e 
 
 ## Conferir no celular (homologação)
 Abrir `/analises` com o mês negativo e ver o card "Por que faltam R$ …", as causas e o botão; conferir os valores contra Mês, Cartão e Renda.
+
+# Análises mais visuais e card "Atenção do mês" na Home (14/12)
+
+Decisões do Célio: o chat do Muse fica curto (instrução pronta para colar); o Levia ganha uma tela mais visual e um card com liga/desliga.
+
+- **Aba Atenção, nova ordem:** número do mês (já no topo da tela), **Tetos no limite** (barras), causas e "o que fazer", avisos, e por último a Leitura do Muse (texto que o Levia não conferiu).
+- **Tetos no limite:** `barrasDeTeto` em `lib/analises/analise.ts`; as até **3** categorias mais cheias, só de **80%** para cima (mesma régua dos pontos de atenção); barra vermelha quando passou do teto, âmbar quando está perto; "Ver todos os orçamentos" leva a `/contas/orcamentos`. Campo `barras` só na tela (a lista branca do Muse não leva).
+- **Card "Atenção do mês" (bloco `atencao-do-mes`):** só adulto, **desligado de início**; cada pessoa liga em Personalizar (mesmo mecanismo dos outros blocos, **sem migration**: `perfis_pessoa.preferencias.homeBlocos`). Duas linhas: o que o **Levia** calculou (número de pontos como na aba Atenção e a frase mais urgente) e, se houver leitura vigente, a linha do **Muse** com selo "via Muse", contagem, quando foi enviada e o aviso "O Levia não conferiu". O card todo leva a `/analises`. Falha sozinho (sem leitura ou erro, o bloco some ou fica só com a linha do Levia).
+- **Fora do widget:** campo `soNaTela` no catálogo; `escolherBlocos` e `blocosDisponiveis` ignoram esses blocos.
+- Camadas: `lib/home/atencao-bloco.ts` (puro), `components/CartaoDaAtencaoDoMes.tsx` (desenho), `components/AtencaoDoMesDaHome.tsx` (leitura, mesma da tela Análises), `BlocoDeCartao.tsx`.
+
+## Instrução para colar no Muse
+> Quando eu pedir "analise meu mês", leia as rotas de leitura do Levia, ache no máximo 5 pontos e envie por `POST /api/muse/analise/leitura`. Cada ponto leva `titulo` (até 80 letras), `causa` (até 280), `acao` (até 200), `tela` (renda, cartao, mes, orcamentos, pagar ou saude) e `urgente` (sim ou não). Não use links. No chat, responda só 2 frases: quantos pontos enviou e o mais urgente. Sem seções nem listas. O detalhe fica na tela Análises do Levia.
+
+## Próximas PRs de regras
+Gastos suspeitos, plano para fechar o mês, saldo das contas × fatura que vence (o leitor ainda não lê saldo).

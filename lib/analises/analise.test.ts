@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alertasDeRitmo, causaDoMesNegativo, agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, fraseDoTopo, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, resumirAnalise, rotuloDoDia, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
+import { alertasDeRitmo, barrasDeTeto, causaDoMesNegativo, agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, fraseDoTopo, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, resumirAnalise, rotuloDoDia, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
 
 const f = (grupo: string, total: number, sub: string | null = null) => ({ grupo, sub, total })
 const conta = (o: Partial<ContaDaAnalise>): ContaDaAnalise => ({ nome: 'Luz', valor: 100, vencimento: '2026-12-15', situacao: 'a-vencer', ...o })
@@ -270,5 +270,20 @@ describe('solução: alerta de ritmo', () => {
     const tetos = ['A', 'B', 'C', 'D'].map((g, i) => ({ grupo: g, sub: null, teto: 900 + i * 100, gasto: 700 }))
     const r = alertasDeRitmo({ hoje: '2026-12-14', tetos })
     expect(r.map((x) => x.titulo.slice(0, 1))).toEqual(['A', 'B', 'C'])
+  })
+})
+
+describe('barras de teto', () => {
+  const t = (grupo: string, teto: number, gasto: number, sub: string | null = null) => ({ grupo, sub, teto, gasto })
+  it('só de 80% para cima, a mais cheia primeiro, no máximo 3', () => {
+    const b = barrasDeTeto([t('Lazer', 1000, 799), t('Mercado', 1000, 800), t('Casa', 1000, 1000), t('Carro', 1000, 1280), t('Saúde', 1000, 900), t('Pets', 1000, 850)])
+    expect(b.map((x) => [x.nome, x.percentual])).toEqual([['Carro', 128], ['Casa', 100], ['Saúde', 90]])
+  })
+  it('leva o nome com a subcategoria, ignora teto zerado e fica vazia sem nada no limite', () => {
+    expect(barrasDeTeto([t('Casa', 300, 280, 'Serviços'), t('Lazer', 0, 50)])).toEqual([{ id: 'Casa:Serviços', nome: 'Casa › Serviços', gasto: 280, teto: 300, percentual: 93 }])
+    expect(barrasDeTeto([t('Lazer', 1000, 100)])).toEqual([])
+  })
+  it('a análise montada leva as barras (só na tela)', () => {
+    expect(montarAnalise({ ...base, tetos: [t('Mercado', 800, 900)] }).barras).toHaveLength(1)
   })
 })
