@@ -69,8 +69,8 @@ export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
 export const AVISO_CONTA = 'Entra nas contas a pagar da família como conta avulsa, sem ligação com nenhum compromisso. Não paga nada.'
 export const AVISO_GASTO = 'Entra como gasto manual da família, em dinheiro ou débito. Não mexe na fatura do cartão.'
 export const AVISO_PLANO = 'Entra na agenda como compromisso só de adultos, com o custo previsto. Você escolhe quem vê. Filhos nunca veem, e o valor não soma nos totais do mês.'
-// Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md). Nesta etapa a tela mostra e deixa recusar; confirmar chega na PR 3.
-export const AVISO_VEICULO_EM_BREVE = 'A confirmação deste tipo de pedido chega na próxima etapa. Por enquanto, só dá para recusar.'
+// Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md): o dono confirma ou recusa; confirmar grava pelos mesmos serviços do app.
+export const AVISO_VEICULO_SUMIU = 'Este veículo já não existe. Só dá para recusar o pedido.'
 export const AVISO_KM = 'Entra no histórico de km do veículo, com o dia em que o Muse propôs. O km só pode crescer.'
 export const AVISO_ABASTECIMENTO = 'Entra nos abastecimentos do veículo. Com valor, também lança o gasto em dinheiro (Combustível); sem valor, fica em "Para completar".'
 export const AVISO_SERVICO = 'Entra nos serviços feitos do veículo e atualiza os itens da manutenção. Com valor, também lança o gasto em dinheiro (Manutenção).'
@@ -108,32 +108,35 @@ export const rotuloDoValor = (v: number | null): string => (v === null || !Numbe
 
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
 
-// Pedidos de veículo: o dono vê o apelido, o dia e o texto inteiro que o Muse mandou. Nesta etapa só dá para recusar (podeConfirmar falso).
-function descreverPedidoDeVeiculo(p: PedidoDoDono, validade: string): PedidoNaTela {
+// Pedidos de veículo: o dono vê o apelido, o dia e o texto inteiro que o Muse mandou. `parecidos` só vale quando o pedido tem valor (vira gasto).
+function descreverPedidoDeVeiculo(p: PedidoDoDono, validade: string, parecidos: number): PedidoNaTela {
   const apelido = p.apelido ?? 'Veículo que não existe mais'
   const valor = p.valor === null ? null : rotuloDoValor(p.valor)
-  const base = { id: p.id, local: null, validade, podeConfirmar: false, alerta: null } as const
+  const sumiu = p.apelido === null || p.apelido === undefined
+  const alerta = !sumiu && p.valor !== null && parecidos > 0 ? AVISO_GASTO_PARECIDO : null
+  const base = { id: p.id, local: null, validade, podeConfirmar: !sumiu, alerta } as const
+  const com = (aviso: string) => (sumiu ? AVISO_VEICULO_SUMIU : aviso)
   if (p.acao === 'km') {
-    return { ...base, acao: 'km', rotulo: 'Registrar km', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`, aviso: `${AVISO_KM} ${AVISO_VEICULO_EM_BREVE}` }
+    return { ...base, acao: 'km', rotulo: 'Registrar km', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`, aviso: com(AVISO_KM) }
   }
   if (p.acao === 'abastecimento') {
     const qtd = p.quantidade === null || p.quantidade === undefined ? 'quantidade inválida' : `${milhar(p.quantidade)} ${p.unidade ?? 'L'}`
     const km = p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`
     const tanque = p.tanqueCheio ? 'tanque cheio' : 'tanque parcial'
-    return { ...base, acao: 'abastecimento', rotulo: 'Registrar abastecimento', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [qtd, km, tanque, valor].filter(Boolean).join(' · '), aviso: `${AVISO_ABASTECIMENTO} ${AVISO_VEICULO_EM_BREVE}` }
+    return { ...base, acao: 'abastecimento', rotulo: 'Registrar abastecimento', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [qtd, km, tanque, valor].filter(Boolean).join(' · '), aviso: com(AVISO_ABASTECIMENTO) }
   }
   if (p.acao === 'servico') {
     const km = p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`
-    return { ...base, acao: 'servico', rotulo: 'Registrar serviço feito', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [(p.itens ?? []).join(', '), km, valor].filter(Boolean).join(' · '), aviso: `${AVISO_SERVICO} ${AVISO_VEICULO_EM_BREVE}` }
+    return { ...base, acao: 'servico', rotulo: 'Registrar serviço feito', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [(p.itens ?? []).join(', '), km, valor].filter(Boolean).join(' · '), aviso: com(AVISO_SERVICO) }
   }
   const nome = nomeDoVencimento({ tipo: p.tipoVencimento === 'ipva' || p.tipoVencimento === 'licenciamento' || p.tipoVencimento === 'seguro' ? p.tipoVencimento : 'outro', nome: p.titulo })
-  return { ...base, acao: 'vencimento', rotulo: 'Renovar vencimento', titulo: `${nome} · ${apelido}`, quando: `Nova data ${rotuloDoDia(p.dia ?? '')}`, detalhe: valor, aviso: `${AVISO_VENCIMENTO} ${AVISO_VEICULO_EM_BREVE}` }
+  return { ...base, acao: 'vencimento', rotulo: 'Renovar vencimento', titulo: `${nome} · ${apelido}`, quando: `Nova data ${rotuloDoDia(p.dia ?? '')}`, detalhe: valor, aviso: com(AVISO_VENCIMENTO) }
 }
 
 // `parecidos`: quantos gastos já lançados parecem ser o mesmo do pedido de gasto (só avisa; nunca bloqueia).
 export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos = 0): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
-  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return descreverPedidoDeVeiculo(p, validade)
+  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return descreverPedidoDeVeiculo(p, validade, parecidos)
   if (p.acao === 'conta') {
     return {
       id: p.id,

@@ -5,12 +5,18 @@ import { compromissoDoPlano, custoDoPlano, pedidoDePlanoGuardado, quemVeDoPlano,
 import { DIAS_DE_FOLGA_DA_DUPLICIDADE, contarGastosParecidos, entradaDoGasto, pedidoDeGastoGuardado, type GastoExistente } from '@/lib/muse/gasto-pedidos'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
 import { somarDias } from '@/lib/quadro/agenda'
+import { diaLocal } from '@/lib/financas/classificar'
+import { pedidoDeAbastecimentoGuardado, pedidoDeKmGuardado, pedidoDeServicoGuardado, pedidoDeVencimentoGuardado, resolverItensDoServico, resolverVencimentoDoPedido, tipoDoGastoDoPedido, type VencimentoDoVeiculo } from '@/lib/muse/veiculo-pedidos'
 import { ehUuid } from '@/lib/widget/aparelhos'
 import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
 import { criarLancamento, type ManualRepo } from './manual'
 import { salvarCusto, type CustosRepo } from './quadro-custos'
 import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
 import { semAviso, type Avisar } from './quadro-avisos'
+import { resolverPagamento, registrarAbastecimentoPago, type VeiculoGastosRepo } from './veiculo-gastos'
+import { registrarLeituraKm, type VeiculoKmRepo } from './veiculo-km'
+import { registrarServico, type ManutencaoRepo } from './veiculo-manutencao'
+import { renovarVencimento, type VencimentosRepo } from './veiculo-vencimentos'
 
 // Confirmar ou recusar os pedidos do Muse (docs/passagem-muse-agenda.md, PR 4).
 // Quem cria ou apaga o compromisso é o DONO da chave, com a sessão dele (adulto, senha + código), pelas mesmas funções do Quadro.
@@ -29,7 +35,12 @@ export interface DecisoesRepo {
   apagarAntigos(userId: string, antesDe: string): Promise<void>
   // O compromisso da casa (nulo se não existe ou é de outra casa).
   compromisso(casaId: string, id: string): Promise<CompromissoVisto | null>
+  // Vencimentos do veículo da casa, com `contaAberta` (tem conta a pagar ligada e ela ainda não foi paga). Só para conferir o pedido de vencimento.
+  vencimentosDoVeiculo(casaId: string, veiculoId: string): Promise<VencimentoDoVeiculo[]>
 }
+
+// Os repositórios de veículo da FAMÍLIA, com a sessão do dono. Os pedidos de veículo gravam pelos mesmos serviços do app.
+export type VeiculosDoMuse = { km: VeiculoKmRepo; gastos: VeiculoGastosRepo; manutencao: ManutencaoRepo; vencimentos: VencimentosRepo }
 
 // Gastos já lançados perto de uma data (manuais e de extrato), só para o aviso "Parece já lançado". Lê com a sessão do DONO (RLS), então o que
 // está escondido dele (presente oculto) nunca entra na conta. Falha de leitura = sem aviso (nunca derruba a tela).
@@ -47,7 +58,7 @@ export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
 export const ERRO_DECISAO_QUEM_VE = 'Escolha quem vê o plano: só você ou os dois adultos.'
-export const ERRO_DECISAO_VEICULO_EM_BREVE = 'A confirmação dos pedidos de veículo chega na próxima etapa. Por enquanto, recuse este pedido.'
+export const ERRO_DECISAO_VEICULO_SUMIU = 'Este veículo já não existe ou foi arquivado. Recuse o pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
@@ -62,17 +73,20 @@ export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string,
   return Promise.all(
     pedidos.map(async (p) => {
       const compromisso = p.acao === 'excluir' && p.compromissoId ? await repo.compromisso(p.casaId, p.compromissoId).catch(() => null) : null
-      return descreverPedido(p, compromisso, agora, await gastosParecidosDoPedido(gastos, p))
+      return descreverPedido(p, compromisso, agora, await gastosParecidosDoPedido(gastos, p, agora))
     }),
   )
 }
 
 // Quantos gastos já lançados parecem ser o mesmo do pedido (mesmo valor, até 3 dias de diferença). Só avisa; nunca bloqueia.
-async function gastosParecidosDoPedido(gastos: GastosProximosRepo | undefined, p: PedidoDoDono): Promise<number> {
-  if (!gastos || p.acao !== 'gasto' || !p.dia || p.valor === null) return 0
+// Vale para o pedido de gasto e para os de veículo que trazem valor (abastecimento, serviço e vencimento; o gasto do vencimento entra no dia em que se confirma).
+async function gastosParecidosDoPedido(gastos: GastosProximosRepo | undefined, p: PedidoDoDono, agora: Date): Promise<number> {
+  if (!gastos || p.valor === null) return 0
+  const dia = p.acao === 'gasto' || p.acao === 'abastecimento' || p.acao === 'servico' ? p.dia : p.acao === 'vencimento' ? diaLocal(agora.toISOString()) : null
+  if (!dia) return 0
   try {
-    const existentes = await gastos.proximos(p.casaId, somarDias(p.dia, -DIAS_DE_FOLGA_DA_DUPLICIDADE), somarDias(p.dia, DIAS_DE_FOLGA_DA_DUPLICIDADE))
-    return contarGastosParecidos({ valor: p.valor, data: p.dia }, existentes)
+    const existentes = await gastos.proximos(p.casaId, somarDias(dia, -DIAS_DE_FOLGA_DA_DUPLICIDADE), somarDias(dia, DIAS_DE_FOLGA_DA_DUPLICIDADE))
+    return contarGastosParecidos({ valor: p.valor, data: dia }, existentes)
   } catch {
     return 0
   }
@@ -103,13 +117,100 @@ export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id:
   return (await repo.marcar(p.id, q.userId, 'recusado', q.agora)) ? { ok: true } : { ok: false, erro: ERRO_DECISAO_JA_DECIDIDO }
 }
 
+const recusar = (erro: string): { ok: false; erro: string } => ({ ok: false, erro: `${erro} Recuse este pedido.` })
+
+// Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md, PR 3). Confere TUDO antes de gravar qualquer coisa e devolve o que executar.
+// O veículo vem do id guardado no pedido (nunca do corpo do Muse); precisa ser da casa do pedido, enxergado pela sessão do dono (RLS) e estar ativo.
+// Cada regra de validação roda de novo aqui (o pedido vale 24 h). Com valor, o gasto nasce em dinheiro pelo mesmo serviço do app, e se o passo seguinte falhar ele é desfeito.
+async function prepararPedidoDeVeiculo(
+  repo: DecisoesRepo,
+  p: PedidoDoDono,
+  veic: VeiculosDoMuse | undefined,
+  manual: ManualRepo,
+  hoje: string,
+): Promise<{ ok: true; executar: () => Promise<RespostaDeDecisao> } | { ok: false; erro: string }> {
+  if (!veic) return { ok: false, erro: ERRO_DECISAO_FALHA }
+  const casaDoVeiculo = await veic.km.obterCasaId()
+  if (!casaDoVeiculo) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+  if (casaDoVeiculo !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+  const veiculoId = p.veiculoId
+  if (!veiculoId) return { ok: false, erro: ERRO_DECISAO_VEICULO_SUMIU }
+  const daPessoa = await veic.km.veiculoDaPessoa(veiculoId)
+  if (!daPessoa) return { ok: false, erro: ERRO_DECISAO_VEICULO_SUMIU }
+  if (daPessoa.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+  const veiculo = await veic.gastos.veiculo(veiculoId)
+  if (!veiculo || veiculo.arquivado) return { ok: false, erro: ERRO_DECISAO_VEICULO_SUMIU }
+  const apelido = p.apelido ?? veiculo.apelido
+  const casaId = p.casaId
+
+  if (p.acao === 'km') {
+    const v = pedidoDeKmGuardado({ apelido, km: p.km ?? null, dia: p.dia }, hoje)
+    if (!v.ok) return recusar(v.erro)
+    return { ok: true, executar: () => registrarLeituraKm(veic.km, { veiculoId, data: v.valor.data, km: v.valor.km }, hoje) }
+  }
+
+  if (p.acao === 'abastecimento') {
+    const unidade = daPessoa.combustivel === 'eletrico' ? 'kWh' : 'L'
+    const v = pedidoDeAbastecimentoGuardado({ apelido, dia: p.dia, quantidade: p.quantidade ?? null, km: p.km ?? null, tanqueCheio: p.tanqueCheio ?? null, valor: p.valor }, hoje, unidade)
+    if (!v.ok) return recusar(v.erro)
+    const a = v.valor
+    const pagamento = a.valor === null ? ({ forma: 'nenhum' } as const) : ({ forma: 'dinheiro', valor: a.valor } as const)
+    return { ok: true, executar: () => registrarAbastecimentoPago(veic.km, veic.gastos, manual, { veiculoId, data: a.data, quantidade: a.quantidade, km: a.km, tanqueCheio: a.tanqueCheio, pagamento }, hoje) }
+  }
+
+  if (p.acao === 'servico') {
+    const v = pedidoDeServicoGuardado({ apelido, dia: p.dia, km: p.km ?? null, itens: p.itens ?? null, valor: p.valor }, hoje)
+    if (!v.ok) return recusar(v.erro)
+    const planos = await veic.manutencao.planos(veiculoId)
+    const itens = resolverItensDoServico(v.valor.itens, planos.map((x) => ({ id: x.id, nome: x.nome })))
+    if (!itens.ok) return recusar(itens.erro)
+    const s = v.valor
+    const pagamento = s.valor === null ? ({ forma: 'nenhum' } as const) : ({ forma: 'dinheiro', valor: s.valor } as const)
+    return {
+      ok: true,
+      executar: () => registrarServico({ km: veic.km, manutencao: veic.manutencao, gastos: veic.gastos, manual }, { veiculoId, data: s.data, km: s.km, planoIds: itens.valor.planoIds, avulso: itens.valor.avulso, pagamento }, hoje),
+    }
+  }
+
+  // Vencimento pago = renovar para a nova data (e, com valor, lançar o gasto em dinheiro com o tipo do vencimento).
+  const v = pedidoDeVencimentoGuardado({ apelido, tipoVencimento: p.tipoVencimento ?? null, titulo: p.titulo, dia: p.dia, valor: p.valor })
+  if (!v.ok) return recusar(v.erro)
+  const venc = resolverVencimentoDoPedido(v.valor, await repo.vencimentosDoVeiculo(casaId, veiculoId))
+  if (!venc.ok) return recusar(venc.erro)
+  const novaData = v.valor.novaData
+  const valor = v.valor.valor
+  const tipoDoGasto = tipoDoGastoDoPedido('vencimento', v.valor.tipo)
+  return {
+    ok: true,
+    executar: async () => {
+      // O gasto vem primeiro: se renovar falhar, ele é desfeito. Ao contrário, renovar não teria como voltar atrás.
+      let desfazer: () => Promise<void> = async () => undefined
+      if (valor !== null && tipoDoGasto) {
+        const pago = await resolverPagamento(veic.gastos, manual, { casaId, veiculoId, apelido, tipo: tipoDoGasto, dia: hoje, pagamento: { forma: 'dinheiro', valor } })
+        if (!pago.ok) return pago
+        desfazer = pago.desfazer
+      }
+      let r: RespostaDeDecisao
+      try {
+        r = await renovarVencimento(veic.vencimentos, { id: venc.valor.id, novaData })
+      } catch (e) {
+        await desfazer().catch(() => undefined)
+        throw e
+      }
+      if (!r.ok) await desfazer().catch(() => undefined)
+      return r
+    },
+  }
+}
+
 // `hoje` é AAAA-MM-DD no fuso da família. Ordem: confere tudo, grava a decisão (só um chamado ganha), cria ou apaga como o dono e,
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
 // `avisar`: os convidados do compromisso criado são avisados na hora (decisão do Célio, 13/12), como num convite criado no app; por padrão ninguém.
 // `contas` é o repositório de contas a pagar da FAMÍLIA, com a sessão do dono: o pedido de conta vira conta avulsa pelo mesmo serviço do app.
 // `plano` (só no pedido de plano): `custos` grava o custo previsto com a sessão do dono e `quemVe` é a escolha dele ("so_eu" ou "adultos"; qualquer outra coisa vira "so_eu").
+// `veiculos` (só nos pedidos de km, abastecimento, serviço e vencimento): os repositórios de veículo da FAMÍLIA com a sessão do dono; o pedido grava pelos serviços do app.
 // `manual` é o repositório de lançamentos manuais da FAMÍLIA, com a sessão do dono: o pedido de gasto vira gasto manual (em dinheiro/débito) pelo mesmo serviço do app.
-export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, manual: ManualRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso, plano?: { custos: CustosRepo; quemVe: unknown }): Promise<RespostaDeDecisao> {
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, manual: ManualRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso, plano?: { custos: CustosRepo; quemVe: unknown }, veiculos?: VeiculosDoMuse): Promise<RespostaDeDecisao> {
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
@@ -118,12 +219,12 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
   if (contexto.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
 
   // O pedido é conferido de novo aqui: o que o banco guardou não é tratado como já validado.
-  // Pedidos de veículo (km, abastecimento, serviço e vencimento): a tela mostra e deixa recusar; confirmar entra na PR 3 (docs/passagem-muse-veiculos-escrita.md).
-  // Aqui nada é gravado e o pedido continua pendente.
-  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return { ok: false, erro: ERRO_DECISAO_VEICULO_EM_BREVE }
-
   let executar: () => Promise<RespostaDeDecisao>
-  if (p.acao === 'criar') {
+  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') {
+    const preparado = await prepararPedidoDeVeiculo(repo, p, veiculos, manual, hoje)
+    if (!preparado.ok) return preparado
+    executar = preparado.executar
+  } else if (p.acao === 'criar') {
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
     executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar)
