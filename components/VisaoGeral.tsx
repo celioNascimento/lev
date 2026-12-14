@@ -10,12 +10,12 @@ type Props = { contas: ContaCorrente[]; cartoes: Cartao[]; caixa: ResumoCaixa; m
 
 // Ficha compacta (14/12), como nos apps de finanças que o Célio mostrou: ícone redondo à esquerda e, ao lado, o valor em cima e o rótulo embaixo.
 // Dois por linha no celular: com p-3, ícone de 36 px e valor em text-base, "R$ 43.432,49" cabe; o rótulo quebra em duas linhas se precisar (nunca vira "...").
-const bloco = 'flex min-h-16 items-center gap-2.5 rounded-2xl bg-lev-card p-3 text-left shadow-sm ring-1 ring-zinc-200'
+const bloco = 'flex min-h-14 items-center gap-2 rounded-xl bg-lev-card p-2.5 text-left shadow-sm ring-1 ring-zinc-200'
 
 export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
   const miolo = (
     <>
-      <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full ${cor}`}>
+      <span aria-hidden className={`flex size-8 shrink-0 items-center justify-center rounded-full ${cor}`}>
         {icone}
       </span>
       <span className="min-w-0 flex-1">

@@ -19,10 +19,10 @@ export function FaixaDeUrgencia({ urgentes, hoje }: { urgentes: ItemAtencao[]; h
         type="button"
         aria-expanded={aberta}
         onClick={() => setAberta((v) => !v)}
-        className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-left shadow-sm ring-1 ring-amber-200"
+        className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-amber-50 px-3 py-2 text-left shadow-sm ring-1 ring-amber-200"
       >
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lev-ouro text-[#2b1d00]">
-          <BellRing size={20} />
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lev-ouro text-[#2b1d00]">
+          <BellRing size={18} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold text-amber-950">{texto.titulo}</span>
