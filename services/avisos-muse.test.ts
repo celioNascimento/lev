@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import { PREFERENCIAS_PADRAO, type PreferenciasDeAviso } from '@/lib/quadro/avisos-compromissos'
-import { avisarPedidoDoMuse, type AvisosMuseDeps } from './avisos-muse'
+import { avisarLeituraDoMuse, avisarPedidoDoMuse, type AvisosMuseDeps } from './avisos-muse'
 import type { PapelDaPessoa } from './chaves-muse'
 
 const conta: PedidoDeAgenda = { id: 'p1', acao: 'conta', titulo: 'Luz', dia: '2026-12-20', horaInicio: null, horaFim: null, local: null, compromissoId: null, valor: 180, grupo: 'Moradia', sub: null, nota: null, expiraEm: '2026-12-25T00:00:00.000Z', decisao: null }
@@ -56,5 +56,33 @@ describe('avisarPedidoDoMuse', () => {
     await expect(avisarPedidoDoMuse(deps({ avisarFalha: true }).d, 'celio', conta)).resolves.toBeUndefined()
     const quebrado: AvisosMuseDeps = { ...deps().d, papel: async () => { throw new Error('banco fora') } }
     await expect(avisarPedidoDoMuse(quebrado, 'celio', conta)).resolves.toBeUndefined()
+  })
+})
+
+describe('avisarLeituraDoMuse', () => {
+  it('avisa só o dono adulto, só com a contagem (sem título, causa nem valor)', async () => {
+    const { d, avisar } = deps()
+    await avisarLeituraDoMuse(d, 'u1', 2)
+    expect(avisar).toHaveBeenCalledTimes(1)
+    const [quem, aviso] = avisar.mock.calls[0]
+    expect(quem).toEqual(['u1'])
+    expect(aviso.corpo).toBe('O Muse enviou uma análise: 2 pontos')
+  })
+  it('não avisa filho, quadro nem quem desligou "Contas a pagar"', async () => {
+    for (const papel of ['filho', 'quadro'] as const) {
+      const { d, avisar } = deps({ papel })
+      await avisarLeituraDoMuse(d, 'u1', 2)
+      expect(avisar).not.toHaveBeenCalled()
+    }
+    const { d, avisar } = deps({ prefs: { ...PREFERENCIAS_PADRAO, contas: false } })
+    await avisarLeituraDoMuse(d, 'u1', 2)
+    expect(avisar).not.toHaveBeenCalled()
+  })
+  it('se as preferências não puderem ser lidas, avisa mesmo assim; falha do envio nunca estoura', async () => {
+    const a = deps({ prefs: 'falha' })
+    await avisarLeituraDoMuse(a.d, 'u1', 1)
+    expect(a.avisar).toHaveBeenCalledTimes(1)
+    const b = deps({ avisarFalha: true })
+    await expect(avisarLeituraDoMuse(b.d, 'u1', 1)).resolves.toBeUndefined()
   })
 })

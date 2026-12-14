@@ -195,3 +195,31 @@ describe('PainelAnalises: soluções (causa do mês e ritmo)', () => {
     expect(screen.queryByRole('list', { name: 'O que fazer' })).toBeNull()
   })
 })
+
+describe('PainelAnalises: Leitura do Muse', () => {
+  const leitura = {
+    quando: 'enviada hoje às 14h05',
+    achados: [
+      { titulo: 'Renda não entrou', causa: 'Entrou R$ 20,74 em dezembro.', acao: 'Conferir se o salário foi lançado.', tela: 'renda' as const, urgente: true },
+      { titulo: 'Fatura alta', causa: 'A fatura passou da média.', acao: 'Ver as maiores compras.', tela: 'cartao' as const, urgente: false },
+    ],
+  }
+  it('mostra uma seção própria, com a data, o aviso de que o Levia não conferiu e um botão por achado', () => {
+    render(<PainelAnalises analise={analise} leitura={leitura} />)
+    const secao = within(painel().getByRole('region', { name: 'Leitura do Muse' }))
+    expect(secao.getByText(/enviada hoje às 14h05/)).toBeTruthy()
+    expect(secao.getByText(/o Levia não conferiu/)).toBeTruthy()
+    expect(secao.getByText('Renda não entrou')).toBeTruthy()
+    expect(secao.getByText('Urgente')).toBeTruthy()
+    const links = secao.getAllByRole('link', { name: /Abrir a tela/ })
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/contas/renda', '/contas/cartao'])
+  })
+  it('sem leitura, a seção não existe; com ela e sem nada do Levia, a aba abre em Atenção', () => {
+    const { unmount } = render(<PainelAnalises analise={analise} />)
+    expect(screen.queryByRole('region', { name: 'Leitura do Muse' })).toBeNull()
+    unmount()
+    render(<PainelAnalises analise={calma} leitura={leitura} />)
+    expect(screen.getByRole('tab', { name: /Atenção/ }).getAttribute('aria-selected')).toBe('true')
+    expect(within(painel().getByRole('region', { name: 'Leitura do Muse' })).getByText('Fatura alta')).toBeTruthy()
+  })
+})

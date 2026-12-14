@@ -8,6 +8,13 @@ import type { PedidoDeAgenda } from './respostas'
 // O valor de uma conta proposta só entra quando a pessoa mantém "Mostrar valores" ligado (quem chama decide).
 
 export const URL_PEDIDOS_DO_MUSE = '/seguranca/muse'
+export const URL_DAS_ANALISES = '/analises'
+
+// "O Muse enviou uma análise": só a contagem. Nunca título, causa, categoria nem valor (o aviso passa pelo FCM, fora do Brasil).
+// A tag é fixa: uma leitura nova substitui o aviso anterior.
+export function avisoDaLeituraDoMuse(achados: number): Aviso {
+  return { titulo: 'Análise do Muse', corpo: `O Muse enviou uma análise: ${achados} ${achados === 1 ? 'ponto' : 'pontos'}`, url: URL_DAS_ANALISES, tag: 'muse-leitura' }
+}
 const TITULO = 'Pedido do Muse'
 
 // O pedido precisa dos campos do tipo dele; sem eles não há o que dizer e o aviso não sai.

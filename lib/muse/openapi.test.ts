@@ -8,10 +8,10 @@ type Doc = { servers: { url: string }[]; paths: Record<string, { get?: Operacao;
 const doc = documentoOpenApi('https://levia.exemplo') as unknown as Doc
 
 describe('documentoOpenApi', () => {
-  it('usa o endereço informado; só os nove pedidos (compromisso, exclusão, conta, gasto, plano, km, abastecimento, serviço e vencimento) são POST, o resto é leitura (GET)', () => {
+  it('usa o endereço informado; só os nove pedidos (compromisso, exclusão, conta, gasto, plano, km, abastecimento, serviço e vencimento) e a leitura devolvida ao Levia são POST, o resto é leitura (GET)', () => {
     expect(doc.servers).toEqual([{ url: 'https://levia.exemplo' }])
     const posts = Object.entries(doc.paths).filter(([, c]) => 'post' in c).map(([k]) => k)
-    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-abastecimento', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-km', '/api/muse/agenda/pedidos-plano', '/api/muse/agenda/pedidos-servico', '/api/muse/agenda/pedidos-vencimento'])
+    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-abastecimento', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-km', '/api/muse/agenda/pedidos-plano', '/api/muse/agenda/pedidos-servico', '/api/muse/agenda/pedidos-vencimento', '/api/muse/analise/leitura'])
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
@@ -101,6 +101,7 @@ describe('documentoOpenApi', () => {
       '/api/muse/agenda/pedidos-vencimento',
       '/api/muse/agenda/pedidos/{id}',
       '/api/muse/analise',
+      '/api/muse/analise/leitura',
       '/api/muse/atencao',
       '/api/muse/contas-a-pagar',
       '/api/muse/datas',

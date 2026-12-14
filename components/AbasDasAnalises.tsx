@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { rotuloDaVariacao, rotuloDoDia, type Analise, type ItemProximo, type LinhaDoComparativo, type PontoDeAtencao, type Solucao } from '@/lib/analises/analise'
 import { formatarReais } from '@/lib/financas/formatar'
+import { ROTA_DA_LEITURA, type Achado } from '@/lib/muse/leitura'
 import { rotuloMes } from '@/lib/financas/periodo'
 
 // Abas da tela Análises: uma seção por vez (Atenção, Mês × mês, Semana). Tudo já vem calculado do servidor (lib/analises/analise.ts);
@@ -133,8 +134,39 @@ function CartaoDeSolucao({ s }: { s: Solucao }) {
   )
 }
 
-function AbaAtencao({ pontos, solucoes }: { pontos: PontoDeAtencao[]; solucoes: Solucao[] }) {
-  if (pontos.length === 0 && solucoes.length === 0) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
+// O que o Muse devolveu ao Levia: texto dele, que o Levia não conferiu. Só o dono da chave chega aqui (a tela lê pela sessão).
+export type LeituraNaTela = { achados: Achado[]; quando: string }
+
+function LeituraDoMuse({ leitura }: { leitura: LeituraNaTela }) {
+  return (
+    <section aria-label="Leitura do Muse" className="rounded-2xl bg-lev-card p-4 ring-1 ring-zinc-200">
+      <h3 className="text-base font-medium text-zinc-900">Leitura do Muse</h3>
+      <p className="mt-1 text-sm text-zinc-600">{leitura.quando}. É o texto do Muse: o Levia não conferiu os números. Dura 7 dias.</p>
+      <ul className="mt-3 flex flex-col divide-y divide-zinc-100">
+        {leitura.achados.map((a, i) => (
+          <li key={`${a.titulo}-${i}`} className="py-3 first:pt-0 last:pb-0">
+            <p className="text-base font-medium text-zinc-900">
+              {a.titulo}
+              {a.urgente ? <span className="ml-2 rounded-full bg-lev-vermelho/10 px-2 py-0.5 text-sm font-medium text-lev-vermelho">Urgente</span> : null}
+            </p>
+            <p className="mt-1 text-base text-zinc-700">{a.causa}</p>
+            <p className="mt-1 text-base text-zinc-900">
+              <span className="font-medium">O que fazer: </span>
+              {a.acao}
+            </p>
+            <Link href={ROTA_DA_LEITURA[a.tela]} className="mt-2 flex min-h-11 items-center gap-1 text-base font-medium text-lev-destaque">
+              Abrir a tela
+              <ChevronRight aria-hidden className="size-4" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AbaAtencao({ pontos, solucoes, leitura }: { pontos: PontoDeAtencao[]; solucoes: Solucao[]; leitura: LeituraNaTela | null }) {
+  if (pontos.length === 0 && solucoes.length === 0 && !leitura) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
   return (
     <div className="flex flex-col gap-4">
       {solucoes.length > 0 && (
@@ -145,6 +177,8 @@ function AbaAtencao({ pontos, solucoes }: { pontos: PontoDeAtencao[]; solucoes: 
         </ul>
       )}
       {pontos.length > 0 && <AvisosDeAtencao pontos={pontos} />}
+      {pontos.length === 0 && solucoes.length === 0 && <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>}
+      {leitura && <LeituraDoMuse leitura={leitura} />}
     </div>
   )
 }
@@ -244,12 +278,12 @@ function AbaSemana({ itens, hoje }: { itens: ItemProximo[]; hoje: string }) {
   )
 }
 
-export function AbasDasAnalises({ analise }: { analise: Analise }) {
+export function AbasDasAnalises({ analise, leitura = null }: { analise: Analise; leitura?: LeituraNaTela | null }) {
   // Abre na Atenção quando há algo urgente; senão, no comparativo do mês.
-  const [aba, setAba] = useState<Aba>(analise.resumo.urgentes > 0 || analise.solucoes.length > 0 ? 'atencao' : 'mes')
+  const [aba, setAba] = useState<Aba>(analise.resumo.urgentes > 0 || analise.solucoes.length > 0 || leitura ? 'atencao' : 'mes')
   const nomeAnterior = rotuloMes(analise.mesAnterior).split(' de ')[0]
   const abas: { id: Aba; rotulo: string; numero: number | null }[] = [
-    { id: 'atencao', rotulo: 'Atenção', numero: analise.resumo.pontos + analise.solucoes.length },
+    { id: 'atencao', rotulo: 'Atenção', numero: analise.resumo.pontos + analise.solucoes.length + (leitura ? leitura.achados.length : 0) },
     { id: 'mes', rotulo: 'Mês × mês', numero: null },
     { id: 'semana', rotulo: 'Semana', numero: analise.proximosDias.length },
   ]
@@ -273,7 +307,7 @@ export function AbasDasAnalises({ analise }: { analise: Analise }) {
         ))}
       </div>
       <div key={aba} id="painel-analises" role="tabpanel" aria-labelledby={`aba-${aba}`} className={`aparecer ${CARTAO}`}>
-        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} solucoes={analise.solucoes} />}
+        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} solucoes={analise.solucoes} leitura={leitura} />}
         {aba === 'mes' && <AbaMes linhas={analise.comparativo} nomeAnterior={nomeAnterior} />}
         {aba === 'semana' && <AbaSemana itens={analise.proximosDias} hoje={analise.hoje} />}
       </div>

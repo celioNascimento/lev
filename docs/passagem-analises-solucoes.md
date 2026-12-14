@@ -1,6 +1,6 @@
 # Passagem: Análises com soluções (14/12/2026)
 
-Complementa `passagem-analises.md`. **Status: PR 1 (regras do Levia) pronta; PR 2 (leitura do Muse devolvida ao Levia) ainda não começou e exige migration (só com "pode aplicar").**
+Complementa `passagem-analises.md`. **Status: PR 1 (regras do Levia) mesclada (#325). PR 2 (Leitura do Muse devolvida ao Levia) feita em `feat/muse-leitura-analise`; a migration `20261214160000_muse_leituras` está no repositório e NÃO foi aplicada (só com "pode aplicar").**
 
 ## Pedido do Célio (14/12)
 O Muse, ao avaliar os e-mails, achou a CAUSA de um problema (sitemap sem www) e disse o que fazer. A aba Análises deve entregar esse tipo de "solução": causa + o que fazer, em cards no estilo escuro da Home.
@@ -20,13 +20,27 @@ O Muse, ao avaliar os e-mails, achou a CAUSA de um problema (sitemap sem www) e 
 - Tela: `components/AbasDasAnalises.tsx` (`CartaoDeSolucao`, `ROTA_DA_SOLUCAO`). Os cards ficam no alto da aba Atenção; os avisos de sempre vêm abaixo. A aba abre em Atenção quando há urgência ou solução; o número da aba soma os dois.
 - Constantes de limite no topo de `analise.ts`, para ajustar sem mexer na regra.
 
-## O que ainda não existe (PR 2 em diante)
+## PR 2: Leitura do Muse (feita; migration ainda não aplicada)
+**Decisões do Célio (14/12):** só o dono da chave vê; campos título, causa, o que fazer, tela e urgência (até 5 achados); aviso curto no celular sem valores; seção separada "Leitura do Muse", com data e hora e o aviso de que o Levia não conferiu.
+- **Como funciona:** o Levia não chama o Muse. O Célio pede ("analise meu mês e mande para o Levia"); o Muse lê as rotas de leitura, raciocina e faz `POST /api/muse/analise/leitura` (chave com escopo `agenda`). Corpo: `{ "achados": [{ titulo, causa, acao, tela, urgente? }] }`. Resposta 201 `{ ok, achados, expiraEm }`; 400 com `detalhe` fixo. Uma leitura nova **substitui** a anterior; vale 7 dias; sem histórico. Não muda nenhum dado do Levia.
+- **Validação (`lib/muse/leitura.ts`, falha fechada):** 1 a 5 achados; título 2 a 80, causa até 280, o que fazer até 200 letras; texto puro (espaços e invisíveis limpos; **link ou endereço de site é recusado**); `tela` só `renda`, `cartao`, `mes`, `orcamentos`, `pagar` ou `saude` (a rota de cada uma fica em `ROTA_DA_LEITURA`); qualquer campo de fora recusa tudo. Quem é a pessoa, a casa e a chave vem da chave autenticada, nunca do corpo.
+- **Banco (migration nova, NÃO aplicada):** tabela `muse_leituras` (uma linha por pessoa, `user_id` é a chave primária; `achados` jsonb de 1 a 5; `enviada_em`; `expira_em` até 8 dias; cascata com chave, pessoa e casa). RLS ligado, sem política e sem acesso para anon/authenticated. Teste: `supabase/tests/rls_muse_leituras.sql` (rodar na homologação depois da migration; termina com erro proposital que desfaz tudo).
+- **Código:** `services/muse-leitura.ts` (regras, sem banco), `services/muse-leitura-repo.ts` (banco, cliente de serviço; a leitura vencida é apagada ao ler), `app/api/muse/analise/leitura/route.ts`, OpenAPI atualizado (`lib/muse/openapi.ts`), "Meus dados" (`lib/privacidade/exportacao.ts`).
+- **Aviso:** `avisoDaLeituraDoMuse` (`lib/muse/avisos.ts`) e `avisarLeituraDoMuse`: "O Muse enviou uma análise: N pontos", só a contagem (nunca título, causa nem valor), só o dono adulto, vale a chave "Contas a pagar"; tag fixa `muse-leitura` (o novo substitui o anterior); leva a `/analises`.
+- **Tela:** `TelaAnalises` lê a leitura pela sessão do adulto (`lerLeituraDoMuse`); `components/AbasDasAnalises.tsx` mostra a seção "Leitura do Muse" abaixo das soluções do Levia, na aba Atenção, com "enviada hoje às 14h05", o aviso de que o Levia não conferiu, o texto, "O que fazer" e o botão "Abrir a tela". Falha na leitura nunca derruba a tela.
+- **LGPD:** nova tabela com texto vindo da Meta (origem) que pode citar valores e categorias; fica só para o dono por até 7 dias e entra em "Meus dados". Registrar em `lgpd-inventario.md`.
+
+### Para ligar (depois do merge)
+1. "Pode aplicar" do Célio para a migration em **homologação**; rodar `rls_muse_leituras.sql`.
+2. Gerar uma chave com escopo "Leitura e agenda" (a que já existe serve) e pedir ao Muse que releia o OpenAPI.
+3. Pedir ao Muse: "analise meu mês e mande para o Levia"; abrir `/analises` e conferir a seção e o aviso no celular.
+
+## O que ainda não existe
 - **Gastos suspeitos** (cobrança repetida, assinatura esquecida, valor fora do padrão) e **plano para fechar o mês** (quanto dá por dia): regras do Levia, próximas PRs.
-- **Leitura do Muse devolvida ao Levia:** o Levia não chama o Muse; o Muse só entrega o que o Célio pedir ("analise meu mês e mande para o Levia"). Seria uma rota nova de escrita (escopo `agenda`, como os pedidos), com tabela nova (migration), validação rígida (texto simples, tamanhos, destino só de uma lista fixa, categoria que exista), selo "via Muse", um aviso no celular e retenção de 7 dias. Os números dos cards continuam vindo das regras do Levia; do Muse vem a explicação e a sugestão. Entra em `lgpd-inventario.md` (nova tabela). **Migration só com "pode aplicar".**
 - Saldo das contas contra a fatura que vence ("a fatura vence dia X e o saldo é R$ 83,98") ainda não entra: o leitor da análise não lê o saldo.
 
 ## Testes
-`lib/analises/analise.test.ts`, `components/PainelAnalises.test.tsx`, `lib/muse/analise.test.ts`, `services/analises-leitor.test.ts`. Suíte: 449 arquivos, 4439 testes; eslint limpo; tsc só com o erro antigo de `app/layout.tsx`.
+`lib/analises/analise.test.ts`, `components/PainelAnalises.test.tsx`, `lib/muse/analise.test.ts`, `services/analises-leitor.test.ts`; da PR 2: `lib/muse/leitura.test.ts`, `services/muse-leitura.test.ts`, `lib/muse/avisos.test.ts`, `services/avisos-muse.test.ts`, `lib/muse/openapi.test.ts`. Suíte: 451 arquivos, 4460 testes; eslint limpo; tsc só com o erro antigo de `app/layout.tsx`.
 
 ## Conferir no celular (homologação)
 Abrir `/analises` com o mês negativo e ver o card "Por que faltam R$ …", as causas e o botão; conferir os valores contra Mês, Cartão e Renda.

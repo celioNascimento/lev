@@ -1,4 +1,4 @@
-import { AbasDasAnalises } from '@/components/AbasDasAnalises'
+import { AbasDasAnalises, type LeituraNaTela } from '@/components/AbasDasAnalises'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { EspacoNaBarra } from '@/components/EspacoNaBarra'
 import { fraseDoTopo, rotuloDaVariacao, type Analise } from '@/lib/analises/analise'
@@ -7,7 +7,7 @@ import { rotuloMes } from '@/lib/financas/periodo'
 
 // A tela de análises: o resumo no topo (três números e a frase principal) e, embaixo, as abas. Só mostra o que o Levia calculou
 // (lib/analises/analise.ts); nada aqui grava dado nem chama IA.
-export function PainelAnalises({ analise }: { analise: Analise }) {
+export function PainelAnalises({ analise, leitura = null }: { analise: Analise; leitura?: LeituraNaTela | null }) {
   const { resumo } = analise
   const nomeAnterior = rotuloMes(analise.mesAnterior).split(' de ')[0]
   const frase = fraseDoTopo(analise)
@@ -33,7 +33,7 @@ export function PainelAnalises({ analise }: { analise: Analise }) {
       </CabecalhoModulo>
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-3 px-4 pb-8">
-        <AbasDasAnalises analise={analise} />
+        <AbasDasAnalises analise={analise} leitura={leitura} />
       </main>
     </>
   )

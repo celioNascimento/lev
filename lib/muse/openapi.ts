@@ -40,6 +40,23 @@ const pedido = (rota: RotaDoMuse, resumo: string, corpo: object) => ({
   },
 })
 
+// POST da leitura: não é um pedido (não espera confirmação), então a resposta é só { ok, achados, expiraEm }.
+const corpoDeLeitura = (resumo: string, corpo: object) => ({
+  post: {
+    summary: resumo,
+    security: [{ chave: [] }],
+    requestBody: { required: true, content: { 'application/json': { schema: corpo } } },
+    responses: {
+      '201': {
+        description: 'Leitura gravada (substitui a anterior).',
+        content: { 'application/json': { schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean' }, achados: { type: 'integer' }, expiraEm: { type: 'string' } } } } },
+      },
+      '400': { description: 'Leitura inválida; o campo detalhe diz o que corrigir.' },
+      ...ERROS,
+    },
+  },
+})
+
 const texto = (maximo: number) => ({ type: 'string', maxLength: maximo })
 
 export function documentoOpenApi(urlBase: string): Record<string, unknown> {
@@ -250,6 +267,33 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
           },
         },
       },
+      '/api/muse/analise/leitura': corpoDeLeitura(
+        'DEVOLVE ao Levia a sua leitura (só chave com escopo "agenda"): até 5 achados que o dono vê na tela Análises, em "Leitura do Muse", com a data e o aviso de que o Levia não conferiu o texto. Use antes /api/muse/analise, /api/muse/mes, /api/muse/saude e /api/muse/contas-a-pagar; explique a CAUSA e diga o que fazer. Só a mais recente fica (uma nova substitui a anterior) e vale 7 dias. Texto puro: link ou endereço de site é recusado. Não muda nenhum dado do Levia.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['achados'],
+          properties: {
+            achados: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 5,
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['titulo', 'causa', 'acao', 'tela'],
+                properties: {
+                  titulo: { type: 'string', minLength: 2, maxLength: 80 },
+                  causa: { type: 'string', minLength: 1, maxLength: 280, description: 'O que está causando o problema, com os números que você leu.' },
+                  acao: { type: 'string', minLength: 1, maxLength: 200, description: 'O que o dono deve fazer.' },
+                  tela: { type: 'string', enum: ['renda', 'cartao', 'mes', 'orcamentos', 'pagar', 'saude'], description: 'A tela do Levia onde se resolve.' },
+                  urgente: { type: 'boolean', description: 'Padrão false.' },
+                },
+              },
+            },
+          },
+        },
+      ),
       '/api/muse/saude': {
         get: {
           summary:
