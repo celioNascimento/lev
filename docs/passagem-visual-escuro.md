@@ -30,13 +30,20 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Fica para as próximas PRs: Pagar (já está bom), Projetos, Veículos, Quadro e Configurações; por último o tema claro.
 - Testes: suíte completa 449 arquivos/4417 passando; eslint limpo; `tsc` só com o erro antigo de `app/layout.tsx`.
 
+## Etapa 3: Projetos, Veículos, Quadro e Configurações (PR `feat/visual-projetos-escuro`)
+- A etapa 2 (#314) está mesclada.
+- As listas de Projetos e Veículos, e as telas de Configurações, usam `ListaDeCards`, que já ganhou ícone em círculo e cantos maiores na etapa da Home; o Quadro usa `rounded-2xl` com os tokens da base. Esses herdaram o visual sem mudar código.
+- Único ajuste de código: `GastosDoProjeto` (detalhe do projeto) ganhou barra `h-2` por item (azul; vermelha se passou do previsto) e o "Total gasto" com o valor em `text-lg font-semibold`.
+- Nada mudou em Veículos além do herdado: o detalhe já usa `ResumoAtencao` e cartões `rounded-2xl p-5`.
+- Resta: o tema claro (mesma lógica, só depois que o escuro for aprovado) e conferir no celular os cantos e o contraste do cinza.
+
 ## Para o Célio testar (preview da Vercel, tema escuro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 2 (abas de Contas) aguardando o merge do Célio.
+- [ ] Etapa 3 (Projetos, Veículos, Quadro, Configurações) aguardando o merge do Célio.
 - [ ] Depois: abas de Contas (Mês, Cartão, Saúde, Pagar), Projetos, Veículos, Quadro e Configurações, em PRs separados; por último o tema claro.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 

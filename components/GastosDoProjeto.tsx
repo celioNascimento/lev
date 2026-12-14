@@ -17,11 +17,16 @@ export function GastosDoProjeto({ projeto, gastos, comparativo, avulsas }: { pro
       {comparativo.linhas.length > 0 && (
         <ul aria-label="Previsto e gasto por item" className="mt-3 divide-y divide-zinc-100">
           {comparativo.linhas.map((l) => (
-            <li key={l.id} className="flex items-baseline justify-between gap-3 py-2">
-              <span className="min-w-0 truncate text-base text-zinc-900">{l.nome}</span>
-              <span className="shrink-0 text-right text-sm tabular-nums text-zinc-700">
-                {formatarReais(l.gasto)} de {formatarReais(l.previsto)}
-                <span className={`block ${l.falta < 0 ? 'text-red-800' : 'text-zinc-600'}`}>{l.falta < 0 ? `passou ${formatarReais(-l.falta)}` : `faltam ${formatarReais(l.falta)}`}</span>
+            <li key={l.id} className="py-3">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-base text-zinc-900">{l.nome}</span>
+                <span className="shrink-0 text-right text-sm tabular-nums text-zinc-700">
+                  {formatarReais(l.gasto)} de {formatarReais(l.previsto)}
+                  <span className={`block ${l.falta < 0 ? 'text-red-800' : 'text-zinc-600'}`}>{l.falta < 0 ? `passou ${formatarReais(-l.falta)}` : `faltam ${formatarReais(l.falta)}`}</span>
+                </span>
+              </span>
+              <span aria-hidden className="mt-2 block h-2 rounded-full bg-zinc-100">
+                <span className={`block h-2 rounded-full ${l.falta < 0 ? 'bg-lev-vermelho' : 'bg-lev-destaque'}`} style={{ width: `${l.previsto > 0 ? Math.min(100, Math.max(l.gasto > 0 ? 3 : 0, (l.gasto / l.previsto) * 100)) : l.gasto > 0 ? 100 : 0}%` }} />
               </span>
             </li>
           ))}
@@ -30,7 +35,7 @@ export function GastosDoProjeto({ projeto, gastos, comparativo, avulsas }: { pro
       {comparativo.semItem > 0 && <p className="mt-2 text-sm text-zinc-600">Sem item: {formatarReais(comparativo.semItem)}</p>}
       <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-lev-ouro/50 pt-2 text-base text-zinc-900">
         <span>Total gasto</span>
-        <span className="tabular-nums">{formatarReais(comparativo.gasto)} de {formatarReais(comparativo.previsto)}</span>
+        <span className="text-lg font-semibold tabular-nums">{formatarReais(comparativo.gasto)} <span className="text-base font-normal text-zinc-700">de {formatarReais(comparativo.previsto)}</span></span>
       </p>
 
       <h3 className="mt-5 text-base font-semibold text-zinc-900">Compras marcadas</h3>
