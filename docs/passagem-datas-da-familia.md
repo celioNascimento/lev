@@ -39,10 +39,15 @@ Frente aberta em 04/12/2026, depois de discussão com o Célio. Siga também `pa
 - Fora do escopo por ora: saúde, escola, CPF/RG, endereço. Só entram com uma função concreta que os use.
 
 ## Planos do casal com o Muse (13/12, discussão com o Célio)
-Roteiro em 3 PRs; as duas primeiras estão feitas, sem migration:
+Roteiro em 3 PRs; as duas primeiras estão feitas, sem migration; a 3 também (branch `feat/muse-plano-com-valor`, migration aditiva aplicada só na homologação em 13/12):
 1. **Avisos do casamento aos 30 e 14 dias** (push, só adultos, mesmo cron das 8h05). A home segue com 7 dias.
 2. **`GET /api/muse/datas`**: o Muse lê aniversários dos outros adultos e o de casamento (sem ano, sem filhos, sem o do próprio dono da chave) e lembra do presente com antecedência (`lembrarPresente` a até 30 dias). Presente oculto nunca é lido.
-3. **Plano com valor (a desenhar antes de construir; migration só com "pode aplicar")**: o Muse propõe um plano do casal (jantar, viagem) com valor e categoria; o dono confirma e o app cria o compromisso com o custo previsto. Decisões: o valor **entra** só pelo pedido que o dono confirma; o Muse **não lê** o custo previsto dos compromissos que já existem. Escolha pedida pelo Célio: ao criar o plano, mostrar ou não ao outro adulto (surpresa). A discutir: como isso convive com a agenda, o orçamento (valor de plano escondido) e a regra de privacidade do custo.
+3. **Plano com valor**: `POST /api/muse/agenda/pedidos-plano` (chave com escopo agenda) com `titulo`, `dia`, `horaInicio?`, `horaFim?`, `local?`, `valor` (número, até 2 casas) e `grupo` (categoria que exista no Levia; sem subcategoria, sem repetição). É uma ação nova, `plano`, no `muse_pedidos`; o Muse só deixa o pedido pendente (24 h).
+   - **Quem vê é escolhido pelo dono ao confirmar** (Configurações › Muse): "Só eu (surpresa)" ou "Os dois adultos". O padrão é "Só eu"; qualquer valor estranho também vira "Só eu". O compromisso nasce sempre **só de adultos**: filho nunca vê plano com valor.
+   - "Só eu" = só quem criou fica convidado (`soOCriador`), então o outro adulto não vê nada na agenda, no Muse dele, nas análises nem nos avisos (tudo isso já respeita os convites).
+   - Ao confirmar, o app cria o compromisso e grava o custo previsto (`salvarCusto`, com a sessão do dono). Se o custo falhar, o compromisso recém-criado é apagado e o pedido volta a pendente.
+   - Se a Giselle marcar algo no mesmo horário, não há alerta (decisão do Célio: aceita o risco). O custo previsto não entra em nenhum total do mês: só aparece na linha do compromisso. O Muse continua **sem ler** o custo dos compromissos que já existem.
+   - Migration `20261213220000_muse_pedidos_plano`: só refaz os dois checks de `muse_pedidos` (ação `plano` e os campos dela). Sem tabela, coluna nem política nova. Teste do banco: `supabase/tests/rls_muse_pedidos_plano.sql`. **Produção ainda não** (precisa de "pode aplicar").
 - Giselle recebe os avisos pelo celular dela; sugestão de plano só chega a ela quando tiver chave própria do Muse.
 
 ## Regras que seguem valendo
