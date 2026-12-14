@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) aberta aguardando o merge. Sem migration. Falta o tema claro.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro) aberta aguardando o merge. Sem migration.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -37,13 +37,19 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Nada mudou em Veículos além do herdado: o detalhe já usa `ResumoAtencao` e cartões `rounded-2xl p-5`.
 - Resta: o tema claro (mesma lógica, só depois que o escuro for aprovado) e conferir no celular os cantos e o contraste do cinza.
 
-## Para o Célio testar (preview da Vercel, tema escuro)
+## Etapa 4: tema claro (PR `feat/visual-claro`)
+- A etapa 3 (#315) está mesclada. As mudanças de componentes das etapas anteriores já valiam nos dois temas; faltava a base.
+- Só `app/globals.css`: `--radius-xl` (16 px) e `--radius-2xl` (24 px) passaram de `:root.dark` para `:root`, então os cantos maiores valem no claro também; e, só no claro (`:root:not(.dark) .shadow-sm`), sombra mais larga e suave com um toque do azul da logo no lugar da cinza padrão. O escuro continua sem sombra.
+- Não mexi nas cores do claro (fundo, cards, azul e ouro da logo). Se quiser mais contraste entre fundo e card, é o próximo ajuste.
+- Testes: 449 arquivos/4417 passando.
+
+## Para o Célio testar (preview da Vercel, tema escuro e claro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 3 (Projetos, Veículos, Quadro, Configurações) aguardando o merge do Célio.
+- [ ] Etapa 4 (tema claro) aguardando o merge do Célio.
 - [ ] Depois: abas de Contas (Mês, Cartão, Saúde, Pagar), Projetos, Veículos, Quadro e Configurações, em PRs separados; por último o tema claro.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
