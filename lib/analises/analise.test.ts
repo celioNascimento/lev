@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, fraseDoTopo, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, resumirAnalise, rotuloDoDia, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
+import { alertasDeRitmo, causaDoMesNegativo, agendaDaAnalise, comparativoDeGastos, contasDaAnalise, diaDaComparacao, diasNoMes, fraseDoTopo, frasesProntas, montarAnalise, pontosDeAtencao, proximosDias, resumirAnalise, rotuloDoDia, tetosDaAnalise, type ContaDaAnalise, type EntradaDaAnalise } from './analise'
 
 const f = (grupo: string, total: number, sub: string | null = null) => ({ grupo, sub, total })
 const conta = (o: Partial<ContaDaAnalise>): ContaDaAnalise => ({ nome: 'Luz', valor: 100, vencimento: '2026-12-15', situacao: 'a-vencer', ...o })
@@ -208,5 +208,67 @@ describe('leitura das respostas filtradas', () => {
       { tipo: 'compra', titulo: 'Leite', dia: null, hora: null },
     ])
     expect(tetosDaAnalise([{ grupo: 'A', sub: null, teto: 1, gasto: 2 }, { grupo: 'B', teto: '1', gasto: 2 }])).toEqual([{ grupo: 'A', sub: null, teto: 1, gasto: 2 }])
+  })
+})
+
+describe('solução: causa do mês negativo', () => {
+  const caixa = { entrou: 20.74, saiu: 3138.66, fatura: 1528.12, faturaAberta: true }
+  const e = { hoje: '2026-12-14', sobraDoMes: -4646.04, caixa, entrouNoMesAnterior: 8200 }
+  const comp = comparativoDeGastos([f('Mercado', 900)], [f('Mercado', 500)])
+
+  it('explica com a renda que não entrou, a fatura e a categoria que subiu, a renda primeiro', () => {
+    const s = causaDoMesNegativo(e, comp)
+    expect(s).not.toBeNull()
+    expect(s?.valor).toBe(4646.04)
+    expect(s?.urgente).toBe(true)
+    expect(s?.titulo).toContain('dezembro')
+    expect(s?.causas.map((c) => c.rotulo)).toEqual(['A renda ainda não entrou', 'A fatura do cartão pesa', 'Mercado subiu'])
+    expect(s?.causas[0].valor).toBe(8179.26)
+    expect(s?.acao).toEqual({ texto: 'Conferir a renda do mês', destino: 'renda' })
+  })
+  it('sem a renda atrasada, a ação segue a maior causa', () => {
+    const s = causaDoMesNegativo({ ...e, caixa: { ...caixa, entrou: 7000 }, entrouNoMesAnterior: 8200 }, [])
+    expect(s?.causas.map((c) => c.rotulo)).toEqual(['A fatura do cartão pesa'])
+    expect(s?.acao.destino).toBe('cartao')
+  })
+  it('não aparece com a sobra positiva, sem caixa ou sem nenhuma causa clara', () => {
+    expect(causaDoMesNegativo({ ...e, sobraDoMes: 10 }, comp)).toBeNull()
+    expect(causaDoMesNegativo({ ...e, sobraDoMes: null }, comp)).toBeNull()
+    expect(causaDoMesNegativo({ hoje: e.hoje, sobraDoMes: -5 }, comp)).toBeNull()
+    expect(causaDoMesNegativo({ ...e, caixa: { ...caixa, entrou: 7000, fatura: 0 } }, [])).toBeNull()
+  })
+  it('fatura já paga é dita como paga, não como em aberto', () => {
+    const s = causaDoMesNegativo({ ...e, caixa: { ...caixa, entrou: 7000, faturaAberta: false } }, [])
+    expect(s?.causas[0].rotulo).toBe('A fatura do cartão já foi paga')
+  })
+  it('chega no resumo e na análise montada', () => {
+    const a = montarAnalise({ ...base, hoje: '2026-12-14', sobraDoMes: -100, caixa: { entrou: 0, saiu: 100, fatura: 0, faturaAberta: false }, entrouNoMesAnterior: 5000 })
+    expect(a.solucoes[0]?.tipo).toBe('causa')
+  })
+})
+
+describe('solução: alerta de ritmo', () => {
+  it('avisa o dia em que o teto passa de 100% no ritmo de agora', () => {
+    // 14 dias, R$ 700 gastos: R$ 50 por dia; teto 900 chega no dia 18.
+    const [s] = alertasDeRitmo({ hoje: '2026-12-14', tetos: [{ grupo: 'Mercado', sub: null, teto: 900, gasto: 700 }] })
+    expect(s.titulo).toBe('Mercado: no ritmo atual passa do teto por volta do dia 18')
+    expect(s.valor).toBe(650)
+    expect(s.urgente).toBe(false)
+    expect(s.acao.destino).toBe('orcamentos')
+  })
+  it('fica urgente quando faltam poucos dias, e mostra Categoria › Sub', () => {
+    const [s] = alertasDeRitmo({ hoje: '2026-12-14', tetos: [{ grupo: 'Comer fora', sub: 'Delivery', teto: 300, gasto: 280 }] })
+    expect(s.titulo).toContain('Comer fora › Delivery')
+    expect(s.urgente).toBe(true)
+  })
+  it('ignora o que já passou, o que não passa no mês e o começo do mês', () => {
+    const tetos = [{ grupo: 'A', sub: null, teto: 100, gasto: 120 }, { grupo: 'B', sub: null, teto: 5000, gasto: 700 }, { grupo: 'C', sub: null, teto: 0, gasto: 10 }, { grupo: 'D', sub: null, teto: 100, gasto: 0 }]
+    expect(alertasDeRitmo({ hoje: '2026-12-14', tetos })).toEqual([])
+    expect(alertasDeRitmo({ hoje: '2026-12-05', tetos: [{ grupo: 'Mercado', sub: null, teto: 900, gasto: 700 }] })).toEqual([])
+  })
+  it('mostra no máximo 3, o mais próximo primeiro', () => {
+    const tetos = ['A', 'B', 'C', 'D'].map((g, i) => ({ grupo: g, sub: null, teto: 900 + i * 100, gasto: 700 }))
+    const r = alertasDeRitmo({ hoje: '2026-12-14', tetos })
+    expect(r.map((x) => x.titulo.slice(0, 1))).toEqual(['A', 'B', 'C'])
   })
 })

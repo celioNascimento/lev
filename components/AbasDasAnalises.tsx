@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { rotuloDaVariacao, rotuloDoDia, type Analise, type ItemProximo, type LinhaDoComparativo, type PontoDeAtencao } from '@/lib/analises/analise'
+import { rotuloDaVariacao, rotuloDoDia, type Analise, type ItemProximo, type LinhaDoComparativo, type PontoDeAtencao, type Solucao } from '@/lib/analises/analise'
 import { formatarReais } from '@/lib/financas/formatar'
 import { rotuloMes } from '@/lib/financas/periodo'
 
@@ -17,6 +17,8 @@ const CARTAO = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 // Para onde cada ponto de atenção leva: a tela onde a pessoa resolve (as rotas ficam aqui, longe do cálculo que o Muse também usa).
 export const ROTA_DA_ATENCAO: Record<PontoDeAtencao['tipo'], string> = { teto: '/contas/orcamentos', conta: '/contas/pagar', sobra: '/contas' }
 const ROTA_DAS_CONTAS = '/contas/pagar'
+// Para onde cada solução leva (o cálculo só diz o destino; as rotas ficam aqui).
+export const ROTA_DA_SOLUCAO: Record<Solucao['acao']['destino'], string> = { renda: '/contas/renda', cartao: '/contas/cartao', mes: '/contas', orcamentos: '/contas/orcamentos' }
 
 const dataCurta = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
 
@@ -96,10 +98,60 @@ function LinhaDaCategoria({ l, escala, nomeAnterior }: { l: LinhaDoComparativo; 
   )
 }
 
-function AbaAtencao({ pontos }: { pontos: PontoDeAtencao[] }) {
-  if (pontos.length === 0) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
+// Um card por solução: o número que importa, o que explica e um botão que leva à tela onde se resolve. Nada aqui grava dado.
+function CartaoDeSolucao({ s }: { s: Solucao }) {
+  const maior = Math.max(0, ...s.causas.map((c) => c.valor))
   return (
-    <ul className="flex flex-col divide-y divide-zinc-100">
+    <li className="rounded-2xl bg-lev-card p-4 ring-1 ring-zinc-200">
+      <p className="flex items-center gap-2 text-sm text-zinc-600">
+        {s.tipo === 'causa' ? 'Causa do mês' : 'Alerta de ritmo'}
+        {s.urgente ? <span className="rounded-full bg-lev-vermelho/10 px-2 py-0.5 text-sm font-medium text-lev-vermelho">Urgente</span> : null}
+      </p>
+      <p className={`mt-1 text-3xl font-semibold tabular-nums ${s.urgente ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{formatarReais(s.valor)}</p>
+      <h3 className="mt-1 text-base font-medium text-zinc-900">{s.titulo}</h3>
+      <ul aria-label="O que explica" className="mt-3 flex flex-col gap-3">
+        {s.causas.map((c) => (
+          <li key={c.rotulo}>
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="text-base text-zinc-900">{c.rotulo}</span>
+              <span className="shrink-0 text-base font-semibold tabular-nums text-zinc-900">{formatarReais(c.valor)}</span>
+            </span>
+            {s.causas.length > 1 && (
+              <span aria-hidden className="mt-1 block h-2 rounded-full bg-zinc-100">
+                <span className="block h-2 rounded-full bg-lev-destaque" style={{ width: `${maior > 0 ? Math.max(4, (c.valor / maior) * 100) : 0}%` }} />
+              </span>
+            )}
+            <span className="mt-1 block text-sm text-zinc-600">{c.detalhe}</span>
+          </li>
+        ))}
+      </ul>
+      <Link href={ROTA_DA_SOLUCAO[s.acao.destino]} className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-full bg-lev-azul px-4 text-base font-medium text-white">
+        {s.acao.texto}
+        <ChevronRight aria-hidden className="size-5 shrink-0" />
+      </Link>
+    </li>
+  )
+}
+
+function AbaAtencao({ pontos, solucoes }: { pontos: PontoDeAtencao[]; solucoes: Solucao[] }) {
+  if (pontos.length === 0 && solucoes.length === 0) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
+  return (
+    <div className="flex flex-col gap-4">
+      {solucoes.length > 0 && (
+        <ul aria-label="O que fazer" className="flex flex-col gap-3">
+          {solucoes.map((s) => (
+            <CartaoDeSolucao key={s.id} s={s} />
+          ))}
+        </ul>
+      )}
+      {pontos.length > 0 && <AvisosDeAtencao pontos={pontos} />}
+    </div>
+  )
+}
+
+function AvisosDeAtencao({ pontos }: { pontos: PontoDeAtencao[] }) {
+  return (
+    <ul aria-label="Pontos de atenção" className="flex flex-col divide-y divide-zinc-100">
       {pontos.map((p) => (
         <li key={p.id}>
           <Link href={ROTA_DA_ATENCAO[p.tipo]} className="flex min-h-14 items-center gap-3 py-3">
@@ -194,10 +246,10 @@ function AbaSemana({ itens, hoje }: { itens: ItemProximo[]; hoje: string }) {
 
 export function AbasDasAnalises({ analise }: { analise: Analise }) {
   // Abre na Atenção quando há algo urgente; senão, no comparativo do mês.
-  const [aba, setAba] = useState<Aba>(analise.resumo.urgentes > 0 ? 'atencao' : 'mes')
+  const [aba, setAba] = useState<Aba>(analise.resumo.urgentes > 0 || analise.solucoes.length > 0 ? 'atencao' : 'mes')
   const nomeAnterior = rotuloMes(analise.mesAnterior).split(' de ')[0]
   const abas: { id: Aba; rotulo: string; numero: number | null }[] = [
-    { id: 'atencao', rotulo: 'Atenção', numero: analise.resumo.pontos },
+    { id: 'atencao', rotulo: 'Atenção', numero: analise.resumo.pontos + analise.solucoes.length },
     { id: 'mes', rotulo: 'Mês × mês', numero: null },
     { id: 'semana', rotulo: 'Semana', numero: analise.proximosDias.length },
   ]
@@ -221,7 +273,7 @@ export function AbasDasAnalises({ analise }: { analise: Analise }) {
         ))}
       </div>
       <div key={aba} id="painel-analises" role="tabpanel" aria-labelledby={`aba-${aba}`} className={`aparecer ${CARTAO}`}>
-        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} />}
+        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} solucoes={analise.solucoes} />}
         {aba === 'mes' && <AbaMes linhas={analise.comparativo} nomeAnterior={nomeAnterior} />}
         {aba === 'semana' && <AbaSemana itens={analise.proximosDias} hoje={analise.hoje} />}
       </div>

@@ -16,7 +16,7 @@ vi.mock('./muse-orcamento-leitores', () => ({
     ],
   }),
 }))
-vi.mock('./home-mes', () => ({ lerCaixaDoMes: async () => ({ sobrou: -10 }) }))
+vi.mock('./home-mes', () => ({ lerCaixaDoMes: async () => ({ sobrou: -10, entrou: 0, saiu: 100, fatura: 0, faturaAberta: false }) }))
 vi.mock('./personalizacao-repo', () => ({ listarOrcamentos: async () => ({ Mercado: 800 }) }))
 vi.mock('./orcamentos-repo', () => ({ listarOrcamentosSub: async () => ({}) }))
 

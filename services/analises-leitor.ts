@@ -18,11 +18,12 @@ export async function lerAnaliseDaCasa(admin: SupabaseClient, e: { casaId: strin
   const db = comFiltroDeEspaco(admin, [e.casaId])
   const { mes, mesAnterior, ateODia, ateODiaAnterior } = diaDaComparacao(e.hoje)
   const mesDoFim = somarDias(e.hoje, 7).slice(0, 7)
-  const [base, orcamentos, orcamentosSub, caixa, contasDoMes, contasDoFim, agenda] = await Promise.all([
+  const [base, orcamentos, orcamentosSub, caixa, caixaAnterior, contasDoMes, contasDoFim, agenda] = await Promise.all([
     lerBase(db, mes),
     listarOrcamentos(db),
     listarOrcamentosSub(db),
     lerCaixaDoMes(db, mes, e.hoje, semPresenteOculto),
+    lerCaixaDoMes(db, mesAnterior, e.hoje, semPresenteOculto),
     lerContasDoMuse(admin, { casaId: e.casaId, mes, hoje: e.hoje }),
     // O fim da janela de 7 dias pode cair no mês seguinte.
     mesDoFim !== mes ? lerContasDoMuse(admin, { casaId: e.casaId, mes: mesDoFim, hoje: e.hoje }) : Promise.resolve([]),
@@ -37,5 +38,7 @@ export async function lerAnaliseDaCasa(admin: SupabaseClient, e: { casaId: strin
     contas: contasDaAnalise([...contasDoMes, ...contasDoFim]),
     agenda: agendaDaAnalise(agenda),
     sobraDoMes: caixa.sobrou,
+    caixa: { entrou: caixa.entrou, saiu: caixa.saiu, fatura: caixa.fatura, faturaAberta: caixa.faturaAberta },
+    entrouNoMesAnterior: caixaAnterior.entrou,
   })
 }
