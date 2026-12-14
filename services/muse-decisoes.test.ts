@@ -7,6 +7,7 @@ import {
 import type { ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { AgendaRepo } from './quadro-agenda'
+import type { CustosRepo } from './quadro-custos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -418,5 +419,78 @@ describe('limparPedidosAntigos', () => {
   it('falha na limpeza nunca derruba a tela', async () => {
     const d = decisoes(pedido(), doMuse, { apagarAntigos: vi.fn(async () => { throw new Error('banco') }) })
     await expect(limparPedidosAntigos(d, 'ana', AGORA)).resolves.toBeUndefined()
+  })
+})
+
+describe('confirmarPedidoDoMuse — plano com valor', () => {
+  const CID = '44444444-4444-4444-8444-444444444444'
+  const plano = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => pedido({ acao: 'plano', titulo: 'Jantar de aniversário de casamento', dia: '2026-12-20', horaInicio: '20:00', horaFim: null, local: 'Restaurante', valor: 450, grupo: 'Lazer', ...o })
+  const custos = (o: Partial<CustosRepo> = {}): CustosRepo & { gravar: ReturnType<typeof vi.fn>; remover: ReturnType<typeof vi.fn> } =>
+    ({ contexto: async () => ({ casaId: 'casa', papel: 'adulto' as const }), categorias: async () => ['Lazer', 'Moradia'], compromissoDaCasa: async () => true, gravar: vi.fn(async () => {}), remover: vi.fn(async () => {}), ...o }) as never
+  const comId = () => agenda({ criar: vi.fn(async () => CID) })
+  const rodar = (d: DecisoesRepo, a: AgendaRepo, c: CustosRepo, quemVe: unknown) => confirmarPedidoDoMuse(d, a, contas(), manual(), DONO, ID, HOJE, undefined, { custos: c, quemVe })
+
+  it('"só eu": cria o compromisso só de adultos com só o dono convidado e grava o custo; marca confirmado', async () => {
+    const d = decisoes(plano())
+    const a = comId()
+    const c = custos()
+    expect(await rodar(d, a, c, 'so_eu')).toEqual({ ok: true })
+    expect(a.criar).toHaveBeenCalledTimes(1)
+    const [casa, usuario, comp, convidados, origem] = a.criar.mock.calls[0]
+    expect([casa, usuario, origem]).toEqual(['casa', 'ana', 'muse'])
+    expect(comp).toMatchObject({ titulo: 'Jantar de aniversário de casamento', dia: '2026-12-20', soAdultos: true, repete: 'nao' })
+    expect(convidados).toEqual(['ana'])
+    expect(c.gravar).toHaveBeenCalledWith('casa', CID, 450, 'Lazer')
+    expect(d.marcar).toHaveBeenCalledWith(ID, 'ana', 'confirmado', AGORA)
+  })
+  it('"os dois adultos": convida todos os adultos e nenhum filho', async () => {
+    const a = agenda({ criar: vi.fn(async () => CID), membros: async () => [...MEMBROS, { userId: 'gih', nome: 'Gih', papel: 'adulto' as const }] })
+    expect(await rodar(decisoes(plano()), a, custos(), 'adultos')).toEqual({ ok: true })
+    expect([...a.criar.mock.calls[0][3]].sort()).toEqual(['ana', 'gih'])
+  })
+  it('escolha ausente ou estranha vira "só eu": o plano nunca aparece para o outro adulto por engano', async () => {
+    for (const q of [undefined, 'todos', null, 7]) {
+      const a = agenda({ criar: vi.fn(async () => CID), membros: async () => [...MEMBROS, { userId: 'gih', nome: 'Gih', papel: 'adulto' as const }] })
+      expect(await rodar(decisoes(plano()), a, custos(), q)).toEqual({ ok: true })
+      expect(a.criar.mock.calls[0][3]).toEqual(['ana'])
+    }
+  })
+  it('sem a parte do plano (quem chama não passou custos) nada é criado', async () => {
+    const d = decisoes(plano())
+    const a = comId()
+    const r = await confirmarPedidoDoMuse(d, a, contas(), manual(), DONO, ID, HOJE)
+    expect(r.ok).toBe(false)
+    expect(a.criar).not.toHaveBeenCalled()
+    expect(d.marcar).not.toHaveBeenCalled()
+  })
+  it('se o custo falhar, o compromisso recém-criado é apagado e o pedido volta a pendente', async () => {
+    const d = decisoes(plano())
+    const a = comId()
+    const c = custos({ gravar: vi.fn(async () => { throw new Error('banco') }) })
+    const r = await rodar(d, a, c, 'adultos')
+    expect(r.ok).toBe(false)
+    expect(a.apagar).toHaveBeenCalledTimes(1)
+    expect(d.desfazer).toHaveBeenCalledWith(ID, 'ana')
+  })
+  it('categoria que deixou de existir recusa o custo e desfaz o compromisso', async () => {
+    const d = decisoes(plano())
+    const a = comId()
+    const r = await rodar(d, a, custos({ categorias: async () => ['Moradia'] }), 'so_eu')
+    expect(r.ok).toBe(false)
+    expect(a.apagar).toHaveBeenCalledTimes(1)
+    expect(d.desfazer).toHaveBeenCalled()
+  })
+  it('pedido guardado com dia passado ou sem valor é recusado na confirmação, sem criar nada', async () => {
+    for (const o of [{ dia: '2026-12-01' }, { valor: null }]) {
+      const a = comId()
+      expect((await rodar(decisoes(plano(o)), a, custos(), 'so_eu')).ok).toBe(false)
+      expect(a.criar).not.toHaveBeenCalled()
+    }
+  })
+  it('a lista mostra o plano com a escolha de quem vê e sem ler compromisso', async () => {
+    const d = decisoes(plano())
+    const r = await listarPedidosDoMuse(d, DONO)
+    expect(r).toMatchObject({ ok: true, pedidos: [{ acao: 'plano', rotulo: 'Propor plano do casal', escolheQuemVe: true, detalhe: 'R$ 450,00 · Lazer' }] })
+    expect(d.compromisso).not.toHaveBeenCalled()
   })
 })

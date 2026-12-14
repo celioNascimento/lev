@@ -16,7 +16,8 @@ export interface AgendaRepo {
   // Quem divide a família, com nome e papel.
   membros(casaId: string): Promise<Membro[]>
   // Cria o compromisso e os convites juntos; se os convites falham, o compromisso não fica.
-  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[], origem?: 'muse'): Promise<void>
+  // Devolve o id do compromisso criado (o plano do Muse precisa dele para gravar o custo previsto).
+  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[], origem?: 'muse'): Promise<string | void>
   // Grava a resposta no convite da própria pessoa. Falso = ela não foi convidada (ou o compromisso não é da casa dela).
   responder(casaId: string, compromissoId: string, usuarioId: string, resposta: Resposta, recado: string | null): Promise<boolean>
   compromissoDaCasa(casaId: string, id: string): Promise<boolean>
@@ -34,23 +35,24 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export async function criarCompromisso(
   r: AgendaRepo,
   usuarioId: string,
-  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown },
+  // `soOCriador`: só quem criou fica convidado (plano escondido do Muse). Só o serviço de confirmação passa isso.
+  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean },
   // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
   origem?: 'muse',
   // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
   avisar: Avisar = semAviso,
-): Promise<RespostaAcao> {
+): Promise<RespostaAcao & { id?: string }> {
   const v = validarNovoCompromisso(e)
   if (!v.ok) return v
   const ctx = await r.contexto()
   if (!ctx) return NAO_AUTORIZADO
   if (!podeCriarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos criam compromissos. Para pedir um, use "Pedir permissão".' }
 
-  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId)
+  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId, e.soOCriador === true)
   if (!escolha.ok) return escolha
-  await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados, origem)
+  const id = await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados, origem)
   await avisar(escolha.convidados.filter((u) => u !== usuarioId), avisoNovoConvite(v.valor))
-  return { ok: true }
+  return typeof id === 'string' ? { ok: true, id } : { ok: true }
 }
 
 // Quem fica convidado, dado o que a pessoa escolheu. Quem criou também responde (decidido pelo Célio em 08/12):
@@ -60,8 +62,11 @@ function escolherConvidados(
   c: Pick<NovoCompromisso, 'soAdultos' | 'paraTodos'>,
   pedidosBrutos: unknown,
   criador: string | null,
+  soOCriador = false,
 ): { ok: true; convidados: string[] } | { ok: false; erro: string } {
   const possiveis = convidaveis(membros, c.soAdultos)
+  // Plano escondido: só quem criou fica convidado, e ele precisa poder ser convidado (adulto da casa).
+  if (soOCriador) return criador !== null && possiveis.some((m) => m.userId === criador) ? { ok: true, convidados: [criador] } : { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
   let escolhidos: string[]
   if (c.paraTodos) {
     escolhidos = possiveis.map((m) => m.userId)

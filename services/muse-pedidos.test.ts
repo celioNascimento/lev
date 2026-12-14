@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
-import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporGasto, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
+import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporGasto, proporPlano, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -16,7 +16,7 @@ function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromis
     contarDesde: async () => o.naHora ?? 0,
     criar: async (d) => {
       criados.push(d)
-      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.dados?.dia ?? null, horaInicio: d.dados?.horaInicio ?? null, horaFim: d.dados?.horaFim ?? null, local: d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, expiraEm: d.expiraEm, decisao: null }
+      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? null, horaInicio: d.plano?.horaInicio ?? d.dados?.horaInicio ?? null, horaFim: d.plano?.horaFim ?? d.dados?.horaFim ?? null, local: d.plano?.local ?? d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, expiraEm: d.expiraEm, decisao: null }
     },
     porId: async (chaveId, id) => (chaveId === 'k1' ? (o.pedidos ?? []).find((p) => p.id === id) ?? null : null),
     compromissosDoMuse: async () => [{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }],
@@ -263,5 +263,30 @@ describe('aviso ao nascer o pedido (aoCriar)', () => {
     const r = await proporCriarCompromisso(repo, CTX, { titulo: 'Dentista', dia: '2026-12-20' }, HOJE, AGORA, () => { throw new Error('boom') })
     expect(r).toMatchObject({ ok: true, criado: true })
     expect(criados).toHaveLength(1)
+  })
+})
+
+describe('proporPlano', () => {
+  const plano = { titulo: 'Jantar de aniversário de casamento', dia: '2026-12-20', horaInicio: '20:00', valor: 450, grupo: 'lazer' }
+  it('guarda o plano pendente com o nome oficial da categoria e sem confirmar nada', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporPlano(repo, CTX, plano, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados).toHaveLength(1)
+    expect(criados[0]).toMatchObject({ acao: 'plano', compromissoId: null, plano: { titulo: plano.titulo, valor: 450, grupo: 'Lazer' } })
+    expect(criados[0].dados).toBeNull()
+  })
+  it('categoria desconhecida, valor ausente ou campo a mais = 400 e nada criado', async () => {
+    const { repo, criados } = repoFalso()
+    for (const corpo of [{ ...plano, grupo: 'Viagens' }, { titulo: 'x1', dia: '2026-12-20', grupo: 'Lazer' }, { ...plano, sub: 'Cinema' }]) {
+      expect(await proporPlano(repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('plano igual a um pendente devolve o existente e não cria outro', async () => {
+    const { repo, criados } = repoFalso({ pendentes: [pendente({ acao: 'plano', titulo: plano.titulo, dia: plano.dia, horaInicio: '20:00', valor: 450, grupo: 'Lazer' })] })
+    const r = await proporPlano(repo, CTX, plano, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: false })
+    expect(criados).toHaveLength(0)
   })
 })

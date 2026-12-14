@@ -8,7 +8,7 @@ export type PedidoDoDono = {
   id: string
   userId: string
   casaId: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
@@ -32,7 +32,7 @@ export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string
 
 export type PedidoNaTela = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
   // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar" / "Lançar gasto".
   rotulo: string
   // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
@@ -47,6 +47,8 @@ export type PedidoNaTela = {
   aviso: string | null
   // Destaque quando o pedido pede atenção extra antes de confirmar (hoje: gasto que parece já lançado). Nulo quando não há.
   alerta?: string | null
+  // Só no plano: o dono escolhe, ao confirmar, quem vê (só ele ou os dois adultos).
+  escolheQuemVe?: boolean
   // Falso quando só dá para recusar (o compromisso do pedido de excluir já não existe).
   podeConfirmar: boolean
 }
@@ -55,6 +57,7 @@ export const AVISO_CRIAR = 'Todos da família, inclusive os filhos, vão ver est
 export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
 export const AVISO_CONTA = 'Entra nas contas a pagar da família como conta avulsa, sem ligação com nenhum compromisso. Não paga nada.'
 export const AVISO_GASTO = 'Entra como gasto manual da família, em dinheiro ou débito. Não mexe na fatura do cartão.'
+export const AVISO_PLANO = 'Entra na agenda como compromisso só de adultos, com o custo previsto. Você escolhe quem vê. Filhos nunca veem, e o valor não soma nos totais do mês.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -116,6 +119,21 @@ export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto |
       validade,
       aviso: AVISO_GASTO,
       alerta: parecidos > 0 ? AVISO_GASTO_PARECIDO : null,
+      podeConfirmar: true,
+    }
+  }
+  if (p.acao === 'plano') {
+    return {
+      id: p.id,
+      acao: 'plano',
+      rotulo: 'Propor plano do casal',
+      titulo: p.titulo ?? '',
+      quando: `${rotuloDoDia(p.dia ?? '')} · ${rotuloDaHora(p.horaInicio, p.horaFim)}`,
+      local: p.local,
+      detalhe: `${rotuloDoValor(p.valor)} · ${p.grupo ?? ''}`,
+      validade,
+      aviso: AVISO_PLANO,
+      escolheQuemVe: true,
       podeConfirmar: true,
     }
   }

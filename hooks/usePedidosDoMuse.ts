@@ -14,12 +14,12 @@ export function usePedidosDoMuse(acoes: AcoesDosPedidos) {
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
-  async function decidir(id: string, qual: 'confirmar' | 'recusar') {
+  async function decidir(id: string, qual: 'confirmar' | 'recusar', quemVe?: string) {
     if (ocupado) return
     setOcupado(id)
     setErro(null)
     try {
-      const r = await comLimite(acoes[qual](id))
+      const r = await comLimite(qual === 'confirmar' ? (quemVe === undefined ? acoes.confirmar(id) : acoes.confirmar(id, quemVe)) : acoes.recusar(id))
       if (!r.ok) setErro(r.erro)
       // Com sucesso ou não, recarrega: o pedido pode ter sumido (decidido, vencido) e a lista precisa refletir o banco.
       router.refresh()
@@ -30,5 +30,5 @@ export function usePedidosDoMuse(acoes: AcoesDosPedidos) {
     }
   }
 
-  return { ocupado, erro, confirmar: (id: string) => decidir(id, 'confirmar'), recusar: (id: string) => decidir(id, 'recusar') }
+  return { ocupado, erro, confirmar: (id: string, quemVe?: string) => decidir(id, 'confirmar', quemVe), recusar: (id: string) => decidir(id, 'recusar') }
 }

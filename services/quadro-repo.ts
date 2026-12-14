@@ -157,13 +157,14 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
         .select('id')
         .single()
       if (error) falha('criar o compromisso', error)
-      if (convidados.length === 0) return
+      if (convidados.length === 0) return String(data.id)
       const convites = await servicoDb.from('quadro_convites').insert(convidados.map((u) => ({ casa_id: casaId, compromisso_id: data.id, user_id: u })))
       if (convites.error) {
         // Sem os convites o compromisso fica pela metade: desfaz (só este, que acabou de nascer).
         await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', data.id)
         falha('convidar a família', convites.error)
       }
+      return String(data.id)
     },
     async responder(casaId, compromissoId, usuarioId, resposta, recado) {
       const { data, error } = await servicoDb

@@ -13,6 +13,7 @@ import { criarManualRepo } from '@/services/manual-repo'
 import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
+import { criarCustosRepo } from '@/services/quadro-custos-repo'
 import { criarAgendaRepo } from '@/services/quadro-repo'
 
 // Confirmar e recusar os pedidos do Muse. Quem decide (e o nível de segurança) vem da SESSÃO, nunca do pedido do navegador:
@@ -41,14 +42,15 @@ function atualizarTelas() {
   revalidatePath('/', 'layout')
 }
 
-export async function confirmarPedidoAcao(id: unknown): Promise<RespostaDeDecisao> {
+// `quemVe` só vale no pedido de plano ("so_eu" ou "adultos"); nos outros pedidos é ignorado.
+export async function confirmarPedidoAcao(id: unknown, quemVe?: unknown): Promise<RespostaDeDecisao> {
   try {
     const q = await quem()
     if (!q) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
     const db = await criarClienteServidor()
     const admin = criarClienteAdmin()
     // O Muse só enxerga a casa Família, então a conta e o gasto nascem sempre no espaço "familia", seja qual for o seletor do app.
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin))
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin), { custos: criarCustosRepo(db, admin), quemVe })
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {

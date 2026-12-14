@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { ACOES_DOS_PEDIDOS, usePedidosDoMuse, type AcoesDosPedidos } from '@/hooks/usePedidosDoMuse'
 import type { PedidoNaTela } from '@/lib/muse/pedidos-dono'
 
@@ -10,6 +11,8 @@ const classeBotao = 'min-h-12 rounded-xl px-5 text-base font-medium disabled:opa
 // Pedidos que o Muse mandou e esperam a sua decisão. O Muse só propõe: nada entra na agenda sem você tocar em Confirmar.
 export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
   const f = usePedidosDoMuse(acoes)
+  // Quem vê o plano: começa em "só eu" (na dúvida, fica escondido). Só vale para pedido de plano.
+  const [quemVe, setQuemVe] = useState<Record<string, 'so_eu' | 'adultos'>>({})
 
   return (
     <section aria-label="Pedidos do Muse" className="flex flex-col gap-3">
@@ -39,9 +42,20 @@ export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
                 </p>
               )}
               {p.aviso && <p className="text-sm text-zinc-700">{p.aviso}</p>}
+              {p.escolheQuemVe && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-sm font-medium text-zinc-800">Quem vê este plano?</legend>
+                  {([['so_eu', 'Só eu (surpresa)'], ['adultos', 'Os dois adultos']] as const).map(([valor, texto]) => (
+                    <label key={valor} className="flex min-h-12 items-center gap-3 text-base text-zinc-900">
+                      <input type="radio" name={`quem-ve-${p.id}`} value={valor} checked={(quemVe[p.id] ?? 'so_eu') === valor} onChange={() => setQuemVe((q) => ({ ...q, [p.id]: valor }))} className="h-5 w-5" />
+                      {texto}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <div className="flex flex-wrap gap-2">
                 {p.podeConfirmar && (
-                  <button type="button" disabled={f.ocupado !== null} onClick={() => void f.confirmar(p.id)} aria-label={`Confirmar: ${p.titulo}`} className={`${classeBotao} bg-lev-azul text-white`}>
+                  <button type="button" disabled={f.ocupado !== null} onClick={() => void f.confirmar(p.id, p.escolheQuemVe ? (quemVe[p.id] ?? 'so_eu') : undefined)} aria-label={`Confirmar: ${p.titulo}`} className={`${classeBotao} bg-lev-azul text-white`}>
                     {f.ocupado === p.id ? 'Aguarde…' : 'Confirmar'}
                   </button>
                 )}

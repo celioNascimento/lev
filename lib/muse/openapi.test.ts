@@ -8,10 +8,10 @@ type Doc = { servers: { url: string }[]; paths: Record<string, { get?: Operacao;
 const doc = documentoOpenApi('https://levia.exemplo') as unknown as Doc
 
 describe('documentoOpenApi', () => {
-  it('usa o endereço informado; só os quatro pedidos (compromisso, exclusão, conta e gasto) são POST, o resto é leitura (GET)', () => {
+  it('usa o endereço informado; só os cinco pedidos (compromisso, exclusão, conta, gasto e plano) são POST, o resto é leitura (GET)', () => {
     expect(doc.servers).toEqual([{ url: 'https://levia.exemplo' }])
     const posts = Object.entries(doc.paths).filter(([, c]) => 'post' in c).map(([k]) => k)
-    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto'])
+    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-plano'])
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
@@ -30,7 +30,7 @@ describe('documentoOpenApi', () => {
     expect(op.parameters.filter((p) => p.required).map((p) => p.name).sort()).toEqual(['categoria', 'valor'])
   })
   it('as rotas de pedido exigem a chave e prometem os campos da lista branca do pedido', () => {
-    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos-conta', 'post'], ['/api/muse/agenda/pedidos-gasto', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
+    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos-conta', 'post'], ['/api/muse/agenda/pedidos-gasto', 'post'], ['/api/muse/agenda/pedidos-plano', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
       const op = doc.paths[caminho][metodo]!
       expect(op.security).toEqual([{ chave: [] }])
       const resposta = op.responses[metodo === 'post' ? '201' : '200'] ?? op.responses['200']
@@ -61,6 +61,7 @@ describe('documentoOpenApi', () => {
       '/api/muse/agenda/pedidos-conta',
       '/api/muse/agenda/pedidos-exclusao',
       '/api/muse/agenda/pedidos-gasto',
+      '/api/muse/agenda/pedidos-plano',
       '/api/muse/agenda/pedidos/{id}',
       '/api/muse/analise',
       '/api/muse/atencao',
