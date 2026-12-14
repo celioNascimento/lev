@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PainelPrevisao } from './PainelPrevisao'
 import { PainelCategoriaPrevista } from './PainelCategoriaPrevista'
+import { ListaParcelas } from './ListaParcelas'
 import type { Previsao } from '@/lib/financas/previsao'
 import type { OrigemPrevista } from '@/lib/financas/previsao-categoria'
 
@@ -151,5 +152,25 @@ describe('PainelCategoriaPrevista', () => {
     render(<PainelCategoriaPrevista origem={origem} mesAtual="2026-11" />)
     expect(screen.getByRole('link', { name: 'Mês anterior' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /^Voltar/ })).toBeNull()
+  })
+})
+
+describe('Parcelas que chegam: resumo com link', () => {
+  const parc = (n: number) => Array.from({ length: n }, (_, i) => ({ descricao: `ITEM ${i + 1}`, grupo: 'Casa e contas', valor: (i + 1) * 10, atual: 1, total: 3 }))
+  it('com mais de 3, mostra as 3 maiores e leva à lista inteira no cartão do mês', () => {
+    render(<ListaParcelas parcelas={parc(5)} total={150} mes="2026-12" limite={3} verTodas="/contas/cartao?mes=2026-12" />)
+    const card = within(screen.getByRole('region', { name: 'Parcelas do mês' }))
+    expect(card.getAllByRole('listitem')).toHaveLength(3)
+    expect(card.getByText('ITEM 5')).toBeTruthy()
+    expect(card.queryByText('ITEM 1')).toBeNull()
+    expect(card.getByRole('link', { name: 'Ver todas as 5 parcelas' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-12')
+  })
+  it('com 3 ou menos, ou sem limite, mostra tudo e sem link', () => {
+    const { unmount } = render(<ListaParcelas parcelas={parc(3)} total={60} mes="2026-12" limite={3} verTodas="/x" />)
+    expect(screen.queryByRole('link')).toBeNull()
+    unmount()
+    render(<ListaParcelas parcelas={parc(5)} total={150} mes="2026-12" />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

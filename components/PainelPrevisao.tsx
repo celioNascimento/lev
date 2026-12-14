@@ -156,7 +156,7 @@ export function PainelPrevisao({ previsao, mes, mesAtual, saldos = null, serie =
           )}
         </SecaoRecolhivel>
 
-        <ListaParcelas parcelas={parcelas} total={totalParcelas} mes={mes} />
+        <ListaParcelas parcelas={parcelas} total={totalParcelas} mes={mes} limite={3} verTodas={`/contas/cartao?mes=${mes}`} />
       </main>
     </>
   )
