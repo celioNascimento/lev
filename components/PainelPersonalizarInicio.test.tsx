@@ -25,9 +25,9 @@ const ordemNaTela = () => screen.getAllByRole('switch').map((s) => s.getAttribut
 describe('PainelPersonalizarInicio', () => {
   it('lista os blocos na ordem da pessoa, cada um com a sua chave', () => {
     montar()
-    expect(ordemNaTela()).toEqual(['Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos', 'Lista de compras', 'Veículos', 'Cofre de senhas', 'Próximo compromisso'])
-    // Os blocos de módulos (os quatro últimos) vêm desligados; os demais, ligados.
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['true', 'true', 'true', 'true', 'true', 'true', 'true', 'false', 'false', 'false', 'false'])
+    expect(ordemNaTela()).toEqual(['Como está o mês', 'Próximos dias', 'Saldo das contas', 'Fatura em aberto', 'Falta pagar', 'Investimentos', 'Falta nos projetos', 'Projetos ativos', 'Lista de compras', 'Veículos', 'Cofre de senhas', 'Próximo compromisso'])
+    // O bloco "Como está o mês" (o primeiro) e os de módulos (os quatro últimos) vêm desligados; os demais, ligados.
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'true', 'true', 'true', 'true', 'true', 'true', 'true', 'false', 'false', 'false', 'false'])
   })
 
   it('desligar um bloco salva a lista inteira com ele desligado', async () => {
@@ -42,12 +42,12 @@ describe('PainelPersonalizarInicio', () => {
 
   it('subir e descer mudam a ordem e salvam; no topo não há como subir', async () => {
     const { salvar } = montar()
-    expect((screen.getByRole('button', { name: 'Subir Próximos dias' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Subir Como está o mês' }) as HTMLButtonElement).disabled).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Subir Falta pagar' }))
-    await waitFor(() => expect(ordemNaTela().slice(0, 4)).toEqual(['Próximos dias', 'Saldo das contas', 'Falta pagar', 'Fatura em aberto']))
-    expect(salvar.mock.calls[0][0].map((e) => e.id).slice(2, 4)).toEqual(['falta-pagar', 'fatura'])
+    await waitFor(() => expect(ordemNaTela().slice(0, 5)).toEqual(['Como está o mês', 'Próximos dias', 'Saldo das contas', 'Falta pagar', 'Fatura em aberto']))
+    expect(salvar.mock.calls[0][0].map((e) => e.id).slice(3, 5)).toEqual(['falta-pagar', 'fatura'])
     await userEvent.click(screen.getByRole('button', { name: 'Descer Falta pagar' }))
-    await waitFor(() => expect(ordemNaTela()[3]).toBe('Falta pagar'))
+    await waitFor(() => expect(ordemNaTela()[4]).toBe('Falta pagar'))
   })
 
   it('se o servidor recusar, a lista volta ao que era e mostra o motivo', async () => {
@@ -66,7 +66,7 @@ describe('PainelPersonalizarInicio', () => {
 
   it('"Ver prévia" abre e fecha um exemplo do bloco', async () => {
     montar()
-    const linha = screen.getAllByRole('listitem')[1]
+    const linha = screen.getAllByRole('listitem')[2]
     await userEvent.click(within(linha).getByRole('button', { name: 'Ver prévia' }))
     expect(within(linha).getByText(/Exemplo: Contas · R\$ 3\.402,86/)).toBeTruthy()
     await userEvent.click(within(linha).getByRole('button', { name: 'Esconder prévia' }))

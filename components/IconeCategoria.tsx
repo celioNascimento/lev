@@ -23,7 +23,7 @@ const ICONES: Record<IconeCategoriaId, LucideIcon> = {
 export function IconeCategoria({ grupo, tamanho = 40 }: { grupo: string; tamanho?: number }) {
   const Icone = ICONES[iconeDoGrupo(grupo)]
   return (
-    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full text-zinc-900" style={{ width: tamanho, height: tamanho, backgroundColor: corDoGrupo(grupo) }}>
+    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full text-[#1b1b22]" style={{ width: tamanho, height: tamanho, backgroundColor: corDoGrupo(grupo) }}>
       <Icone size={Math.round(tamanho * 0.5)} strokeWidth={1.75} />
     </span>
   )

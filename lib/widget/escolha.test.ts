@@ -40,7 +40,7 @@ describe('escolherBlocos', () => {
   })
 })
 
-describe('Como está o mês (bloco só do widget)', () => {
+describe('Como está o mês (o mesmo bloco da tela inicial)', () => {
   it('vem desligado no padrão do adulto e entra quando pedido, na ordem pedida', () => {
     expect(escolherBlocos(null, 'adulto').cartoes).not.toContain('como-esta-o-mes')
     expect(escolherBlocos(['como-esta-o-mes', 'saldo', 'cofre'], 'adulto')).toEqual({ fichas: ['saldo'], cartoes: ['como-esta-o-mes', 'cofre'], proximosDias: false })
@@ -56,7 +56,7 @@ describe('Como está o mês (bloco só do widget)', () => {
 describe('blocosDisponiveis', () => {
   it('adulto vê todos os blocos do catálogo, na ordem, com o que vem ligado no padrão', () => {
     const d = blocosDisponiveis('adulto')
-    expect(d.map((b) => b.id)).toEqual(['proximos-dias', 'saldo', 'fatura', 'falta-pagar', 'investimentos', 'falta-projetos', 'projetos-ativos', 'lista-de-compras', 'veiculos', 'cofre', 'proximo-compromisso', 'como-esta-o-mes'])
+    expect(d.map((b) => b.id)).toEqual(['como-esta-o-mes', 'proximos-dias', 'saldo', 'fatura', 'falta-pagar', 'investimentos', 'falta-projetos', 'projetos-ativos', 'lista-de-compras', 'veiculos', 'cofre', 'proximo-compromisso'])
     expect(d.find((b) => b.id === 'saldo')).toEqual({ id: 'saldo', rotulo: 'Saldo das contas', padrao: true })
     expect(d.find((b) => b.id === 'cofre')?.padrao).toBe(false)
   })
