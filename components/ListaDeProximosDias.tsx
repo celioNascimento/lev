@@ -12,7 +12,7 @@ export function ListaDeProximosDias({ itens, hoje }: { itens: ItemAtencao[]; hoj
 
   if (total === 0) {
     return (
-      <section aria-label="Próximos dias" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
+      <section aria-label="Próximos dias" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
         <h2 className="text-sm font-medium text-zinc-500">Próximos dias</h2>
         <p className="mt-2 text-base font-medium text-zinc-900">Nada marcado</p>
         <p className="text-sm text-zinc-600">Nenhum compromisso, conta ou tarefa nos próximos 7 dias.</p>

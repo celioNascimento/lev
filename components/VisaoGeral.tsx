@@ -10,7 +10,7 @@ type Props = { contas: ContaCorrente[]; cartoes: Cartao[]; caixa: ResumoCaixa; m
 
 // Ícone em cima, valor e rótulo embaixo, na largura toda do card: dois cards por linha no celular não deixam espaço para o ícone ao lado
 // (o valor passava da borda e o rótulo era cortado com "..."). O rótulo quebra em duas linhas, se precisar.
-const bloco = 'flex min-h-20 flex-col items-start gap-2 rounded-2xl bg-lev-card px-3 py-3 text-left shadow-sm ring-1 ring-zinc-200'
+const bloco = 'flex min-h-20 flex-col items-start gap-3 rounded-2xl bg-lev-card p-4 text-left shadow-sm ring-1 ring-zinc-200'
 
 export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
   const miolo = (
@@ -19,7 +19,7 @@ export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }
         {icone}
       </span>
       <span className="min-w-0 max-w-full">
-        <span className={`block whitespace-nowrap text-base font-semibold tabular-nums ${tom}`}>{valor}</span>
+        <span className={`block whitespace-nowrap text-lg font-semibold tabular-nums tracking-tight ${tom}`}>{valor}</span>
         <span className="block text-sm leading-snug text-zinc-600">{rotulo}</span>
       </span>
     </>
