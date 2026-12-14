@@ -1,0 +1,35 @@
+# Levia – passagem: visual mais elegante e moderno, tema escuro primeiro (14/12/2026)
+
+Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
+
+**Status (14/12): desenho aprovado pelo Célio (mockup da Home escura). 3 PRs de código feitas e commitadas, ainda SEM empurrar (falta o "pode empurrar?"); sem migration. O Célio olha o resultado na homologação (preview da Vercel) e diz o que ajustar.**
+
+## Pedido e decisões do Célio (14/12)
+- "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
+- **Por onde:** base + Home primeiro; as outras telas (abas de Contas, Projetos, Veículos, Quadro...) em PRs seguintes.
+- **Tema:** escuro primeiro; o claro segue depois, com a mesma lógica. Só o escuro muda nesta etapa.
+- **Cores:** mantém a paleta da logo (marinho, azul, dourado); o dourado é o toque de destaque.
+- **Gostou de:** cantos bem arredondados, número grande e destaque, barras e gráficos coloridos.
+- **Bloco novo "Como está o mês" (opção para compor a Home):** número grande = sobrou, com entrou e gastou; barra colorida e as **3 maiores categorias** (o "Ver mais N grupos" abre a aba Mês); gráfico do **sobrou dos últimos 6 meses** (em vez do acumulado dia a dia, que daria um degrau no pagamento da fatura pela regra do cartão); **desligado no padrão e 1º da lista** em Personalizar; só adultos.
+
+## As 3 PRs (independentes, cada uma sai da `main`)
+1. **`feat/visual-base-escuro` (só `app/globals.css`):** com a classe `dark`, `--radius-2xl` 24 px e `--radius-xl` 16 px, borda dos cards mais discreta (`--color-zinc-200`), cabeçalho um tom mais fundo e sem sombra nos cards (`:root.dark .shadow-sm`; a sombra do Tailwind v4 fica em `--tw-shadow`, então não dá para trocar por token). O tema claro não muda. Como os cards repetem as mesmas classes em mais de 100 arquivos, o efeito é geral.
+2. **`feat/visual-home-escuro`:** ícones em círculo nas listas do Levia (`ListaDeCards`, valem para Configurações e menus), faixa de urgência com ícone dourado, fichas da Home com mais espaço e número maior (`Bloco` em `VisaoGeral.tsx`, que a aba Mês também usa), Projetos ativos com barra mais grossa, "Próximos dias" vazio mais respirado. Vale nos dois temas.
+3. **`feat/home-bloco-mes`:** bloco `como-esta-o-mes` (primeiro do `CATALOGO` em `lib/home/blocos.ts`, forma cartão, desligado, só adulto). Regras puras em `lib/home/mes-bloco.ts` (`montarBlocoDoMes`); leitura em `services/home-mes.ts` (`lerBaseDoMes`, `lerBlocoDoMes`; `lerCaixaDoMes` passou a usar a mesma base, sem mudar o resultado); desenho em `components/ComoEstaOMes.tsx` (cartão sempre marinho, nos dois temas); `ComoEstaOMesDaHome` em `components/ResumoDaHome.tsx` (se a leitura falhar, o bloco some e a Home segue). O widget já tinha um bloco só dele com o mesmo id: passou para o catálogo comum (`lib/widget/escolha.ts`; a ordem da lista do widget agora começa por ele). O ícone da categoria (`IconeCategoria`) ficou sempre escuro: no tema escuro saía claro sobre cor clara.
+- As contas são as da aba Mês: "gastou" = saiu da conta + fatura do mês (o cartão conta no mês em que a fatura vence/é paga) e as categorias vêm de "onde o dinheiro foi" (pela data da compra), então a soma das categorias pode diferir do "gastou". Presente oculto fica de fora pelo cliente do usuário (RLS), como no resto da Home.
+- **Quem já personalizou a Home** recebe o bloco novo no fim da lista, desligado, e sobe com as setas (quem nunca personalizou vê no topo da lista, desligado).
+- Regra do projeto: o teste `tests/padrao-visual.test.ts` barra peso acima de semibold, itálico e serifa; o bloco usa `font-semibold`.
+- Testes: suíte completa passando em cada branch (4404 nas PRs 1 e 2, 4417 na 3); eslint limpo; `tsc` só com o erro antigo de `app/layout.tsx`.
+
+## Para o Célio testar (preview da Vercel, tema escuro)
+1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
+2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
+3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
+
+## Em aberto
+- [ ] "Pode empurrar?" das 3 PRs (e a desta documentação); o Célio faz o merge na ordem.
+- [ ] Depois: abas de Contas (Mês, Cartão, Saúde, Pagar), Projetos, Veículos, Quadro e Configurações, em PRs separados; por último o tema claro.
+- [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
+
+## Regras (iguais)
+Só homologação antes de produção; migration e dados reais só com "pode aplicar"; sem segredos no chat nem no código; Célio faz o merge; "pode empurrar?" antes do push; commits com `Co-Authored-By`.
