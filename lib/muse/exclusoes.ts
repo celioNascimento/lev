@@ -10,7 +10,7 @@ export type PapelDaPessoa = 'adulto' | 'filho' | 'quadro' | null | undefined
 export const ehMenor = (papel: PapelDaPessoa): boolean => papel !== 'adulto'
 
 // Módulos liberados no desenho: contas a pagar, mês e saldos, quadro e datas da família.
-// Ficam de fora: pedidos dos filhos (dado de menor) e veículos (CNH, documentos), que não estão no escopo.
+// Ficam de fora: pedidos dos filhos (dado de menor) e a CNH. Veículos da Família só saem pela rota própria /api/muse/veiculos (lib/muse/veiculos.ts), nunca pela atenção.
 export const FONTES_DO_MUSE: readonly FonteAtencao[] = ['conta', 'fatura', 'agenda', 'lembrete', 'tarefa', 'aniversario']
 // Fichas liberadas: saldos e fatura em aberto, e quanto falta pagar. Investimentos e projetos ficam de fora.
 export const FICHAS_DO_MUSE: readonly FichaId[] = ['saldo', 'fatura', 'falta-pagar']

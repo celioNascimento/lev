@@ -1,7 +1,7 @@
 // Lista branca de campos: o que o Muse pode receber em cada rota. Campo que não está aqui não sai, e é descartado
 // mesmo que o servidor monte o objeto com ele por engano. O teste trava a lista: mudar um campo exige mudar o teste.
 
-export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases', 'datas'] as const
+export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases', 'datas', 'saude', 'saude-orcamentos', 'veiculos', 'veiculos-vencimentos', 'veiculos-manutencao'] as const
 export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
 
 // Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
@@ -26,6 +26,13 @@ export const CAMPOS_DO_MUSE = {
   'analise-frases': ['texto'],
   // Datas dos adultos e do casamento (docs/passagem-datas-da-familia.md): sem o ano, sem a idade, sem filho e sem o aniversário de quem lê.
   datas: ['id', 'tipo', 'titulo', 'dia', 'faltam', 'lembrarPresente'],
+  // Saúde financeira (docs/passagem-muse-saude-veiculos.md): a mesma da aba Saúde. Percentuais, faixas e contagens; nada de saldo nem valor investido (a reserva sai em meses).
+  saude: ['mes', 'semRenda', 'gastoPct', 'projecaoPct', 'ritmo', 'reservaMeses', 'reservaFaixa', 'cartaoPctRenda', 'cartaoParcelasFuturas', 'conferirPendentes', 'orcamentosPerto', 'orcamentosEstourados'],
+  'saude-orcamentos': ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'estado'],
+  // Veículos da casa Família (docs/passagem-muse-saude-veiculos.md): só apelido, tipo e ano identificam o veículo (sem placa, marca, modelo, valor de compra nem id). Custo só agregado.
+  veiculos: ['apelido', 'tipo', 'ano', 'kmAtual', 'kmAtualEm', 'consumoMedio', 'consumoUltimo', 'consumoUnidade', 'pedemAtencao', 'gastoMes', 'gastoAno', 'custoPorKmMes', 'custoPorKmAno'],
+  'veiculos-vencimentos': ['nome', 'venceEm', 'estado', 'texto'],
+  'veiculos-manutencao': ['item', 'estado', 'texto', 'ultimaData', 'ultimoKm'],
 } as const satisfies Record<RotaDoMuse, readonly string[]>
 
 type Item = Record<string, unknown>

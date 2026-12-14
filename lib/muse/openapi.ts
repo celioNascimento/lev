@@ -188,6 +188,41 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
           },
         },
       },
+      '/api/muse/saude': {
+        get: {
+          summary:
+            'A Saúde financeira do mês, já calculada como na aba Saúde do Levia (use como está e só explique): gastoPct e projecaoPct são percentuais da renda cadastrada (nulos sem renda); ritmo é tranquilo, atencao ou estourado; reservaMeses diz por quantos meses a reserva cobre o gasto médio e reservaFaixa é baixa, boa ou forte (sem saldo nem valor investido); cartaoPctRenda é o peso da fatura na renda e cartaoParcelasFuturas o que já está parcelado para os próximos meses; conferirPendentes é só a quantidade de lançamentos a conferir; orcamentosEmAlerta são os 5 tetos com maior percentual usado (estado ok, perto ou estourou). Sem parâmetros, só leitura.',
+          security: [{ chave: [] }],
+          responses: {
+            '200': {
+              description: 'A Saúde do mês.',
+              content: { 'application/json': { schema: { type: 'object', additionalProperties: false, properties: { ...campos('saude').properties, orcamentosEmAlerta: { type: 'array', items: campos('saude-orcamentos') } } } } },
+            },
+            ...ERROS,
+          },
+        },
+      },
+      '/api/muse/veiculos': {
+        get: {
+          summary:
+            'Veículos ativos da casa Família, já calculados como na tela Veículos do Levia (use como está e só explique). Cada veículo traz apelido, tipo e ano (placa, marca e modelo não saem), kmAtual e a data dele, consumoMedio e consumoUltimo (consumoUnidade km/l ou km/kWh; nulos sem dois tanques cheios), pedemAtencao (vencimentos vencidos ou perto, e itens de manutenção atrasados ou perto), gastoMes e gastoAno em reais, custoPorKmMes e custoPorKmAno (nulos sem km rodado), vencimentos (IPVA, licenciamento, seguro e outros, com estado vencido, perto, em_dia ou pago) e manutencao (itens com estado atrasada, perto, sem_registro ou em_dia). Sem compras individuais. A CNH e os veículos do espaço Meu não saem. Sem parâmetros, só leitura.',
+          security: [{ chave: [] }],
+          responses: {
+            '200': {
+              description: 'Lista de veículos.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'array',
+                    items: { type: 'object', additionalProperties: false, properties: { ...campos('veiculos').properties, vencimentos: { type: 'array', items: campos('veiculos-vencimentos') }, manutencao: { type: 'array', items: campos('veiculos-manutencao') } } },
+                  },
+                },
+              },
+            },
+            ...ERROS,
+          },
+        },
+      },
       '/api/muse/gastos-por-categoria': lista(
         'gastos-por-categoria',
         'Gasto do mês por categoria e subcategoria (só o total; sub nula = sem subcategoria). A soma das linhas de uma categoria é o gasto dela. Sem lançamentos individuais.',
