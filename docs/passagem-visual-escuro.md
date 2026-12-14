@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) aberta aguardando o merge. Sem migration.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) mesclada; etapa 7 (card do mês igual aos outros) aberta aguardando o merge. Sem migration.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -15,7 +15,7 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 ## As 3 primeiras PRs, já mescladas (#310 a #313; independentes, cada uma sai da `main`)
 1. **`feat/visual-base-escuro` (só `app/globals.css`):** com a classe `dark`, `--radius-2xl` 24 px e `--radius-xl` 16 px, borda dos cards mais discreta (`--color-zinc-200`), cabeçalho um tom mais fundo e sem sombra nos cards (`:root.dark .shadow-sm`; a sombra do Tailwind v4 fica em `--tw-shadow`, então não dá para trocar por token). O tema claro não muda. Como os cards repetem as mesmas classes em mais de 100 arquivos, o efeito é geral.
 2. **`feat/visual-home-escuro`:** ícones em círculo nas listas do Levia (`ListaDeCards`, valem para Configurações e menus), faixa de urgência com ícone dourado, fichas da Home com mais espaço e número maior (`Bloco` em `VisaoGeral.tsx`, que a aba Mês também usa), Projetos ativos com barra mais grossa, "Próximos dias" vazio mais respirado. Vale nos dois temas.
-3. **`feat/home-bloco-mes`:** bloco `como-esta-o-mes` (primeiro do `CATALOGO` em `lib/home/blocos.ts`, forma cartão, desligado, só adulto). Regras puras em `lib/home/mes-bloco.ts` (`montarBlocoDoMes`); leitura em `services/home-mes.ts` (`lerBaseDoMes`, `lerBlocoDoMes`; `lerCaixaDoMes` passou a usar a mesma base, sem mudar o resultado); desenho em `components/ComoEstaOMes.tsx` (cartão sempre marinho, nos dois temas); `ComoEstaOMesDaHome` em `components/ResumoDaHome.tsx` (se a leitura falhar, o bloco some e a Home segue). O widget já tinha um bloco só dele com o mesmo id: passou para o catálogo comum (`lib/widget/escolha.ts`; a ordem da lista do widget agora começa por ele). O ícone da categoria (`IconeCategoria`) ficou sempre escuro: no tema escuro saía claro sobre cor clara.
+3. **`feat/home-bloco-mes`:** bloco `como-esta-o-mes` (primeiro do `CATALOGO` em `lib/home/blocos.ts`, forma cartão, desligado, só adulto). Regras puras em `lib/home/mes-bloco.ts` (`montarBlocoDoMes`); leitura em `services/home-mes.ts` (`lerBaseDoMes`, `lerBlocoDoMes`; `lerCaixaDoMes` passou a usar a mesma base, sem mudar o resultado); desenho em `components/ComoEstaOMes.tsx` (a partir da etapa 7 segue o tema, como os outros cards); `ComoEstaOMesDaHome` em `components/ResumoDaHome.tsx` (se a leitura falhar, o bloco some e a Home segue). O widget já tinha um bloco só dele com o mesmo id: passou para o catálogo comum (`lib/widget/escolha.ts`; a ordem da lista do widget agora começa por ele). O ícone da categoria (`IconeCategoria`) ficou sempre escuro: no tema escuro saía claro sobre cor clara.
 - As contas são as da aba Mês: "gastou" = saiu da conta + fatura do mês (o cartão conta no mês em que a fatura vence/é paga) e as categorias vêm de "onde o dinheiro foi" (pela data da compra), então a soma das categorias pode diferir do "gastou". Presente oculto fica de fora pelo cliente do usuário (RLS), como no resto da Home.
 - **Quem já personalizou a Home** recebe o bloco novo no fim da lista, desligado, e sobe com as setas (quem nunca personalizou vê no topo da lista, desligado).
 - Regra do projeto: o teste `tests/padrao-visual.test.ts` barra peso acima de semibold, itálico e serifa; o bloco usa `font-semibold`.
@@ -59,13 +59,19 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - `FaixaDeUrgencia`: `min-h-14`, `px-3 py-2`, ícone `size-9`.
 - Testes: 449 arquivos/4417 passando; eslint limpo.
 
+## Etapa 7: card "Como está o mês" igual aos outros (PR `feat/mes-card-tema`)
+- A #318 está mesclada. Capturas do Célio (Home, claro e escuro): o card marinho com degradê "distoa do restante do app" (cor e tamanho). Decisão dele: **igual aos outros cards**, segue o tema.
+- `components/ComoEstaOMes.tsx` reescrito: `rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200` (sem degradê nem cor fixa); número do "sobrou" em `text-3xl` (era `text-5xl`); gráfico mais baixo (`h-10`; mês atual `fill-lev-ouro`, negativo `fill-lev-vermelho`, outros `fill-zinc-300`); barra segmentada `h-2`; linhas de categoria `min-h-12` com ícone 32; link "Ver mais" em `text-lev-destaque`. Texto todo em tokens (`zinc-*`, `lev-verde`, `lev-vermelho`).
+- Regra e dados não mudaram (`lib/home/mes-bloco.ts`, `services/home-mes.ts`). Os testes do componente seguem iguais.
+- Testes: 449 arquivos/4417 passando; eslint limpo.
+
 ## Para o Célio testar (preview da Vercel, tema escuro e claro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 6 aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
+- [ ] Etapa 7 aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)
