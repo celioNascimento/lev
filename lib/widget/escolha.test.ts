@@ -53,6 +53,13 @@ describe('Como está o mês (o mesmo bloco da tela inicial)', () => {
   })
 })
 
+describe('blocos só da tela inicial', () => {
+  it('Atenção do mês não é oferecido nem aceito pelo widget', () => {
+    expect(blocosDisponiveis('adulto').map((b) => b.id)).not.toContain('atencao-do-mes')
+    expect(escolherBlocos(['atencao-do-mes', 'cofre'], 'adulto')).toEqual({ fichas: [], cartoes: ['cofre'], proximosDias: false })
+  })
+})
+
 describe('blocosDisponiveis', () => {
   it('adulto vê todos os blocos do catálogo, na ordem, com o que vem ligado no padrão', () => {
     const d = blocosDisponiveis('adulto')

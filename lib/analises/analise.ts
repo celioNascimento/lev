@@ -23,6 +23,7 @@ export const PESO_DA_FATURA = 0.25
 // O alerta de ritmo só começa depois destes dias do mês (antes disso a média por dia engana) e olha até estes dias à frente.
 export const DIA_MINIMO_DO_RITMO = 7
 export const MAX_ALERTAS_DE_RITMO = 3
+export const MAX_BARRAS_DE_TETO = 3
 export const RITMO_URGENTE_EM_DIAS = 3
 
 const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -70,6 +71,8 @@ export type Solucao = {
   causas: CausaDaSolucao[]
   acao: { texto: string; destino: 'renda' | 'cartao' | 'mes' | 'orcamentos' }
 }
+// Uma barra de teto da tela: a categoria, quanto gastou, o teto e a porcentagem (pode passar de 100).
+export type BarraDeTeto = { id: string; nome: string; gasto: number; teto: number; percentual: number }
 export type Analise = {
   hoje: string
   mes: string
@@ -82,6 +85,7 @@ export type Analise = {
   frases: string[]
   // Só na tela: a lista branca do Muse não leva este campo (campo novo nasce bloqueado).
   solucoes: Solucao[]
+  barras: BarraDeTeto[]
 }
 
 // ---- datas ----
@@ -134,6 +138,15 @@ export function pontosDeAtencao(e: Pick<EntradaDaAnalise, 'tetos' | 'contas' | '
   // Urgentes primeiro (sobra, contas, tetos estourados); depois os tetos só "perto". A ordenação é estável: dentro de cada tipo vale a ordem de entrada.
   const ordem = { sobra: 0, conta: 1, teto: 2 } as const
   return saida.sort((x, y) => Number(y.urgente) - Number(x.urgente) || ordem[x.tipo] - ordem[y.tipo])
+}
+
+// As categorias mais perto (ou acima) do teto, a mais cheia primeiro: no máximo 3, só de 80% para cima (mesma régua dos pontos de atenção).
+export function barrasDeTeto(tetos: readonly LinhaDeTeto[], max = MAX_BARRAS_DE_TETO): BarraDeTeto[] {
+  return tetos
+    .filter((l) => l.teto > 0 && (l.gasto / l.teto) * 100 >= LIMITE_PERTO_DO_TETO)
+    .map((l) => ({ id: `${l.grupo}:${l.sub ?? ''}`, nome: nomeDoTeto(l), gasto: l.gasto, teto: l.teto, percentual: Math.round((l.gasto / l.teto) * 100) }))
+    .sort((a, b) => b.percentual - a.percentual || a.nome.localeCompare(b.nome, 'pt-BR'))
+    .slice(0, max)
 }
 
 const dataCurta = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
@@ -369,6 +382,7 @@ export function montarAnalise(e: EntradaDaAnalise): Analise {
     proximosDias: proximos,
     frases: frasesProntas(comparativo, proximos, mesAnterior, ateODia),
     solucoes: montarSolucoes(e, comparativo),
+    barras: barrasDeTeto(e.tetos),
   }
 }
 

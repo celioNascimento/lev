@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { rotuloDaVariacao, rotuloDoDia, type Analise, type ItemProximo, type LinhaDoComparativo, type PontoDeAtencao, type Solucao } from '@/lib/analises/analise'
+import { rotuloDaVariacao, rotuloDoDia, type Analise, type BarraDeTeto, type ItemProximo, type LinhaDoComparativo, type PontoDeAtencao, type Solucao } from '@/lib/analises/analise'
 import { formatarReais } from '@/lib/financas/formatar'
 import { ROTA_DA_LEITURA, type Achado } from '@/lib/muse/leitura'
 import { rotuloMes } from '@/lib/financas/periodo'
@@ -18,6 +18,7 @@ const CARTAO = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 // Para onde cada ponto de atenção leva: a tela onde a pessoa resolve (as rotas ficam aqui, longe do cálculo que o Muse também usa).
 export const ROTA_DA_ATENCAO: Record<PontoDeAtencao['tipo'], string> = { teto: '/contas/orcamentos', conta: '/contas/pagar', sobra: '/contas' }
 const ROTA_DAS_CONTAS = '/contas/pagar'
+const ROTA_DOS_ORCAMENTOS = '/contas/orcamentos'
 // Para onde cada solução leva (o cálculo só diz o destino; as rotas ficam aqui).
 export const ROTA_DA_SOLUCAO: Record<Solucao['acao']['destino'], string> = { renda: '/contas/renda', cartao: '/contas/cartao', mes: '/contas', orcamentos: '/contas/orcamentos' }
 
@@ -165,10 +166,45 @@ function LeituraDoMuse({ leitura }: { leitura: LeituraNaTela }) {
   )
 }
 
-function AbaAtencao({ pontos, solucoes, leitura }: { pontos: PontoDeAtencao[]; solucoes: Solucao[]; leitura: LeituraNaTela | null }) {
-  if (pontos.length === 0 && solucoes.length === 0 && !leitura) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
+// Os tetos no limite, desenhados pelo próprio Levia a partir dos orçamentos dele: a barra enche até o teto e passa de 100% quando estoura.
+function BarrasDeTeto({ barras }: { barras: BarraDeTeto[] }) {
+  return (
+    <section aria-label="Tetos no limite">
+      <h3 className="text-base font-medium text-zinc-900">Tetos no limite</h3>
+      <ul className="mt-2 flex flex-col gap-3">
+        {barras.map((b) => {
+          const passou = b.gasto > b.teto
+          return (
+            <li key={b.id}>
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-base text-zinc-900">{b.nome}</span>
+                <span className={`shrink-0 text-base font-semibold tabular-nums ${passou ? 'text-lev-vermelho' : 'text-amber-800'}`}>{b.percentual}%</span>
+              </span>
+              <span role="img" aria-label={`${b.percentual}% do teto`} className="mt-1 block h-2 rounded-full bg-zinc-100">
+                <span className={`block h-2 rounded-full ${passou ? 'bg-lev-vermelho' : 'bg-amber-600'}`} style={{ width: `${Math.min(100, b.percentual)}%` }} />
+              </span>
+              <span className="mt-1 block text-sm text-zinc-600">
+                {formatarReais(b.gasto)} de {formatarReais(b.teto)}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <Link href={ROTA_DOS_ORCAMENTOS} className="mt-1 flex min-h-11 items-center gap-1 text-base font-medium text-lev-destaque">
+        Ver todos os orçamentos
+        <ChevronRight aria-hidden className="size-4" />
+      </Link>
+    </section>
+  )
+}
+
+function AbaAtencao({ pontos, solucoes, barras, leitura }: { pontos: PontoDeAtencao[]; solucoes: Solucao[]; barras: BarraDeTeto[]; leitura: LeituraNaTela | null }) {
+  const vazio = pontos.length === 0 && solucoes.length === 0 && barras.length === 0 && !leitura
+  if (vazio) return <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>
+  // Ordem: os tetos no limite, as causas e o que fazer, os avisos e, por último, o que o Muse disse (o Levia não confere esse texto).
   return (
     <div className="flex flex-col gap-4">
+      {barras.length > 0 && <BarrasDeTeto barras={barras} />}
       {solucoes.length > 0 && (
         <ul aria-label="O que fazer" className="flex flex-col gap-3">
           {solucoes.map((s) => (
@@ -177,7 +213,7 @@ function AbaAtencao({ pontos, solucoes, leitura }: { pontos: PontoDeAtencao[]; s
         </ul>
       )}
       {pontos.length > 0 && <AvisosDeAtencao pontos={pontos} />}
-      {pontos.length === 0 && solucoes.length === 0 && <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>}
+      {pontos.length === 0 && solucoes.length === 0 && barras.length === 0 && <Vazio>Nada pedindo atenção agora: nenhum teto no limite, nenhuma conta atrasada e a sobra do mês no azul.</Vazio>}
       {leitura && <LeituraDoMuse leitura={leitura} />}
     </div>
   )
@@ -307,7 +343,7 @@ export function AbasDasAnalises({ analise, leitura = null }: { analise: Analise;
         ))}
       </div>
       <div key={aba} id="painel-analises" role="tabpanel" aria-labelledby={`aba-${aba}`} className={`aparecer ${CARTAO}`}>
-        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} solucoes={analise.solucoes} leitura={leitura} />}
+        {aba === 'atencao' && <AbaAtencao pontos={analise.atencao} solucoes={analise.solucoes} barras={analise.barras} leitura={leitura} />}
         {aba === 'mes' && <AbaMes linhas={analise.comparativo} nomeAnterior={nomeAnterior} />}
         {aba === 'semana' && <AbaSemana itens={analise.proximosDias} hoje={analise.hoje} />}
       </div>

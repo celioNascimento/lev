@@ -69,7 +69,7 @@ describe('PainelAnalises: abas', () => {
 describe('Atenção', () => {
   it('urgentes marcados com a palavra e cada ponto leva à tela onde se resolve', () => {
     render(<PainelAnalises analise={analise} />)
-    const links = painel().getAllByRole('link')
+    const links = within(painel().getByRole('list', { name: 'Pontos de atenção' })).getAllByRole('link')
     expect(links.map((l) => l.getAttribute('href'))).toEqual([ROTA_DA_ATENCAO.sobra, ROTA_DA_ATENCAO.conta, ROTA_DA_ATENCAO.teto])
     expect(ROTA_DA_ATENCAO).toEqual({ teto: '/contas/orcamentos', conta: '/contas/pagar', sobra: '/contas' })
     expect(painel().getAllByText('Urgente')).toHaveLength(3)
@@ -221,5 +221,21 @@ describe('PainelAnalises: Leitura do Muse', () => {
     render(<PainelAnalises analise={calma} leitura={leitura} />)
     expect(screen.getByRole('tab', { name: /Atenção/ }).getAttribute('aria-selected')).toBe('true')
     expect(within(painel().getByRole('region', { name: 'Leitura do Muse' })).getByText('Fatura alta')).toBeTruthy()
+  })
+})
+
+describe('PainelAnalises: tetos no limite', () => {
+  it('desenha as barras antes das soluções e leva aos orçamentos', () => {
+    render(<PainelAnalises analise={analise} />)
+    const barras = painel().getByRole('region', { name: 'Tetos no limite' })
+    expect(within(barras).getByText('Mercado')).toBeTruthy()
+    expect(within(barras).getByText('113%')).toBeTruthy()
+    expect(within(barras).getByRole('link', { name: /Ver todos os orçamentos/ }).getAttribute('href')).toBe('/contas/orcamentos')
+    const regioes = painel().getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(regioes.indexOf('Tetos no limite')).toBe(0)
+  })
+  it('sem teto no limite, a seção não aparece', () => {
+    render(<PainelAnalises analise={calma} />)
+    expect(screen.queryByRole('region', { name: 'Tetos no limite' })).toBeNull()
   })
 })
