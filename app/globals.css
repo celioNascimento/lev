@@ -73,7 +73,7 @@
   --tema-fundo: #0e0e13;
   --tema-card: #1a1a23;
   --tema-destaque: #a9a9ff;
-  --tema-cabecalho: #1a1a23;
+  --tema-cabecalho: #14141c;
   --tema-aba: #272732;
   --tema-aba-ativa: #1a1a23;
   --tema-aba-ativa-texto: #f2f2f7;
@@ -88,9 +88,14 @@
   --tema-serie-6: #0aac23;
   --tema-serie-outros: #6b6b7d;
 
+  /* Visual escuro mais suave (14/12): cantos maiores nos cards, borda quase invisível e sem sombra (no fundo escuro ela só suja).
+     O tema claro não muda: estas variáveis só valem com a classe "dark". */
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
   --color-zinc-50: #22222c;
   --color-zinc-100: #272732;
-  --color-zinc-200: #34343f;
+  --color-zinc-200: #2e2e3a;
   --color-zinc-300: #484856;
   --color-zinc-400: #7c7c8f;
   --color-zinc-500: #9a9aae;
@@ -120,6 +125,11 @@
   --color-sky-800: #8fd3f2;
   --color-green-50: #11332a;
   --color-blue-50: #172840;
+}
+
+/* Sem sombra nos cards no tema escuro (o utilitário shadow-sm guarda a sombra em --tw-shadow, então não dá para trocar por token). */
+:root.dark .shadow-sm {
+  --tw-shadow: 0 0 #0000;
 }
 
 /* Cabeçalho de todas as telas: fundo tingido e, embaixo, um filete de 3 px em degradê como o da logo. */
