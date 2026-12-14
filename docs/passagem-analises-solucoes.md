@@ -1,6 +1,6 @@
 # Passagem: Análises com soluções (14/12/2026)
 
-Complementa `passagem-analises.md`. **Status: PR 1 (regras do Levia) mesclada (#325). PR 2 (Leitura do Muse devolvida ao Levia) feita em `feat/muse-leitura-analise`; a migration `20261214160000_muse_leituras` está no repositório e NÃO foi aplicada (só com "pode aplicar").**
+Complementa `passagem-analises.md`. **Status: PR 1 (#325) e PR 2 (Leitura do Muse, #326) mescladas; a migration `muse_leituras` já está na homologação. PR 3 (barras de teto e card da Home) aberta em #327, sem migration.**
 
 ## Pedido do Célio (14/12)
 O Muse, ao avaliar os e-mails, achou a CAUSA de um problema (sitemap sem www) e disse o que fazer. A aba Análises deve entregar esse tipo de "solução": causa + o que fazer, em cards no estilo escuro da Home.
