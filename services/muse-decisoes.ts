@@ -1,12 +1,14 @@
 import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
 import { entradaDaConta, pedidoDeContaGuardado } from '@/lib/muse/conta-pedidos'
+import { compromissoDoPlano, custoDoPlano, pedidoDePlanoGuardado, quemVeDoPlano, type QuemVeOPlano } from '@/lib/muse/plano-pedidos'
 import { DIAS_DE_FOLGA_DA_DUPLICIDADE, contarGastosParecidos, entradaDoGasto, pedidoDeGastoGuardado, type GastoExistente } from '@/lib/muse/gasto-pedidos'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
 import { somarDias } from '@/lib/quadro/agenda'
 import { ehUuid } from '@/lib/widget/aparelhos'
 import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
 import { criarLancamento, type ManualRepo } from './manual'
+import { salvarCusto, type CustosRepo } from './quadro-custos'
 import { apagarCompromisso, criarCompromisso, type AgendaRepo } from './quadro-agenda'
 import { semAviso, type Avisar } from './quadro-avisos'
 
@@ -44,6 +46,7 @@ export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça ao Muse para propo
 export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
+export const ERRO_DECISAO_QUEM_VE = 'Escolha quem vê o plano: só você ou os dois adultos.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
@@ -103,8 +106,9 @@ export async function recusarPedidoDoMuse(repo: DecisoesRepo, q: QuemDecide, id:
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
 // `avisar`: os convidados do compromisso criado são avisados na hora (decisão do Célio, 13/12), como num convite criado no app; por padrão ninguém.
 // `contas` é o repositório de contas a pagar da FAMÍLIA, com a sessão do dono: o pedido de conta vira conta avulsa pelo mesmo serviço do app.
+// `plano` (só no pedido de plano): `custos` grava o custo previsto com a sessão do dono e `quemVe` é a escolha dele ("so_eu" ou "adultos"; qualquer outra coisa vira "so_eu").
 // `manual` é o repositório de lançamentos manuais da FAMÍLIA, com a sessão do dono: o pedido de gasto vira gasto manual (em dinheiro/débito) pelo mesmo serviço do app.
-export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, manual: ManualRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso): Promise<RespostaDeDecisao> {
+export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRepo, contas: ContasAPagarRepo, manual: ManualRepo, q: QuemDecide, id: unknown, hoje: string, avisar: Avisar = semAviso, plano?: { custos: CustosRepo; quemVe: unknown }): Promise<RespostaDeDecisao> {
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
@@ -118,6 +122,23 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
     executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar)
+  } else if (p.acao === 'plano') {
+    const v = pedidoDePlanoGuardado(p, hoje)
+    if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
+    if (!plano) return { ok: false, erro: ERRO_DECISAO_QUEM_VE }
+    const quemVe: QuemVeOPlano = quemVeDoPlano(plano.quemVe)
+    const custo = custoDoPlano(v.valor)
+    // Cria o compromisso e, em seguida, o custo previsto. Se o custo falhar, o compromisso recém-criado é apagado (nada fica pela metade).
+    executar = async () => {
+      const criado = await criarCompromisso(agenda, q.userId, compromissoDoPlano(v.valor, quemVe), 'muse', avisar)
+      if (!criado.ok) return criado
+      const compromissoId = criado.id
+      if (!compromissoId) return { ok: false, erro: ERRO_DECISAO_FALHA }
+      const gravado = await salvarCusto(plano.custos, { compromissoId, valor: custo.valor, categoria: custo.categoria }).catch(() => null)
+      if (gravado && gravado.ok) return { ok: true }
+      await apagarCompromisso(agenda, compromissoId).catch(() => {})
+      return gravado ? gravado : { ok: false, erro: ERRO_DECISAO_FALHA }
+    }
   } else if (p.acao === 'gasto') {
     const v = pedidoDeGastoGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }

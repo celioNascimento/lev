@@ -33,7 +33,7 @@ const paraPedido = (l: Linha): PedidoDoDono => ({
   id: l.id,
   userId: l.user_id,
   casaId: l.casa_id,
-  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : l.acao === 'gasto' ? 'gasto' : 'criar',
+  acao: l.acao === 'excluir' ? 'excluir' : l.acao === 'conta' ? 'conta' : l.acao === 'gasto' ? 'gasto' : l.acao === 'plano' ? 'plano' : 'criar',
   titulo: l.titulo,
   dia: l.dia,
   horaInicio: hhmm(l.hora_inicio),

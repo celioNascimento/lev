@@ -78,6 +78,24 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
         required: ['compromissoId'],
         properties: { compromissoId: { type: 'string', format: 'uuid' } },
       }),
+      '/api/muse/agenda/pedidos-plano': pedido(
+        'pedido',
+        'Propõe um plano do casal: um compromisso com valor previsto (jantar, viagem). A categoria (grupo) tem de existir no Levia (veja /api/muse/orcamentos). Nada vira compromisso nem custo antes de o dono confirmar no Levia, e é ele quem escolhe, ao confirmar, se só ele ou os dois adultos veem o plano (pode ser surpresa). Filhos nunca veem. O valor não soma nos totais do mês.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['titulo', 'dia', 'valor', 'grupo'],
+          properties: {
+            titulo: texto(80),
+            dia: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, de hoje em diante.' },
+            horaInicio: { type: 'string', pattern: '^\\d{2}:\\d{2}$' },
+            horaFim: { type: 'string', pattern: '^\\d{2}:\\d{2}$' },
+            local: texto(80),
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Custo previsto em reais, como número (ex.: 450.5), no máximo 2 casas decimais.' },
+            grupo: { ...texto(40), description: 'Categoria, como em /api/muse/orcamentos (sem diferenciar maiúsculas e acentos).' },
+          },
+        },
+      ),
       '/api/muse/agenda/pedidos-conta': pedido(
         'pedido',
         'Propõe criar uma conta a pagar avulsa (só chave com escopo "agenda"). A categoria tem de existir no Levia (veja /api/muse/orcamentos). A conta nasce solta, sem ligação com compromisso, e só vale depois da confirmação no Levia. O Levia não paga nada.',

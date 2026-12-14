@@ -26,6 +26,10 @@ export function avisoDoPedidoDoMuse(p: PedidoDeAgenda, comValor: boolean): Aviso
     const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''
     return { titulo: TITULO, corpo: `Muse propõe conta: ${p.titulo}, vence ${diaCurto(p.dia)}${valor}`, url: URL_PEDIDOS_DO_MUSE, tag }
   }
+  if (p.acao === 'plano') {
+    const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''
+    return { titulo: TITULO, corpo: `Muse propõe plano: ${p.titulo}, ${diaCurto(p.dia)}${valor}`, url: URL_PEDIDOS_DO_MUSE, tag }
+  }
   const quando = `${diaCurto(p.dia)}${p.horaInicio ? ` ${horaCurta(p.horaInicio)}` : ''}`
   return { titulo: TITULO, corpo: `Muse propõe: ${p.titulo}, ${quando}`, url: URL_PEDIDOS_DO_MUSE, tag }
 }

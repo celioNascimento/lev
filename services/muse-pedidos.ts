@@ -10,6 +10,7 @@ import {
 } from '@/lib/muse/agenda-pedidos'
 import { validarPedidoDeConta, type CategoriasConhecidas, type PedidoDeConta } from '@/lib/muse/conta-pedidos'
 import { validarPedidoDeGasto, type PedidoDeGasto } from '@/lib/muse/gasto-pedidos'
+import { validarPedidoDePlano, type PedidoDePlano } from '@/lib/muse/plano-pedidos'
 import { criadosParaOMuse, pedidoParaOMuse, type PedidoDeAgenda } from '@/lib/muse/respostas'
 import { ehUuid } from '@/lib/widget/aparelhos'
 
@@ -20,13 +21,15 @@ import { ehUuid } from '@/lib/widget/aparelhos'
 export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
 
 export type NovoPedido = ContextoDoPedido & {
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
   dados: PedidoDeCriar | null
   compromissoId: string | null
   // Só no pedido de conta (nome vai em `titulo` e o vencimento em `dia`, no banco).
   conta: PedidoDeConta | null
   // Só no pedido de gasto (descrição em `titulo`, data em `dia`, no banco).
   gasto: PedidoDeGasto | null
+  // Só no pedido de plano (compromisso com valor previsto).
+  plano: PedidoDePlano | null
   expiraEm: string
 }
 export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaInicio: string | null }
@@ -59,6 +62,7 @@ const UMA_HORA_MS = 60 * 60 * 1000
 const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
   if (p.acao === 'excluir') return p.compromissoId ? { acao: 'excluir', compromissoId: p.compromissoId } : null
   if (p.acao === 'conta') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'conta', dados: { nome: p.titulo, valor: p.valor, vencimento: p.dia, grupo: p.grupo, sub: p.sub } } : null
+  if (p.acao === 'plano') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'plano', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local, valor: p.valor, grupo: p.grupo } } : null
   if (p.acao === 'gasto') return p.titulo && p.dia && p.valor !== null ? { acao: 'gasto', dados: { descricao: p.titulo, valor: p.valor, data: p.dia, grupo: p.grupo, sub: p.sub, nota: p.nota ?? '' } } : null
   return p.titulo && p.dia ? { acao: 'criar', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local } } : null
 }
@@ -83,6 +87,7 @@ async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoC
     compromissoId: novo.acao === 'excluir' ? novo.compromissoId : null,
     conta: novo.acao === 'conta' ? novo.dados : null,
     gasto: novo.acao === 'gasto' ? novo.dados : null,
+    plano: novo.acao === 'plano' ? novo.dados : null,
     expiraEm: expiracaoDoPedido(agora).toISOString(),
   })
   try {
@@ -111,6 +116,13 @@ export async function proporGasto(repo: PedidosRepo, ctx: ContextoDoPedido, corp
   const v = validarPedidoDeGasto(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   return registrar(repo, ctx, { acao: 'gasto', dados: v.valor }, agora, aoCriar)
+}
+
+// O Muse propõe um plano do casal: compromisso com valor e categoria. A categoria tem de existir no Levia; nada vira compromisso nem custo antes de o dono confirmar.
+export async function proporPlano(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const v = validarPedidoDePlano(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
+  if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
+  return registrar(repo, ctx, { acao: 'plano', dados: v.valor }, agora, aoCriar)
 }
 
 export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {

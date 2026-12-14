@@ -132,7 +132,7 @@ export function atencaoParaOMuse(e: {
 
 export type PedidoDeAgenda = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null

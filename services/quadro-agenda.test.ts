@@ -28,6 +28,24 @@ function repo(o: Partial<AgendaRepo> = {}): AgendaRepo {
 const base = { titulo: 'Jantar', dia: '2026-12-08' }
 
 describe('criarCompromisso', () => {
+  it('soOCriador (plano escondido do Muse): só quem criou é convidado e nada é avisado; devolve o id criado', async () => {
+    const r = repo({ criar: vi.fn(async () => 'novo-id') })
+    const avisar = vi.fn(async () => {})
+    expect(await criarCompromisso(r, 'ana', { ...base, soAdultos: true, paraTodos: false, soOCriador: true }, 'muse', avisar)).toEqual({ ok: true, id: 'novo-id' })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana'], 'muse')
+    expect(avisar).toHaveBeenCalledWith([], expect.anything())
+  })
+  it('soOCriador nunca convida os outros, nem filho, nem o outro adulto', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, soAdultos: true, paraTodos: true, soOCriador: true })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.anything(), ['ana'], undefined)
+  })
+  it('soOCriador por quem não pode ser convidado (filho) é recusado', async () => {
+    const r = repo()
+    const res = await criarCompromisso(r, 'leo', { ...base, soAdultos: true, soOCriador: true })
+    expect(res.ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
   it('para todos: convida todo mundo, menos o tablet, e quem criou também responde', async () => {
     const r = repo()
     expect(await criarCompromisso(r, 'ana', base)).toEqual({ ok: true })
