@@ -11,14 +11,16 @@ import type { ItemLista, SecaoLista, TomLista, VarianteLista } from '@/lib/lista
 
 const TONS: Record<TomLista, string> = { bom: 'text-lev-verde', ruim: 'text-lev-vermelho', atencao: 'text-amber-800' }
 
-const CLASSE_LINHA = 'flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-zinc-50'
+const CLASSE_LINHA = 'flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-zinc-50'
 
 // O miolo de uma linha. `perigo` pinta o ícone e o título de vermelho (ex.: Sair).
 function MioloDaLinha({ item, seta = true, perigo = false }: { item: ItemLista; seta?: boolean; perigo?: boolean }) {
   const Icone = ICONES_LISTA[item.icone]
   return (
     <>
-      <Icone aria-hidden size={22} className={`shrink-0 ${perigo ? 'text-lev-vermelho' : 'text-lev-destaque'}`} />
+      <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full ${perigo ? 'bg-lev-vermelho/10 text-lev-vermelho' : 'bg-lev-destaque/10 text-lev-destaque'}`}>
+        <Icone size={20} />
+      </span>
       <span className="min-w-0 flex-1">
         <span className={`line-clamp-2 break-words text-base font-medium ${perigo ? 'text-lev-vermelho' : 'text-zinc-900'}`}>{item.rotulo}</span>
         {(item.descricao || item.quando) && (
@@ -48,7 +50,7 @@ function MioloDaLinha({ item, seta = true, perigo = false }: { item: ItemLista; 
 
 // Um card de seção: rótulo e as linhas. `folha` é a versão para dentro de uma folha que sobe de baixo (sem moldura própria).
 export function CartaoDaLista({ titulo, variante = 'cartao', children }: { titulo: string | null; variante?: VarianteLista; children: ReactNode }) {
-  const moldura = variante === 'cartao' ? 'rounded-2xl bg-lev-card p-2 shadow-sm ring-1 ring-zinc-200' : ''
+  const moldura = variante === 'cartao' ? 'rounded-2xl bg-lev-card p-2.5 shadow-sm ring-1 ring-zinc-200' : ''
   const Titulo = variante === 'cartao' ? 'h2' : 'h3'
   return (
     <section aria-label={titulo ?? undefined} className={moldura}>

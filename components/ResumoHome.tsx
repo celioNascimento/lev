@@ -44,8 +44,8 @@ export function FichasDoResumo({ ordem, saldoContas, fatura, investimentos, proj
 export function ProjetosAtivos({ projetos }: { projetos: ResumoProjetosHome | null }) {
   if (projetos === null || projetos.projetos.length === 0) return null
   return (
-    <section aria-label="Resumo dos projetos" className="rounded-2xl bg-lev-card px-4 py-3 shadow-sm ring-1 ring-zinc-200">
-      <h2 className="text-base font-semibold text-zinc-900">Projetos ativos</h2>
+    <section aria-label="Resumo dos projetos" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+      <h2 className="text-lg font-semibold text-zinc-900">Projetos ativos</h2>
       <p className="text-sm text-zinc-600">
         {projetos.faltaNoMes > 0 ? `Ainda deve sair ${formatarReais(projetos.faltaNoMes)} neste mês` : 'Nada a pagar dos projetos neste mês'}
       </p>
@@ -62,8 +62,8 @@ export function ProjetosAtivos({ projetos }: { projetos: ResumoProjetosHome | nu
                     {passou ? `Passou ${formatarReais(-p.falta)}` : `Falta ${formatarReais(p.falta)}`}
                   </span>
                 </span>
-                <span className="mt-1.5 block h-1.5 rounded-full bg-zinc-100">
-                  <span className={`block h-1.5 rounded-full ${passou ? 'bg-lev-vermelho' : 'bg-lev-destaque'}`} style={{ width: `${p.gasto > 0 ? Math.max(3, pct) : 0}%` }} />
+                <span className="mt-2 block h-2 rounded-full bg-zinc-100">
+                  <span className={`block h-2 rounded-full ${passou ? 'bg-lev-vermelho' : 'bg-lev-destaque'}`} style={{ width: `${p.gasto > 0 ? Math.max(3, pct) : 0}%` }} />
                 </span>
                 <span className="mt-1 block text-sm text-zinc-600">
                   {p.previsto > 0 ? `Gasto ${formatarReais(p.gasto)} de ${formatarReais(p.previsto)} previstos` : 'Sem orçamento previsto ainda'}
