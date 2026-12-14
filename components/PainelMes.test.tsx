@@ -187,7 +187,7 @@ describe('PainelMes: barras comparam este mês com o passado', () => {
     render(<PainelMes painel={montarPainel(dados, '2026-11', regras)} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" renda={resumoDeRenda(dados, '2026-11', regras)} rendaAnterior={rendaAnterior} />)
     const card = screen.getByRole('region', { name: 'Gastos por categoria' })
     expect(within(card).getByText('Mês passado')).toBeTruthy()
-    const larguras = [...card.querySelectorAll<HTMLElement>('[style]')].map((e) => e.style.width)
+    const larguras = [...card.querySelectorAll<HTMLElement>('[style]')].map((e) => e.style.width).filter((w) => w.endsWith('%')) // o ícone da categoria também tem style, mas em px
     expect(parseFloat(larguras[0])).toBeLessThan(5) // este mês (R$ 15)
     expect(larguras[1]).toBe('100%') // mês passado (R$ 777,77) é a referência
     expect(within(card).getByText(/762,77 a menos que no mês passado/)).toBeTruthy()
@@ -205,7 +205,7 @@ describe('PainelMes: barras comparam este mês com o passado', () => {
     render(<PainelMes painel={montarPainel(so, '2026-11')} caixa={caixaDe(so)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     const card = screen.getByRole('region', { name: 'Gastos por categoria' })
     expect(within(card).queryByText('Mês passado')).toBeNull()
-    expect(card.querySelectorAll('[style]').length).toBe(1)
+    expect([...card.querySelectorAll<HTMLElement>('[style]')].filter((e) => e.style.width.endsWith('%')).length).toBe(1)
   })
 })
 
