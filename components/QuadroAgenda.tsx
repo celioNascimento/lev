@@ -103,12 +103,12 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
       </div>
 
       {meu && papel !== 'quadro' && (
-        <div role="group" aria-label={`Sua resposta para ${c.titulo}`} className="mt-3 grid grid-cols-3 gap-2">
+        <div role="group" aria-label={`Sua resposta para ${c.titulo}`} className="mt-2 grid grid-cols-3 gap-2">
           {RESPOSTAS.map((r) => {
             const ativa = meu.resposta === r.id
             const cor = r.id === 'vou' ? 'bg-lev-verde text-white' : r.id === 'nao_vou' ? 'bg-lev-vermelho text-white' : 'bg-lev-ouro text-zinc-900'
             return (
-              <button key={r.id} type="button" aria-pressed={ativa} disabled={a.ocupado} onClick={() => void a.responder(c.id, r.id)} className={`min-h-11 rounded-xl border text-base font-medium disabled:opacity-60 ${ativa ? `${cor} border-transparent` : 'border-zinc-300 text-zinc-800'}`}>
+              <button key={r.id} type="button" aria-pressed={ativa} disabled={a.ocupado} onClick={() => void a.responder(c.id, r.id)} className={`min-h-10 rounded-xl border text-sm font-medium disabled:opacity-60 ${ativa ? `${cor} border-transparent` : 'border-zinc-300 text-zinc-800'}`}>
                 {r.rotulo}
               </button>
             )
@@ -118,8 +118,8 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
       {meu && c.repete !== 'nao' && papel !== 'quadro' && <p className="mt-1 text-sm text-zinc-600">A resposta vale para todas as vezes.</p>}
 
       {convites.length > 0 && (
-        <details className="mt-3">
-          <summary className="min-h-11 cursor-pointer list-none py-2 text-sm text-zinc-700">
+        <details className="mt-1">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm text-zinc-700">
             {resumo.vou} vão · {resumo.talvez} talvez · {resumo.naoVou} não vão · {resumo.semResposta} sem resposta
           </summary>
           <ul className="flex flex-col gap-1 pb-1 text-sm text-zinc-700">

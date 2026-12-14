@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) mesclada; etapa 7 (card do mês igual aos outros) aberta aguardando o merge. Sem migration.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) mesclada; etapa 4 (tema claro, #316) mesclada; etapa 5 (compactar, #317) mesclada; etapa 6 (compactar mais, #318) mesclada; etapa 7 (card do mês igual aos outros, #319) mesclada; etapa 8 (Quadro compacto) aberta aguardando o merge. Sem migration.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -65,13 +65,24 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Regra e dados não mudaram (`lib/home/mes-bloco.ts`, `services/home-mes.ts`). Os testes do componente seguem iguais.
 - Testes: 449 arquivos/4417 passando; eslint limpo.
 
+## Etapa 8: Quadro da Família, agenda compacta (PR `feat/quadro-compacto`)
+- A #319 está mesclada. Captura do Quadro (Agenda, escuro): cada compromisso ocupava mais de meia tela, com muito espaço vazio entre as respostas, a contagem ("1 vão · 0 talvez...") e "Informar custo previsto".
+- `QuadroAgenda.tsx`: botões Vou/Talvez/Não vou em `min-h-10 text-sm` (eram `min-h-11 text-base`) e `mt-2`; contagem como `<summary>` de uma linha (`min-h-10`, `mt-1`); `CustoDoCompromisso.tsx`: sem `mt-3`, link `min-h-10`. Editar e Apagar seguem `min-h-11` (área de toque).
+- Só espaçamento; nenhuma regra mudou. Testes: 449 arquivos/4417 passando.
+
+## Próxima conversa: eliminar redundâncias e dar telas próprias (14/12, ainda sem código)
+- Pedido do Célio: tirar informação repetida (ex.: na aba Cartão, "Gastos por categoria" e "Compras do mês" mostram o mesmo gasto) e levar conteúdo longo para telas próprias (ex.: compras do cartão).
+- Regra proposta (a aprovar): cada aba vira um resumo curto (número principal, até 3 itens e "Ver tudo"); listas longas (compras do cartão, extrato, parcelas futuras, "Para revisar") ganham tela própria. Rotas já existentes: `/contas/categoria`, `/contas/extrato`, `/contas/cartao/[id]`.
+- Escopo decidido: **só a aba Cartão primeiro**. Passo seguinte: levantar o que a aba mostra hoje (seções: Detalhes do cartão, Já comprometido/Parcelas e compras futuras, Gastos por categoria, Compras do mês, Fatura prevista) e o destino de cada item (fica, tela própria, sai); o Célio aprova a lista antes de qualquer código. Depois, as outras abas (Mês, Previsão, Saúde, Pagar).
+
 ## Para o Célio testar (preview da Vercel, tema escuro e claro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 7 aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
+- [ ] Etapa 8 (Quadro compacto) aguardando o merge.
+- [ ] Levantamento da aba Cartão (redundâncias e tela própria das compras) para o Célio aprovar.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)

@@ -89,7 +89,7 @@ export function CustoDoCompromisso({ compromissoId, mes, custo, impacto, categor
   }
 
   return (
-    <div className="mt-3 border-t border-zinc-200 pt-2">
+    <div className="border-t border-zinc-200 pt-1">
       {custo ? (
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 text-sm text-zinc-700">
@@ -103,7 +103,7 @@ export function CustoDoCompromisso({ compromissoId, mes, custo, impacto, categor
           </button>
         </div>
       ) : (
-        <button type="button" onClick={abrir} className="min-h-11 text-sm font-medium text-lev-destaque">
+        <button type="button" onClick={abrir} className="min-h-10 text-sm font-medium text-lev-destaque">
           Informar custo previsto
         </button>
       )}
