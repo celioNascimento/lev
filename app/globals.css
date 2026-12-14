@@ -53,6 +53,9 @@
   --filete-fim: #f2b83c;
   /* Bordas e divisórias dos cards com um leve tom azulado (só no claro; o escuro remapeia o cinza logo abaixo). */
   --color-zinc-200: #d3d6e7;
+  /* Visual mais suave (14/12), igual ao do escuro: cantos maiores nos cards e nos campos. */
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
   /* Cores dos gráficos de proporção (roscas), na ordem de uso; validadas para daltonismo. "Outros" é cinza. */
   --tema-serie-1: #257de0;
   --tema-serie-2: #f47230;
@@ -88,10 +91,8 @@
   --tema-serie-6: #0aac23;
   --tema-serie-outros: #6b6b7d;
 
-  /* Visual escuro mais suave (14/12): cantos maiores nos cards, borda quase invisível e sem sombra (no fundo escuro ela só suja).
-     O tema claro não muda: estas variáveis só valem com a classe "dark". */
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
+  /* Visual escuro mais suave (14/12): borda quase invisível e sem sombra (no fundo escuro ela só suja).
+     Os cantos maiores (--radius-xl e --radius-2xl) valem nos dois temas e ficam em :root. */
 
   --color-zinc-50: #22222c;
   --color-zinc-100: #272732;
@@ -125,6 +126,11 @@
   --color-sky-800: #8fd3f2;
   --color-green-50: #11332a;
   --color-blue-50: #172840;
+}
+
+/* Tema claro: sombra dos cards mais larga e suave, com um toque do azul da logo, no lugar da sombra cinza padrão. */
+:root:not(.dark) .shadow-sm {
+  --tw-shadow: 0 1px 2px 0 rgb(30 28 110 / 0.05), 0 6px 16px -6px rgb(30 28 110 / 0.12);
 }
 
 /* Sem sombra nos cards no tema escuro (o utilitário shadow-sm guarda a sombra em --tw-shadow, então não dá para trocar por token). */
