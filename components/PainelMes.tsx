@@ -139,7 +139,7 @@ export function PainelMes({ painel, caixa, cartoes, contas = [], mes, mesAtual, 
                 const dif = mesAnteriorTemDados && !processando ? diferenca(l.total, l.anterior) : null
                 return (
                   <li key={l.grupo} className="py-1 first:pt-0 last:pb-0">
-                    <LinhaCategoria href={`/contas/categoria?grupo=${encodeURIComponent(l.grupo)}&mes=${mes}`} rotulo={`Ver os gastos de ${l.grupo}`} semToque={processando}>
+                    <LinhaCategoria href={`/contas/categoria?grupo=${encodeURIComponent(l.grupo)}&mes=${mes}`} rotulo={`Ver os gastos de ${l.grupo}`} semToque={processando} grupo={l.grupo}>
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="text-base text-zinc-900">
                           {l.grupo} <span className="text-sm text-zinc-500">{formatarPct((l.total / Math.max(1, resumo.gastou)) * 100)}</span>

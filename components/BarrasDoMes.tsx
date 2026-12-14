@@ -9,12 +9,12 @@ const largura = (valor: number, escala: number) => `${Math.max(2, Math.min(100, 
 export function BarrasDoMes({ total, anterior = null, escala, cor, apagada = false }: Props) {
   return (
     <span aria-hidden className="mt-1.5 flex flex-col gap-1">
-      <span className="block h-1.5 rounded-full bg-zinc-100">
-        <span className={`block h-1.5 rounded-full ${apagada ? 'bg-zinc-300' : cor === 'verde' ? 'bg-lev-verde' : 'bg-lev-destaque'}`} style={{ width: largura(total, escala) }} />
+      <span className="block h-2 rounded-full bg-zinc-100">
+        <span className={`block h-2 rounded-full ${apagada ? 'bg-zinc-300' : cor === 'verde' ? 'bg-lev-verde' : 'bg-lev-destaque'}`} style={{ width: largura(total, escala) }} />
       </span>
       {anterior !== null && anterior > 0 && (
-        <span className="block h-1 rounded-full bg-zinc-100">
-          <span className="block h-1 rounded-full bg-zinc-400" style={{ width: largura(anterior, escala) }} />
+        <span className="block h-1.5 rounded-full bg-zinc-100">
+          <span className="block h-1.5 rounded-full bg-zinc-400" style={{ width: largura(anterior, escala) }} />
         </span>
       )}
     </span>

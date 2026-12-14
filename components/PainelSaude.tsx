@@ -1,3 +1,4 @@
+import { IconeCategoria } from '@/components/IconeCategoria'
 import Link from 'next/link'
 import { FormRenda } from '@/components/FormulariosSaude'
 import { CabecalhoModulo } from '@/components/CabecalhoModulo'
@@ -90,17 +91,20 @@ export function PainelSaude({ saude, renda, investido, mesAtual, conferir }: Pro
             <>
               <ul className="mt-3 divide-y divide-zinc-100">
                 {visiveis.map((o) => (
-                  <li key={`${o.grupo}/${o.sub ?? ''}`} className="py-3 first:pt-0">
+                  <li key={`${o.grupo}/${o.sub ?? ''}`} className="flex items-start gap-3 py-3 first:pt-0">
+                    <IconeCategoria grupo={o.grupo} tamanho={36} />
+                    <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className={`text-base ${ESTADO_ORCAMENTO[o.estado].rotuloLinha}`}>{o.sub ? `${o.grupo} › ${o.sub}` : o.grupo}</span>
                       <span className="whitespace-nowrap text-base tabular-nums text-zinc-900"><strong>{formatarReais(o.gasto)}</strong> de {formatarReais(o.teto)}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">
-                      <div className={`h-1.5 rounded-full ${ESTADO_ORCAMENTO[o.estado].barra}`} style={{ width: `${Math.min(100, Math.max(2, o.pct))}%` }} />
+                    <div className="mt-1.5 h-2 rounded-full bg-zinc-100">
+                      <div className={`h-2 rounded-full ${ESTADO_ORCAMENTO[o.estado].barra}`} style={{ width: `${Math.min(100, Math.max(2, o.pct))}%` }} />
                     </div>
                     <p className={`mt-1 text-sm ${ESTADO_ORCAMENTO[o.estado].texto}`}>
                       {formatarPct(o.pct)}, {ESTADO_ORCAMENTO[o.estado].rotulo}
                     </p>
+                    </div>
                   </li>
                 ))}
               </ul>

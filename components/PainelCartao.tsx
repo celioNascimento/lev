@@ -119,8 +119,8 @@ export function PainelCartao({ painel, cartoes, mes, mesAtual, grupo, grupos = [
                         <span className="truncate text-base text-zinc-900">{g.grupo}</span>
                         <span className="shrink-0 text-base font-semibold tabular-nums text-zinc-900">{formatarReais(g.total)}</span>
                       </span>
-                      <span className="mt-1 block h-1.5 rounded-full bg-zinc-100">
-                        <span className={`block h-1.5 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, painel.total > 0 ? (g.total / painel.total) * 100 : 0)}%` }} />
+                      <span className="mt-1 block h-2 rounded-full bg-zinc-100">
+                        <span className={`block h-2 rounded-full ${processando ? 'bg-zinc-300' : 'bg-lev-destaque'}`} style={{ width: `${Math.max(3, painel.total > 0 ? (g.total / painel.total) * 100 : 0)}%` }} />
                       </span>
                     </span>
                   </>

@@ -21,13 +21,22 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Regra do projeto: o teste `tests/padrao-visual.test.ts` barra peso acima de semibold, itálico e serifa; o bloco usa `font-semibold`.
 - Testes: suíte completa passando em cada branch (4404 nas PRs 1 e 2, 4417 na 3); eslint limpo; `tsc` só com o erro antigo de `app/layout.tsx`.
 
+## Etapa 2: abas de Contas (PR `feat/visual-contas-escuro`)
+- As PRs 1 a 3 acima já estão mescladas. Os cards das abas de Contas já saíam de `rounded-2xl p-5`; o ganho foi dar à aba Mês e à Previsão o mesmo desenho do Cartão.
+- `LinhaCategoria` ganhou o parâmetro opcional `grupo`: com ele, o `IconeCategoria` (40) vem em círculo à esquerda da linha. Usado em "Onde o dinheiro foi" (`PainelMes`) e na Previsão (`PainelPrevisao`); sem `grupo` a linha é igual à de antes.
+- Orçamentos da aba Saúde (`PainelSaude`): ícone da categoria (36) à esquerda de cada teto.
+- Barras mais grossas: `BarrasDoMes` `h-1.5` para `h-2` (a do mês passado `h-1` para `h-1.5`), e as barras do `PainelCartao`, `PainelPrevisao` e `PainelSaude` para `h-2`.
+- Teste ajustado: `PainelMes.test.tsx` contava todo elemento com `style`; o ícone também tem (em px), então agora só conta larguras em `%`.
+- Fica para as próximas PRs: Pagar (já está bom), Projetos, Veículos, Quadro e Configurações; por último o tema claro.
+- Testes: suíte completa 449 arquivos/4417 passando; eslint limpo; `tsc` só com o erro antigo de `app/layout.tsx`.
+
 ## Para o Célio testar (preview da Vercel, tema escuro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] "Pode empurrar?" das 3 PRs (e a desta documentação); o Célio faz o merge na ordem.
+- [ ] Etapa 2 (abas de Contas) aguardando o merge do Célio.
 - [ ] Depois: abas de Contas (Mês, Cartão, Saúde, Pagar), Projetos, Veículos, Quadro e Configurações, em PRs separados; por último o tema claro.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
