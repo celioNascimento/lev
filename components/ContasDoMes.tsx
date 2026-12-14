@@ -35,7 +35,7 @@ export type PedidoContas = Promise<{ mes?: string | string[]; grupo?: string | s
 
 // Lê a sessão e os dados no servidor, a cada visita, e entrega tudo pronto para a tela.
 // Mês futuro vira previsão (compras do cartão já feitas + parcelas + média do que falta); os demais são o extrato do mês.
-export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas }) {
+export async function ContasDoMes({ searchParams, tela = 'resumo' }: { searchParams: PedidoContas; tela?: 'resumo' | 'categorias' }) {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
 
@@ -96,6 +96,7 @@ export async function ContasDoMes({ searchParams }: { searchParams: PedidoContas
   const serie = saldos ? (mes === hoje ? serieSemana({ transacoes, saldoAtual, hoje: hojeDia, agora: new Date().toISOString() }) : serieDoMes({ transacoes, saldoAtual, mes })) : null
   return (
     <PainelMes
+      tela={tela}
       // "Onde o dinheiro foi": só o que foi gasto no mês, pela data da compra (o cartão entra no mês da compra, não no da fatura).
       painel={montarPainel(transacoes, mes, regras)}
       caixa={resumoCaixa(transacoes, mes, hojeDia, config, faturaAberta, regras)}
