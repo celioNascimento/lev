@@ -17,6 +17,19 @@ export function avisoDoPedidoDoMuse(p: PedidoDeAgenda, comValor: boolean): Aviso
     const titulo = p.titulo?.trim()
     return { titulo: TITULO, corpo: titulo ? `Muse propõe excluir: ${titulo}` : 'Muse propõe excluir um compromisso', url: URL_PEDIDOS_DO_MUSE, tag }
   }
+  // Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md): só o apelido e o dia; nunca km, itens nem o valor sem "Mostrar valores".
+  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') {
+    const apelido = p.apelido?.trim()
+    if (!apelido || !p.dia) return null
+    const valor = comValor && p.valor !== null && p.valor !== undefined ? ` · ${formatarReais(p.valor)}` : ''
+    const texto = {
+      km: `Muse propõe registrar o km: ${apelido}, ${diaCurto(p.dia)}`,
+      abastecimento: `Muse propõe abastecimento: ${apelido}, ${diaCurto(p.dia)}${valor}`,
+      servico: `Muse propõe serviço feito: ${apelido}, ${diaCurto(p.dia)}${valor}`,
+      vencimento: `Muse propõe renovar vencimento: ${apelido}, ${diaCurto(p.dia)}${valor}`,
+    }[p.acao]
+    return { titulo: TITULO, corpo: texto, url: URL_PEDIDOS_DO_MUSE, tag }
+  }
   if (!p.titulo || !p.dia) return null
   if (p.acao === 'gasto') {
     const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''

@@ -8,10 +8,10 @@ type Doc = { servers: { url: string }[]; paths: Record<string, { get?: Operacao;
 const doc = documentoOpenApi('https://levia.exemplo') as unknown as Doc
 
 describe('documentoOpenApi', () => {
-  it('usa o endereço informado; só os cinco pedidos (compromisso, exclusão, conta, gasto e plano) são POST, o resto é leitura (GET)', () => {
+  it('usa o endereço informado; só os nove pedidos (compromisso, exclusão, conta, gasto, plano, km, abastecimento, serviço e vencimento) são POST, o resto é leitura (GET)', () => {
     expect(doc.servers).toEqual([{ url: 'https://levia.exemplo' }])
     const posts = Object.entries(doc.paths).filter(([, c]) => 'post' in c).map(([k]) => k)
-    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-plano'])
+    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-abastecimento', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-km', '/api/muse/agenda/pedidos-plano', '/api/muse/agenda/pedidos-servico', '/api/muse/agenda/pedidos-vencimento'])
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
@@ -45,7 +45,7 @@ describe('documentoOpenApi', () => {
     expect(op.parameters.filter((p) => p.required).map((p) => p.name).sort()).toEqual(['categoria', 'valor'])
   })
   it('as rotas de pedido exigem a chave e prometem os campos da lista branca do pedido', () => {
-    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos-conta', 'post'], ['/api/muse/agenda/pedidos-gasto', 'post'], ['/api/muse/agenda/pedidos-plano', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
+    for (const [caminho, metodo] of [['/api/muse/agenda/pedidos', 'post'], ['/api/muse/agenda/pedidos-exclusao', 'post'], ['/api/muse/agenda/pedidos-conta', 'post'], ['/api/muse/agenda/pedidos-gasto', 'post'], ['/api/muse/agenda/pedidos-plano', 'post'], ['/api/muse/agenda/pedidos-km', 'post'], ['/api/muse/agenda/pedidos-abastecimento', 'post'], ['/api/muse/agenda/pedidos-servico', 'post'], ['/api/muse/agenda/pedidos-vencimento', 'post'], ['/api/muse/agenda/pedidos/{id}', 'get'], ['/api/muse/agenda/criados-pelo-muse', 'get']] as const) {
       const op = doc.paths[caminho][metodo]!
       expect(op.security).toEqual([{ chave: [] }])
       const resposta = op.responses[metodo === 'post' ? '201' : '200'] ?? op.responses['200']
@@ -68,15 +68,37 @@ describe('documentoOpenApi', () => {
     expect(corpo.additionalProperties).toBe(false)
     expect(Object.keys(corpo.properties).sort()).toEqual(['data', 'descricao', 'grupo', 'nota', 'sub', 'valor'])
   })
+  it('os quatro pedidos de veículo identificam o veículo só pelo apelido e não aceitam campo a mais', () => {
+    type Op = { requestBody: { content: { 'application/json': { schema: { required: string[]; additionalProperties: boolean; properties: Record<string, unknown> } } } } }
+    const corpoDe = (caminho: string) => (doc.paths[caminho].post as unknown as Op).requestBody.content['application/json'].schema
+    const esperado: Record<string, { required: string[]; props: string[] }> = {
+      '/api/muse/agenda/pedidos-km': { required: ['apelido', 'km'], props: ['apelido', 'km'] },
+      '/api/muse/agenda/pedidos-abastecimento': { required: ['apelido', 'km', 'quantidade', 'tanqueCheio'], props: ['apelido', 'data', 'km', 'quantidade', 'tanqueCheio', 'valor'] },
+      '/api/muse/agenda/pedidos-servico': { required: ['apelido', 'itens', 'km'], props: ['apelido', 'data', 'itens', 'km', 'valor'] },
+      '/api/muse/agenda/pedidos-vencimento': { required: ['apelido', 'novaData', 'tipo'], props: ['apelido', 'nome', 'novaData', 'tipo', 'valor'] },
+    }
+    for (const [caminho, e] of Object.entries(esperado)) {
+      const corpo = corpoDe(caminho)
+      expect(corpo.additionalProperties).toBe(false)
+      expect([...corpo.required].sort()).toEqual(e.required)
+      expect(Object.keys(corpo.properties).sort()).toEqual(e.props)
+      // Nunca o id, a placa, a marca nem o modelo do veículo.
+      for (const proibido of ['veiculoId', 'id', 'placa', 'marca', 'modelo', 'casaId']) expect(Object.keys(corpo.properties)).not.toContain(proibido)
+    }
+  })
   it('tem estas rotas e nenhuma outra', () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/api/muse/agenda',
       '/api/muse/agenda/criados-pelo-muse',
       '/api/muse/agenda/pedidos',
+      '/api/muse/agenda/pedidos-abastecimento',
       '/api/muse/agenda/pedidos-conta',
       '/api/muse/agenda/pedidos-exclusao',
       '/api/muse/agenda/pedidos-gasto',
+      '/api/muse/agenda/pedidos-km',
       '/api/muse/agenda/pedidos-plano',
+      '/api/muse/agenda/pedidos-servico',
+      '/api/muse/agenda/pedidos-vencimento',
       '/api/muse/agenda/pedidos/{id}',
       '/api/muse/analise',
       '/api/muse/atencao',

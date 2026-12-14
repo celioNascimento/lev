@@ -3,12 +3,13 @@
 
 import type { DecisaoDoPedido } from './agenda-pedidos'
 import { AVISO_GASTO_PARECIDO } from './gasto-pedidos'
+import { nomeDoVencimento } from '@/lib/veiculos/vencimentos'
 
 export type PedidoDoDono = {
   id: string
   userId: string
   casaId: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
@@ -16,12 +17,22 @@ export type PedidoDoDono = {
   horaFim: string | null
   local: string | null
   compromissoId: string | null
-  // Só nos pedidos de conta e de gasto (grupo e sub podem faltar no gasto).
+  // Só nos pedidos de conta e de gasto (grupo e sub podem faltar no gasto). Nos de veículo é o valor opcional em R$.
   valor: number | null
   grupo: string | null
   sub: string | null
   // Só no pedido de gasto.
   nota: string | null
+  // Só nos pedidos de veículo (docs/passagem-muse-veiculos-escrita.md). `dia` é a data do registro (ou a NOVA data do vencimento).
+  // `veiculoId` e `casaId` NUNCA vão para a tela nem para o Muse; só o apelido. `unidade` é kWh no elétrico e L nos demais.
+  veiculoId?: string | null
+  apelido?: string | null
+  unidade?: 'L' | 'kWh'
+  km?: number | null
+  quantidade?: number | null
+  tanqueCheio?: boolean | null
+  itens?: readonly string[] | null
+  tipoVencimento?: string | null
   criadoEm: string
   expiraEm: string
   decisao: DecisaoDoPedido | null
@@ -32,7 +43,7 @@ export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string
 
 export type PedidoNaTela = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
   // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar" / "Lançar gasto".
   rotulo: string
   // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
@@ -58,6 +69,12 @@ export const AVISO_EXCLUIR = 'O compromisso será apagado para toda a família.'
 export const AVISO_CONTA = 'Entra nas contas a pagar da família como conta avulsa, sem ligação com nenhum compromisso. Não paga nada.'
 export const AVISO_GASTO = 'Entra como gasto manual da família, em dinheiro ou débito. Não mexe na fatura do cartão.'
 export const AVISO_PLANO = 'Entra na agenda como compromisso só de adultos, com o custo previsto. Você escolhe quem vê. Filhos nunca veem, e o valor não soma nos totais do mês.'
+// Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md). Nesta etapa a tela mostra e deixa recusar; confirmar chega na PR 3.
+export const AVISO_VEICULO_EM_BREVE = 'A confirmação deste tipo de pedido chega na próxima etapa. Por enquanto, só dá para recusar.'
+export const AVISO_KM = 'Entra no histórico de km do veículo, com o dia em que o Muse propôs. O km só pode crescer.'
+export const AVISO_ABASTECIMENTO = 'Entra nos abastecimentos do veículo. Com valor, também lança o gasto em dinheiro (Combustível); sem valor, fica em "Para completar".'
+export const AVISO_SERVICO = 'Entra nos serviços feitos do veículo e atualiza os itens da manutenção. Com valor, também lança o gasto em dinheiro (Manutenção).'
+export const AVISO_VENCIMENTO = 'Renova o vencimento para a nova data e guarda a data antiga no histórico. Com valor, também lança o gasto em dinheiro.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -89,9 +106,34 @@ const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 // Valor ilegível volta como "valor inválido" (nunca esconde o que o Muse mandou nem inventa um número).
 export const rotuloDoValor = (v: number | null): string => (v === null || !Number.isFinite(v) ? 'valor inválido' : REAIS.format(v).replace(/\u00a0/g, ' '))
 
+const milhar = (n: number): string => n.toLocaleString('pt-BR')
+
+// Pedidos de veículo: o dono vê o apelido, o dia e o texto inteiro que o Muse mandou. Nesta etapa só dá para recusar (podeConfirmar falso).
+function descreverPedidoDeVeiculo(p: PedidoDoDono, validade: string): PedidoNaTela {
+  const apelido = p.apelido ?? 'Veículo que não existe mais'
+  const valor = p.valor === null ? null : rotuloDoValor(p.valor)
+  const base = { id: p.id, local: null, validade, podeConfirmar: false, alerta: null } as const
+  if (p.acao === 'km') {
+    return { ...base, acao: 'km', rotulo: 'Registrar km', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`, aviso: `${AVISO_KM} ${AVISO_VEICULO_EM_BREVE}` }
+  }
+  if (p.acao === 'abastecimento') {
+    const qtd = p.quantidade === null || p.quantidade === undefined ? 'quantidade inválida' : `${milhar(p.quantidade)} ${p.unidade ?? 'L'}`
+    const km = p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`
+    const tanque = p.tanqueCheio ? 'tanque cheio' : 'tanque parcial'
+    return { ...base, acao: 'abastecimento', rotulo: 'Registrar abastecimento', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [qtd, km, tanque, valor].filter(Boolean).join(' · '), aviso: `${AVISO_ABASTECIMENTO} ${AVISO_VEICULO_EM_BREVE}` }
+  }
+  if (p.acao === 'servico') {
+    const km = p.km === null || p.km === undefined ? 'km inválido' : `${milhar(p.km)} km`
+    return { ...base, acao: 'servico', rotulo: 'Registrar serviço feito', titulo: apelido, quando: rotuloDoDia(p.dia ?? ''), detalhe: [(p.itens ?? []).join(', '), km, valor].filter(Boolean).join(' · '), aviso: `${AVISO_SERVICO} ${AVISO_VEICULO_EM_BREVE}` }
+  }
+  const nome = nomeDoVencimento({ tipo: p.tipoVencimento === 'ipva' || p.tipoVencimento === 'licenciamento' || p.tipoVencimento === 'seguro' ? p.tipoVencimento : 'outro', nome: p.titulo })
+  return { ...base, acao: 'vencimento', rotulo: 'Renovar vencimento', titulo: `${nome} · ${apelido}`, quando: `Nova data ${rotuloDoDia(p.dia ?? '')}`, detalhe: valor, aviso: `${AVISO_VENCIMENTO} ${AVISO_VEICULO_EM_BREVE}` }
+}
+
 // `parecidos`: quantos gastos já lançados parecem ser o mesmo do pedido de gasto (só avisa; nunca bloqueia).
 export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos = 0): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
+  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return descreverPedidoDeVeiculo(p, validade)
   if (p.acao === 'conta') {
     return {
       id: p.id,

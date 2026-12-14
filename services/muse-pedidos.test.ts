@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
-import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporContaAPagar, proporCriarCompromisso, proporGasto, proporPlano, proporExcluirCompromisso, type NovoPedido, type PedidosRepo } from './muse-pedidos'
+import type { RegistroKm } from '@/lib/veiculos/km'
+import type { ItemDoPlano, VencimentoDoVeiculo } from '@/lib/muse/veiculo-pedidos'
+import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporAbastecimento, proporContaAPagar, proporCriarCompromisso, proporGasto, proporKm, proporPlano, proporExcluirCompromisso, proporServico, proporVencimento, type NovoPedido, type PedidosRepo, type VeiculoDoPedido } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -9,19 +11,28 @@ const ID_MUSE = '11111111-1111-4111-8111-111111111111'
 const ID_APP = '22222222-2222-4222-8222-222222222222'
 const ID_PEDIDO = '33333333-3333-4333-8333-333333333333'
 
-function repoFalso(o: { pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null; titulo?: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
+const CARRO: VeiculoDoPedido = { id: 'v-carro', apelido: 'Carro da família', combustivel: 'flex', arquivado: false }
+const MOTO: VeiculoDoPedido = { id: 'v-moto', apelido: 'Moto', combustivel: 'gasolina', arquivado: false }
+const ELETRICO: VeiculoDoPedido = { id: 'v-eletrico', apelido: 'Elétrico', combustivel: 'eletrico', arquivado: false }
+const ARQUIVADO: VeiculoDoPedido = { id: 'v-velho', apelido: 'Velho', combustivel: null, arquivado: true }
+
+function repoFalso(o: { veiculos?: VeiculoDoPedido[]; registros?: RegistroKm[]; planos?: ItemDoPlano[]; vencimentos?: VencimentoDoVeiculo[]; pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null; titulo?: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
   const criados: NovoPedido[] = []
   const repo: PedidosRepo = {
     pendentesDaChave: async () => o.pendentes ?? [],
     contarDesde: async () => o.naHora ?? 0,
     criar: async (d) => {
       criados.push(d)
-      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? null, horaInicio: d.plano?.horaInicio ?? d.dados?.horaInicio ?? null, horaFim: d.plano?.horaFim ?? d.dados?.horaFim ?? null, local: d.plano?.local ?? d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, expiraEm: d.expiraEm, decisao: null }
+      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? (d.veiculo ? (d.veiculo.acao === 'vencimento' ? d.veiculo.dados.novaData : d.veiculo.dados.data) : null), horaInicio: d.plano?.horaInicio ?? d.dados?.horaInicio ?? null, horaFim: d.plano?.horaFim ?? d.dados?.horaFim ?? null, local: d.plano?.local ?? d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, apelido: d.veiculo?.dados.apelido ?? null, km: d.veiculo && d.veiculo.acao !== 'vencimento' ? d.veiculo.dados.km : null, quantidade: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.quantidade : null, tanqueCheio: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.tanqueCheio : null, itens: d.veiculo?.acao === 'servico' ? d.veiculo.dados.itens : null, tipoVencimento: d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.tipo : null, expiraEm: d.expiraEm, decisao: null }
     },
     porId: async (chaveId, id) => (chaveId === 'k1' ? (o.pedidos ?? []).find((p) => p.id === id) ?? null : null),
     compromissosDoMuse: async () => [{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }],
     compromissoDaCasa: async (_c, id) => o.compromissos?.[id] ?? null,
     categoriasDaCasa: async () => ({ grupos: ['Lazer', 'Moradia', 'Saúde'], regras: [{ grupo: 'Lazer', sub: 'Cinema' }] }),
+    veiculosDaCasa: async (casaId) => (casaId === 'casa' ? (o.veiculos ?? [CARRO, MOTO, ELETRICO, ARQUIVADO]) : []),
+    registrosDeKm: async () => o.registros ?? [],
+    planosDoVeiculo: async () => o.planos ?? [],
+    vencimentosDoVeiculo: async () => o.vencimentos ?? [],
   }
   return { repo, criados }
 }
@@ -37,7 +48,7 @@ describe('proporCriarCompromisso', () => {
     expect(criados[0]).toMatchObject({ chaveId: 'k1', userId: 'celio', casaId: 'casa', acao: 'criar', compromissoId: null, expiraEm: '2026-12-13T15:00:00.000Z' })
     if (r.ok) {
       expect(r.pedido.situacao).toBe('pendente')
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'apelido', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'itens', 'km', 'local', 'nota', 'quantidade', 'situacao', 'sub', 'tanqueCheio', 'tipoVencimento', 'titulo', 'valor'])
     }
   })
   it('pedido inválido (dia passado, campo a mais) = 400 com detalhe e nada criado', async () => {
@@ -129,7 +140,7 @@ describe('proporContaAPagar', () => {
     expect(criados[0].conta).toEqual({ nome: 'Ingresso cinema', valor: 80, vencimento: '2026-12-18', grupo: 'Lazer', sub: 'Cinema' })
     if (r.ok) {
       expect(r.pedido).toMatchObject({ acao: 'conta', situacao: 'pendente', titulo: 'Ingresso cinema', dia: '2026-12-18', valor: 80, grupo: 'Lazer', sub: 'Cinema' })
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'apelido', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'itens', 'km', 'local', 'nota', 'quantidade', 'situacao', 'sub', 'tanqueCheio', 'tipoVencimento', 'titulo', 'valor'])
     }
   })
   it('a casa, a pessoa e a chave do corpo nunca valem (campo a mais = 400, nada criado)', async () => {
@@ -182,7 +193,7 @@ describe('proporGasto', () => {
     expect(criados[0].gasto).toEqual({ descricao: 'Pipoca no cinema', valor: 42.9, data: '2026-12-11', grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
     if (r.ok) {
       expect(r.pedido).toMatchObject({ acao: 'gasto', situacao: 'pendente', titulo: 'Pipoca no cinema', dia: '2026-12-11', valor: 42.9, grupo: 'Lazer', sub: 'Cinema', nota: 'Com as crianças' })
-      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'local', 'nota', 'situacao', 'sub', 'titulo', 'valor'])
+      expect(Object.keys(r.pedido).sort()).toEqual(['acao', 'apelido', 'compromissoId', 'dia', 'expiraEm', 'grupo', 'horaFim', 'horaInicio', 'id', 'itens', 'km', 'local', 'nota', 'quantidade', 'situacao', 'sub', 'tanqueCheio', 'tipoVencimento', 'titulo', 'valor'])
     }
   })
   it('só descrição e valor: data de hoje, sem categoria e sem nota', async () => {
@@ -288,5 +299,188 @@ describe('proporPlano', () => {
     const r = await proporPlano(repo, CTX, plano, HOJE, AGORA)
     expect(r).toMatchObject({ ok: true, criado: false })
     expect(criados).toHaveLength(0)
+  })
+})
+
+// ---------- Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md) ----------
+
+describe('pedidos de veículo: o veículo vem do apelido, da casa da chave', () => {
+  it('apelido sem diferenciar maiúsculas e acentos casa; o pedido é gravado com o apelido OFICIAL e o id do veículo conferido', async () => {
+    const { repo, criados } = repoFalso()
+    const r = await proporKm(repo, CTX, { apelido: 'CARRO da familia', km: 48200 }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados[0]).toMatchObject({ acao: 'km', veiculo: { acao: 'km', veiculoId: 'v-carro', dados: { apelido: 'Carro da família', km: 48200, data: HOJE } }, conta: null, gasto: null, plano: null, dados: null })
+  })
+  it('apelido que não existe, de veículo arquivado ou de outra casa: 400 com os apelidos dos ativos, e nada é criado', async () => {
+    const { repo, criados } = repoFalso()
+    for (const apelido of ['Kombi', 'Velho']) {
+      const r = await proporKm(repo, CTX, { apelido, km: 10 }, HOJE, AGORA)
+      expect(r).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+      if (!r.ok) expect(r.detalhe).toContain('Carro da família, Moto, Elétrico')
+    }
+    const outraCasa = await proporKm(repo, { ...CTX, casaId: 'outra' }, { apelido: 'Moto', km: 10 }, HOJE, AGORA)
+    expect(outraCasa).toMatchObject({ ok: false, status: 400 })
+    expect(criados).toHaveLength(0)
+  })
+  it('nunca aceita id do veículo, casa nem outro campo no corpo', async () => {
+    const { repo, criados } = repoFalso()
+    for (const extra of [{ veiculoId: 'v-carro' }, { casaId: 'casa' }, { id: 'v-carro' }, { placa: 'ABC1D23' }]) {
+      expect(await proporKm(repo, CTX, { apelido: 'Moto', km: 10, ...extra }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('dois veículos com o mesmo apelido: recusa em vez de adivinhar', async () => {
+    const { repo, criados } = repoFalso({ veiculos: [CARRO, { ...CARRO, id: 'v-2', apelido: 'CARRO DA FAMÍLIA' }] })
+    const r = await proporKm(repo, CTX, { apelido: 'carro da família', km: 10 }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400 })
+    expect(criados).toHaveLength(0)
+  })
+})
+
+describe('proporKm', () => {
+  it('responde só o que a lista branca deixa: apelido e km, nunca id nem casa', async () => {
+    const { repo } = repoFalso()
+    const r = await proporKm(repo, CTX, { apelido: 'Moto', km: 12000 }, HOJE, AGORA)
+    if (!r.ok) throw new Error('esperava ok')
+    expect(r.pedido).toMatchObject({ acao: 'km', apelido: 'Moto', km: 12000, dia: HOJE, situacao: 'pendente' })
+    expect(JSON.stringify(r.pedido)).not.toMatch(/v-moto|casa|veiculoId/)
+  })
+  it('km menor que o de um registro anterior é recusado com a mensagem do módulo (o km só cresce)', async () => {
+    const { repo, criados } = repoFalso({ registros: [{ id: 'r1', origem: 'leitura', data: '2026-12-01', km: 50000 }] })
+    const r = await proporKm(repo, CTX, { apelido: 'Moto', km: 49000 }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    if (!r.ok) expect(r.detalhe).toMatch(/km não pode ser menor que 50\.000/)
+    expect(criados).toHaveLength(0)
+  })
+  it('km igual ao último vale', async () => {
+    const { repo } = repoFalso({ registros: [{ id: 'r1', origem: 'leitura', data: '2026-12-01', km: 50000 }] })
+    expect(await proporKm(repo, CTX, { apelido: 'Moto', km: 50000 }, HOJE, AGORA)).toMatchObject({ ok: true, criado: true })
+  })
+  it('km como texto é recusado', async () => {
+    const { repo } = repoFalso()
+    expect(await proporKm(repo, CTX, { apelido: 'Moto', km: '48.200' }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+  })
+  it('pedido igual (mesmo veículo, km e dia) devolve o existente e não cria outro', async () => {
+    const existente = pendente({ id: ID_PEDIDO, acao: 'km', titulo: null, dia: HOJE, horaInicio: null, apelido: 'Moto', km: 12000 })
+    const { repo, criados } = repoFalso({ pendentes: [existente] })
+    const r = await proporKm(repo, CTX, { apelido: 'moto', km: 12000 }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: false })
+    if (r.ok) expect(r.pedido.id).toBe(ID_PEDIDO)
+    expect(criados).toHaveLength(0)
+  })
+  it('limite de pedidos pendentes vale igual: 5 pendentes = 429', async () => {
+    const cheios = Array.from({ length: 5 }, (_, i) => pendente({ id: `p${i}`, titulo: `Outro ${i}` }))
+    const { repo, criados } = repoFalso({ pendentes: cheios })
+    expect(await proporKm(repo, CTX, { apelido: 'Moto', km: 1 }, HOJE, AGORA)).toMatchObject({ ok: false, status: 429, erro: 'limite-de-pedidos' })
+    expect(criados).toHaveLength(0)
+  })
+  it('avisa o dono só quando nasce um pedido novo (nunca no igual)', async () => {
+    const { repo } = repoFalso()
+    const avisos: string[] = []
+    await proporKm(repo, CTX, { apelido: 'Moto', km: 5 }, HOJE, AGORA, (p) => avisos.push(p.id))
+    expect(avisos).toEqual(['novo'])
+  })
+})
+
+describe('proporAbastecimento', () => {
+  const corpo = { apelido: 'Carro da família', quantidade: 38.5, km: 48500, tanqueCheio: true, valor: 230 }
+  it('grava o abastecimento com valor opcional e a data de hoje por padrão', async () => {
+    const { repo, criados } = repoFalso()
+    expect(await proporAbastecimento(repo, CTX, { ...corpo, apelido: 'Carro da família' }, HOJE, AGORA)).toMatchObject({ ok: true, criado: true })
+    expect(criados[0].veiculo).toEqual({ acao: 'abastecimento', veiculoId: 'v-carro', dados: { apelido: 'Carro da família', data: HOJE, quantidade: 38.5, km: 48500, tanqueCheio: true, valor: 230 } })
+    const sem = await proporAbastecimento(repo, CTX, { apelido: 'Moto', quantidade: 9, km: 100, tanqueCheio: false }, HOJE, AGORA)
+    expect(sem).toMatchObject({ ok: true })
+    expect(criados[1].veiculo?.dados).toMatchObject({ valor: null })
+  })
+  it('apelido ruim é recusado antes de olhar o resto do pedido', async () => {
+    const { repo, criados } = repoFalso()
+    expect(await proporAbastecimento(repo, CTX, { ...corpo, apelido: 'Kombi' }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(criados).toHaveLength(0)
+  })
+  it('no elétrico, a mensagem de quantidade fala em kWh', async () => {
+    const { repo } = repoFalso()
+    const r = await proporAbastecimento(repo, CTX, { ...corpo, apelido: 'Elétrico', quantidade: 0 }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400 })
+    if (!r.ok) expect(r.detalhe).toContain('kWh')
+  })
+  it('campos fora da lista, quantidade em texto, data futura e km que diminui são recusados', async () => {
+    const { repo, criados } = repoFalso({ registros: [{ id: 'r1', origem: 'abastecimento', data: '2026-12-10', km: 49000 }] })
+    for (const c of [{ ...corpo, conta: 'Dinheiro' }, { ...corpo, quantidade: '38,5' }, { ...corpo, data: '2026-12-13' }, { ...corpo, tanqueCheio: undefined }, corpo]) {
+      expect(await proporAbastecimento(repo, CTX, c, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    }
+    expect(criados).toHaveLength(0)
+  })
+  it('a data pode ser de até 7 dias atrás, e o km é conferido pela data (abastecimento antigo cabe entre dois registros)', async () => {
+    const { repo } = repoFalso({ registros: [{ id: 'r1', origem: 'leitura', data: '2026-12-01', km: 48000 }, { id: 'r2', origem: 'leitura', data: '2026-12-11', km: 49000 }] })
+    expect(await proporAbastecimento(repo, CTX, { ...corpo, data: '2026-12-06', km: 48500 }, HOJE, AGORA)).toMatchObject({ ok: true })
+    expect(await proporAbastecimento(repo, CTX, { ...corpo, data: '2026-12-06', km: 49500 }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+  })
+})
+
+describe('proporServico', () => {
+  const corpo = { apelido: 'Carro da família', km: 48000, itens: ['Óleo e filtro'], valor: 420 }
+  const planos: ItemDoPlano[] = [{ id: 'p1', nome: 'Óleo e filtro' }, { id: 'p2', nome: 'Pneus' }]
+  it('item do plano e um item fora da lista são aceitos (o resto o serviço do app resolve ao confirmar)', async () => {
+    const { repo, criados } = repoFalso({ planos })
+    expect(await proporServico(repo, CTX, { ...corpo, itens: ['oleo e filtro', 'Alinhamento'] }, HOJE, AGORA)).toMatchObject({ ok: true, criado: true })
+    expect(criados[0].veiculo?.dados).toMatchObject({ itens: ['oleo e filtro', 'Alinhamento'], km: 48000, valor: 420 })
+  })
+  it('dois itens fora da lista são recusados', async () => {
+    const { repo, criados } = repoFalso({ planos })
+    const r = await proporServico(repo, CTX, { ...corpo, itens: ['Alinhamento', 'Balanceamento'] }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400 })
+    expect(criados).toHaveLength(0)
+  })
+  it('a resposta mostra os itens em um texto só e nunca o id do veículo', async () => {
+    const { repo } = repoFalso({ planos })
+    const r = await proporServico(repo, CTX, { ...corpo, itens: ['Óleo e filtro', 'Pneus'] }, HOJE, AGORA)
+    if (!r.ok) throw new Error('esperava ok')
+    expect(r.pedido).toMatchObject({ acao: 'servico', apelido: 'Carro da família', itens: 'Óleo e filtro; Pneus', km: 48000 })
+    expect(JSON.stringify(r.pedido)).not.toContain('v-carro')
+  })
+  it('km é obrigatório e segue a regra de só crescer', async () => {
+    const { repo } = repoFalso({ planos, registros: [{ id: 'r1', origem: 'leitura', data: '2026-12-01', km: 50000 }] })
+    expect(await proporServico(repo, CTX, { apelido: 'Carro da família', itens: ['Pneus'] }, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(await proporServico(repo, CTX, corpo, HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+  })
+  it('pedido igual, com os itens em outra ordem e sem acento, devolve o existente', async () => {
+    const existente = pendente({ id: ID_PEDIDO, acao: 'servico', titulo: null, dia: HOJE, horaInicio: null, apelido: 'Carro da família', km: 48000, itens: ['Óleo e filtro', 'Pneus'], valor: 420 })
+    const { repo, criados } = repoFalso({ planos, pendentes: [existente] })
+    const r = await proporServico(repo, CTX, { ...corpo, itens: ['pneus', 'OLEO E FILTRO'] }, HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: false })
+    expect(criados).toHaveLength(0)
+  })
+})
+
+describe('proporVencimento', () => {
+  const venc = (o: Partial<VencimentoDoVeiculo> = {}): VencimentoDoVeiculo => ({ id: 'vc1', tipo: 'ipva', nome: null, venceEm: '2027-01-10', contaAberta: false, ...o })
+  const corpo = { apelido: 'Carro da família', tipo: 'ipva', novaData: '2028-01-10', valor: 1200 }
+  it('renova o vencimento que existe: grava o tipo, a nova data e o valor', async () => {
+    const { repo, criados } = repoFalso({ vencimentos: [venc()] })
+    expect(await proporVencimento(repo, CTX, corpo, AGORA)).toMatchObject({ ok: true, criado: true })
+    expect(criados[0].veiculo).toEqual({ acao: 'vencimento', veiculoId: 'v-carro', dados: { apelido: 'Carro da família', tipo: 'ipva', nome: null, novaData: '2028-01-10', valor: 1200 } })
+  })
+  it('o tipo "outro" acha o vencimento pelo nome, e o nome vai em titulo', async () => {
+    const { repo } = repoFalso({ vencimentos: [venc({ id: 'vc2', tipo: 'outro', nome: 'Vistoria', venceEm: '2027-03-01' })] })
+    const r = await proporVencimento(repo, CTX, { apelido: 'Carro da família', tipo: 'outro', nome: 'vistoria', novaData: '2028-03-01' }, AGORA)
+    if (!r.ok) throw new Error('esperava ok')
+    expect(r.pedido).toMatchObject({ acao: 'vencimento', titulo: 'vistoria', dia: '2028-03-01', tipoVencimento: 'outro' })
+  })
+  it('vencimento que não existe, nova data que não é depois da atual, CNH e conta a pagar aberta são recusados', async () => {
+    const { repo, criados } = repoFalso({ vencimentos: [venc()] })
+    for (const c of [{ ...corpo, tipo: 'seguro' }, { ...corpo, novaData: '2027-01-10' }, { ...corpo, tipo: 'cnh' }]) {
+      expect(await proporVencimento(repo, CTX, c, AGORA)).toMatchObject({ ok: false, status: 400, erro: 'pedido-invalido' })
+    }
+    const aberta = repoFalso({ vencimentos: [venc({ contaAberta: true })] })
+    const r = await proporVencimento(aberta.repo, CTX, corpo, AGORA)
+    expect(r).toMatchObject({ ok: false, status: 400 })
+    if (!r.ok) expect(r.detalhe).toMatch(/conta a pagar aberta/)
+    expect(criados).toHaveLength(0)
+    expect(aberta.criados).toHaveLength(0)
+  })
+  it('nome em tipo fixo e campo fora da lista são recusados', async () => {
+    const { repo } = repoFalso({ vencimentos: [venc()] })
+    expect(await proporVencimento(repo, CTX, { ...corpo, nome: 'IPVA' }, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(await proporVencimento(repo, CTX, { ...corpo, contaId: 'c1' }, AGORA)).toMatchObject({ ok: false, status: 400 })
   })
 })

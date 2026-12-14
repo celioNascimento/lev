@@ -132,7 +132,7 @@ export function atencaoParaOMuse(e: {
 
 export type PedidoDeAgenda = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
@@ -146,13 +146,22 @@ export type PedidoDeAgenda = {
   sub: string | null
   // Só no pedido de gasto.
   nota: string | null
+  // Só nos pedidos de veículo (docs/passagem-muse-veiculos-escrita.md): o apelido é o do veículo no Levia (nunca o id, a placa nem o modelo).
+  // `dia` é a data do registro (ou a NOVA data do vencimento); `valor` é opcional; em pedido de vencimento "outro", `titulo` é o nome.
+  apelido?: string | null
+  km?: number | null
+  quantidade?: number | null
+  tanqueCheio?: boolean | null
+  itens?: readonly string[] | null
+  tipoVencimento?: string | null
   expiraEm: string
   decisao: DecisaoDoPedido | null
 }
 
 // O que o Muse vê do próprio pedido: o que ele mandou e a situação (pendente, confirmado, recusado ou expirado).
 export function pedidoParaOMuse(p: PedidoDeAgenda, agora: Date): Record<string, unknown> {
-  return aplicarListaBranca('pedido', { ...p, situacao: situacaoDoPedido({ expiraEm: p.expiraEm, decisao: p.decisao }, agora) })
+  // Os itens do serviço saem em um texto só (a lista branca só aceita valores simples), separados por "; ".
+  return aplicarListaBranca('pedido', { ...p, itens: p.itens == null ? p.itens : p.itens.join('; '), situacao: situacaoDoPedido({ expiraEm: p.expiraEm, decisao: p.decisao }, agora) })
 }
 
 export const criadosParaOMuse = (itens: readonly { id: string; titulo: string; dia: string; horaInicio: string | null }[]): Record<string, unknown>[] => aplicarListaBrancaEmLista('criados-pelo-muse', itens)

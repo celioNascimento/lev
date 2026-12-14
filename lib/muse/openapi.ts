@@ -129,6 +129,68 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
           },
         },
       ),
+      '/api/muse/agenda/pedidos-km': pedido(
+        'pedido',
+        'Propõe registrar o km do painel de um veículo da Família (só chave com escopo "agenda"). O veículo é identificado só pelo apelido (veja /api/muse/veiculos). A leitura entra com o dia do pedido e o km só pode crescer. Nada é gravado antes de o dono confirmar no Levia.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['apelido', 'km'],
+          properties: {
+            apelido: { ...texto(40), description: 'Apelido do veículo, como em /api/muse/veiculos (sem diferenciar maiúsculas e acentos).' },
+            km: { type: 'integer', minimum: 0, maximum: 2000000, description: 'Km do painel, como número inteiro (ex.: 48200). Texto como "48.200" é recusado.' },
+          },
+        },
+      ),
+      '/api/muse/agenda/pedidos-abastecimento': pedido(
+        'pedido',
+        'Propõe registrar um abastecimento (só chave com escopo "agenda"). O veículo é identificado só pelo apelido (veja /api/muse/veiculos). Com valor, o Levia também lança o gasto em dinheiro (Combustível) ao confirmar; sem valor, o abastecimento fica "para completar". Nada é gravado antes de o dono confirmar no Levia.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['apelido', 'quantidade', 'km', 'tanqueCheio'],
+          properties: {
+            apelido: { ...texto(40), description: 'Apelido do veículo, como em /api/muse/veiculos (sem diferenciar maiúsculas e acentos).' },
+            data: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, de hoje até 7 dias atrás. Sem data, vale hoje. Data futura é recusada.' },
+            quantidade: { type: 'number', exclusiveMinimum: 0, maximum: 1000, description: 'Litros (ou kWh, no veículo elétrico), como número (ex.: 38.5).' },
+            km: { type: 'integer', minimum: 0, maximum: 2000000, description: 'Km do painel, como número inteiro. O km só pode crescer com o tempo.' },
+            tanqueCheio: { type: 'boolean', description: 'Se o tanque foi enchido (usado no cálculo do consumo).' },
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Opcional. Valor pago, em reais, como número (ex.: 230), no máximo 2 casas decimais.' },
+          },
+        },
+      ),
+      '/api/muse/agenda/pedidos-servico': pedido(
+        'pedido',
+        'Propõe registrar um serviço feito no veículo (só chave com escopo "agenda"). O veículo é identificado só pelo apelido (veja /api/muse/veiculos). Itens com o nome de um item da manutenção do veículo atualizam o status dele; no máximo UM item fora da lista é aceito (serviço avulso). Com valor, o Levia também lança o gasto em dinheiro (Manutenção) ao confirmar. Nada é gravado antes de o dono confirmar no Levia.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['apelido', 'km', 'itens'],
+          properties: {
+            apelido: { ...texto(40), description: 'Apelido do veículo, como em /api/muse/veiculos (sem diferenciar maiúsculas e acentos).' },
+            data: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, de hoje até 7 dias atrás. Sem data, vale hoje. Data futura é recusada.' },
+            km: { type: 'integer', minimum: 0, maximum: 2000000, description: 'Km do painel quando o serviço foi feito (obrigatório).' },
+            itens: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string', minLength: 2, maxLength: 60 }, description: 'O que foi feito (ex.: ["Óleo e filtro"]). Use os nomes de /api/muse/veiculos (manutenção) quando existirem.' },
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Opcional. Valor total pago, em reais, como número (ex.: 420), no máximo 2 casas decimais.' },
+          },
+        },
+      ),
+      '/api/muse/agenda/pedidos-vencimento': pedido(
+        'pedido',
+        'Propõe renovar um vencimento do veículo depois de pago (IPVA, licenciamento, seguro ou outro com nome), informando a NOVA data (só chave com escopo "agenda"). O vencimento já tem de existir no Levia e não pode ter conta a pagar aberta. A CNH não passa pelo Muse. Com valor, o Levia também lança o gasto em dinheiro ao confirmar. Nada é gravado antes de o dono confirmar no Levia.',
+        {
+          type: 'object',
+          additionalProperties: false,
+          required: ['apelido', 'tipo', 'novaData'],
+          properties: {
+            apelido: { ...texto(40), description: 'Apelido do veículo, como em /api/muse/veiculos (sem diferenciar maiúsculas e acentos).' },
+            tipo: { type: 'string', enum: ['ipva', 'licenciamento', 'seguro', 'outro'] },
+            nome: { type: 'string', minLength: 2, maxLength: 60, description: 'Só no tipo "outro": o nome do vencimento (ex.: Vistoria). Nos demais tipos não pode ser enviado.' },
+            novaData: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'AAAA-MM-DD, depois da data atual do vencimento.' },
+            valor: { type: 'number', exclusiveMinimum: 0, maximum: 10000000, multipleOf: 0.01, description: 'Opcional. Valor pago, em reais, como número (ex.: 1200), no máximo 2 casas decimais.' },
+          },
+        },
+      ),
       '/api/muse/agenda/pedidos/{id}': {
         get: {
           summary: 'Situação de um pedido: pendente, confirmado, recusado ou expirado. Só pedidos da própria chave.',

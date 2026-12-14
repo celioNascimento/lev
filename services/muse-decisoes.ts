@@ -47,6 +47,7 @@ export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
 export const ERRO_DECISAO_QUEM_VE = 'Escolha quem vê o plano: só você ou os dois adultos.'
+export const ERRO_DECISAO_VEICULO_EM_BREVE = 'A confirmação dos pedidos de veículo chega na próxima etapa. Por enquanto, recuse este pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
@@ -117,6 +118,10 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
   if (contexto.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
 
   // O pedido é conferido de novo aqui: o que o banco guardou não é tratado como já validado.
+  // Pedidos de veículo (km, abastecimento, serviço e vencimento): a tela mostra e deixa recusar; confirmar entra na PR 3 (docs/passagem-muse-veiculos-escrita.md).
+  // Aqui nada é gravado e o pedido continua pendente.
+  if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return { ok: false, erro: ERRO_DECISAO_VEICULO_EM_BREVE }
+
   let executar: () => Promise<RespostaDeDecisao>
   if (p.acao === 'criar') {
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)

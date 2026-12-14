@@ -7,6 +7,7 @@ import { INVISIVEIS } from './chave'
 import type { PedidoDeConta } from './conta-pedidos'
 import type { PedidoDeGasto } from './gasto-pedidos'
 import type { PedidoDePlano } from './plano-pedidos'
+import type { PedidoDeAbastecimento, PedidoDeKm, PedidoDeServico, PedidoDeVencimento } from './veiculo-pedidos'
 
 // ---- escopo da chave ----
 
@@ -122,12 +123,22 @@ export type PedidoComConteudo =
   | { acao: 'conta'; dados: PedidoDeConta }
   | { acao: 'gasto'; dados: PedidoDeGasto }
   | { acao: 'plano'; dados: PedidoDePlano }
+  | { acao: 'km'; dados: PedidoDeKm }
+  | { acao: 'abastecimento'; dados: PedidoDeAbastecimento }
+  | { acao: 'servico'; dados: PedidoDeServico }
+  | { acao: 'vencimento'; dados: PedidoDeVencimento }
+
+const semAcento = (t: string): string => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
 const chave = (p: PedidoComConteudo): string => {
   if (p.acao === 'excluir') return `excluir|${p.compromissoId.toLowerCase()}`
   if (p.acao === 'conta') return `conta|${[p.dados.nome, p.dados.valor.toFixed(2), p.dados.vencimento, p.dados.grupo, p.dados.sub ?? ''].join('\u0001').toLowerCase()}`
   if (p.acao === 'gasto') return `gasto|${[p.dados.descricao, p.dados.valor.toFixed(2), p.dados.data, p.dados.grupo ?? '', p.dados.sub ?? '', p.dados.nota].join('\u0001').toLowerCase()}`
   if (p.acao === 'plano') return `plano|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? '', p.dados.valor.toFixed(2), p.dados.grupo].join('\u0001').toLowerCase()}`
+  if (p.acao === 'km') return `km|${[semAcento(p.dados.apelido), p.dados.km, p.dados.data].join('\u0001')}`
+  if (p.acao === 'abastecimento') return `abastecimento|${[semAcento(p.dados.apelido), p.dados.data, p.dados.quantidade.toFixed(2), p.dados.km, p.dados.tanqueCheio, p.dados.valor === null ? '' : p.dados.valor.toFixed(2)].join('\u0001')}`
+  if (p.acao === 'servico') return `servico|${[semAcento(p.dados.apelido), p.dados.data, p.dados.km, p.dados.valor === null ? '' : p.dados.valor.toFixed(2), ...[...p.dados.itens].map(semAcento).sort()].join('\u0001')}`
+  if (p.acao === 'vencimento') return `vencimento|${[semAcento(p.dados.apelido), p.dados.tipo, semAcento(p.dados.nome ?? ''), p.dados.novaData, p.dados.valor === null ? '' : p.dados.valor.toFixed(2)].join('\u0001')}`
   return `criar|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? ''].join('\u0001').toLowerCase()}`
 }
 
