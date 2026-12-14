@@ -2,7 +2,7 @@
 
 Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seus blocos).
 
-**Status (14/12): desenho aprovado pelo Célio (mockup da Home escura). 3 PRs de código feitas e commitadas, ainda SEM empurrar (falta o "pode empurrar?"); sem migration. O Célio olha o resultado na homologação (preview da Vercel) e diz o que ajustar.**
+**Status (14/12): desenho aprovado pelo Célio. Etapas 1 (base + Home + bloco "Como está o mês") e 2 (abas de Contas, #314) mescladas; etapa 3 (Projetos, Veículos, Quadro, Configurações, #315) aberta aguardando o merge. Sem migration. Falta o tema claro.**
 
 ## Pedido e decisões do Célio (14/12)
 - "Dar uma aparência mais elegante, agradável, moderna", sem mudar função. Referências: dois apps de finanças em tema escuro (cards bem arredondados, número grande em destaque, categorias com barra e ícone coloridos).
@@ -12,7 +12,7 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - **Gostou de:** cantos bem arredondados, número grande e destaque, barras e gráficos coloridos.
 - **Bloco novo "Como está o mês" (opção para compor a Home):** número grande = sobrou, com entrou e gastou; barra colorida e as **3 maiores categorias** (o "Ver mais N grupos" abre a aba Mês); gráfico do **sobrou dos últimos 6 meses** (em vez do acumulado dia a dia, que daria um degrau no pagamento da fatura pela regra do cartão); **desligado no padrão e 1º da lista** em Personalizar; só adultos.
 
-## As 3 PRs (independentes, cada uma sai da `main`)
+## As 3 primeiras PRs, já mescladas (#310 a #313; independentes, cada uma sai da `main`)
 1. **`feat/visual-base-escuro` (só `app/globals.css`):** com a classe `dark`, `--radius-2xl` 24 px e `--radius-xl` 16 px, borda dos cards mais discreta (`--color-zinc-200`), cabeçalho um tom mais fundo e sem sombra nos cards (`:root.dark .shadow-sm`; a sombra do Tailwind v4 fica em `--tw-shadow`, então não dá para trocar por token). O tema claro não muda. Como os cards repetem as mesmas classes em mais de 100 arquivos, o efeito é geral.
 2. **`feat/visual-home-escuro`:** ícones em círculo nas listas do Levia (`ListaDeCards`, valem para Configurações e menus), faixa de urgência com ícone dourado, fichas da Home com mais espaço e número maior (`Bloco` em `VisaoGeral.tsx`, que a aba Mês também usa), Projetos ativos com barra mais grossa, "Próximos dias" vazio mais respirado. Vale nos dois temas.
 3. **`feat/home-bloco-mes`:** bloco `como-esta-o-mes` (primeiro do `CATALOGO` em `lib/home/blocos.ts`, forma cartão, desligado, só adulto). Regras puras em `lib/home/mes-bloco.ts` (`montarBlocoDoMes`); leitura em `services/home-mes.ts` (`lerBaseDoMes`, `lerBlocoDoMes`; `lerCaixaDoMes` passou a usar a mesma base, sem mudar o resultado); desenho em `components/ComoEstaOMes.tsx` (cartão sempre marinho, nos dois temas); `ComoEstaOMesDaHome` em `components/ResumoDaHome.tsx` (se a leitura falhar, o bloco some e a Home segue). O widget já tinha um bloco só dele com o mesmo id: passou para o catálogo comum (`lib/widget/escolha.ts`; a ordem da lista do widget agora começa por ele). O ícone da categoria (`IconeCategoria`) ficou sempre escuro: no tema escuro saía claro sobre cor clara.
