@@ -8,18 +8,18 @@ import type { Cartao, ContaCorrente } from '@/services/financas-repo'
 
 type Props = { contas: ContaCorrente[]; cartoes: Cartao[]; caixa: ResumoCaixa; mes: string; hoje: string }
 
-// Ícone em cima, valor e rótulo embaixo, na largura toda do card: dois cards por linha no celular não deixam espaço para o ícone ao lado
-// (o valor passava da borda e o rótulo era cortado com "..."). O rótulo quebra em duas linhas, se precisar.
-const bloco = 'flex min-h-20 flex-col items-start gap-3 rounded-2xl bg-lev-card p-4 text-left shadow-sm ring-1 ring-zinc-200'
+// Ficha compacta (14/12), como nos apps de finanças que o Célio mostrou: ícone redondo à esquerda e, ao lado, o valor em cima e o rótulo embaixo.
+// Dois por linha no celular: com p-3, ícone de 36 px e valor em text-base, "R$ 43.432,49" cabe; o rótulo quebra em duas linhas se precisar (nunca vira "...").
+const bloco = 'flex min-h-16 items-center gap-2.5 rounded-2xl bg-lev-card p-3 text-left shadow-sm ring-1 ring-zinc-200'
 
 export function Bloco({ icone, cor, valor, rotulo, tom = 'text-zinc-900', href }: { icone: ReactNode; cor: string; valor: string; rotulo: string; tom?: string; href?: string }) {
   const miolo = (
     <>
-      <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full ${cor}`}>
+      <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full ${cor}`}>
         {icone}
       </span>
-      <span className="min-w-0 max-w-full">
-        <span className={`block whitespace-nowrap text-lg font-semibold tabular-nums tracking-tight ${tom}`}>{valor}</span>
+      <span className="min-w-0 flex-1">
+        <span className={`block whitespace-nowrap text-base font-semibold tabular-nums tracking-tight ${tom}`}>{valor}</span>
         <span className="block text-sm leading-snug text-zinc-600">{rotulo}</span>
       </span>
     </>
@@ -43,7 +43,7 @@ export function VisaoGeral({ contas, cartoes, caixa, mes, hoje }: Props) {
   return (
     <section aria-label="Visão geral" className="flex flex-col gap-4">
       {contas.length > 0 && (
-        <section id="contas" aria-label="Contas" className="scroll-mt-4 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section id="contas" aria-label="Contas" className="scroll-mt-4 rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           <h2 className="text-xl font-medium text-zinc-900">Contas</h2>
           <ListaContas contas={contas} mes={mes} total={saldo} />
           {atualizadaEm && <p className="mt-2 text-sm text-zinc-600">Saldo atualizado {formatarAtualizacao(atualizadaEm, hoje)}. O banco envia uma vez por dia.</p>}

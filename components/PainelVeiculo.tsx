@@ -21,7 +21,7 @@ import type { VencimentosDaTela } from '@/lib/veiculos/vencimentos-tela'
 import { acoesTelaVeiculo } from '@/lib/menu-lev'
 import { descricaoDoVeiculo, formatarPlaca, ROTULO_COMBUSTIVEL, ROTULO_TIPO_VEICULO, type Veiculo } from '@/lib/veiculos/tipos'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (

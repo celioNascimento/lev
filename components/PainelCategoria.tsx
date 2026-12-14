@@ -29,7 +29,7 @@ export function PainelCategoria({ dados, mesAtual, grupos, subsCriadas }: Props)
       />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5 pb-10">
         {dividir && (
-          <section aria-label={`Subcategorias de ${grupo}`} className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+          <section aria-label={`Subcategorias de ${grupo}`} className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-lg font-medium text-zinc-900">Por subcategoria</h2>
             <ul className="mt-3 divide-y divide-zinc-100">
               {porSub.map((s) => (
@@ -43,7 +43,7 @@ export function PainelCategoria({ dados, mesAtual, grupos, subsCriadas }: Props)
             </ul>
           </section>
         )}
-        <section aria-label={`Compras de ${grupo}`} className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section aria-label={`Compras de ${grupo}`} className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           {gastos.length === 0 ? (
             <p className="text-base text-zinc-600">Nenhum gasto nesta categoria neste mês.</p>
           ) : (

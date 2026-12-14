@@ -80,7 +80,7 @@ function Linha({ p, acao, cartoes }: { p: PagamentoFatura; acao: AcaoMesFatura; 
 export function PagamentosFatura({ pagamentos, acao = escolherMesFaturaAcao, cartoes = [] }: { pagamentos: PagamentoFatura[]; acao?: AcaoMesFatura; cartoes?: CartaoOpcao[] }) {
   if (pagamentos.length === 0) return null
   return (
-    <section aria-label="Faturas pagas" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Faturas pagas" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <h2 className="text-xl font-medium text-zinc-900">Faturas pagas</h2>
       <ul className="mt-3 divide-y divide-zinc-100">
         {pagamentos.map((p) => <Linha key={p.id} p={p} acao={acao} cartoes={cartoes} />)}

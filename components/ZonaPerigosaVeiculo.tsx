@@ -14,7 +14,7 @@ export function ZonaPerigosaVeiculo({ veiculo, apagar = apagarVeiculoAcao }: { v
   const [confirmando, setConfirmando] = useState(false)
   const { enviando, erro, enviar } = useEnvioSaude(apagar)
   return (
-    <section aria-label="Zona de perigo" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-red-300">
+    <section aria-label="Zona de perigo" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-red-300">
       <h2 className="text-xl font-medium text-lev-vermelho">Zona de perigo</h2>
       <p className="mt-1 text-base text-zinc-700">
         Apagar o veículo leva junto todos os dados dele. Não dá para desfazer. As compras do banco e os lançamentos nas Contas não são tocados. Se o veículo foi vendido, prefira arquivar.

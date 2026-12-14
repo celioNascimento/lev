@@ -99,7 +99,7 @@ export function ListaContasAPagar({ doMes, atrasadas, grupos, manuais, hoje, cor
       <section aria-labelledby="do-mes">
         <h2 id="do-mes" className="px-1 pb-2 text-base font-medium text-zinc-700">Neste mês</h2>
         {doMes.length === 0 ? (
-          <p className="rounded-2xl bg-lev-card p-5 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhuma conta para este mês. Toque em Nova conta para cadastrar a primeira.</p>
+          <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-700 shadow-sm ring-1 ring-zinc-200">Nenhuma conta para este mês. Toque em Nova conta para cadastrar a primeira.</p>
         ) : (
           <div className={cartao}>
             <ul className={lista}>{doMes.map((l) => <Linha key={l.tipo === 'fatura' ? `f-${l.cartaoId}` : `${l.contaId}-${l.competencia}`} l={l} hoje={hoje} abrir={abrir} aviso={avisoDe(l)} acoes={acoes} />)}</ul>

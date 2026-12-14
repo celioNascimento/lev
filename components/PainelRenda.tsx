@@ -32,7 +32,7 @@ export function PainelRenda({ dados, mesAtual, gruposRenda }: Props) {
             Estas entradas ainda não têm categoria. Toque em &quot;Sem categoria&quot; para separar o que é salário, 13º, rendimento e assim por diante.
           </p>
         )}
-        <section aria-label={`Entradas de ${categoria}`} className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section aria-label={`Entradas de ${categoria}`} className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           {entradas.length === 0 ? (
             <p className="text-base text-zinc-600">Nenhuma entrada nesta categoria neste mês.</p>
           ) : (

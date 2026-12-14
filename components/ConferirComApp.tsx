@@ -21,7 +21,7 @@ function resumo(c: ConferenciaFatura): { texto: string; atencao: boolean } {
 export function ConferirComApp({ conferencia: c, contaId, digitada, sugestaoPluggy }: Props) {
   const r = resumo(c)
   return (
-    <section aria-label="Conferir com o app do cartão" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Conferir com o app do cartão" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-medium text-zinc-900">Conferir com o app do cartão</h2>
         <span className={`shrink-0 text-sm font-medium ${r.atencao ? 'text-amber-700' : 'text-zinc-600'}`}>{r.texto}</span>

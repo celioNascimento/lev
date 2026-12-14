@@ -3,7 +3,7 @@ import { formatarDia, formatarReais } from '@/lib/financas/formatar'
 import type { CompraAvulsa, GastosDoProjeto as Gastos, PrevistoXGasto } from '@/lib/projetos/gastos'
 import type { OpcaoProjeto } from '@/services/projetos-repo'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 const dia = (iso: string) => formatarDia(iso.slice(0, 10))
 
 // Gastos reais do projeto: previsto x gasto por item e as compras marcadas. Em "Adicionar compra", as compras recentes que ainda não são de projeto nenhum.

@@ -11,7 +11,7 @@ const PASSOS = [
 
 export function PrimeirosPassos() {
   return (
-    <section aria-label="Primeiros passos" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <section aria-label="Primeiros passos" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <p className="inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-950">Versão de teste (MVP)</p>
       <h2 className="mt-3 text-xl font-medium text-zinc-900">Por onde começar</h2>
       <p className="mt-1 text-base text-zinc-700">

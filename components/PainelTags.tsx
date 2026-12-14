@@ -4,7 +4,7 @@ import { ListaDeCards } from '@/components/ListaDeCards'
 import { itemDeTag } from '@/lib/financas/tags-lista'
 import type { Tag } from '@/lib/financas/tags'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export type ItemDeTag = { tag: Tag; total: number; quantidade: number }
 

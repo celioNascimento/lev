@@ -5,7 +5,7 @@ import { LinhaVencimento } from '@/components/LinhaVencimento'
 import { useAlternar } from '@/hooks/useAlternar'
 import type { VencimentosDaTela } from '@/lib/veiculos/vencimentos-tela'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 const botaoCheio = 'min-h-11 rounded-full bg-lev-azul px-4 text-base font-semibold text-white'
 
 // Vencimentos do veículo (IPVA, licenciamento, seguro e outros): o que vence, quando, e a conta a pagar de cada um.

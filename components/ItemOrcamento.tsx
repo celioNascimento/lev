@@ -46,7 +46,7 @@ export function ItemOrcamento({ item, mesAtual, acoes = ACOES_REAIS, inicialAber
   const previsto = useEnvioSaude(acoes.salvarPrevisto)
   const apagar = useEnvioSaude(acoes.apagarItem)
   return (
-    <li className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+    <li className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
       <h3 className="text-base font-medium text-zinc-900">
         <button type="button" onClick={alternar} aria-expanded={aberto} aria-controls={corpo} className="block w-full text-left">
           <span className="flex min-h-11 items-center justify-between gap-3">

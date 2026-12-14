@@ -10,7 +10,7 @@ type Props = {
   rendaDoLev?: string[]
 }
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 export function PainelCategorias({ proprias, doLev, renda = [], rendaDoLev = [] }: Props) {
   return (

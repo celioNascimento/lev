@@ -13,7 +13,7 @@ export function PainelAdicionarBanco({ conexoes = [], enderecoDashboard = null }
     <>
       <CabecalhoModulo rotulo="Adicionar outro banco" voltar={{ href: ROTAS_CONFIG.inicio, rotulo: 'Configurações' }} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
-        <section aria-label="Adicionar banco" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section aria-label="Adicionar banco" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           <ol className="list-decimal space-y-1 pl-5 text-base text-zinc-600">
             <li>Conecte o banco ou a corretora no dashboard do Pluggy, pelo botão abaixo.</li>
             <li>Copie o Item ID: ele aparece no endereço da página, depois de itemId=.</li>

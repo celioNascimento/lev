@@ -43,13 +43,21 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - Não mexi nas cores do claro (fundo, cards, azul e ouro da logo). Se quiser mais contraste entre fundo e card, é o próximo ajuste.
 - Testes: 449 arquivos/4417 passando.
 
+## Etapa 5: compactar (PR `feat/visual-compacto`)
+- Pedido (14/12, com uma captura de app de finanças como referência): "o nosso está grande demais; ajustar os elementos internos para se acomodarem". Telas apontadas: fichas da Home e da aba Mês, listas de contas e cartões, cards de gráfico e categorias, Quadro da Família. Decisão dele para as fichas: **2 por linha, ícone à esquerda**.
+- `Bloco` (`components/VisaoGeral.tsx`, usado na Home, na aba Mês e na Previsão): voltou ao desenho lado a lado, agora compacto: `p-3`, ícone `size-9`, valor `text-base font-semibold`, rótulo ao lado (quebra em 2 linhas, sem "..."). Cuidado: o desenho antigo de ícone em cima existia porque o valor estourava a borda; com `p-3` e `text-base`, "R$ 43.432,49" cabe em 360 px. Valores a partir de milhões podem apertar: conferir no celular.
+- Todos os cards `rounded-2xl bg-lev-card p-5` passaram a `p-4` (58 arquivos, só espaçamento).
+- Linhas de conta (`ListaContas`): `min-h-12`, ícone `size-9`, faixa Total mais baixa. Linhas de categoria: ícone 32 a 36 px e `py-1.5` em `PainelCartao`, `LinhaCategoria` (Mês e Previsão), `PainelSaude` e `ComoEstaOMes`.
+- Quadro da Família: já estava compacto (cards `p-3.5`); os botões `min-h-11` são área de toque e ficaram. Falta uma captura do Quadro com o que está grande para ajustar com precisão.
+- Testes: 449 arquivos/4417 passando; eslint limpo.
+
 ## Para o Célio testar (preview da Vercel, tema escuro e claro)
 1. Início: cantos maiores, ícones em círculo nas listas, fichas e projetos mais respirados, faixa dourada.
 2. Configurações > Personalizar a tela: ligar "Como está o mês"; conferir número, entrou/gastou, categorias, gráfico e o "Ver mais" abrindo a aba Mês. Subir/descer o bloco com as setas.
 3. Conferir se algum botão ou campo ficou "redondo demais" com os cantos novos e dizer qual.
 
 ## Em aberto
-- [ ] Etapa 4 (tema claro) aguardando o merge do Célio.
+- [ ] Etapa 5 (compactar) aguardando o merge; mandar captura do Quadro da Família para o ajuste fino.
 - [ ] Texto e contraste: conferir no celular o texto cinza (`zinc-500/600`) sobre os cards escuros.
 
 ## Regras (iguais)

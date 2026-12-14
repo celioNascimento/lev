@@ -47,7 +47,7 @@ function Linha({ item, aqui, mes, acoes }: { item: ItemFatura; aqui: boolean; me
   )
 }
 
-const card = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const card = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Quais compras estão nesta fatura e quais, de faturas ao lado, podem ser trazidas: dois cards, um para cada lista. Cada toque grava e recarrega.
 export function ConferenciaCompras({ mes, compras, vizinhas, acoes = ACOES_REAIS }: Props) {

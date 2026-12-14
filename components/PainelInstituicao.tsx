@@ -30,7 +30,7 @@ export function PainelInstituicao({ instituicao, painel, sugestoes }: DadosDaIns
       </CabecalhoModulo>
 
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-5 px-4">
-        <section aria-label="Por tipo de ativo" className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section aria-label="Por tipo de ativo" className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           <h2 className="text-xl font-medium text-zinc-900">Por tipo de ativo</h2>
           <p className="mt-1 text-sm text-zinc-600">
             {formatarPct(instituicao.pctTotal)} da carteira · {formatarReais(instituicao.total)}

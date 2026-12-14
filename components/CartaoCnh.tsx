@@ -7,7 +7,7 @@ import { useAlternar } from '@/hooks/useAlternar'
 import { useFormCnh, type AcoesCnh } from '@/hooks/useFormCnh'
 import type { VencimentoVisto } from '@/lib/veiculos/vencimentos-tela'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 const ACOES_REAIS: AcoesCnh = { adicionar: adicionarCnhAcao }
 
 function Cadastro({ fechar, acoes }: { fechar: () => void; acoes: AcoesCnh }) {

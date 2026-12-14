@@ -12,11 +12,11 @@ export function PainelMeuNome({ nome, data = null, podeData = false }: Props) {
     <>
       <CabecalhoModulo rotulo="Meu perfil" voltar={{ href: ROTAS_CONFIG.inicio, rotulo: 'Configurações' }} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 px-5">
-        <section className="rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+        <section className="rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
           <FormNome nomeAtual={nome} />
         </section>
         {podeData ? (
-          <section aria-label="Meu aniversário" className="flex flex-col gap-3 rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200">
+          <section aria-label="Meu aniversário" className="flex flex-col gap-3 rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200">
             <h2 className="text-base font-medium text-zinc-900">Meu aniversário</h2>
             {nome === null ? <p className="text-sm text-zinc-600">Escolha o seu nome acima para poder informar o aniversário.</p> : <FormMinhaData dataAtual={data} />}
           </section>

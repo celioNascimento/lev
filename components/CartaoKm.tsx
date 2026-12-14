@@ -7,7 +7,7 @@ import { useAlternar } from '@/hooks/useAlternar'
 import { dataBR, formatarKm } from '@/lib/veiculos/formatar'
 import type { Leitura } from '@/lib/veiculos/km'
 
-const cartao = 'rounded-2xl bg-lev-card p-5 shadow-sm ring-1 ring-zinc-200'
+const cartao = 'rounded-2xl bg-lev-card p-4 shadow-sm ring-1 ring-zinc-200'
 
 // Quilometragem do veículo: o km atual, o botão "Atualizar km" e, recolhidas, as leituras digitadas (para apagar uma errada).
 export function CartaoKm({ veiculoId, atual, leituras, hoje, inicialAberto = false }: { veiculoId: string; atual: { km: number; data: string } | null; leituras: Leitura[]; hoje: string; inicialAberto?: boolean }) {
