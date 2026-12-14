@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
-  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VEICULO_EM_BREVE, ERRO_DECISAO_VENCEU,
-  confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type QuemDecide,
+  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VEICULO_SUMIU, ERRO_DECISAO_VENCEU,
+  confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type GastosProximosRepo, type QuemDecide, type VeiculosDoMuse,
 } from './muse-decisoes'
 import type { ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
@@ -30,6 +30,7 @@ function decisoes(p: PedidoDoDono | null = pedido(), c: CompromissoVisto | null 
     desfazer: vi.fn(async () => {}),
     compromisso: vi.fn(async () => c),
     apagarAntigos: vi.fn(async () => {}),
+    vencimentosDoVeiculo: vi.fn(async () => []),
     ...o,
   } as never
 }
@@ -495,22 +496,189 @@ describe('confirmarPedidoDoMuse — plano com valor', () => {
   })
 })
 
-describe('pedidos de veículo nesta etapa: só dá para recusar', () => {
-  const deVeiculo = (acao: 'km' | 'abastecimento' | 'servico' | 'vencimento') => pedido({ acao, titulo: null, dia: '2026-12-12', horaInicio: null, horaFim: null, local: null, veiculoId: 'v1', apelido: 'Moto', km: 1000 })
-  for (const acao of ['km', 'abastecimento', 'servico', 'vencimento'] as const) {
-    it(`confirmar "${acao}" devolve o aviso e não grava nada: o pedido continua pendente`, async () => {
-      const d = decisoes(deVeiculo(acao))
-      const a = agenda(), c = contas(), m = manual()
-      expect(await confirmarPedidoDoMuse(d, a, c, m, DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_VEICULO_EM_BREVE })
+const VEIC = '33333333-3333-4333-8333-333333333333'
+const PLANO_OLEO = '44444444-4444-4444-8444-444444444444'
+const PLANO_PNEU = '55555555-5555-4555-8555-555555555555'
+
+describe('confirmarPedidoDoMuse: veículos', () => {
+  const deVeiculo = (acao: 'km' | 'abastecimento' | 'servico' | 'vencimento', o: Partial<PedidoDoDono> = {}) =>
+    pedido({ acao, titulo: null, dia: HOJE, horaInicio: null, horaFim: null, local: null, veiculoId: VEIC, apelido: 'Moto', km: 48200, ...o })
+  const abastecimento = (o: Partial<PedidoDoDono> = {}) => deVeiculo('abastecimento', { quantidade: 38, tanqueCheio: true, ...o })
+  const servico = (o: Partial<PedidoDoDono> = {}) => deVeiculo('servico', { itens: ['Óleo e filtro'], ...o })
+  const vencimento = (o: Partial<PedidoDoDono> = {}) => deVeiculo('vencimento', { km: null, tipoVencimento: 'ipva', dia: '2028-01-10', ...o })
+
+  type Fakes = VeiculosDoMuse & { km: { criarLeitura: ReturnType<typeof vi.fn>; criarAbastecimento: ReturnType<typeof vi.fn> }; gastos: { criarMarca: ReturnType<typeof vi.fn>; apagarMarca: ReturnType<typeof vi.fn> }; manutencao: { criarServico: ReturnType<typeof vi.fn> }; vencimentos: { renovar: ReturnType<typeof vi.fn> } }
+  function veiculos(o: { km?: object; gastos?: object; manutencao?: object; vencimentos?: object } = {}): Fakes {
+    return {
+      km: { obterCasaId: async () => 'casa', veiculoDaPessoa: async () => ({ casaId: 'casa', combustivel: null }), registrosKm: async () => [], criarLeitura: vi.fn(async () => {}), criarAbastecimento: vi.fn(async () => {}), ...o.km },
+      gastos: { obterCasaId: async () => 'casa', veiculo: async () => ({ apelido: 'Moto', arquivado: false }), contaDinheiro: async () => 'conta-dinheiro', criarMarca: vi.fn(async () => 'gasto-1'), apagarMarca: vi.fn(async () => {}), ...o.gastos },
+      manutencao: {
+        obterCasaId: async () => 'casa', veiculo: async () => ({ casaId: 'casa', tipo: 'moto', apelido: 'Moto', arquivado: false }),
+        planos: async () => [{ id: PLANO_OLEO, nome: 'Óleo e filtro', aCadaKm: 5000, aCadaMeses: 6 }, { id: PLANO_PNEU, nome: 'Pneus', aCadaKm: 20000, aCadaMeses: null }],
+        criarServico: vi.fn(async () => {}), ...o.manutencao,
+      },
+      vencimentos: { obterCasaId: async () => 'casa', vencimento: async () => ({ casaId: 'casa', veiculoId: VEIC, apelido: 'Moto', tipo: 'ipva', nome: null, venceEm: '2027-01-10', contaId: null }), renovar: vi.fn(async () => {}), ...o.vencimentos },
+    } as never
+  }
+  const VENC_IPVA = { id: '66666666-6666-4666-8666-666666666666', tipo: 'ipva' as const, nome: null, venceEm: '2027-01-10', contaAberta: false }
+  const rodar = (d: DecisoesRepo, v: Fakes | undefined, m: ManualRepo = manual()) => confirmarPedidoDoMuse(d, agenda(), contas(), m, DONO, ID, HOJE, undefined, undefined, v)
+
+  it('km: grava a leitura com o dia do pedido e marca o pedido como confirmado', async () => {
+    const d = decisoes(deVeiculo('km'))
+    const v = veiculos()
+    expect(await rodar(d, v)).toEqual({ ok: true })
+    expect(v.km.criarLeitura).toHaveBeenCalledWith('casa', VEIC, { data: HOJE, km: 48200 })
+    expect(d.marcar).toHaveBeenCalledWith(ID, 'ana', 'confirmado', AGORA)
+  })
+  it('km menor que o já registrado volta o pedido a pendente com o motivo', async () => {
+    const d = decisoes(deVeiculo('km'))
+    const v = veiculos({ km: { registrosKm: async () => [{ id: 'r1', data: '2026-12-01', km: 60000, origem: 'leitura' }] } })
+    const r = await rodar(d, v)
+    expect(r.ok).toBe(false)
+    expect(v.km.criarLeitura).not.toHaveBeenCalled()
+    expect(d.desfazer).toHaveBeenCalledWith(ID, 'ana')
+  })
+
+  it('abastecimento sem valor: só o abastecimento, sem lançamento', async () => {
+    const m = manual()
+    const v = veiculos()
+    expect(await rodar(decisoes(abastecimento()), v, m)).toEqual({ ok: true })
+    expect(v.km.criarAbastecimento).toHaveBeenCalledWith('casa', VEIC, { data: HOJE, quantidade: 38, km: 48200, tanqueCheio: true })
+    expect(m.criarLancamento).not.toHaveBeenCalled()
+  })
+  it('abastecimento com valor: cria o gasto em dinheiro e liga ao abastecimento', async () => {
+    const m = manual()
+    const v = veiculos()
+    expect(await rodar(decisoes(abastecimento({ valor: 230 })), v, m)).toEqual({ ok: true })
+    expect(m.criarLancamento).toHaveBeenCalledTimes(1)
+    expect(v.gastos.criarMarca).toHaveBeenCalledWith(expect.objectContaining({ veiculoId: VEIC, tipo: 'combustivel', transacaoId: 'lanc-1' }))
+    expect(v.km.criarAbastecimento).toHaveBeenCalledWith('casa', VEIC, expect.objectContaining({ gastoId: 'gasto-1' }))
+  })
+  it('abastecimento com valor: se gravar falhar, o gasto é desfeito e o pedido volta a pendente', async () => {
+    const m = manual({ apagarLancamento: vi.fn(async () => {}) })
+    const d = decisoes(abastecimento({ valor: 230 }))
+    const v = veiculos({ km: { criarAbastecimento: vi.fn(async () => { throw new Error('banco') }) } })
+    const r = await rodar(d, v, m)
+    expect(r.ok).toBe(false)
+    expect(v.gastos.apagarMarca).toHaveBeenCalledWith('gasto-1')
+    expect(m.apagarLancamento).toHaveBeenCalledWith('lanc-1')
+    expect(d.desfazer).toHaveBeenCalled()
+  })
+
+  it('serviço: item da lista atualiza o plano e o valor vira gasto de manutenção', async () => {
+    const m = manual()
+    const v = veiculos()
+    expect(await rodar(decisoes(servico({ valor: 420 })), v, m)).toEqual({ ok: true })
+    expect(v.manutencao.criarServico).toHaveBeenCalledWith('casa', VEIC, expect.objectContaining({ data: HOJE, km: 48200, gastoId: 'gasto-1', itens: [{ planoId: PLANO_OLEO, descricao: 'Óleo e filtro' }] }))
+    expect(v.gastos.criarMarca).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'manutencao' }))
+  })
+  it('serviço: um item fora da lista vira o serviço avulso', async () => {
+    const v = veiculos()
+    expect(await rodar(decisoes(servico({ itens: ['Óleo e filtro', 'Troca da corrente'] })), v)).toEqual({ ok: true })
+    expect(v.manutencao.criarServico).toHaveBeenCalledWith('casa', VEIC, expect.objectContaining({ itens: [{ planoId: PLANO_OLEO, descricao: 'Óleo e filtro' }, { planoId: null, descricao: 'Troca da corrente' }] }))
+  })
+  it('serviço: dois itens fora da lista são recusados antes de gravar qualquer coisa', async () => {
+    const d = decisoes(servico({ itens: ['Corrente', 'Escapamento'] }))
+    const v = veiculos()
+    const r = await rodar(d, v)
+    expect(r).toMatchObject({ ok: false })
+    expect(d.marcar).not.toHaveBeenCalled()
+    expect(v.manutencao.criarServico).not.toHaveBeenCalled()
+  })
+
+  it('vencimento: renova para a nova data e, sem valor, não lança gasto', async () => {
+    const m = manual()
+    const v = veiculos()
+    const d = decisoes(vencimento(), doMuse, { vencimentosDoVeiculo: vi.fn(async () => [VENC_IPVA]) })
+    expect(await rodar(d, v, m)).toEqual({ ok: true })
+    expect(v.vencimentos.renovar).toHaveBeenCalledWith(VENC_IPVA.id, expect.objectContaining({ casaId: 'casa', novaData: '2028-01-10', antiga: { venceuEm: '2027-01-10', contaId: null } }))
+    expect(m.criarLancamento).not.toHaveBeenCalled()
+  })
+  it('vencimento com valor: o gasto nasce com o tipo do vencimento; se renovar falhar, o gasto é desfeito', async () => {
+    const m = manual({ apagarLancamento: vi.fn(async () => {}) })
+    const v = veiculos({ vencimentos: { renovar: vi.fn(async () => { throw new Error('banco') }) } })
+    const d = decisoes(vencimento({ valor: 900 }), doMuse, { vencimentosDoVeiculo: vi.fn(async () => [VENC_IPVA]) })
+    const r = await rodar(d, v, m)
+    expect(r.ok).toBe(false)
+    expect(v.gastos.criarMarca).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'ipva' }))
+    expect(v.gastos.apagarMarca).toHaveBeenCalledWith('gasto-1')
+    expect(m.apagarLancamento).toHaveBeenCalledWith('lanc-1')
+    expect(d.desfazer).toHaveBeenCalled()
+  })
+  it('vencimento com conta a pagar aberta ou sem vencimento cadastrado é recusado sem gravar', async () => {
+    for (const lista of [[{ ...VENC_IPVA, contaAberta: true }], []]) {
+      const d = decisoes(vencimento({ valor: 900 }), doMuse, { vencimentosDoVeiculo: vi.fn(async () => lista) })
+      const m = manual()
+      const v = veiculos()
+      expect(await rodar(d, v, m)).toMatchObject({ ok: false })
       expect(d.marcar).not.toHaveBeenCalled()
-      expect(a.criar).not.toHaveBeenCalled()
-      expect(c.criar).not.toHaveBeenCalled()
       expect(m.criarLancamento).not.toHaveBeenCalled()
-    })
-    it(`recusar "${acao}" funciona`, async () => {
+      expect(v.vencimentos.renovar).not.toHaveBeenCalled()
+    }
+  })
+
+  it('recusa sem gravar: veículo arquivado ou que sumiu, outra casa, sessão sem acesso, pedido vencido na regra e sem repositórios', async () => {
+    const casos: [Fakes | undefined, string | undefined][] = [
+      [veiculos({ gastos: { veiculo: async () => ({ apelido: 'Moto', arquivado: true }) } }), ERRO_DECISAO_VEICULO_SUMIU],
+      [veiculos({ km: { veiculoDaPessoa: async () => null } }), ERRO_DECISAO_VEICULO_SUMIU],
+      [veiculos({ km: { obterCasaId: async () => 'outra' } }), ERRO_DECISAO_OUTRA_CASA],
+      [veiculos({ km: { veiculoDaPessoa: async () => ({ casaId: 'outra', combustivel: null }) } }), ERRO_DECISAO_OUTRA_CASA],
+      [veiculos({ km: { obterCasaId: async () => null } }), ERRO_DECISAO_SEM_PERMISSAO],
+      [undefined, undefined],
+    ]
+    for (const [v, erro] of casos) {
+      const d = decisoes(deVeiculo('km'))
+      const r = await rodar(d, v)
+      expect(r.ok).toBe(false)
+      if (erro) expect(r).toEqual({ ok: false, erro })
+      expect(d.marcar).not.toHaveBeenCalled()
+    }
+    const futuro = decisoes(deVeiculo('km', { dia: '2026-12-30' }))
+    const v = veiculos()
+    expect(await rodar(futuro, v)).toMatchObject({ ok: false })
+    expect(v.km.criarLeitura).not.toHaveBeenCalled()
+  })
+  it('só o dono adulto com código decide: filho e aal1 não gravam nada', async () => {
+    const v = veiculos()
+    for (const q of [{ ...DONO, papel: 'filho' as const }, { ...DONO, nivel: 'aal1' as const }]) {
+      expect((await confirmarPedidoDoMuse(decisoes(deVeiculo('km')), agenda(), contas(), manual(), q, ID, HOJE, undefined, undefined, v)).ok).toBe(false)
+    }
+    expect(v.km.criarLeitura).not.toHaveBeenCalled()
+  })
+  it('recusar ainda funciona para as quatro ações', async () => {
+    for (const acao of ['km', 'abastecimento', 'servico', 'vencimento'] as const) {
       const d = decisoes(deVeiculo(acao))
       expect(await recusarPedidoDoMuse(d, DONO, ID)).toEqual({ ok: true })
       expect(d.marcar).toHaveBeenCalled()
+    }
+  })
+
+  describe('a lista', () => {
+    const gastos = (existentes: { valor: number; dia: string }[]): GastosProximosRepo & { proximos: ReturnType<typeof vi.fn> } => ({ proximos: vi.fn(async () => existentes) })
+    it('o cartão é confirmável e, sem valor, não faz consulta de gasto parecido', async () => {
+      const g = gastos([{ valor: 230, dia: HOJE }])
+      const r = await pedidosPendentesDoDono(decisoes(deVeiculo('km')), 'ana', AGORA, g)
+      expect(r[0]).toMatchObject({ acao: 'km', podeConfirmar: true, alerta: null })
+      expect(g.proximos).not.toHaveBeenCalled()
     })
-  }
+    it('abastecimento e serviço com valor avisam "Parece já lançado" (mesmo valor, perto do dia)', async () => {
+      for (const p of [abastecimento({ valor: 230 }), servico({ valor: 230 })]) {
+        const r = await pedidosPendentesDoDono(decisoes(p), 'ana', AGORA, gastos([{ valor: 230, dia: '2026-12-11' }]))
+        expect(r[0].alerta).toMatch(/Parece já lançado/)
+        expect(r[0].podeConfirmar).toBe(true)
+      }
+      expect((await pedidosPendentesDoDono(decisoes(abastecimento({ valor: 230 })), 'ana', AGORA, gastos([{ valor: 99, dia: HOJE }])))[0].alerta).toBeNull()
+    })
+    it('vencimento com valor compara com o dia de hoje (quando o gasto entraria), não com a nova data', async () => {
+      const g = gastos([{ valor: 900, dia: HOJE }])
+      const r = await pedidosPendentesDoDono(decisoes(vencimento({ valor: 900 })), 'ana', AGORA, g)
+      expect(r[0].alerta).toMatch(/Parece já lançado/)
+      expect(g.proximos).toHaveBeenCalledWith('casa', '2026-12-09', '2026-12-15')
+    })
+    it('falha na leitura = sem alerta, e veículo que sumiu só deixa recusar', async () => {
+      const ruim: GastosProximosRepo = { proximos: async () => { throw new Error('rede') } }
+      expect((await pedidosPendentesDoDono(decisoes(abastecimento({ valor: 230 })), 'ana', AGORA, ruim))[0]).toMatchObject({ alerta: null, podeConfirmar: true })
+      expect((await pedidosPendentesDoDono(decisoes(abastecimento({ valor: 230, apelido: null })), 'ana', AGORA, gastos([{ valor: 230, dia: HOJE }])))[0]).toMatchObject({ alerta: null, podeConfirmar: false })
+    })
+  })
 })

@@ -10,6 +10,10 @@ import type { Avisar } from '@/services/quadro-avisos'
 import { criarChavesRepo } from '@/services/chaves-muse-repo'
 import { criarContasAPagarRepo } from '@/services/contas-a-pagar-repo'
 import { criarManualRepo } from '@/services/manual-repo'
+import { criarVeiculoGastosRepo } from '@/services/veiculo-gastos-repo'
+import { criarVeiculoKmRepo } from '@/services/veiculo-km-repo'
+import { criarManutencaoRepo } from '@/services/veiculo-manutencao-repo'
+import { criarVencimentosRepo } from '@/services/veiculo-vencimentos-repo'
 import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
@@ -35,10 +39,16 @@ function avisarDepois(admin: ReturnType<typeof criarClienteAdmin>): Avisar {
   return async (ids, aviso) => { after(() => avisador(ids, aviso)) }
 }
 
+// Veículos do Muse são só da casa Família: os repositórios nascem sempre no espaço "familia", seja qual for o seletor do app.
+function veiculosDaFamilia(db: Awaited<ReturnType<typeof criarClienteServidor>>, admin: ReturnType<typeof criarClienteAdmin>) {
+  return { km: criarVeiculoKmRepo(db, admin, 'familia'), gastos: criarVeiculoGastosRepo(db, admin, 'familia'), manutencao: criarManutencaoRepo(db, admin, 'familia'), vencimentos: criarVencimentosRepo(db, admin, 'familia') }
+}
+
 function atualizarTelas() {
   revalidatePath('/seguranca/muse')
   revalidatePath('/quadro', 'layout')
   revalidatePath('/contas', 'layout')
+  revalidatePath('/veiculos', 'layout')
   revalidatePath('/', 'layout')
 }
 
@@ -50,7 +60,7 @@ export async function confirmarPedidoAcao(id: unknown, quemVe?: unknown): Promis
     const db = await criarClienteServidor()
     const admin = criarClienteAdmin()
     // O Muse só enxerga a casa Família, então a conta e o gasto nascem sempre no espaço "familia", seja qual for o seletor do app.
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin), { custos: criarCustosRepo(db, admin), quemVe })
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin), { custos: criarCustosRepo(db, admin), quemVe }, veiculosDaFamilia(db, admin))
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {

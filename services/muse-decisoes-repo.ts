@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
+import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { DecisoesRepo } from './muse-decisoes'
+import { listarVencimentosDoVeiculo } from './veiculo-vencimentos-repo'
 
 // Cliente de SERVIÇO: `muse_pedidos` não tem política para o navegador. Todas as leituras e gravações levam o `user_id` do dono
 // (que vem da sessão, nunca do pedido), então ninguém decide o pedido de outra pessoa.
@@ -125,6 +127,12 @@ export function criarDecisoesRepo(db: SupabaseClient): DecisoesRepo {
         local: data.local === null ? null : String(data.local),
         origem: data.origem === 'muse' ? 'muse' : null,
       }
+    },
+
+    // Leitura com a chave de serviço, presa à casa do pedido. `contaAberta` = tem conta a pagar ligada e ela ainda não foi paga.
+    async vencimentosDoVeiculo(casaId, veiculoId) {
+      const lidos = await listarVencimentosDoVeiculo(comFiltroDeEspaco(db, [casaId]), veiculoId)
+      return lidos.vencimentos.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, venceEm: v.venceEm, contaAberta: v.contaId !== null && !lidos.pagamentos.some((x) => x.contaId === v.contaId) }))
     },
   }
 }
