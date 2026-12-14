@@ -26,7 +26,7 @@ describe('PainelMes', () => {
     expect(screen.getByText('Sobrou no mês')).toBeTruthy()
     expect(screen.getAllByText(/750,00/).length).toBeGreaterThan(0)
     expect(screen.getByText('Mercado')).toBeTruthy()
-    expect(screen.getAllByText('Fatura do cartão').length).toBeGreaterThan(0)
+    expect(screen.getByRole('region', { name: 'Resultado do mês' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Cartões de crédito/ }).getAttribute('href')).toBe('/contas/cartao')
   })
   it('dá para avançar até 12 meses à frente, e não além', () => {
@@ -36,19 +36,20 @@ describe('PainelMes', () => {
     rerender(<PainelMes painel={painel} caixa={caixaDe([])} cartoes={[]} mes="2027-11" mesAtual="2026-11" />)
     expect(screen.queryByRole('link', { name: 'Próximo mês' })).toBeNull()
   })
-  it('mostra os quatro números e a conta simples: entrou − saiu − fatura = sobrou', () => {
+  it('o resultado do mês mostra só o que sobrou e a regra do cartão; entrou, saiu e fatura vivem nas fichas', () => {
     const dados = [tx({ valor: 1000, tipo: 'CREDIT', categoria: 'Transfers' }), tx({ valor: -80 }), tx({ descricao: 'Pagamento de fatura', valor: -300, categoria: 'Transfers', data: '2026-11-03T15:00:00Z' })]
     render(<PainelMes painel={montarPainel(dados, '2026-11')} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
-    const conta = within(screen.getByRole('region', { name: 'Como chegamos nisso' }))
-    expect(conta.getByText('Entrou').nextElementSibling?.textContent).toMatch(/1\.000,00/)
-    expect(conta.getByText('Saiu da conta').nextElementSibling?.textContent).toMatch(/80,00/)
-    expect(conta.getByText('Fatura do cartão').nextElementSibling?.textContent).toMatch(/300,00/)
+    const conta = within(screen.getByRole('region', { name: 'Resultado do mês' }))
     expect(conta.getByText('Sobrou').nextElementSibling?.textContent).toMatch(/620,00/)
+    expect(conta.getByText(/O cartão conta no mês em que a fatura vence/)).toBeTruthy()
+    // Não repete os números das fichas.
+    expect(screen.queryByText('Saiu da conta')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Como chegamos nisso' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas?mes=2026-10')
   })
   it('fatura ainda não paga: mostra o valor em aberto e o vencimento', () => {
     render(<PainelMes painel={montarPainel([], '2026-12')} caixa={caixaDe([], '2026-12', 3405.96)} cartoes={[cartao]} mes="2026-12" mesAtual="2026-11" proximoVencimento="2026-12-07" />)
-    expect(screen.getByText(/Em aberto, vence 07\/12/)).toBeTruthy()
+    expect(screen.getByText(/em aberto, vence 07\/12/)).toBeTruthy()
     expect(screen.getByText('Faltou no mês')).toBeTruthy()
   })
   it('a aba Mês não mostra mais "Faturas pagas" nem a pergunta do mês (ela está na tela do cartão)', () => {
@@ -134,10 +135,9 @@ describe('PainelMes: De onde veio o dinheiro', () => {
   })
 
   it('a soma das categorias é o "Entrou" do mês', () => {
-    montar(resumoDeRenda(dados, '2026-11', regras))
-    const conta = within(screen.getByRole('region', { name: 'Como chegamos nisso' }))
-    expect(conta.getByText('Entrou').nextElementSibling?.textContent).toMatch(/4\.300,00/)
-    expect(resumoDeRenda(dados, '2026-11', regras).total).toBe(4300)
+    const resumo = resumoDeRenda(dados, '2026-11', regras)
+    expect(resumo.total).toBe(4300)
+    expect(Math.round(resumo.porCategoria.reduce((soma, c) => soma + c.total, 0) * 100) / 100).toBe(4300)
   })
 
   it('sem aviso quando tudo tem categoria, e sem o card quando não vem o resumo', () => {
@@ -226,5 +226,34 @@ describe('PainelMes: botão de lançar', () => {
   it('o botão + flutuante mora na barra de abas, não no painel do mês', () => {
     render(<PainelMes painel={montarPainel([], '2026-11')} caixa={caixaDe([])} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
     expect(screen.queryAllByRole('link', { name: /Lançar gasto ou entrada à mão/ }).some((l) => l.className.includes('fixed'))).toBe(false)
+  })
+})
+
+describe('PainelMes: resumo na aba e tela própria das categorias', () => {
+  const gruposDeGasto = ['Mercado', 'Farmácia', 'Restaurante', 'Transporte', 'Lazer', 'Casa e contas', 'Educação']
+  const dados = gruposDeGasto.map((g, i) => tx({ descricao: `COMPRA ${g}`, valor: -(100 + i * 10), categoria: ['Groceries', 'Pharmacy', 'Restaurants', 'Transport', 'Entertainment', 'Utilities', 'Education'][i] }))
+
+  it('a aba mostra só as 5 maiores categorias e um link para ver todas na tela própria', () => {
+    const painel = montarPainel(dados, '2026-11')
+    render(<PainelMes painel={painel} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    const card = within(screen.getByRole('region', { name: 'Gastos por categoria' }))
+    const total = painel.linhas.length
+    if (total > 5) {
+      expect(card.getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/contas/categoria?'))).toHaveLength(5)
+      expect(card.getByRole('link', { name: `Ver todas as ${total} categorias` }).getAttribute('href')).toBe('/contas/categorias-do-mes?mes=2026-11')
+    } else {
+      expect(card.queryByRole('link', { name: /Ver todas as/ })).toBeNull()
+    }
+  })
+  it('a tela de categorias mostra todas, com voltar ao mês e o seletor de mês na própria rota', () => {
+    const painel = montarPainel(dados, '2026-11')
+    render(<PainelMes tela="categorias" painel={painel} caixa={caixaDe(dados)} cartoes={[]} mes="2026-11" mesAtual="2026-11" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Categorias do mês' })).toBeTruthy()
+    const card = within(screen.getByRole('region', { name: 'Gastos por categoria' }))
+    expect(card.getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/contas/categoria?'))).toHaveLength(painel.linhas.length)
+    expect(screen.getByRole('link', { name: /Voltar ao mês/ }).getAttribute('href')).toBe('/contas?mes=2026-11')
+    expect(screen.getByRole('link', { name: 'Mês anterior' }).getAttribute('href')).toBe('/contas/categorias-do-mes?mes=2026-10')
+    // Sem o resto da aba.
+    expect(screen.queryByRole('region', { name: 'Resultado do mês' })).toBeNull()
   })
 })
