@@ -15,7 +15,7 @@ Complementa `arquitetura.md` e `passagem-widget-android.md` (o `/api/widget` foi
 - **Quem usa:** só o Célio (uso pessoal).
 - **Avisos: os dois lados.** O Levia avisa pelo push que já existe; o Muse pode mandar o resumo por iniciativa dele (a conferir se o Muse agenda tarefas).
 - **Autenticação:** chave pessoal só leitura (gerada no Levia, mostrada uma vez, com validade, revogável). **Interface:** API REST + documento OpenAPI (não MCP).
-- **Fica de fora (nada disso sai do Levia):** presente oculto, dados e datas de menores, veículos, pedidos dos filhos e valores de investimentos.
+- **Fica de fora (nada disso sai do Levia):** presente oculto, dados e datas de menores, pedidos dos filhos e valores de investimentos. Veículos estavam fora e passaram a sair em 13/12, só da Família e em campos limitados (`passagem-muse-saude-veiculos.md`).
 - **Suposições confirmadas (12/12):** validade 30 dias (teste 7), no máximo 2 chaves ativas por pessoa; "menor" = qualquer pessoa com papel de filho na casa, inclusive o tablet; limite de 60 pedidos por minuto por chave, contado no banco.
 
 ## Por que chave pessoal e não sessão como a do widget
@@ -37,6 +37,8 @@ O Muse não faz login com senha + código e não renova token de uso único. A c
 | `/api/muse/gastos-por-categoria?mes=AAAA-MM` | total por categoria e subcategoria. Sem lançamento individual, descrição, nota nem tag | `app/api/muse/gastos-por-categoria` |
 | `/api/muse/previsao?meses=N` | por mês futuro: entra, sai e sobra. Projetos fora | `app/api/muse/previsao` |
 | `/api/muse/orcamentos/impacto` | "cabe no orçamento?" para categoria, valor e mês (o Levia calcula; nada é gravado) | `app/api/muse/orcamentos/impacto` |
+| `/api/muse/saude` | Saúde financeira do mês, a da aba Saúde: gastoPct, projecaoPct, ritmo, reservaMeses e reservaFaixa (sem saldo), cartaoPctRenda, cartaoParcelasFuturas, conferirPendentes (só a contagem), orçamentos perto/estourados e os 5 mais usados. Ver `passagem-muse-saude-veiculos.md` | `app/api/muse/saude`, `services/muse-saude-leitor.ts` |
+| `/api/muse/veiculos` | Veículos ativos da Família: apelido, tipo, ano, km, consumo, vencimentos, manutenção, gasto do mês e do ano e custo por km. Sem placa, marca, modelo, valor de compra, CNH nem compra individual | `app/api/muse/veiculos`, `services/muse-veiculos-leitor.ts` |
 | `/api/muse/openapi` | documento OpenAPI da integração (sem dado de ninguém, único que não pede chave) | `lib/muse/openapi.ts` |
 
 Erros: 400 `pedido-invalido`, 401 `sem-chave`, 403 `chave-invalida`, 429 `muitos-pedidos` (com `Retry-After: 60`), 500 `falha-interna`. `/api/muse/*` fica fora da barreira de login em `lib/auth/rotas.ts` (como `/api/widget`); cada rota se protege sozinha pelo molde `responderMuse` (`services/muse-rotas.ts`).

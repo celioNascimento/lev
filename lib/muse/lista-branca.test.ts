@@ -21,10 +21,15 @@ describe('lista branca de campos', () => {
       'analise-proximos': ['id', 'tipo', 'titulo', 'dia', 'hora', 'detalhe'],
       'analise-frases': ['texto'],
       datas: ['id', 'tipo', 'titulo', 'dia', 'faltam', 'lembrarPresente'],
+      saude: ['mes', 'semRenda', 'gastoPct', 'projecaoPct', 'ritmo', 'reservaMeses', 'reservaFaixa', 'cartaoPctRenda', 'cartaoParcelasFuturas', 'conferirPendentes', 'orcamentosPerto', 'orcamentosEstourados'],
+      'saude-orcamentos': ['grupo', 'sub', 'teto', 'gasto', 'percentualUsado', 'estado'],
+      veiculos: ['apelido', 'tipo', 'ano', 'kmAtual', 'kmAtualEm', 'consumoMedio', 'consumoUltimo', 'consumoUnidade', 'pedemAtencao', 'gastoMes', 'gastoAno', 'custoPorKmMes', 'custoPorKmAno'],
+      'veiculos-vencimentos': ['nome', 'venceEm', 'estado', 'texto'],
+      'veiculos-manutencao': ['item', 'estado', 'texto', 'ultimaData', 'ultimoKm'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {
-    const proibidos = ['userId', 'user_id', 'casaId', 'casa_id', 'email', 'href', 'convidados', 'investimentos', 'cpf', 'chave', 'hash', 'token']
+    const proibidos = ['userId', 'user_id', 'casaId', 'casa_id', 'email', 'href', 'convidados', 'investimentos', 'placa', 'marca', 'modelo', 'valorCompra', 'cpf', 'chave', 'hash', 'token']
     for (const rota of ROTAS_DO_MUSE) for (const campo of CAMPOS_DO_MUSE[rota]) expect(proibidos).not.toContain(campo)
   })
   it('um campo novo que o servidor monte por engano é descartado', () => {

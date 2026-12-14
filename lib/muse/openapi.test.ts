@@ -23,6 +23,21 @@ describe('documentoOpenApi', () => {
       expect(campos.sort()).toEqual([...CAMPOS_DO_MUSE[rota]].sort())
     }
   })
+  it('a saúde exige a chave e promete os campos da lista branca, com a lista de orçamentos em alerta', () => {
+    const op = doc.paths['/api/muse/saude'].get!
+    expect(op.security).toEqual([{ chave: [] }])
+    const esquema = op.responses['200'].content!['application/json'].schema as unknown as { properties: Record<string, { items?: { properties: object } }> }
+    expect(Object.keys(esquema.properties).sort()).toEqual([...CAMPOS_DO_MUSE.saude, 'orcamentosEmAlerta'].sort())
+    expect(Object.keys(esquema.properties.orcamentosEmAlerta.items!.properties).sort()).toEqual([...CAMPOS_DO_MUSE['saude-orcamentos']].sort())
+  })
+  it('os veículos exigem a chave e prometem os campos da lista branca, com vencimentos e manutenção por veículo', () => {
+    const op = doc.paths['/api/muse/veiculos'].get!
+    expect(op.security).toEqual([{ chave: [] }])
+    const item = (op.responses['200'].content!['application/json'].schema as unknown as { items: { properties: Record<string, { items?: { properties: object } }> } }).items
+    expect(Object.keys(item.properties).sort()).toEqual([...CAMPOS_DO_MUSE.veiculos, 'vencimentos', 'manutencao'].sort())
+    expect(Object.keys(item.properties.vencimentos.items!.properties).sort()).toEqual([...CAMPOS_DO_MUSE['veiculos-vencimentos']].sort())
+    expect(Object.keys(item.properties.manutencao.items!.properties).sort()).toEqual([...CAMPOS_DO_MUSE['veiculos-manutencao']].sort())
+  })
   it('o impacto exige a chave e promete os campos da lista branca; categoria e valor são obrigatórios', () => {
     const op = doc.paths['/api/muse/orcamentos/impacto'].get as unknown as Operacao & { parameters: { name: string; required: boolean }[] }
     expect(op.security).toEqual([{ chave: [] }])
@@ -72,6 +87,8 @@ describe('documentoOpenApi', () => {
       '/api/muse/orcamentos',
       '/api/muse/orcamentos/impacto',
       '/api/muse/previsao',
+      '/api/muse/saude',
+      '/api/muse/veiculos',
     ])
   })
   it('descreve os erros de chave e limite', () => {
