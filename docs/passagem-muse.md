@@ -1,6 +1,6 @@
 # Levia – passagem: Muse (agente da Meta) conectado ao Levia, só leitura (atualizada em 12/12/2026)
 
-Complementa `arquitetura.md` e `passagem-widget-android.md` (o `/api/widget` foi o modelo). **Status: código das PRs 1 a 4 na `main` (#255 a #259); migrations aplicadas na homologação. A 2ª etapa (criar e excluir compromissos com confirmação) está em `passagem-muse-agenda.md`; a 3ª (orçamento, custo no compromisso e conta a pagar proposta) está em `passagem-muse-orcamento.md`; a 4ª (gasto proposto pelo Muse) está em `passagem-muse-gasto.md`. Falta o teste real no Muse e o texto da política de privacidade.**
+Complementa `arquitetura.md` e `passagem-widget-android.md` (o `/api/widget` foi o modelo). **Status: código das PRs 1 a 4 na `main` (#255 a #259); migrations aplicadas na homologação. A 2ª etapa (criar e excluir compromissos com confirmação) está em `passagem-muse-agenda.md`; a 3ª (orçamento, custo no compromisso e conta a pagar proposta) está em `passagem-muse-orcamento.md`; a 4ª (gasto proposto pelo Muse) está em `passagem-muse-gasto.md`; a 5ª (km, abastecimento, serviço e vencimento de veículo propostos pelo Muse, PRs #306 a #308) está em `passagem-muse-veiculos-escrita.md`. Falta o teste real no Muse e o texto da política de privacidade.**
 
 ## O que é o Muse (conferido na web em 12/12)
 - Agente pessoal da Meta, lançado em 08/09/2026. Roda numa máquina virtual na nuvem da Meta e age nos apps conectados.
