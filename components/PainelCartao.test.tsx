@@ -16,43 +16,70 @@ const cartao = { nome: 'Cartão', faturaAtual: 3405.96, limite: 8450, limiteDisp
 const dados = [compra({ descricao: 'SUPER 1', valor: 120 }), compra({ descricao: 'FARMA 2/4', valor: 300, categoria: 'Pharmacy' })]
 
 describe('PainelCartao', () => {
-  it('mostra fatura, limite, compras por dia e parcelas', () => {
+  it('o resumo mostra fatura, limite e parcelas; as compras ficam na tela própria, com um botão para ela', () => {
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.getByText('Fatura atual do cartão')).toBeTruthy()
     expect(screen.getAllByText(/3\.405,96/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/ainda vão chegar/)).toBeTruthy()
+    expect(screen.getByText(/passa da fatura/)).toBeTruthy()
+    // Nada de lista de compras aqui: só o botão que leva a ela.
+    expect(screen.queryByText('FARMA 2/4', { selector: 'span.block' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Compras de novembro' })).toBeNull()
+    const botao = screen.getByRole('link', { name: /Ver as compras de novembro/ })
+    expect(botao.getAttribute('href')).toBe('/contas/cartao/compras?mes=2026-11')
+    expect(botao.textContent).toMatch(/2 compras/)
+  })
+  it('a tela de compras mostra a lista por dia, as parcelas e o título "Compras do cartão", sem o resumo', () => {
+    render(<PainelCartao tela="compras" painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Compras do cartão' })).toBeTruthy()
     expect(screen.getByText('FARMA 2/4', { selector: 'span.block' })).toBeTruthy()
     expect(screen.getByText(/parcela 2 de 4/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Compras de novembro' })).toBeTruthy()
-    expect(screen.getByText(/ainda vão chegar/)).toBeTruthy()
-    expect(screen.getByText(/passa da fatura/)).toBeTruthy()
+    expect(screen.queryByText(/ainda vão chegar/)).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Gastos por categoria' })).toBeNull()
+    // Volta para o cartão, no mesmo mês.
+    expect(screen.getByRole('link', { name: /Voltar ao cartão/ }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+  })
+  it('o resumo mostra só as 5 maiores categorias e um link para ver todas', () => {
+    const grupos = ['Groceries', 'Pharmacy', 'Restaurants', 'Transport', 'Shopping', 'Travel', 'Education']
+    const muitas = grupos.map((categoria, i) => compra({ descricao: `COMPRA ${i}`, valor: 100 + i, categoria }))
+    render(<PainelCartao painel={montarPainelCartao(muitas, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    const analise = within(screen.getByRole('region', { name: 'Gastos por categoria' }))
+    const total = montarPainelCartao(muitas, '2026-11', null).grupos.length
+    if (total > 5) {
+      expect(analise.getAllByRole('link')).toHaveLength(6)
+      expect(analise.getByRole('link', { name: `Ver todas as ${total} categorias` }).getAttribute('href')).toBe('/contas/cartao/compras?mes=2026-11')
+    } else {
+      expect(analise.queryByRole('link', { name: /Ver todas as/ })).toBeNull()
+    }
   })
   it('o hambúrguer abre as categorias do mês com total, e cada uma filtra as compras', async () => {
-    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    render(<PainelCartao tela="compras" painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Categorias' }))
     const menu = within(screen.getByRole('dialog', { name: 'Categorias do mês' }))
     const saude = menu.getByRole('link', { name: /^Saúde/ })
-    expect(saude.getAttribute('href')).toBe('/contas/cartao?mes=2026-11&grupo=Sa%C3%BAde')
+    expect(saude.getAttribute('href')).toBe('/contas/cartao/compras?mes=2026-11&grupo=Sa%C3%BAde')
     expect(saude.textContent).toMatch(/300,00/)
-    expect(menu.getByRole('link', { name: 'Todas as compras' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+    expect(menu.getByRole('link', { name: 'Todas as compras' }).getAttribute('href')).toBe('/contas/cartao/compras?mes=2026-11')
     // Linhas grandes o bastante para o dedo.
     expect(saude.className).toContain('min-h-12')
     await userEvent.click(saude)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
   it('com uma categoria ativa, mostra só ela e um jeito de voltar', () => {
-    render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', 'Saúde')} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo="Saúde" />)
+    render(<PainelCartao tela="compras" painel={montarPainelCartao(dados, '2026-11', 'Saúde')} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo="Saúde" />)
     expect(screen.getByText('Só em')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ver todas' }).getAttribute('href')).toBe('/contas/cartao?mes=2026-11')
+    expect(screen.getByRole('link', { name: 'Ver todas' }).getAttribute('href')).toBe('/contas/cartao/compras?mes=2026-11')
     expect(screen.queryByText('SUPER 1', { selector: 'span.block' })).toBeNull()
     expect(screen.getByText('FARMA 2/4', { selector: 'span.block' })).toBeTruthy()
   })
   it('mostra a observação da compra', () => {
-    render(<PainelCartao painel={montarPainelCartao([compra({ descricao: 'LOJA X', nota: 'presente da Giselle' })], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    render(<PainelCartao tela="compras" painel={montarPainelCartao([compra({ descricao: 'LOJA X', nota: 'presente da Giselle' })], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.getByText('presente da Giselle')).toBeTruthy()
   })
   it('sem compras, explica', () => {
-    render(<PainelCartao painel={montarPainelCartao([], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    render(<PainelCartao tela="compras" painel={montarPainelCartao([], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.getByText(/Nenhuma compra no cartão/)).toBeTruthy()
   })
   it('com a fatura do mês, o topo mostra o total do app e a lista vira "Compras da fatura"', () => {
@@ -65,7 +92,7 @@ describe('PainelCartao', () => {
     expect(screen.getByRole('heading', { name: /Detalhes do cartão/ })).toBeTruthy()
     expect(screen.getByText('Fatura de novembro')).toBeTruthy()
     expect(screen.getByRole('img', { name: '62% do limite usado' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Compras da fatura de novembro' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Ver as compras da fatura de novembro/ })).toBeTruthy()
     expect(screen.getAllByText(/3\.402,86/).length).toBeGreaterThan(0)
   })
   it('fatura que fechou sem total do app: mostra o card para confirmar, antes do cartão', () => {
@@ -104,9 +131,9 @@ describe('PainelCartao', () => {
     }
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} fatura={fatura} faturas={[{ mes: '2026-11', valor: 3402.86, status: 'aberta' }]} />)
     const atalhos = within(screen.getByRole('navigation', { name: 'Atalhos do cartão' }))
-    expect(atalhos.getByRole('link', { name: 'Compras' }).getAttribute('href')).toBe('#compras')
+    expect(atalhos.getByRole('link', { name: 'Compras' }).getAttribute('href')).toBe('/contas/cartao/c1/compras?mes=2026-11')
     expect(atalhos.getByRole('button', { name: 'Faturas' })).toBeTruthy()
-    expect(document.getElementById('compras')).toBeTruthy()
+    expect(document.getElementById('compras')).toBeNull()
     // A faixa de faturas saiu da tela: as faturas abrem numa folha pelo atalho.
     expect(document.getElementById('faturas')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Faturas' })).toBeNull()
@@ -136,7 +163,7 @@ describe('PainelCartao', () => {
 describe('PainelCartao: compra em dólar estimada', () => {
   it('mostra "≈" no valor e o original em dólar', () => {
     const t = compra({ descricao: 'Loja Dólar', valor: 119, estimativa: { moeda: 'USD', original: 20, cotacao: 5.95 } })
-    render(<PainelCartao painel={montarPainelCartao([t], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
+    render(<PainelCartao tela="compras" painel={montarPainelCartao([t], '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)
     expect(screen.getByText(/US\$ 20,00, valor estimado/)).toBeTruthy()
     expect(screen.getByText(/^≈\s*R\$\s*119,00/)).toBeTruthy()
   })
@@ -149,8 +176,8 @@ describe('PainelCartao: dias recolhíveis', () => {
     compra({ descricao: 'LOJA VELHA', valor: 40, data: '2026-11-10T15:00:00Z' }),
   ]
   const abrir = (grupo: string | null = null) => {
-    const { container } = render(<PainelCartao painel={montarPainelCartao(doisDias, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={grupo} />)
-    return Array.from(container.querySelectorAll('section#compras details')) as HTMLDetailsElement[]
+    const { container } = render(<PainelCartao tela="compras" painel={montarPainelCartao(doisDias, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={grupo} />)
+    return Array.from(container.querySelectorAll('section#compras details.group')) as HTMLDetailsElement[]
   }
 
   it('cada dia é um bloco; só o mais recente começa aberto', () => {
@@ -184,7 +211,7 @@ describe('PainelCartao: dias recolhíveis', () => {
     const analise = within(screen.getByRole('region', { name: 'Gastos por categoria' }))
     const links = analise.getAllByRole('link')
     expect(links.length).toBeGreaterThan(0)
-    expect(links[0].getAttribute('href')).toMatch(/^\/contas\/cartao\?mes=2026-11&grupo=.+#compras$/)
+    expect(links[0].getAttribute('href')).toMatch(/^\/contas\/cartao\/compras\?mes=2026-11&grupo=.+$/)
   })
   it('o mês fica numa linha própria abaixo da barra; a barra mostra o título', () => {
     render(<PainelCartao painel={montarPainelCartao(dados, '2026-11', null)} cartoes={[cartao]} mes="2026-11" mesAtual="2026-11" grupo={null} />)

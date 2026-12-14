@@ -20,8 +20,8 @@ import { listarOpcoesVeiculo } from '@/services/veiculo-gastos-repo'
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// A tela de UM cartão: fatura do mês (mês do vencimento), faixa de faturas, conferência e compras.
-export async function ContasDoCartao({ id, searchParams }: { id: string; searchParams: PedidoContas }) {
+// A tela de UM cartão: fatura do mês (mês do vencimento), faixa de faturas, conferência e resumo dos gastos. Com `tela="compras"`, a tela própria das compras da fatura.
+export async function ContasDoCartao({ id, searchParams, tela = 'resumo' }: { id: string; searchParams: PedidoContas; tela?: 'resumo' | 'compras' }) {
   const usuario = await obterUsuarioAtual()
   if (!usuario) redirect('/entrar')
   if (!ID.test(id)) notFound()
@@ -91,6 +91,7 @@ export async function ContasDoCartao({ id, searchParams }: { id: string; searchP
 
   return (
     <PainelCartao
+      tela={tela}
       pagamentos={pagamentos}
       projetos={projetos}
       veiculos={veiculos}
