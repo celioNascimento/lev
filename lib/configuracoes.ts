@@ -1,6 +1,8 @@
 // As telas de Configurações: a lista da página inicial e os caminhos, num só lugar (o menu ☰ usa os mesmos caminhos).
 // Só dados, sem React.
+import { ROTA_CONFIG_DO_MUSE } from './muse/rotas'
 import { conexaoBancariaLigada } from './recursos'
+import type { TomLista } from './lista-padrao'
 
 export const ROTAS_CONFIG = {
   inicio: '/contas/configuracoes',
@@ -18,7 +20,7 @@ export const ROTAS_CONFIG = {
   trocarSenha: '/seguranca/senha',
   outroAparelho: '/seguranca/configurar',
   aparelhosDoWidget: '/seguranca/widget',
-  muse: '/seguranca/muse',
+  muse: ROTA_CONFIG_DO_MUSE,
   familia: '/familia',
   privacidade: '/privacidade',
   termos: '/termos',
@@ -47,7 +49,8 @@ export type IconeConfig =
   | 'senha'
   | 'familia'
 
-export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig }
+// `valor`, `tom` e `ponto` aparecem à direita da linha (ex.: o número de pedidos do Muse esperando).
+export type ItemConfig = { rotulo: string; descricao: string; href: string; icone: IconeConfig; valor?: string; tom?: TomLista; ponto?: boolean }
 export type SecaoConfig = { titulo: string; itens: ItemConfig[] }
 
 const ITEM_FAMILIA: ItemConfig = {
@@ -58,8 +61,13 @@ const ITEM_FAMILIA: ItemConfig = {
 }
 
 // A lista das Configurações. "Gerir a família" só entra para quem pode gerir (adulto com permissão, chave ligada): quem decide é a tela.
-export function secoesConfig({ gerirFamilia = false }: { gerirFamilia?: boolean } = {}): SecaoConfig[] {
-  return SECOES_CONFIG.map((secao) => (gerirFamilia && secao.titulo === 'Perfil e segurança' ? { ...secao, itens: [...secao.itens, ITEM_FAMILIA] } : secao))
+// `pedidosDoMuse` (quantos pedidos esperam decisão) põe o número e o ponto de atenção na linha do Muse; zero não mostra nada.
+export function secoesConfig({ gerirFamilia = false, pedidosDoMuse = 0 }: { gerirFamilia?: boolean; pedidosDoMuse?: number } = {}): SecaoConfig[] {
+  return SECOES_CONFIG.map((secao) => {
+    if (secao.titulo !== 'Perfil e segurança') return secao
+    const itens = secao.itens.map((i) => (i.href === ROTAS_CONFIG.muse && pedidosDoMuse > 0 ? { ...i, valor: String(pedidosDoMuse), tom: 'atencao' as const, ponto: true } : i))
+    return { ...secao, itens: gerirFamilia ? [...itens, ITEM_FAMILIA] : itens }
+  })
 }
 
 export const SECOES_CONFIG: SecaoConfig[] = [

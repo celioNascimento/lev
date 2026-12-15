@@ -59,4 +59,15 @@ describe('PainelConfiguracoes (lista)', () => {
     expect(new Set(hrefs).size).toBe(hrefs.length)
     for (const h of hrefs) expect(Object.values(ROTAS_CONFIG)).toContain(h)
   })
+  it('a linha do Muse mostra o número de pedidos esperando e continua levando às chaves', () => {
+    render(<PainelConfiguracoes pedidosDoMuse={3} />)
+    const linha = screen.getByRole('link', { name: /^Muse \(agente da Meta\)/ })
+    expect(linha.getAttribute('href')).toBe('/seguranca/muse')
+    expect(within(linha).getByText('3')).toBeTruthy()
+  })
+  it('sem pedidos, a linha do Muse fica sem número', () => {
+    render(<PainelConfiguracoes pedidosDoMuse={0} />)
+    const linha = screen.getByRole('link', { name: /^Muse \(agente da Meta\)/ })
+    expect(within(linha).queryByText('0')).toBeNull()
+  })
 })

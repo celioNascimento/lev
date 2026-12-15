@@ -95,4 +95,35 @@ describe('MenuLev (☰)', () => {
     render(<MenuLev contarAparelhos={contar} />)
     expect(contar).not.toHaveBeenCalled()
   })
+
+  it('com pedido do Muse esperando, aparece a linha "Pedidos do Muse" com o número e o ponto', async () => {
+    render(<MenuLev contarPedidos={async () => 2} />)
+    abrir()
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    const linha = await menu.findByRole('link', { name: /^Pedidos do Muse/ })
+    expect(linha.getAttribute('href')).toBe('/pedidos-do-muse')
+    expect(within(linha).getByText('2')).toBeTruthy()
+    expect(within(linha).getByText('Pede atenção')).toBeTruthy()
+  })
+
+  it('sem pedido, ou sem conseguir saber, a linha "Pedidos do Muse" não aparece', async () => {
+    const zero = vi.fn(async () => 0)
+    const { unmount } = render(<MenuLev contarPedidos={zero} />)
+    abrir()
+    await waitFor(() => expect(zero).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: /Pedidos do Muse/ })).toBeNull()
+    unmount()
+
+    const incerto = vi.fn(async () => null)
+    render(<MenuLev contarPedidos={incerto} />)
+    abrir()
+    await waitFor(() => expect(incerto).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: /Pedidos do Muse/ })).toBeNull()
+  })
+
+  it('só confere os pedidos do Muse quando o menu abre', () => {
+    const contar = vi.fn(async () => 1)
+    render(<MenuLev contarPedidos={contar} />)
+    expect(contar).not.toHaveBeenCalled()
+  })
 })

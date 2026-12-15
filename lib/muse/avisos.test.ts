@@ -48,3 +48,9 @@ describe('avisoDaLeituraDoMuse', () => {
     expect(avisoDaLeituraDoMuse(1).corpo).toBe('O Muse enviou uma análise: 1 ponto')
   })
 })
+
+describe('onde o aviso do Muse abre', () => {
+  it('abre a tela de aceite, não a de configuração', () => {
+    expect(URL_PEDIDOS_DO_MUSE).toBe('/pedidos-do-muse')
+  })
+})

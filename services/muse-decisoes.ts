@@ -67,6 +67,15 @@ export async function limparPedidosAntigos(repo: DecisoesRepo, userId: string, a
   await repo.apagarAntigos(userId, antesDe).catch(() => {})
 }
 
+// Quantos pedidos esperam decisão (para o número no ☰ e em Configurações). Falha de leitura = zero: nunca derruba a tela.
+export async function contarPedidosPendentes(repo: DecisoesRepo, userId: string, agora: Date): Promise<number> {
+  try {
+    return (await repo.pendentes(userId, agora)).length
+  } catch {
+    return 0
+  }
+}
+
 // Os pedidos pendentes já com o texto da tela. Para pedido de excluir, lê o compromisso (falha de leitura vira "não existe").
 export async function pedidosPendentesDoDono(repo: DecisoesRepo, userId: string, agora: Date, gastos?: GastosProximosRepo): Promise<PedidoNaTela[]> {
   const pedidos = await repo.pendentes(userId, agora)

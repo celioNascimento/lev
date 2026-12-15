@@ -218,9 +218,9 @@ describe('itensDePedidosDoMuse', () => {
   it('cada pedido vira um item urgente (pede resposta agora) que leva à tela do Muse', () => {
     const itens = itensDePedidosDoMuse({ hoje: HOJE, pedidos: [{ id: 'a', acao: 'criar', titulo: 'Dentista', validade: 'Vence em 5 h' }, { id: 'b', acao: 'excluir', titulo: 'Reunião', validade: 'Vence em 2 h' }, { id: 'c', acao: 'conta', titulo: 'Ingresso cinema', validade: 'Vence em 9 h' }] })
     expect(itens).toEqual([
-      expect.objectContaining({ id: 'muse:a', fonte: 'muse', titulo: 'Muse propõe: Dentista', detalhe: 'Confirmar ou recusar · Vence em 5 h', dia: HOJE, dependeDela: true, agora: true, href: '/seguranca/muse' }),
+      expect.objectContaining({ id: 'muse:a', fonte: 'muse', titulo: 'Muse propõe: Dentista', detalhe: 'Confirmar ou recusar · Vence em 5 h', dia: HOJE, dependeDela: true, agora: true, href: '/pedidos-do-muse' }),
       expect.objectContaining({ id: 'muse:b', fonte: 'muse', titulo: 'Muse quer excluir: Reunião' }),
-      expect.objectContaining({ id: 'muse:c', fonte: 'muse', titulo: 'Muse propõe uma conta: Ingresso cinema', detalhe: 'Confirmar ou recusar · Vence em 9 h', href: '/seguranca/muse' }),
+      expect.objectContaining({ id: 'muse:c', fonte: 'muse', titulo: 'Muse propõe uma conta: Ingresso cinema', detalhe: 'Confirmar ou recusar · Vence em 9 h', href: '/pedidos-do-muse' }),
     ])
   })
   it('sem pedidos, nenhum item', () => {

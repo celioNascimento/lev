@@ -6,17 +6,20 @@ import { CartaoDaLista, LinhaBotao } from '@/components/ListaDeCards'
 import { LinhaTema } from '@/components/LinhaTema'
 import { useAlternar } from '@/hooks/useAlternar'
 import { useFaltaSegundoAparelho } from '@/hooks/useFaltaSegundoAparelho'
-import { MENU_LEV, ROTA_OUTRO_APARELHO } from '@/lib/menu-lev'
+import { usePedidosNoMenu } from '@/hooks/usePedidosNoMenu'
+import { MENU_LEV, ROTA_OUTRO_APARELHO, type SecaoMenu } from '@/lib/menu-lev'
+import { ROTA_PEDIDOS_DO_MUSE } from '@/lib/muse/rotas'
 import { sair } from '@/services/autenticacao'
 
 // O ☰ do canto esquerdo: o menu do Levia no modelo de lista (ferramentas, ajustes), o tema (linha com o valor à direita) e o Sair (card à parte, em vermelho).
 // Quando só há um aparelho cadastrado, o aviso para cadastrar o segundo aparece na própria linha "Cadastrar outro aparelho" (com o ponto de atenção), sem repetir o link.
-export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<number | null> } = {}) {
+export function MenuLev({ contarAparelhos, contarPedidos }: { contarAparelhos?: () => Promise<number | null>; contarPedidos?: () => Promise<number | null> } = {}) {
   const { aberto, abrir, fechar } = useAlternar()
   const faltaSegundoAparelho = useFaltaSegundoAparelho(aberto, contarAparelhos)
+  const pedidosDoMuse = usePedidosNoMenu(aberto, contarPedidos)
 
   // A linha "Cadastrar outro aparelho" ganha o aviso e o ponto enquanto falta o segundo aparelho.
-  const secoes = faltaSegundoAparelho
+  const comAviso: SecaoMenu[] = faltaSegundoAparelho
     ? MENU_LEV.map((s) => ({
         ...s,
         itens: s.itens.map((i) =>
@@ -24,6 +27,11 @@ export function MenuLev({ contarAparelhos }: { contarAparelhos?: () => Promise<n
         ),
       }))
     : MENU_LEV
+  // "Pedidos do Muse" só aparece enquanto há pedido esperando (com o número e o ponto de atenção), no fim da primeira lista.
+  const secoes: SecaoMenu[] =
+    pedidosDoMuse > 0
+      ? comAviso.map((s, i) => (i === 0 ? { ...s, itens: [...s.itens, { rotulo: 'Pedidos do Muse', href: ROTA_PEDIDOS_DO_MUSE, icone: 'avisos', valor: String(pedidosDoMuse), tom: 'atencao', ponto: true }] } : s))
+      : comAviso
 
   async function aoSair() {
     await sair()
