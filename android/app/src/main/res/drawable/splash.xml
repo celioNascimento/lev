@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tela de abertura: fundo branco e a logo do Levia no centro. -->
+<!-- Tela de abertura (modo claro): fundo branco e a logo do Levia no centro. No modo escuro vale drawable-night/splash.xml. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <color android:color="#FFFFFF" />

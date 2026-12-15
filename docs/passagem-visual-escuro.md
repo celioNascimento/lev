@@ -70,6 +70,13 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - `QuadroAgenda.tsx`: botões Vou/Talvez/Não vou em `min-h-10 text-sm` (eram `min-h-11 text-base`) e `mt-2`; contagem como `<summary>` de uma linha (`min-h-10`, `mt-1`); `CustoDoCompromisso.tsx`: sem `mt-3`, link `min-h-10`. Editar e Apagar seguem `min-h-11` (área de toque).
 - Só espaçamento; nenhuma regra mudou. Testes: 449 arquivos/4417 passando.
 
+## Etapa 9: tela de abertura do app Android no modo escuro (PR `feat/splash-escuro`, 15/12)
+- Pedido do Célio: a tela de abertura (fundo branco fixo com a logo) também precisa de tema escuro. Decisões dele: **segue o modo escuro do celular** (a abertura roda antes do site e não lê a escolha Claro/Escuro do app; quem usa "Claro" com o celular escuro vê a abertura escura), fundo **#0e0e13** (o `--tema-fundo` do tema escuro, sem salto de cor quando o site aparece) e **a mesma logo** (testada sobre o fundo escuro: dourado e azul destacam, só o marinho da base das letras fica um pouco apagado).
+- Recursos Android novos: `android/app/src/main/res/drawable-night/splash.xml` (Android anterior ao 12) e `values-night/styles.xml` com `AppTheme.NoActionBarLaunch` (Android 12+, `windowSplashScreenBackground`). A abertura clara não mudou.
+- Cuidado: comentário XML não pode ter `--` (derruba o build do Android).
+- Teste: `tests/splash-escuro.test.ts` (fundo escuro = `--tema-fundo` do site, claro segue branco, sem `--` em comentário). Sem migration.
+- Conferir no celular: abrir o app com o celular em modo escuro e em modo claro (Android 12+ e, se houver, um aparelho mais antigo).
+
 ## Próxima conversa: eliminar redundâncias e dar telas próprias (14/12, ainda sem código)
 - Pedido do Célio: tirar informação repetida (ex.: na aba Cartão, "Gastos por categoria" e "Compras do mês" mostram o mesmo gasto) e levar conteúdo longo para telas próprias (ex.: compras do cartão).
 - Regra proposta (a aprovar): cada aba vira um resumo curto (número principal, até 3 itens e "Ver tudo"); listas longas (compras do cartão, extrato, parcelas futuras, "Para revisar") ganham tela própria. Rotas já existentes: `/contas/categoria`, `/contas/extrato`, `/contas/cartao/[id]`.
