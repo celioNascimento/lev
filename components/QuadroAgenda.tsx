@@ -2,9 +2,10 @@
 
 import { CustoDoCompromisso } from '@/components/CustoDoCompromisso'
 import { ACOES_AGENDA, useAgenda, type AcoesAgenda } from '@/hooks/useAgenda'
+import { useAgoraDoQuadro } from '@/hooks/useAgoraDoQuadro'
 import { formatarDia } from '@/lib/financas/formatar'
 import {
-  convidaveis, nomeDoMembro, podeCriarCompromisso, podeEditarCompromisso, REPETICOES, resumirRespostas, RESPOSTAS, rotuloDaHora, somarDias,
+  convidaveis, nomeDoMembro, podeCriarCompromisso, podeEditarCompromisso, REPETICOES, resumirRespostas, RESPOSTAS, rotuloDaHora, semOsQueJaPassaram, somarDias,
   type Convite, type DiaDaAgenda, type Membro, type Ocorrencia,
 } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
@@ -13,6 +14,8 @@ import { chaveDoImpacto, podeVerCusto, type Custo, type ImpactoDoCusto } from '@
 // `custos`, `impactos` e `categorias` só chegam para adulto (o custo é dinheiro da casa); sem eles o cartão não mostra nada de custo.
 type Props = {
   dias: DiaDaAgenda[]; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; hoje: string; acoes?: AcoesAgenda
+  // Hora de agora ("HH:MM", São Paulo) quando o servidor desenhou a tela. Com ela, a agenda tira sozinha o que já terminou; sem ela, mostra tudo do dia.
+  agora?: string
   custos?: Custo[]; impactos?: Record<string, ImpactoDoCusto>; categorias?: string[]
 }
 type DadosDeCusto = { custos: Custo[]; impactos: Record<string, ImpactoDoCusto>; categorias: string[] }
@@ -27,8 +30,11 @@ function tituloDoDia(dia: string, hoje: string): string {
 }
 
 // A agenda da família: o que vem pela frente, dia a dia, com os convites. Só adulto cria, edita e apaga; todo convidado responde (menos o tablet, que só lê).
-export function QuadroAgenda({ dias, convites, membros, eu, papel, hoje, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [] }: Props) {
-  const a = useAgenda(acoes, hoje)
+export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: hojeDoServidor, agora: agoraDoServidor, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [] }: Props) {
+  const a = useAgenda(acoes, hojeDoServidor)
+  const relogio = useAgoraDoQuadro(agoraDoServidor ? { hoje: hojeDoServidor, agora: agoraDoServidor } : null)
+  const hoje = relogio?.hoje ?? hojeDoServidor
+  const dias = relogio ? semOsQueJaPassaram(todos, relogio.hoje, relogio.agora) : todos
   const dadosDeCusto: DadosDeCusto | null = podeVerCusto(papel) ? { custos, impactos, categorias } : null
   const pode = podeCriarCompromisso(papel)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparPorDia, convidaveis, diasDoCompromisso, diferencaDeConvites, mudouDiaOuHora, ocorrenciasEntre, podeCriarCompromisso, podeEditarCompromisso, resumirRespostas, rotuloDaHora, validarNovoCompromisso, type Compromisso } from './agenda'
+import { agruparPorDia, convidaveis, diasDoCompromisso, diferencaDeConvites, horaDoFim, jaPassou, mudouDiaOuHora, ocorrenciasEntre, podeCriarCompromisso, podeEditarCompromisso, resumirRespostas, rotuloDaHora, semOsQueJaPassaram, validarNovoCompromisso, type Compromisso } from './agenda'
 
 const comp = (o: Partial<Compromisso> = {}): Compromisso => ({ id: '1', titulo: 'Jantar', dia: '2026-12-08', horaInicio: null, horaFim: null, local: null, repete: 'nao', repeteAte: null, soAdultos: false, paraTodos: true, criadoPor: 'u', ...o })
 
@@ -117,5 +117,56 @@ describe('edição de compromisso', () => {
     expect(podeEditarCompromisso('adulto')).toBe(true)
     expect(podeEditarCompromisso('filho')).toBe(false)
     expect(podeEditarCompromisso('quadro')).toBe(false)
+  })
+})
+
+describe('o que já passou', () => {
+  const HOJE = '2026-12-14'
+  const oc = (o: Partial<Compromisso>, dia = HOJE) => ({ dia, compromisso: comp({ dia, ...o }) })
+
+  it('horaDoFim: usa o término; sem término, início + 1h; dia todo não tem fim', () => {
+    expect(horaDoFim({ horaInicio: '19:00', horaFim: '20:30' })).toBe('20:30')
+    expect(horaDoFim({ horaInicio: '19:00', horaFim: null })).toBe('20:00')
+    expect(horaDoFim({ horaInicio: '08:05', horaFim: null })).toBe('09:05')
+    expect(horaDoFim({ horaInicio: null, horaFim: null })).toBeNull()
+  })
+
+  it('horaDoFim: início perto da meia-noite termina às 23:59 (não passa para o dia seguinte)', () => {
+    expect(horaDoFim({ horaInicio: '23:30', horaFim: null })).toBe('23:59')
+  })
+
+  it('jaPassou: dia anterior passou; dia futuro não', () => {
+    expect(jaPassou(oc({ horaInicio: '10:00' }, '2026-12-13'), HOJE, '00:01')).toBe(true)
+    expect(jaPassou(oc({ horaInicio: '10:00' }, '2026-12-15'), HOJE, '23:59')).toBe(false)
+  })
+
+  it('jaPassou: hoje com término some depois do término; no minuto exato ainda vale', () => {
+    const o = oc({ horaInicio: '18:00', horaFim: '19:00' })
+    expect(jaPassou(o, HOJE, '18:30')).toBe(false)
+    expect(jaPassou(o, HOJE, '19:00')).toBe(false)
+    expect(jaPassou(o, HOJE, '19:01')).toBe(true)
+  })
+
+  it('jaPassou: hoje sem término vale 1h depois do início', () => {
+    const o = oc({ horaInicio: '08:00' })
+    expect(jaPassou(o, HOJE, '09:00')).toBe(false)
+    expect(jaPassou(o, HOJE, '09:01')).toBe(true)
+  })
+
+  it('jaPassou: o dia todo fica até o fim do dia', () => {
+    expect(jaPassou(oc({}), HOJE, '23:59')).toBe(false)
+  })
+
+  it('jaPassou: vale por ocorrência, então a repetição de hoje some e a de amanhã continua', () => {
+    const c = comp({ id: 'r', dia: '2026-12-07', repete: 'semanal', horaInicio: '07:00', horaFim: '08:00' })
+    const dias = agruparPorDia(ocorrenciasEntre([c], HOJE, '2026-12-21'))
+    expect(semOsQueJaPassaram(dias, HOJE, '12:00').map((d) => d.dia)).toEqual(['2026-12-21'])
+    expect(semOsQueJaPassaram(dias, HOJE, '07:30').map((d) => d.dia)).toEqual([HOJE, '2026-12-21'])
+  })
+
+  it('semOsQueJaPassaram: tira o item que passou e mantém o outro do mesmo dia; dia vazio sai', () => {
+    const dias = agruparPorDia(ocorrenciasEntre([comp({ id: 'a', dia: HOJE, horaInicio: '08:00', horaFim: '09:00' }), comp({ id: 'b', dia: HOJE, horaInicio: '20:00' }), comp({ id: 'c', dia: '2026-12-15', horaInicio: '07:00' })], HOJE, '2026-12-20'))
+    expect(semOsQueJaPassaram(dias, HOJE, '21:30').map((d) => [d.dia, d.itens.map((i) => i.compromisso.id)])).toEqual([['2026-12-15', ['c']]])
+    expect(semOsQueJaPassaram(dias, HOJE, '10:00').map((d) => [d.dia, d.itens.map((i) => i.compromisso.id)])).toEqual([[HOJE, ['b']], ['2026-12-15', ['c']]])
   })
 })

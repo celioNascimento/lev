@@ -149,6 +149,37 @@ export function agruparPorDia(ocorrencias: Ocorrencia[]): DiaDaAgenda[] {
   return dias
 }
 
+// ---- o que já passou ----
+
+// Compromisso com hora de início e sem hora de término vale por 1 hora (decidido pelo Célio em 14/12).
+export const DURACAO_PADRAO_EM_MINUTOS = 60
+const ULTIMO_MINUTO_DO_DIA = 23 * 60 + 59
+
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
+
+// A hora ("HH:MM") em que o compromisso termina no dia dele: a hora de término; sem ela, o início + 1h (no máximo 23:59, pois o dia seguinte já corta).
+// Nulo = sem hora de início ("o dia todo"): vale até o fim do dia.
+export function horaDoFim(c: Pick<Compromisso, 'horaInicio' | 'horaFim'>): string | null {
+  if (c.horaFim) return c.horaFim
+  if (!c.horaInicio) return null
+  const fim = Math.min(emMinutos(c.horaInicio) + DURACAO_PADRAO_EM_MINUTOS, ULTIMO_MINUTO_DO_DIA)
+  return `${String(Math.floor(fim / 60)).padStart(2, '0')}:${String(fim % 60).padStart(2, '0')}`
+}
+
+// A ocorrência já terminou? `hoje` é AAAA-MM-DD e `agora` é HH:MM, os dois no fuso de São Paulo. No minuto exato do término ainda vale.
+export function jaPassou(o: Pick<Ocorrencia, 'dia' | 'compromisso'>, hoje: string, agora: string): boolean {
+  if (o.dia !== hoje) return o.dia < hoje
+  const fim = horaDoFim(o.compromisso)
+  return fim !== null && fim < agora
+}
+
+// A agenda sem o que já passou; dia que ficou vazio sai junto.
+export function semOsQueJaPassaram(dias: readonly DiaDaAgenda[], hoje: string, agora: string): DiaDaAgenda[] {
+  return dias
+    .map((d) => ({ dia: d.dia, itens: d.itens.filter((o) => !jaPassou(o, hoje, agora)) }))
+    .filter((d) => d.itens.length > 0)
+}
+
 // "19:30" ou "19:30 às 21:00"; sem hora, "O dia todo".
 export function rotuloDaHora(c: Pick<Compromisso, 'horaInicio' | 'horaFim'>): string {
   if (!c.horaInicio) return 'O dia todo'

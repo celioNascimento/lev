@@ -7,6 +7,7 @@ import { unstable_rethrow } from 'next/navigation'
 import type { Espaco } from '@/lib/espaco/espaco'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { DIAS_DA_SEMANA, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
+import { horaDeAgora } from '@/lib/home/modulos'
 import { itensDeAgenda, itensDeAniversarios, itensDeConciliacao, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
@@ -37,7 +38,7 @@ export type ClientesDaHome = {
 }
 
 // `incluirMuse`: só a tela inicial do site pede os pedidos do Muse. O widget Android não mostra pedidos do Muse (decisão de 12/12).
-export type EntradaDaHome = { clientes: ClientesDaHome; usuarioId: string; espaco: Espaco; hoje: string; incluirMuse?: boolean }
+export type EntradaDaHome = { clientes: ClientesDaHome; usuarioId: string; espaco: Espaco; hoje: string; incluirMuse?: boolean; agora?: string }
 
 // `fora`: as fontes que a pessoa tirou da faixa de urgência (os itens delas vão para "Próximos dias").
 export type ItensDaHome = { itens: ItemAtencao[]; hoje: string; fora: FonteAtencao[]; papel: PapelQuadro }
@@ -103,7 +104,7 @@ async function dosVeiculos(db: SupabaseClient, espaco: Espaco, hoje: string): Pr
 }
 
 // O Quadro é só da casa de família e vale em qualquer espaço (não usa o seletor Tudo/Meu/Família).
-async function doQuadro(db: SupabaseClient, eu: string, hoje: string): Promise<ItemAtencao[]> {
+async function doQuadro(db: SupabaseClient, eu: string, hoje: string, agora: string): Promise<ItemAtencao[]> {
   const contexto = await contextoDoQuadro(db)
   if (!contexto) return []
   const { casaId, papel } = contexto
@@ -118,7 +119,7 @@ async function doQuadro(db: SupabaseClient, eu: string, hoje: string): Promise<I
   const abertos = pedidos.filter((p) => p.situacao === 'aberto' || p.situacao === 'conversar')
   const { vistos, respostas } = abertos.length > 0 ? await tentarVazio(() => listarVistosERespostas(db, casaId, abertos.map((p) => p.id)), { vistos: [], respostas: [] }) : { vistos: [], respostas: [] }
   return [
-    ...itensDeAgenda({ ...agenda, eu, hoje }),
+    ...itensDeAgenda({ ...agenda, eu, hoje, agora }),
     ...itensDeLembretes({ lembretes, papel, eu, hoje }),
     ...itensDeTarefas({ tarefas, membros, papel, eu, hoje }),
     ...itensDePedidos({ pedidos, vistos, respostas, membros, papel, eu, hoje }),
@@ -140,7 +141,7 @@ async function dosPedidosDoMuse(admin: SupabaseClient, eu: string, hoje: string)
 }
 
 // Junta as fontes. Finanças e veículos são só de adultos; filho e tablet veem apenas o que é do Quadro.
-export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, incluirMuse = false }: EntradaDaHome): Promise<ItensDaHome> {
+export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, incluirMuse = false, agora = horaDeAgora() }: EntradaDaHome): Promise<ItensDaHome> {
   const { db, dbSemFiltro, admin } = clientes
   const papel: PapelQuadro = (await papelDaPessoa(db, usuarioId)) ?? 'adulto'
   const adulto = papel === 'adulto'
@@ -150,7 +151,7 @@ export async function lerItensDaHome({ clientes, usuarioId, espaco, hoje, inclui
     adulto ? tentar('contas a pagar', () => dasContas(db, hoje)) : [],
     adulto ? tentar('faturas', () => dasFaturas(db, hoje)) : [],
     adulto ? tentar('veículos', () => dosVeiculos(db, espaco, hoje)) : [],
-    tentar('quadro', () => doQuadro(dbSemFiltro, usuarioId, hoje)),
+    tentar('quadro', () => doQuadro(dbSemFiltro, usuarioId, hoje, agora)),
     tentar('aniversários', () => dosAniversarios(dbSemFiltro, admin, usuarioId, hoje)),
     adulto && incluirMuse ? tentar('pedidos do Muse', () => dosPedidosDoMuse(admin, usuarioId, hoje)) : [],
     adulto ? tentar('lançamentos repetidos', () => dosPares(db, admin, hoje)) : [],

@@ -60,6 +60,22 @@ describe('itensDeAgenda', () => {
     expect(itens[1]).toMatchObject({ detalhe: 'Convite sem resposta', dependeDela: true, agora: true })
   })
 
+  it('com `agora`, o compromisso de hoje que já terminou não entra, nem se o convite está sem resposta', () => {
+    const entrada = {
+      compromissos: [comp({ id: 'cedo', dia: HOJE, horaInicio: '08:00', horaFim: '09:00' }), comp({ id: 'noite', dia: HOJE, horaInicio: '20:00' }), comp({ id: 'diaTodo', dia: HOJE })],
+      convites: [{ compromissoId: 'cedo', userId: EU, resposta: null, recado: null }],
+      eu: EU,
+      hoje: HOJE,
+    }
+    expect(itensDeAgenda({ ...entrada, agora: '10:00' }).map((i) => i.titulo)).toEqual(['diaTodo', 'noite'])
+    expect(itensDeAgenda({ ...entrada, agora: '21:30' }).map((i) => i.titulo)).toEqual(['diaTodo'])
+  })
+
+  it('sem `agora`, mostra tudo de hoje (como antes)', () => {
+    const itens = itensDeAgenda({ compromissos: [comp({ id: 'cedo', dia: HOJE, horaInicio: '08:00', horaFim: '09:00' })], convites: [], eu: EU, hoje: HOJE })
+    expect(itens.map((i) => i.titulo)).toEqual(['cedo'])
+  })
+
   it('o convite sem resposta de outra pessoa não depende de mim', () => {
     const [i] = itensDeAgenda({ compromissos: [comp({ id: 'x', dia: HOJE })], convites: [{ compromissoId: 'x', userId: 'outro', resposta: null, recado: null }], eu: EU, hoje: HOJE })
     expect(i.dependeDela).toBe(false)

@@ -5,7 +5,7 @@ import { atrasadasAntes, ocorrenciasDoMes, rotuloDaSituacao, type ContaAPagar, t
 import type { FaturaPendente } from '@/lib/financas/confirmar-fatura'
 import { anosNaProxima, aniversariosParaAvisar, avisoDoAniversario, proximaOcorrencia, diasAte, type AniversarioDeMembro, type DataDaFamilia } from '@/lib/familia/datas'
 import { deslocarMes } from '@/lib/financas/periodo'
-import { nomeDoMembro, ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro } from '@/lib/quadro/agenda'
+import { jaPassou, nomeDoMembro, ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import type { Lembrete } from '@/lib/quadro/lembretes'
 import { abertoOuConversa, type Pedido } from '@/lib/quadro/pedidos'
@@ -56,8 +56,10 @@ export function itensDeFaturas(e: { pendentes: readonly FaturaPendente[]; nomes:
 }
 
 // Compromissos dos próximos dias. Convite que a pessoa ainda não respondeu depende dela.
-export function itensDeAgenda(e: { compromissos: readonly Compromisso[]; convites: readonly Convite[]; eu: string; hoje: string }): ItemAtencao[] {
-  return ocorrenciasEntre([...e.compromissos], e.hoje, somarDias(e.hoje, DIAS_DA_SEMANA)).map(({ dia, compromisso: c }) => {
+// Com `agora` ("HH:MM", São Paulo), o compromisso de hoje que já terminou não entra; sem `agora`, entra o dia todo.
+export function itensDeAgenda(e: { compromissos: readonly Compromisso[]; convites: readonly Convite[]; eu: string; hoje: string; agora?: string }): ItemAtencao[] {
+  const agora = e.agora
+  return ocorrenciasEntre([...e.compromissos], e.hoje, somarDias(e.hoje, DIAS_DA_SEMANA)).filter((o) => agora === undefined || !jaPassou(o, e.hoje, agora)).map(({ dia, compromisso: c }) => {
     const semResposta = e.convites.some((v) => v.compromissoId === c.id && v.userId === e.eu && v.resposta === null)
     return {
       id: `agenda:${c.id}:${dia}`,
