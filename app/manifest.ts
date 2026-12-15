@@ -10,7 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'pt-BR',
     start_url: '/',
     display: 'standalone',
-    background_color: '#ffffff',
+    // Cor da abertura do app instalado (o Chrome só aceita uma, para os dois temas): o fundo do tema escuro (--tema-fundo
+    // em app/globals.css). Os ícones "any" são só a vela, com fundo transparente, para aparecerem bem sobre ela.
+    background_color: '#0e0e13',
     theme_color: '#1e1c6e',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

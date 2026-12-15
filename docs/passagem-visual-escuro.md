@@ -70,12 +70,19 @@ Complementa `modulos.md` (seção 34) e `passagem-home-atencao.md` (a Home e seu
 - `QuadroAgenda.tsx`: botões Vou/Talvez/Não vou em `min-h-10 text-sm` (eram `min-h-11 text-base`) e `mt-2`; contagem como `<summary>` de uma linha (`min-h-10`, `mt-1`); `CustoDoCompromisso.tsx`: sem `mt-3`, link `min-h-10`. Editar e Apagar seguem `min-h-11` (área de toque).
 - Só espaçamento; nenhuma regra mudou. Testes: 449 arquivos/4417 passando.
 
-## Etapa 9: tela de abertura do app Android no modo escuro (PR `feat/splash-escuro`, 15/12)
+## Etapa 9: tela de abertura do app Android no modo escuro (#329, mesclada; só vale quando o APK sair, 15/12)
 - Pedido do Célio: a tela de abertura (fundo branco fixo com a logo) também precisa de tema escuro. Decisões dele: **segue o modo escuro do celular** (a abertura roda antes do site e não lê a escolha Claro/Escuro do app; quem usa "Claro" com o celular escuro vê a abertura escura), fundo **#0e0e13** (o `--tema-fundo` do tema escuro, sem salto de cor quando o site aparece) e **a mesma logo** (testada sobre o fundo escuro: dourado e azul destacam, só o marinho da base das letras fica um pouco apagado).
 - Recursos Android novos: `android/app/src/main/res/drawable-night/splash.xml` (Android anterior ao 12) e `values-night/styles.xml` com `AppTheme.NoActionBarLaunch` (Android 12+, `windowSplashScreenBackground`). A abertura clara não mudou.
 - Cuidado: comentário XML não pode ter `--` (derruba o build do Android).
 - Teste: `tests/splash-escuro.test.ts` (fundo escuro = `--tema-fundo` do site, claro segue branco, sem `--` em comentário). Sem migration.
 - Conferir no celular: abrir o app com o celular em modo escuro e em modo claro (Android 12+ e, se houver, um aparelho mais antigo).
+## Etapa 10: abertura do app instalado pelo navegador (PWA) no escuro (PR `feat/abertura-pwa-escuro`, 15/12)
+- Correção de rota: o Célio ainda usa o app **instalado pelo navegador (PWA)**, não o APK; a abertura que ele vê é a que o Chrome gera do manifesto (`app/manifest.ts`: `background_color`, ícone e nome). A etapa 9 (Android/Capacitor) só vale quando o APK sair e não foi mesclada.
+- Limite do Chrome: o manifesto só tem uma cor de abertura para os dois temas (o `color_scheme_dark` está no rascunho da especificação, mas o Chrome no Android não o lê). Decisão dele: **escura para todos**, `background_color` `#0e0e13` (o `--tema-fundo` do tema escuro). Quem usa o celular em modo claro também vê a abertura escura antes do site claro aparecer.
+- Ícones "any" (`public/icons/icon-192.png` e `icon-512.png`) refeitos só com a vela e fundo transparente (a partir de `public/logo.png`, mesmo tamanho e posição); eram a vela sobre um quadrado branco, que apareceria na abertura escura. O ícone maskable (tela inicial) não mudou. O `sw.js` usa o 192 como ícone de aviso: fica transparente.
+- Testes em `app/manifest.test.ts` (fundo da abertura = `--tema-fundo`; ícones "any" em RGBA). Sem migration.
+- **Quando chega:** a abertura fica dentro do WebAPK que o Chrome criou na instalação; ele atualiza sozinho em horas ou poucos dias. Para ver na hora: desinstalar e instalar de novo. O nome "Levia" embaixo é desenhado pelo Chrome.
+- Conferir no celular: abertura escura sem quadrado branco; barra de baixo e de status do app instalado (o `theme_color` não mudou, mas conferir se a barra de baixo mudou de cor).
 
 ## Próxima conversa: eliminar redundâncias e dar telas próprias (14/12, ainda sem código)
 - Pedido do Célio: tirar informação repetida (ex.: na aba Cartão, "Gastos por categoria" e "Compras do mês" mostram o mesmo gasto) e levar conteúdo longo para telas próprias (ex.: compras do cartão).
