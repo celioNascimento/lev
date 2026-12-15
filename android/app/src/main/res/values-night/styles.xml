@@ -5,5 +5,8 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">#0E0E13</item>
+        <!-- Android 12+ mostra o ícone do app no centro; o fundo claro do ícone (#FFFFFF) apareceria como um círculo branco, então o ícone fica sobre a mesma cor da abertura. -->
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">#0E0E13</item>
     </style>
 </resources>

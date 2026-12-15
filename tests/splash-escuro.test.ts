@@ -29,6 +29,12 @@ describe('tela de abertura no modo escuro', () => {
     expect(xml).toContain('@drawable/splash')
   })
 
+  it('no Android 12+ o ícone da abertura escura fica sobre o mesmo fundo (sem círculo branco)', () => {
+    const xml = ler('values-night/styles.xml').toLowerCase()
+    expect(xml).toContain('name="windowsplashscreeniconbackgroundcolor">' + fundoEscuro!.toLowerCase() + '<')
+    expect(xml).toContain('name="windowsplashscreenanimatedicon">@mipmap/ic_launcher_foreground<')
+  })
+
   it('a abertura clara segue branca', () => {
     expect(ler('drawable/splash.xml')).toContain('android:color="#FFFFFF"')
     expect(ler('values/styles.xml')).toContain('name="windowSplashScreenBackground">#FFFFFF<')
