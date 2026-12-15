@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Abertura no modo escuro do celular: o fundo é o mesmo do app escuro (#0E0E13). Vale no Android 12+ (windowSplashScreenBackground) e nos anteriores (android:background). -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">#0E0E13</item>
+    </style>
+</resources>
