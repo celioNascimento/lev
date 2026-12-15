@@ -28,7 +28,7 @@ export async function criarChaveAcao(nome: unknown, escopo?: unknown): Promise<R
     const p = await pedido()
     if (!p) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
     const r = await criarChave(criarChavesRepo(criarClienteAdmin()), p, { nome, escopo }, { teste: chaveDeTeste() })
-    if (r.ok) revalidatePath('/seguranca/muse')
+    if (r.ok) revalidatePath('/seguranca/muse', 'layout')
     return r
   } catch (e) {
     console.error('Falha ao criar a chave do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
@@ -41,7 +41,7 @@ export async function revogarChaveAcao(id: unknown): Promise<RespostaDeRevogarCh
     const p = await pedido()
     if (!p) return { ok: false, erro: 'Entre no Levia de novo para continuar.' }
     const r = await revogarChave(criarChavesRepo(criarClienteAdmin()), p, id)
-    if (r.ok) revalidatePath('/seguranca/muse')
+    if (r.ok) revalidatePath('/seguranca/muse', 'layout')
     return r
   } catch (e) {
     console.error('Falha ao revogar a chave do Muse:', e instanceof Error ? e.message : 'erro desconhecido')

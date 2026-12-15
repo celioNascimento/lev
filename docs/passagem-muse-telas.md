@@ -18,7 +18,7 @@ Complementa `passagem-muse.md` (chaves e conexão), `passagem-muse-agenda.md` (p
 ## Como ficou
 - `lib/muse/rotas.ts`: `ROTA_PEDIDOS_DO_MUSE` e `ROTA_CONFIG_DO_MUSE`, usados pelo aviso (`lib/muse/avisos.ts`), pela faixa da home (`lib/home/fontes.ts`), pelo ☰ e por Configurações.
 - `app/pedidos-do-muse/page.tsx` + `components/PedidosDoMuseServidor.tsx`: lê a sessão, só adulto com senha + código vê a lista (`listarPedidosDoMuse`); quem não pode vê o aviso de sempre. `components/PedidosDoMuse.tsx` (Confirmar/Recusar) não mudou.
-- `components/ChavesDoMuseServidor.tsx`: sem a lista de pedidos; lê só a **contagem** (`contarPedidosPendentes`, em `services/muse-decisoes.ts`; falha de leitura vira zero) e mostra `components/AvisoDePedidosDoMuse.tsx`.
+- `components/MuseConfigServidor.tsx` (antes `ChavesDoMuseServidor`; ver `passagem-muse-config.md`): sem a lista de pedidos; no início lê só a **contagem** (`contarPedidosPendentes`, em `services/muse-decisoes.ts`; falha de leitura vira zero) e mostra `components/AvisoDePedidosDoMuse.tsx`.
 - Configurações: `secoesConfig({ pedidosDoMuse })` (`lib/configuracoes.ts`) põe valor, tom e ponto na linha do Muse; `PainelConfiguracoesDaPessoa` lê a contagem.
 - ☰: `hooks/usePedidosNoMenu.ts` (confere só com o menu aberto) usa a ação `contarPedidosAcao` (`app/seguranca/muse/pedidos-acoes.ts`, que também revalida `/pedidos-do-muse`); `components/MenuLev.tsx` acrescenta a linha.
 - Testes: `components/AvisoDePedidosDoMuse.test.tsx`, `hooks/usePedidosNoMenu.test.ts`, `components/MenuLev.test.tsx`, `components/PainelConfiguracoes.test.tsx`, `services/muse-decisoes.test.ts`, `lib/muse/avisos.test.ts`, `lib/home/fontes.test.ts`. Suíte completa passando; eslint limpo; `tsc` só com o erro antigo de `app/layout.tsx`.
