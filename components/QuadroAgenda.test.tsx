@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcoesAgenda } from '@/hooks/useAgenda'
 import type { Compromisso, Convite, DiaDaAgenda, Membro } from '@/lib/quadro/agenda'
@@ -163,5 +163,46 @@ describe('QuadroAgenda', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
     expect((screen.getByLabelText('Nome do compromisso') as HTMLInputElement).value).toBe('')
+  })
+
+  describe('o que já passou', () => {
+    // O relógio da tela confere a hora do navegador assim que monta; por isso o teste fixa o "agora" de verdade.
+    const em = (hora: string) => { vi.useFakeTimers(); vi.setSystemTime(new Date(`2026-12-04T${hora}:00-03:00`)) }
+    afterEach(() => vi.useRealTimers())
+    const hojeCedo = (): Compromisso => comp({ dia: HOJE, horaInicio: '08:00', horaFim: '09:00' })
+
+    it('com `agora`, não mostra o compromisso de hoje que já terminou', () => {
+      em('10:00')
+      render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} agora="10:00" acoes={acoes()} />)
+      expect(screen.queryByText('Jantar na vovó')).toBeNull()
+      expect(screen.getByText(/Nada marcado nos próximos dias/)).toBeTruthy()
+    })
+
+    it('com `agora`, mostra o que ainda não terminou', () => {
+      em('08:30')
+      render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} agora="08:30" acoes={acoes()} />)
+      expect(screen.getByText('Jantar na vovó')).toBeTruthy()
+    })
+
+    it('sem `agora`, mostra tudo do dia (comportamento de antes)', () => {
+      em('23:00')
+      render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+      expect(screen.getByText('Jantar na vovó')).toBeTruthy()
+    })
+
+    it('some sozinho quando a hora passa, sem recarregar a tela', () => {
+      em('08:30')
+      render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} agora="08:30" acoes={acoes()} />)
+      expect(screen.getByText('Jantar na vovó')).toBeTruthy()
+      act(() => { vi.setSystemTime(new Date('2026-12-04T09:02:00-03:00')); vi.advanceTimersByTime(30_000) })
+      expect(screen.queryByText('Jantar na vovó')).toBeNull()
+    })
+
+    it('some também quando o aparelho volta a ser olhado (tela apagada pausa o relógio)', () => {
+      em('08:30')
+      render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} agora="08:30" acoes={acoes()} />)
+      act(() => { vi.setSystemTime(new Date('2026-12-04T11:00:00-03:00')); document.dispatchEvent(new Event('visibilitychange')) })
+      expect(screen.queryByText('Jantar na vovó')).toBeNull()
+    })
   })
 })

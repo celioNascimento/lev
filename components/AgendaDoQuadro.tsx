@@ -3,6 +3,7 @@ import { CabecalhoModulo } from '@/components/CabecalhoModulo'
 import { QuadroAgenda } from '@/components/QuadroAgenda'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { diaDeHoje } from '@/lib/financas/periodo'
+import { horaDeAgora } from '@/lib/home/modulos'
 import { agruparPorDia, ocorrenciasEntre, somarDias } from '@/lib/quadro/agenda'
 import { podeVerCusto } from '@/lib/quadro/custo'
 import { criarClienteServidor } from '@/lib/supabase/server'
@@ -18,6 +19,7 @@ export async function AgendaDoQuadro() {
   if (!usuario) redirect('/entrar')
 
   const hoje = diaDeHoje()
+  const agora = horaDeAgora()
   const db = await criarClienteServidor()
   const contexto = await contextoDoQuadro(db)
   const dados = contexto
@@ -52,6 +54,7 @@ export async function AgendaDoQuadro() {
             eu={usuario.id}
             papel={contexto.papel}
             hoje={hoje}
+            agora={agora}
             custos={custos}
             impactos={impactos}
             categorias={categorias}

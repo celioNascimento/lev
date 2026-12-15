@@ -3,7 +3,7 @@
 
 import { rotuloDoDiaAtencao } from '@/lib/home/atencao'
 import type { SecaoLista } from '@/lib/lista-padrao'
-import type { Ocorrencia } from '@/lib/quadro/agenda'
+import { jaPassou, type Ocorrencia } from '@/lib/quadro/agenda'
 import type { ItemCompra } from '@/lib/quadro/compras'
 import { itemDeVeiculo } from '@/lib/veiculos/lista'
 import type { Veiculo } from '@/lib/veiculos/tipos'
@@ -57,7 +57,7 @@ export function secoesDeCofre(total: number | null): SecaoLista[] {
 // `agora` é a hora de hoje ("HH:MM", fuso de São Paulo). Sem hora de início, o compromisso vale o dia todo. Sempre devolve o card: vazio diz isso e leva à agenda.
 export function secoesDoProximoCompromisso(ocorrencias: readonly Ocorrencia[], hoje: string, agora: string): SecaoLista[] {
   const proximos = ocorrencias
-    .filter(({ dia, compromisso: c }) => dia > hoje || (dia === hoje && (c.horaInicio === null || (c.horaFim ?? c.horaInicio) >= agora)))
+    .filter((o) => !jaPassou(o, hoje, agora))
     .sort((a, b) => a.dia.localeCompare(b.dia) || (a.compromisso.horaInicio ?? '').localeCompare(b.compromisso.horaInicio ?? '') || a.compromisso.titulo.localeCompare(b.compromisso.titulo))
   const primeiro = proximos[0]
   if (!primeiro) return [{ titulo: 'Próximo compromisso', itens: [{ rotulo: 'Nenhum compromisso', descricao: 'Nos próximos 7 dias. Toque para abrir a agenda.', href: ROTA_AGENDA, icone: 'quadro' }] }]
