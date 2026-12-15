@@ -12,7 +12,7 @@ Continua `passagem-avisos-cnh-manutencao.md` e `passagem-muse-agenda.md`. Aqui: 
 ## Decisões do Claude, para objetar
 - **Quem recebe:** só o dono da chave do Muse, e só se for adulto. A outra pessoa da casa, filhos e tablet nunca.
 - **Quando:** na hora em que o pedido **nasce**. O pedido igual que ainda está pendente devolve o existente e **não avisa de novo**. Os limites do Muse (5 pendentes, 10 por hora) seguram uma enxurrada.
-- **Texto** (título "Pedido do Muse"): "Muse propõe: Jantar, 24/12 19h30"; "Muse propõe excluir: Jantar"; "Muse propõe conta: Luz, vence 20/12 · R$ 180,00" (valor só com "Mostrar valores"). **Nunca o local.** O toque abre Configurações > Muse (`/seguranca/muse`), onde se confirma ou recusa.
+- **Texto** (título "Pedido do Muse"): "Muse propõe: Jantar, 24/12 19h30"; "Muse propõe excluir: Jantar"; "Muse propõe conta: Luz, vence 20/12 · R$ 180,00" (valor só com "Mostrar valores"). **Nunca o local.** O toque abre a tela **Pedidos do Muse** (`/pedidos-do-muse`, desde 15/12; antes abria Configurações > Muse), onde se confirma ou recusa.
 - **Sem registro de "já avisei":** o pedido tem id único e o aviso sai uma vez, quando ele é criado. Por isso não há chave nova em `avisos_compromissos_enviados`.
 - **Preferências ilegíveis:** o aviso sai **sem valor** (avisar vale mais do que ficar calado; dinheiro nunca às cegas).
 

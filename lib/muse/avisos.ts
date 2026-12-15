@@ -2,12 +2,13 @@ import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
 import { formatarReais } from '@/lib/financas/formatar'
 import { diaCurto } from '@/lib/quadro/avisos'
 import { horaCurta } from '@/lib/quadro/avisos-compromissos'
+import { ROTA_PEDIDOS_DO_MUSE } from './rotas'
 import type { PedidoDeAgenda } from './respostas'
 
 // O aviso "o Muse propôs algo e espera a sua confirmação" (docs/passagem-avisos-muse.md). Só título, dia e hora; nunca local.
 // O valor de uma conta proposta só entra quando a pessoa mantém "Mostrar valores" ligado (quem chama decide).
 
-export const URL_PEDIDOS_DO_MUSE = '/seguranca/muse'
+export const URL_PEDIDOS_DO_MUSE = ROTA_PEDIDOS_DO_MUSE
 export const URL_DAS_ANALISES = '/analises'
 
 // "O Muse enviou uma análise": só a contagem. Nunca título, causa, categoria nem valor (o aviso passa pelo FCM, fora do Brasil).

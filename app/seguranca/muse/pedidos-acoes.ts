@@ -14,7 +14,7 @@ import { criarVeiculoGastosRepo } from '@/services/veiculo-gastos-repo'
 import { criarVeiculoKmRepo } from '@/services/veiculo-km-repo'
 import { criarManutencaoRepo } from '@/services/veiculo-manutencao-repo'
 import { criarVencimentosRepo } from '@/services/veiculo-vencimentos-repo'
-import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
+import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, contarPedidosPendentes, recusarPedidoDoMuse, type QuemDecide, type RespostaDeDecisao } from '@/services/muse-decisoes'
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
 import { criarCustosRepo } from '@/services/quadro-custos-repo'
@@ -46,6 +46,7 @@ function veiculosDaFamilia(db: Awaited<ReturnType<typeof criarClienteServidor>>,
 
 function atualizarTelas() {
   revalidatePath('/seguranca/muse')
+  revalidatePath('/pedidos-do-muse')
   revalidatePath('/quadro', 'layout')
   revalidatePath('/contas', 'layout')
   revalidatePath('/veiculos', 'layout')
@@ -79,5 +80,16 @@ export async function recusarPedidoAcao(id: unknown): Promise<RespostaDeDecisao>
   } catch (e) {
     console.error('Falha ao recusar o pedido do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
     return { ok: false, erro: ERRO_DECISAO_FALHA }
+  }
+}
+
+// Quantos pedidos do Muse esperam decisão de quem está logado (para o número no ☰). Sem sessão ou com falha: null, e o ☰ não mostra nada.
+export async function contarPedidosAcao(): Promise<number | null> {
+  try {
+    const usuario = await obterUsuarioAtual()
+    if (!usuario) return null
+    return await contarPedidosPendentes(criarDecisoesRepo(criarClienteAdmin()), usuario.id, new Date())
+  } catch {
+    return null
   }
 }

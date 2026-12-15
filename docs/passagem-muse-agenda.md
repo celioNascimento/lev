@@ -10,7 +10,7 @@ Poder **criar e excluir compromisso através do Muse**.
 - **Chave:** o escopo é escolhido **ao gerar**: "só leitura" ou "leitura e agenda". A chave atual continua só leitura.
 - **Excluir:** só compromissos **que o próprio Muse criou** (os criados no app, por ele ou pela Giselle, nunca).
 - **Campos ao criar:** título, dia, hora (início e fim) e local. **Sem repetição, sem convidados escolhidos, sem "só adultos"**: fica para a família toda (`para_todos`).
-- **Onde confirmar:** faixa na home (parte de urgência de "O que pede atenção") **e** lista em Configurações > Muse, com Confirmar e Recusar.
+- **Onde confirmar:** faixa na home (parte de urgência de "O que pede atenção") **e** lista com Confirmar e Recusar. (15/12: a lista saiu de Configurações > Muse e ganhou tela própria, `/pedidos-do-muse`; ver `passagem-muse-telas.md`.)
 - **Quem confirma:** **só o dono da chave**; a Giselle não vê nem aprova.
 - **Validade do pedido:** 24 horas.
 - **Identificação:** selo **"via Muse"** no compromisso.
@@ -47,7 +47,7 @@ Escopo da chave (`escopoDaChave`: só `agenda` dá poder, qualquer outro valor v
 
 ## Telas (PR 4, feitas; sem migration)
 - **Gerar chave com escopo** (Configurações > Muse): duas opções, "Só leitura" (já marcada) e "Leitura e agenda", com o aviso "O Muse só propõe. Nada entra na agenda sem você confirmar aqui." A lista de chaves mostra o escopo de cada uma. A chave que já existia continua só leitura.
-- **Pedidos do Muse** (Configurações > Muse, acima das chaves): cada pedido mostra o texto inteiro (título, dia, hora, local), até quando vale e o aviso "Todos da família, inclusive os filhos, vão ver este compromisso" (criar) ou "O compromisso será apagado para toda a família" (excluir). Botões Confirmar e Recusar.
+- **Pedidos do Muse** (desde 15/12 na tela própria `/pedidos-do-muse`; antes ficavam em Configurações > Muse, acima das chaves): cada pedido mostra o texto inteiro (título, dia, hora, local), até quando vale e o aviso "Todos da família, inclusive os filhos, vão ver este compromisso" (criar) ou "O compromisso será apagado para toda a família" (excluir). Botões Confirmar e Recusar.
 - **Faixa da home:** nova fonte `muse` ("Pedidos do Muse"), só para adulto, que a pessoa pode desligar em Organizar a faixa (quem desligar ainda vê o pedido em Configurações > Muse). Entra como "pede resposta agora". **O widget Android não recebe**: `lerItensDaHome` só inclui a fonte com `incluirMuse: true`, que só a tela inicial do site passa.
 - **Selo "via Muse"** no cartão do compromisso no Quadro, para todos que veem o compromisso (sem o nome de quem confirmou).
 

@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
   ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VEICULO_SUMIU, ERRO_DECISAO_VENCEU,
-  confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type GastosProximosRepo, type QuemDecide, type VeiculosDoMuse,
-} from './muse-decisoes'
+  confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type GastosProximosRepo, type QuemDecide, type VeiculosDoMuse, contarPedidosPendentes } from './muse-decisoes'
 import type { ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { AgendaRepo } from './quadro-agenda'
@@ -680,5 +679,17 @@ describe('confirmarPedidoDoMuse: veículos', () => {
       expect((await pedidosPendentesDoDono(decisoes(abastecimento({ valor: 230 })), 'ana', AGORA, ruim))[0]).toMatchObject({ alerta: null, podeConfirmar: true })
       expect((await pedidosPendentesDoDono(decisoes(abastecimento({ valor: 230, apelido: null })), 'ana', AGORA, gastos([{ valor: 230, dia: HOJE }])))[0]).toMatchObject({ alerta: null, podeConfirmar: false })
     })
+  })
+})
+
+describe('contarPedidosPendentes', () => {
+  it('conta os pedidos esperando decisão do dono', async () => {
+    expect(await contarPedidosPendentes(decisoes(pedido()), 'ana', AGORA)).toBe(1)
+    expect(await contarPedidosPendentes(decisoes(null), 'ana', AGORA)).toBe(0)
+  })
+
+  it('falha de leitura vira zero, sem derrubar a tela', async () => {
+    const repo = decisoes(pedido(), doMuse, { pendentes: vi.fn(async () => { throw new Error('banco fora') }) })
+    expect(await contarPedidosPendentes(repo, 'ana', AGORA)).toBe(0)
   })
 })

@@ -6,6 +6,7 @@ import type { FaturaPendente } from '@/lib/financas/confirmar-fatura'
 import { anosNaProxima, aniversariosParaAvisar, avisoDoAniversario, proximaOcorrencia, diasAte, type AniversarioDeMembro, type DataDaFamilia } from '@/lib/familia/datas'
 import { deslocarMes } from '@/lib/financas/periodo'
 import { jaPassou, nomeDoMembro, ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro } from '@/lib/quadro/agenda'
+import { ROTA_PEDIDOS_DO_MUSE } from '@/lib/muse/rotas'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import type { Lembrete } from '@/lib/quadro/lembretes'
 import { abertoOuConversa, type Pedido } from '@/lib/quadro/pedidos'
@@ -146,7 +147,7 @@ export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 
     hora: null,
     dependeDela: true,
     agora: true,
-    href: '/seguranca/muse',
+    href: ROTA_PEDIDOS_DO_MUSE,
     icone: 'quadro' as const,
   }))
 }
