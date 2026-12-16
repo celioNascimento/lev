@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NovoCompromisso } from '@/lib/quadro/agenda'
-import { compromissosDoFilho, criarAgendaRepo, filhosDormentes, filhosDosCompromissos, listarAgenda } from './quadro-repo'
+import { compromissosDoFilho, criarAgendaRepo, criarPedidosRepo, filhosDormentes, filhosDosCompromissos, listarAgenda, listarPedidos } from './quadro-repo'
 
 type Chamada = { tabela: string; op: 'insert' | 'delete' | 'update' | 'select'; dados?: unknown; filtros: [string, unknown][] }
 
@@ -141,5 +141,41 @@ describe('filhosDormentes', () => {
   it('qualquer erro (inclusive coluna ausente) = ninguém dormente, sem derrubar a agenda', async () => {
     const { db } = bancoFalso({}, { 'casa_membros:select': { code: '42703', message: 'coluna não existe' } })
     expect(await filhosDormentes(db, 'casa')).toEqual([])
+  })
+})
+
+describe('pedidos de alteração no repo', () => {
+  const dados = { titulo: 'Dentista', dia: '2027-01-12', horaInicio: null, local: null, recado: null }
+  const pedidoNovo = { id: 'p1', filho_id: 'f1', titulo: 'Festa', dia: '2027-01-10', hora_inicio: null, local: null, recado: null, situacao: 'aberto', recado_resposta: null, compromisso_id: null, criada_em: '2026-12-16T10:00:00Z' }
+
+  it('o pedido de sempre não toca nas colunas novas ao ser criado', async () => {
+    const { db, chamadas } = bancoFalso({})
+    await criarPedidosRepo(db, db).criar('casa', 'f1', dados)
+    const ins = chamadas.find((c) => c.op === 'insert')
+    expect(ins?.dados).toEqual({ casa_id: 'casa', filho_id: 'f1', ...{ titulo: 'Dentista', dia: '2027-01-12', hora_inicio: null, local: null, recado: null } })
+  })
+  it('o pedido de alteração grava tipo, compromisso e título', async () => {
+    const { db, chamadas } = bancoFalso({})
+    await criarPedidosRepo(db, db).criar('casa', 'f1', { ...dados, alteracao: { tipo: 'mudar', alvoId: 'a', alvoTitulo: 'Dentista' } })
+    expect(chamadas.find((c) => c.op === 'insert')?.dados).toMatchObject({ tipo: 'mudar', alvo_id: 'a', alvo_titulo: 'Dentista' })
+  })
+  it('lê o tipo e o alvo do pedido; linha sem tipo conta como "novo"', async () => {
+    const { db } = bancoFalso({ quadro_pedidos: [{ ...pedidoNovo, tipo: 'cancelar', alvo_id: 'a', alvo_titulo: 'Dentista' }, { ...pedidoNovo, id: 'p2', tipo: null, alvo_id: null, alvo_titulo: null }] })
+    const r = await listarPedidos(db, 'casa')
+    expect(r[0]).toMatchObject({ tipo: 'cancelar', alvoId: 'a', alvoTitulo: 'Dentista' })
+    expect(r[1]).toMatchObject({ tipo: 'novo', alvoId: null, alvoTitulo: null })
+  })
+  it('alvoDoFilho: devolve o compromisso com os filhos e a liberação da ficha', async () => {
+    const { db, chamadas } = bancoFalso({ quadro_compromissos: [linha('a')], quadro_compromisso_filhos: [{ compromisso_id: 'a', filho_id: 'f1' }], filho_fichas: [{ compromissos_liberados: true }] })
+    const r = await criarPedidosRepo(db, db).alvoDoFilho('casa', 'f1', 'a')
+    expect(r).toEqual({ alvo: { id: 'a', titulo: 'Dentista', dia: '2027-01-10', filhos: ['f1'] }, liberado: true })
+    const ficha = chamadas.find((c) => c.tabela === 'filho_fichas')
+    expect(ficha?.filtros).toEqual(expect.arrayContaining([['eq', ['casa_id', 'casa']], ['eq', ['user_id', 'f1']]]))
+  })
+  it('alvoDoFilho: sem ficha = não liberado; compromisso inexistente = nulo', async () => {
+    const sem = bancoFalso({ quadro_compromissos: [linha('a')], quadro_compromisso_filhos: [{ compromisso_id: 'a', filho_id: 'f1' }] })
+    expect((await criarPedidosRepo(sem.db, sem.db).alvoDoFilho('casa', 'f1', 'a'))?.liberado).toBe(false)
+    const nada = bancoFalso({})
+    expect(await criarPedidosRepo(nada.db, nada.db).alvoDoFilho('casa', 'f1', 'a')).toBeNull()
   })
 })

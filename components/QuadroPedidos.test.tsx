@@ -25,6 +25,21 @@ const base = { vistos: [], respostas: [], membros: MEMBROS, hoje: HOJE }
 beforeEach(() => refresh.mockClear())
 afterEach(cleanup)
 
+describe('QuadroPedidos: adulto e alteração', () => {
+  it('o adulto vê "pediu para cancelar" e o aviso de que responder não muda a Agenda', () => {
+    const alt = ped({ tipo: 'cancelar', alvoId: 'c1', alvoTitulo: 'Dentista', titulo: 'Dentista', horaInicio: null, local: null, recado: null })
+    render(<QuadroPedidos {...base} pedidos={[alt]} vistos={[{ pedidoId: 'p1', userId: 'ana' }]} eu="ana" papel="adulto" acoes={acoes()} />)
+    expect(screen.getByText('Cancelar: Dentista')).toBeTruthy()
+    expect(screen.getByText(/Léo pediu para cancelar/)).toBeTruthy()
+    expect(screen.getByText(/não muda a Agenda sozinho/)).toBeTruthy()
+  })
+  it('pedido de sempre continua igual: sem aviso de Agenda', () => {
+    render(<QuadroPedidos {...base} pedidos={[ped()]} vistos={[{ pedidoId: 'p1', userId: 'ana' }]} eu="ana" papel="adulto" acoes={acoes()} />)
+    expect(screen.getByText('Aniversário do João')).toBeTruthy()
+    expect(screen.queryByText(/não muda a Agenda sozinho/)).toBeNull()
+  })
+})
+
 describe('QuadroPedidos: filho', () => {
   it('pede permissão e o formulário fecha', async () => {
     const a = acoes()
@@ -34,6 +49,14 @@ describe('QuadroPedidos: filho', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     await waitFor(() => expect(a.criar).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Cinema', dia: HOJE })))
     await waitFor(() => expect(screen.queryByLabelText('O que você quer fazer?')).toBeNull())
+  })
+  it('o pedido de alteração aparece como "Mudar: …" e, aprovado, avisa que os pais ajustam a Agenda', () => {
+    const alt = ped({ tipo: 'mudar', alvoId: 'c1', alvoTitulo: 'Dentista', titulo: 'Dentista' })
+    const { rerender } = render(<QuadroPedidos {...base} pedidos={[alt]} eu="leo" papel="filho" acoes={acoes()} />)
+    expect(screen.getByText('Mudar: Dentista')).toBeTruthy()
+    rerender(<QuadroPedidos {...base} pedidos={[{ ...alt, situacao: 'aprovado' }]} eu="leo" papel="filho" acoes={acoes()} />)
+    expect(screen.getByText('Seus pais vão ajustar a Agenda.')).toBeTruthy()
+    expect(screen.queryByText('Já está na Agenda.')).toBeNull()
   })
   it('vê o pedido como "aguardando" e não vê botões de resposta nem quem viu', () => {
     render(<QuadroPedidos {...base} pedidos={[ped()]} eu="leo" papel="filho" acoes={acoes()} />)

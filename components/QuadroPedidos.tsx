@@ -4,7 +4,7 @@ import { ACOES_PEDIDOS, usePedidos, type AcoesPedidos } from '@/hooks/usePedidos
 import { formatarDia } from '@/lib/financas/formatar'
 import { nomeDoMembro, type Membro } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
-import { abertoOuConversa, DECISOES, ROTULO_SITUACAO, type Pedido, type RespostaDeAdulto } from '@/lib/quadro/pedidos'
+import { abertoOuConversa, DECISOES, ROTULO_SITUACAO, tituloDoPedido, type Pedido, type RespostaDeAdulto } from '@/lib/quadro/pedidos'
 
 type Props = {
   pedidos: Pedido[]
@@ -89,7 +89,7 @@ function PedidoDoFilho({ p, nome }: { p: Pedido; nome?: string }) {
   const cor = p.situacao === 'aprovado' ? 'text-lev-verde' : p.situacao === 'negado' ? 'text-lev-vermelho' : 'text-zinc-700'
   return (
     <article className="rounded-2xl bg-lev-card p-3.5 ring-1 ring-zinc-200">
-      <h3 className="text-base font-medium text-zinc-900">{p.titulo}</h3>
+      <h3 className="text-base font-medium text-zinc-900">{tituloDoPedido(p)}</h3>
       <p className="text-sm text-zinc-600">
         {nome ? `${nome} · ` : ''}
         {quando(p)}
@@ -97,6 +97,7 @@ function PedidoDoFilho({ p, nome }: { p: Pedido; nome?: string }) {
       <p className={`mt-1 text-base font-medium ${cor}`}>{ROTULO_SITUACAO[p.situacao]}</p>
       {p.recadoResposta && <p className="text-sm text-zinc-700">&ldquo;{p.recadoResposta}&rdquo;</p>}
       {p.situacao === 'aprovado' && p.compromissoId && <p className="text-sm text-zinc-600">Já está na Agenda.</p>}
+      {p.situacao === 'aprovado' && p.tipo && p.tipo !== 'novo' && <p className="text-sm text-zinc-600">Seus pais vão ajustar a Agenda.</p>}
     </article>
   )
 }
@@ -109,8 +110,8 @@ function PedidoDoAdulto({ p, a, eu, membros, adultos, vistos, respostas }: { p: 
 
   return (
     <article className="rounded-2xl bg-lev-card p-3.5 ring-1 ring-zinc-200">
-      <h3 className="text-base font-medium text-zinc-900">{p.titulo}</h3>
-      <p className="text-sm text-zinc-600">{filho} pediu</p>
+      <h3 className="text-base font-medium text-zinc-900">{tituloDoPedido(p)}</h3>
+      <p className="text-sm text-zinc-600">{filho} pediu{p.tipo === 'mudar' ? ' para mudar' : p.tipo === 'cancelar' ? ' para cancelar' : ''}</p>
 
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-700" aria-label="Quem já viu">
         {adultos.map((m) => (
@@ -127,7 +128,8 @@ function PedidoDoAdulto({ p, a, eu, membros, adultos, vistos, respostas }: { p: 
         </button>
       ) : (
         <div className="mt-3 flex flex-col gap-2">
-          <p className="text-base text-zinc-900">{quando(p)}</p>
+          <p className="text-base text-zinc-900">{p.tipo === 'cancelar' ? `Compromisso de ${formatarDia(p.dia)}` : p.tipo === 'mudar' ? `Novo: ${quando(p)}` : quando(p)}</p>
+          {p.tipo && p.tipo !== 'novo' && <p className="text-sm text-zinc-600">Responder &ldquo;Pode&rdquo; não muda a Agenda sozinho: depois edite ou apague o compromisso lá.</p>}
           {p.recado && <p className="text-sm text-zinc-700">&ldquo;{p.recado}&rdquo;</p>}
           <label className={rotulo} htmlFor={`rec-${p.id}`}>Recado para {filho} (opcional)</label>
           <input id={`rec-${p.id}`} value={recado} onChange={(e) => a.mudarRecado(p.id, e.target.value)} maxLength={140} autoComplete="off" className={campo} />

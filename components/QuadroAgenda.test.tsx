@@ -6,7 +6,7 @@ import { QuadroAgenda } from './QuadroAgenda'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/app/quadro/acoes', () => ({ criarCompromissoAcao: vi.fn(), editarCompromissoAcao: vi.fn(), responderConviteAcao: vi.fn(), apagarCompromissoAcao: vi.fn(), salvarCustoAcao: vi.fn() }))
+vi.mock('@/app/quadro/acoes', () => ({ pedirAlteracaoAcao: vi.fn(), criarCompromissoAcao: vi.fn(), editarCompromissoAcao: vi.fn(), responderConviteAcao: vi.fn(), apagarCompromissoAcao: vi.fn(), salvarCustoAcao: vi.fn() }))
 
 const HOJE = '2026-12-04'
 const MEMBROS: Membro[] = [
@@ -365,6 +365,16 @@ describe('QuadroAgenda', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
       await waitFor(() => expect(a.editar).toHaveBeenCalled())
       expect((a.editar as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('filhos')
+    })
+
+    it('só o filho liberado, num compromisso de filhos, vê "Pedir alteração"', () => {
+      const al = { pedir: vi.fn() } as never
+      const { rerender } = render(<QuadroAgenda dias={dias(compF({ filhos: ['leo'] }))} convites={[]} membros={MEMBROS_F} eu="leo" papel="filho" hoje={HOJE} acoes={acoes()} acoesAlteracao={al} />)
+      expect(screen.getByRole('button', { name: 'Pedir alteração' })).toBeTruthy()
+      rerender(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS_F} eu="leo" papel="filho" hoje={HOJE} acoes={acoes()} acoesAlteracao={al} />)
+      expect(screen.queryByRole('button', { name: 'Pedir alteração' })).toBeNull()
+      rerender(<QuadroAgenda dias={dias(compF())} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} acoesAlteracao={al} />)
+      expect(screen.queryByRole('button', { name: 'Pedir alteração' })).toBeNull()
     })
 
     it('o filho liberado vê "Para: você", sem editar, apagar, custo nem resposta', () => {

@@ -107,6 +107,10 @@ export async function criarPedidoAcao(e: { titulo: unknown; dia: unknown; horaIn
   return executarPedido((r, u, av) => p.criarPedido(r, u, e, diaDeHoje(), av))
 }
 
+export async function pedirAlteracaoAcao(e: { tipo: unknown; compromissoId: unknown; dia?: unknown; horaInicio?: unknown; local?: unknown; recado?: unknown }) {
+  return executarPedido((r, u, av) => p.pedirAlteracao(r, u, e, diaDeHoje(), av))
+}
+
 export async function verPedidoAcao(id: unknown) {
   return executarPedido((r, u, av) => p.verPedido(r, u, id, av))
 }

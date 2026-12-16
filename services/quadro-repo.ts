@@ -310,7 +310,8 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
 
 // ---- pedidos de permissão ----
 
-const COLUNAS_PEDIDO = 'id, filho_id, titulo, dia, hora_inicio, local, recado, situacao, recado_resposta, compromisso_id, criada_em'
+// `tipo`, `alvo_id` e `alvo_titulo` vêm da migration 20261216240000_pedidos_de_alteracao.sql: sem ela aplicada, esta leitura falha.
+const COLUNAS_PEDIDO = 'id, filho_id, titulo, dia, hora_inicio, local, recado, situacao, recado_resposta, compromisso_id, criada_em, tipo, alvo_id, alvo_titulo'
 
 type LinhaPedido = Record<string, unknown>
 
@@ -326,6 +327,9 @@ const paraPedido = (l: LinhaPedido): Pedido => ({
   recadoResposta: l.recado_resposta === null ? null : String(l.recado_resposta),
   compromissoId: l.compromisso_id === null ? null : String(l.compromisso_id),
   criadaEm: String(l.criada_em),
+  tipo: l.tipo === 'mudar' || l.tipo === 'cancelar' ? l.tipo : 'novo',
+  alvoId: l.alvo_id == null ? null : String(l.alvo_id),
+  alvoTitulo: l.alvo_titulo == null ? null : String(l.alvo_titulo),
 })
 
 // Os pedidos que a pessoa enxerga pelo RLS: o filho vê só os dele; o adulto, os da casa. O tablet não vê nenhum.
@@ -369,8 +373,28 @@ export function criarPedidosRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseC
       return count ?? 0
     },
     async criar(casaId, filhoId, d) {
-      const { error } = await servicoDb.from('quadro_pedidos').insert({ casa_id: casaId, filho_id: filhoId, titulo: d.titulo, dia: d.dia, hora_inicio: d.horaInicio, local: d.local, recado: d.recado })
+      // Pedido de alteração leva as colunas novas; o pedido de sempre não toca nelas (o padrão do banco é 'novo').
+      const alteracao = d.alteracao ? { tipo: d.alteracao.tipo, alvo_id: d.alteracao.alvoId, alvo_titulo: d.alteracao.alvoTitulo } : {}
+      const { error } = await servicoDb.from('quadro_pedidos').insert({ casa_id: casaId, filho_id: filhoId, titulo: d.titulo, dia: d.dia, hora_inicio: d.horaInicio, local: d.local, recado: d.recado, ...alteracao })
       if (error) falha('criar o pedido', error)
+    },
+    async alvoDoFilho(casaId, filhoId, compromissoId) {
+      // Cliente de serviço, sempre preso à casa de quem pediu. A decisão de "pode ou não" é da regra pura (validarPedidoDeAlteracao).
+      const { data, error } = await servicoDb.from('quadro_compromissos').select(COLUNAS_COMPROMISSO).eq('casa_id', casaId).eq('id', compromissoId).maybeSingle()
+      if (error) falha('ler o compromisso do pedido', error)
+      if (!data) return null
+      const c = compromissoDaLinha(data as Record<string, unknown>)
+      const [filhos, ficha] = await Promise.all([
+        filhosDosCompromissos(servicoDb, casaId, [c.id]),
+        servicoDb.from('filho_fichas').select('compromissos_liberados').eq('casa_id', casaId).eq('user_id', filhoId).maybeSingle(),
+      ])
+      if (ficha.error) falha('ler a liberação do filho', ficha.error)
+      return { alvo: { id: c.id, titulo: c.titulo, dia: c.dia, filhos: filhos.get(c.id) ?? [] }, liberado: (ficha.data as { compromissos_liberados?: unknown } | null)?.compromissos_liberados === true }
+    },
+    async contarAbertosDoAlvo(casaId, filhoId, alvoId) {
+      const { count, error } = await servicoDb.from('quadro_pedidos').select('id', { count: 'exact', head: true }).eq('casa_id', casaId).eq('filho_id', filhoId).eq('alvo_id', alvoId).in('situacao', ['aberto', 'conversar'])
+      if (error) falha('contar os pedidos abertos do compromisso', error)
+      return count ?? 0
     },
     async registrarVisto(casaId, pedidoId, userId) {
       const { error } = await servicoDb.from('quadro_pedidos_vistos').upsert({ casa_id: casaId, pedido_id: pedidoId, user_id: userId }, { onConflict: 'pedido_id,user_id', ignoreDuplicates: true })

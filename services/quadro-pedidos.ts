@@ -2,8 +2,8 @@ import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
 import type { NovoCompromisso, Membro } from '@/lib/quadro/agenda'
 import { avisoNovoPedido, avisoRespostaDoPedido } from '@/lib/quadro/avisos'
 import {
-  abertoOuConversa, compromissoDoPedido, decidirPedido, MAX_PEDIDOS_ABERTOS, recadoParaOFilho, validarNovoPedido, validarRespostaDoAdulto,
-  type Pedido, type RespostaDeAdulto, type Situacao,
+  abertoOuConversa, compromissoDoPedido, criaCompromisso, decidirPedido, MAX_PEDIDOS_ABERTOS, recadoParaOFilho, validarNovoPedido, validarPedidoDeAlteracao, validarRespostaDoAdulto,
+  type AlvoDoPedido, type NovaAlteracao, type Pedido, type RespostaDeAdulto, type Situacao,
 } from '@/lib/quadro/pedidos'
 import type { RespostaAcao } from './personalizacao'
 import type { Avisar } from './quadro-avisos'
@@ -25,7 +25,10 @@ export interface PedidosRepo {
   membros(casaId: string): Promise<Membro[]>
   pedido(casaId: string, id: string): Promise<Pedido | null>
   contarAbertosDoFilho(casaId: string, filhoId: string): Promise<number>
-  criar(casaId: string, filhoId: string, dados: { titulo: string; dia: string; horaInicio: string | null; local: string | null; recado: string | null }): Promise<void>
+  criar(casaId: string, filhoId: string, dados: { titulo: string; dia: string; horaInicio: string | null; local: string | null; recado: string | null; alteracao?: { tipo: NovaAlteracao['tipo']; alvoId: string; alvoTitulo: string } }): Promise<void>
+  // O compromisso a que o pedido de alteração se refere e se os pais liberaram o filho a ver os dele (nulo = não existe nesta casa).
+  alvoDoFilho(casaId: string, filhoId: string, compromissoId: string): Promise<{ alvo: AlvoDoPedido; liberado: boolean } | null>
+  contarAbertosDoAlvo(casaId: string, filhoId: string, alvoId: string): Promise<number>
   registrarVisto(casaId: string, pedidoId: string, userId: string): Promise<void>
   gravarResposta(casaId: string, pedidoId: string, userId: string, decisao: 'pode' | 'nao_pode', recado: string | null): Promise<void>
   vistos(casaId: string, pedidoId: string): Promise<string[]>
@@ -58,6 +61,31 @@ export async function criarPedido(
   return { ok: true }
 }
 
+// O filho liberado pede para mudar ou cancelar um compromisso dele. O pedido entra no mesmo fluxo (os adultos veem e respondem),
+// mas aprovar NÃO altera o compromisso: os adultos editam ou apagam como sempre (docs/passagem-compromissos-dos-filhos.md).
+export async function pedirAlteracao(
+  r: PedidosRepo,
+  usuarioId: string,
+  e: { tipo: unknown; compromissoId: unknown; dia?: unknown; horaInicio?: unknown; local?: unknown; recado?: unknown },
+  hoje: string,
+  avisar: Avisar = semAviso,
+): Promise<RespostaAcao> {
+  const ctx = await r.contexto()
+  if (!ctx) return NAO_AUTORIZADO
+  if (ctx.papel !== 'filho') return { ok: false, erro: 'Só os filhos pedem alteração. Os adultos mudam o compromisso direto na Agenda.' }
+  // Id ruim, compromisso de outra casa e compromisso que o filho não pode ver respondem igual: "não encontrado".
+  const achado = typeof e.compromissoId === 'string' && ID.test(e.compromissoId) ? await r.alvoDoFilho(ctx.casaId, usuarioId, e.compromissoId) : null
+  const v = validarPedidoDeAlteracao(e, achado?.alvo ?? null, usuarioId, achado?.liberado ?? false, hoje)
+  if (!v.ok) return v
+  if ((await r.contarAbertosDoFilho(ctx.casaId, usuarioId)) >= MAX_PEDIDOS_ABERTOS) return { ok: false, erro: 'Você já tem muitos pedidos esperando resposta. Espere os seus pais responderem.' }
+  if ((await r.contarAbertosDoAlvo(ctx.casaId, usuarioId, v.valor.alvoId)) > 0) return { ok: false, erro: 'Você já pediu algo sobre esse compromisso. Espere os seus pais responderem.' }
+  const { tipo, alvoId, alvoTitulo, ...dados } = v.valor
+  await r.criar(ctx.casaId, usuarioId, { ...dados, alteracao: { tipo, alvoId, alvoTitulo } })
+  const membros = await r.membros(ctx.casaId)
+  await avisar(membros.filter((m) => m.papel === 'adulto').map((m) => m.userId), avisoNovoPedido(nomeDe(membros, usuarioId)) as Aviso)
+  return { ok: true }
+}
+
 // Reavalia o pedido com o que já foi visto e respondido. Se a regra já permite, fecha (e avisa o filho).
 async function reavaliar(r: PedidosRepo, casaId: string, p: Pedido, quemAgiu: string, membros: Membro[], avisar: Avisar): Promise<void> {
   const adultos = membros.filter((m) => m.papel === 'adulto').map((m) => m.userId)
@@ -65,7 +93,7 @@ async function reavaliar(r: PedidosRepo, casaId: string, p: Pedido, quemAgiu: st
   const estado = decidirPedido(adultos, vistos, respostas)
   if (estado.situacao === 'aberto' || estado.situacao === p.situacao) return
   const recadoResposta = recadoParaOFilho(respostas)
-  const compromisso = estado.situacao === 'aprovado'
+  const compromisso = estado.situacao === 'aprovado' && criaCompromisso(p)
     ? { dados: compromissoDoPedido(p), criadoPor: quemAgiu, convidados: [p.filhoId, ...adultos] }
     : null
   await r.fechar(casaId, p.id, { situacao: estado.situacao, recadoResposta, compromisso })

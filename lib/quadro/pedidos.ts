@@ -119,6 +119,14 @@ export function validarPedidoDeAlteracao(
 // Só o pedido 'novo' vira compromisso quando aprovado; a alteração fica por conta dos adultos.
 export const criaCompromisso = (p: { tipo?: TipoDePedido }): boolean => (p.tipo ?? 'novo') === 'novo'
 
+// Como o pedido aparece nas listas: o de sempre pelo título; a alteração diz o que o filho quer ("Mudar: Dentista").
+export function tituloDoPedido(p: Pick<Pedido, 'titulo' | 'tipo' | 'alvoTitulo'>): string {
+  const nome = p.alvoTitulo || p.titulo
+  if (p.tipo === 'mudar') return `Mudar: ${nome}`
+  if (p.tipo === 'cancelar') return `Cancelar: ${nome}`
+  return p.titulo
+}
+
 export function validarRespostaDoAdulto(e: { decisao: unknown; recado?: unknown }): Validacao<{ decisao: Decisao; recado: string | null }> {
   const decisao = DECISOES.find((d) => d.id === e.decisao)?.id
   if (!decisao) return { ok: false, erro: 'Escolha Pode ou Não pode.' }

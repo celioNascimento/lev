@@ -1,8 +1,10 @@
 'use client'
 
 import { CustoDoCompromisso } from '@/components/CustoDoCompromisso'
+import { PedirAlteracao } from '@/components/PedirAlteracao'
 import { ACOES_AGENDA, useAgenda, type AcoesAgenda } from '@/hooks/useAgenda'
 import { useAgoraDoQuadro } from '@/hooks/useAgoraDoQuadro'
+import type { AcoesAlteracao } from '@/hooks/usePedirAlteracao'
 import { formatarDia } from '@/lib/financas/formatar'
 import {
   convidaveis, nomeDoMembro, podeCriarCompromisso, podeEditarCompromisso, REPETICOES, resumirRespostas, RESPOSTAS, rotuloDaHora, semOsQueJaPassaram, somarDias,
@@ -14,7 +16,7 @@ import { opcoesParaQuem, rotuloDosFilhos, temFilhos } from '@/lib/quadro/filhos-
 
 // `custos`, `impactos` e `categorias` só chegam para adulto (o custo é dinheiro da casa); sem eles o cartão não mostra nada de custo.
 type Props = {
-  dias: DiaDaAgenda[]; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; hoje: string; acoes?: AcoesAgenda
+  dias: DiaDaAgenda[]; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; hoje: string; acoes?: AcoesAgenda; acoesAlteracao?: AcoesAlteracao
   // Hora de agora ("HH:MM", São Paulo) quando o servidor desenhou a tela. Com ela, a agenda tira sozinha o que já terminou; sem ela, mostra tudo do dia.
   agora?: string
   custos?: Custo[]; impactos?: Record<string, ImpactoDoCusto>; categorias?: string[]
@@ -35,7 +37,7 @@ function tituloDoDia(dia: string, hoje: string): string {
 }
 
 // A agenda da família: o que vem pela frente, dia a dia, com os convites. Só adulto cria, edita e apaga; todo convidado responde (menos o tablet, que só lê).
-export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: hojeDoServidor, agora: agoraDoServidor, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [], dormentes = [] }: Props) {
+export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: hojeDoServidor, agora: agoraDoServidor, acoes = ACOES_AGENDA, acoesAlteracao, custos = [], impactos = {}, categorias = [], dormentes = [] }: Props) {
   const a = useAgenda(acoes, hojeDoServidor)
   const relogio = useAgoraDoQuadro(agoraDoServidor ? { hoje: hojeDoServidor, agora: agoraDoServidor } : null)
   const hoje = relogio?.hoje ?? hojeDoServidor
@@ -71,7 +73,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
               return a.editando?.chave === chave ? (
                 <FormCompromisso key={chave} a={a} hoje={hoje} membros={membros} dormentes={dormentes} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
               ) : (
-                <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} dadosDeCusto={dadosDeCusto} />
+                <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} dadosDeCusto={dadosDeCusto} acoesAlteracao={acoesAlteracao} />
               )
             })}
           </section>
@@ -83,7 +85,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
 
 type Hook = ReturnType<typeof useAgenda>
 
-function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeCusto }: { o: Ocorrencia; chave: string; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; a: Hook; dadosDeCusto: DadosDeCusto | null }) {
+function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeCusto, acoesAlteracao }: { o: Ocorrencia; chave: string; convites: Convite[]; membros: Membro[]; eu: string; papel: PapelQuadro; a: Hook; dadosDeCusto: DadosDeCusto | null; acoesAlteracao?: AcoesAlteracao }) {
   const c = o.compromisso
   const meu = convites.find((x) => x.userId === eu)
   const resumo = resumirRespostas(convites)
@@ -149,6 +151,8 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
           </ul>
         </details>
       )}
+
+      {papel === 'filho' && temFilhos(c) && <PedirAlteracao compromissoId={c.id} titulo={c.titulo} dia={o.dia} horaInicio={c.horaInicio} local={c.local} acoes={acoesAlteracao} />}
 
       {dadosDeCusto && (
         <CustoDoCompromisso
