@@ -21,6 +21,7 @@ describe('mudanças', () => {
     expect(podeMudarParaAdulto(fi)).toBe(true)
     expect(podeMudarParaAdulto(ad)).toBe(false)
     expect(podeMudarParaAdulto(tab)).toBe(false)
+    expect(podeMudarParaAdulto({ ...fi, dormente: true })).toBe(false)
   })
   it('permissão só entre adultos e nunca na própria', () => {
     expect(podeMudarPermissao('g1', ad)).toBe(true)

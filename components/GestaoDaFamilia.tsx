@@ -46,6 +46,7 @@ export function GestaoDaFamilia({ membros, registro, eu, acoes = ACOES_GESTAO }:
                     <span className="text-base text-lev-destaque">{nomeDaPessoa(m)}{m.userId === eu ? ' (você)' : ''}</span>
                     <span className="text-sm text-zinc-600">
                       {ROTULO_DO_PAPEL[m.papel]}
+                      {m.dormente === true ? ' · sem acesso ainda' : ''}
                       {m.podeGerir ? ' · pode gerir a família' : ''}
                     </span>
                   </div>
