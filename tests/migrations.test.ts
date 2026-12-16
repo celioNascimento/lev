@@ -249,4 +249,24 @@ describe('migrations', () => {
     expect(/c\.criado_por = \(select auth\.uid\(\)\)\s+or c\.para_todos\s+or exists \(select 1 from public\.quadro_convites v/i.test(semComentarios)).toBe(true)
     expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios)).toBe(false)
   })
+
+  it('pedidos de alteração (PR 5): só colunas novas opcionais com padrão, gatilho de conferência e sem comando destrutivo', () => {
+    const texto = sql.find((x) => x.f === '20261216240000_pedidos_de_alteracao.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    // Única tabela alterada: quadro_pedidos, só com colunas novas; os pedidos de hoje ficam 'novo'.
+    expect([...semComentarios.matchAll(/alter table public\.(\w+)/gi)].map((m) => m[1].toLowerCase())).toEqual(['quadro_pedidos', 'quadro_pedidos'])
+    expect(/add column tipo text not null default 'novo' check \(tipo in \('novo', 'mudar', 'cancelar'\)\)/i.test(semComentarios)).toBe(true)
+    expect(/add column alvo_id uuid references public\.quadro_compromissos \(id\) on delete set null/i.test(semComentarios)).toBe(true)
+    expect(/add column alvo_titulo text check/i.test(semComentarios)).toBe(true)
+    expect(/create table/i.test(semComentarios)).toBe(false)
+    expect(/create policy|\bgrant\b/i.test(semComentarios)).toBe(false)
+    // O pedido 'novo' não aponta para compromisso; alteração sempre guarda o título.
+    expect(/tipo = 'novo' and alvo_id is null and alvo_titulo is null/i.test(semComentarios)).toBe(true)
+    expect(/tipo in \('mudar', 'cancelar'\) and alvo_titulo is not null/i.test(semComentarios)).toBe(true)
+    // O gatilho: mesma casa, filho do compromisso e ficha liberada; só na criação; função só do servidor (sem execução para o navegador).
+    expect(/before insert on public\.quadro_pedidos/i.test(semComentarios)).toBe(true)
+    expect(/f\.filho_id = new\.filho_id/i.test(semComentarios) && /ficha\.compromissos_liberados/i.test(semComentarios) && /c\.casa_id = new\.casa_id/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on function public\.quadro_pedidos_alvo_confere\(\) from public, anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios)).toBe(false)
+  })
 })
