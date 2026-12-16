@@ -22,7 +22,10 @@ function ConsequenciaDaFamilia({ situacao }: { situacao: Extract<SituacaoDaExclu
       </li>
     )
   }
-  if (d.tipo === 'familia_apagada') return <li>Você é a única pessoa da Família: ela e tudo o que tem nela serão apagados.</li>
+  if (d.tipo === 'familia_apagada') {
+    if (d.filhosSemAcesso > 0) return <li>Não há outro adulto nem filho com acesso: a Família, a ficha dos filhos que ainda não têm acesso e tudo o que tem nela serão apagados.</li>
+    return <li>Você é a única pessoa da Família: ela e tudo o que tem nela serão apagados.</li>
+  }
   return null
 }
 

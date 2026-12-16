@@ -82,6 +82,11 @@ describe('migrations', () => {
       if (f === '20261206100000_lgpd_exclusao_conta.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casas|cofre_chave_casa|cofre_itens|casa_convites|casa_tablet_codigos|casa_membros)\b/gi, '')
       }
+      // Perfil dormente (PR 4): a mesma função excluir_conta_executar, recriada com os mesmos deletes da versão de 20261206100000 (só serviço,
+      // só depois da carência); a única mudança é que filho sem acesso (dormente) nunca vira herdeiro da Família.
+      if (f === '20261216220000_exclusao_ignora_dormente.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.(casas|cofre_chave_casa|cofre_itens|casa_convites|casa_tablet_codigos|casa_membros)\b/gi, '')
+      }
       // Retenção (LGPD, PR 6): os deletes ficam dentro da função retencao_executar, que só a chave de serviço executa, com prazos vindos do
       // código (mínimo 1 dia, conferido na função) e, por padrão, só em modo contagem. Apagam só o que passou do prazo de guarda.
       if (f === '20261208100000_lgpd_retencao.sql') {

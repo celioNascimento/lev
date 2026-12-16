@@ -25,25 +25,27 @@ export function diasRestantes(executarEm: string | Date, agora: Date): number {
   return Math.max(0, Math.ceil((fim.getTime() - agora.getTime()) / DIA_MS))
 }
 
-export type MembroDaFamilia = { userId: string; papel: 'adulto' | 'filho' | 'quadro'; criadoEm: string; nome: string | null }
+// dormente: filho cadastrado que ainda não recebeu acesso (login bloqueado). Ele nunca herda a Família.
+export type MembroDaFamilia = { userId: string; papel: 'adulto' | 'filho' | 'quadro'; criadoEm: string; nome: string | null; dormente?: boolean }
 
 export type DestinoDaFamilia =
   | { tipo: 'sem_familia' }
   | { tipo: 'familia_segue' }
   | { tipo: 'passa_ao_filho'; herdeiroId: string; herdeiroNome: string | null }
-  | { tipo: 'familia_apagada' }
+  // filhosSemAcesso: quantos filhos dormentes saem junto, com a ficha deles.
+  | { tipo: 'familia_apagada'; filhosSemAcesso: number }
 
 // O que acontece com a Família quando esta pessoa sai. Mesma regra da função do banco: com outros adultos, a Família segue;
 // sendo o último adulto, passa ao filho cadastrado há mais tempo (o Levia não guarda idade, então a ordem de cadastro é o que existe);
-// sem filho, a Família é apagada.
+// sem filho COM acesso, a Família é apagada (filho sem acesso, o dormente, não herda: ninguém entraria na conta dele).
 export function destinoDaFamilia(usuarioId: string, membros: MembroDaFamilia[]): DestinoDaFamilia {
   if (!membros.some((m) => m.userId === usuarioId)) return { tipo: 'sem_familia' }
   if (membros.some((m) => m.papel === 'adulto' && m.userId !== usuarioId)) return { tipo: 'familia_segue' }
   const filhos = membros
-    .filter((m) => m.papel === 'filho')
+    .filter((m) => m.papel === 'filho' && m.dormente !== true)
     .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm) || a.userId.localeCompare(b.userId))
   const herdeiro = filhos[0]
-  if (!herdeiro) return { tipo: 'familia_apagada' }
+  if (!herdeiro) return { tipo: 'familia_apagada', filhosSemAcesso: membros.filter((m) => m.papel === 'filho' && m.dormente === true).length }
   return { tipo: 'passa_ao_filho', herdeiroId: herdeiro.userId, herdeiroNome: herdeiro.nome }
 }
 

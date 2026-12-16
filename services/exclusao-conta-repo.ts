@@ -22,14 +22,14 @@ async function casasDa(db: SupabaseClient, userId: string, tipo: 'familia' | 'pe
 }
 
 async function membrosDaCasa(db: SupabaseClient, casaId: string): Promise<MembroDaFamilia[]> {
-  const { data, error } = await db.from('casa_membros').select('user_id, papel, criado_em').eq('casa_id', casaId)
+  const { data, error } = await db.from('casa_membros').select('user_id, papel, criado_em, dormente').eq('casa_id', casaId)
   if (error) falha('ler os membros da família', error)
-  const linhas = (data ?? []) as { user_id: string; papel: string; criado_em: string }[]
+  const linhas = (data ?? []) as { user_id: string; papel: string; criado_em: string; dormente: boolean | null }[]
   const { data: perfis, error: e2 } = await db.from('perfis_pessoa').select('user_id, nome').in('user_id', linhas.map((l) => l.user_id))
   if (e2) falha('ler os nomes', e2)
   const nomes = new Map(((perfis ?? []) as { user_id: string; nome: string }[]).map((p) => [p.user_id, p.nome]))
   const papel = (v: string): MembroDaFamilia['papel'] => (v === 'filho' || v === 'quadro' ? v : 'adulto')
-  return linhas.map((l) => ({ userId: l.user_id, papel: papel(l.papel), criadoEm: l.criado_em, nome: nomes.get(l.user_id) ?? null }))
+  return linhas.map((l) => ({ userId: l.user_id, papel: papel(l.papel), criadoEm: l.criado_em, nome: nomes.get(l.user_id) ?? null, dormente: l.dormente === true }))
 }
 
 async function conexoesDas(db: SupabaseClient, casaIds: string[], colunas: string): Promise<Record<string, unknown>[]> {
@@ -142,8 +142,8 @@ export function criarExclusaoRepo(db: SupabaseClient): ExclusaoRepo & ExecutorRe
     async executarNoBanco(userId, desconectarBancos) {
       const { data, error } = await db.rpc('excluir_conta_executar', { p_user: userId, p_desconectar_bancos: desconectarBancos })
       if (error) falha('executar a exclusão no banco', error)
-      const r = (data ?? {}) as { familias_apagadas?: number; itens_pluggy?: string[] }
-      return { familiasApagadas: r.familias_apagadas ?? 0, itensPluggy: r.itens_pluggy ?? [] }
+      const r = (data ?? {}) as { familias_apagadas?: number; itens_pluggy?: string[]; dormentes_apagados?: string[] }
+      return { familiasApagadas: r.familias_apagadas ?? 0, itensPluggy: r.itens_pluggy ?? [], dormentesApagados: r.dormentes_apagados ?? [] }
     },
     async apagarConta(userId) {
       const { error } = await db.auth.admin.deleteUser(userId)

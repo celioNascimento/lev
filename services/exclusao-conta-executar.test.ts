@@ -79,3 +79,24 @@ describe('executarVencidas', () => {
     expect(await executarVencidas(repo, async () => undefined, new Date())).toEqual({ vencidas: 0, concluidas: 0, falhas: 0, itensPendentes: 0 })
   })
 })
+
+describe('executarExclusao com filhos sem acesso', () => {
+  it('apaga o login bloqueado de cada dormente que saiu com a Família, antes de apagar a conta da pessoa', async () => {
+    const { repo, log } = repoFalso({ executarNoBanco: async () => ({ familiasApagadas: 1, itensPluggy: [], dormentesApagados: ['d1', 'd2'] }), herdeirosPrevistos: async () => [] })
+    await executarExclusao(repo, pedido, async () => {})
+    const apagados = log.filter((l) => l.startsWith('apagar:'))
+    expect(apagados).toEqual(['apagar:d1', 'apagar:d2', 'apagar:u1'])
+  })
+  it('falha ao apagar um dormente não trava a exclusão da conta', async () => {
+    const { repo, log } = repoFalso({
+      executarNoBanco: async () => ({ familiasApagadas: 1, itensPluggy: [], dormentesApagados: ['d1'] }),
+      herdeirosPrevistos: async () => [],
+      apagarConta: async (u) => {
+        if (u === 'd1') throw new Error('x')
+        log.push(`apagar:${u}`)
+      },
+    })
+    await executarExclusao(repo, pedido, async () => {})
+    expect(log).toContain('apagar:u1')
+  })
+})

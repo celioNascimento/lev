@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { confirmouExclusao, dataDaExecucao, destinoDaFamilia, DIAS_DE_CARENCIA, diasRestantes, exclusaoAgendada, MARCA_DA_EXCLUSAO, type MembroDaFamilia } from './exclusao'
 
-const m = (userId: string, papel: MembroDaFamilia['papel'], criadoEm: string, nome: string | null = null): MembroDaFamilia => ({ userId, papel, criadoEm, nome })
+const m = (userId: string, papel: MembroDaFamilia['papel'], criadoEm: string, nome: string | null = null, dormente?: boolean): MembroDaFamilia => ({ userId, papel, criadoEm, nome, ...(dormente === undefined ? {} : { dormente }) })
 
 describe('exclusaoAgendada', () => {
   it('só vale com a data gravada na conta', () => {
@@ -42,7 +42,7 @@ describe('destinoDaFamilia', () => {
     expect(empate).toMatchObject({ herdeiroId: 'b' })
   })
   it('último adulto, sem filho (só tablet): a família é apagada', () => {
-    expect(destinoDaFamilia('a', [m('a', 'adulto', '1'), m('t', 'quadro', '2')])).toEqual({ tipo: 'familia_apagada' })
+    expect(destinoDaFamilia('a', [m('a', 'adulto', '1'), m('t', 'quadro', '2')])).toEqual({ tipo: 'familia_apagada', filhosSemAcesso: 0 })
   })
 })
 
@@ -52,5 +52,19 @@ describe('confirmouExclusao', () => {
     expect(confirmouExclusao('  excluir ')).toBe(true)
     expect(confirmouExclusao('apagar')).toBe(false)
     expect(confirmouExclusao(undefined)).toBe(false)
+  })
+})
+
+describe('destinoDaFamilia com filho sem acesso (dormente)', () => {
+  it('o dormente nunca herda: herda o filho com acesso, mesmo que seja mais novo', () => {
+    const r = destinoDaFamilia('a', [m('a', 'adulto', '1'), m('d', 'filho', '2', 'Miguel', true), m('f', 'filho', '3', 'Davi')])
+    expect(r).toEqual({ tipo: 'passa_ao_filho', herdeiroId: 'f', herdeiroNome: 'Davi' })
+  })
+  it('só dormentes: a Família é apagada e conta quantos saem junto', () => {
+    const r = destinoDaFamilia('a', [m('a', 'adulto', '1'), m('d1', 'filho', '2', 'Miguel', true), m('d2', 'filho', '3', 'Davi', true)])
+    expect(r).toEqual({ tipo: 'familia_apagada', filhosSemAcesso: 2 })
+  })
+  it('com outro adulto, a Família segue (dormente não muda nada)', () => {
+    expect(destinoDaFamilia('a', [m('a', 'adulto', '1'), m('b', 'adulto', '2'), m('d', 'filho', '3', null, true)])).toEqual({ tipo: 'familia_segue' })
   })
 })
