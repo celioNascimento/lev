@@ -11,6 +11,9 @@ import * as c from '@/services/familia-convite'
 import { criarConviteRepo } from '@/services/familia-convite-repo'
 import * as f from '@/services/familia-filho'
 import { criarFilhoRepo } from '@/services/familia-filho-repo'
+import * as fi from '@/services/familia-ficha'
+import { criarFichaRepo } from '@/services/familia-ficha-repo'
+import { lerChavesDaFicha } from '@/lib/familia/ficha-cripto'
 import * as g from '@/services/familia-gestao'
 import { criarGestaoRepo } from '@/services/familia-gestao-repo'
 import * as t from '@/services/familia-tablet'
@@ -74,6 +77,38 @@ export async function redefinirAcessoAcao(alvoId: unknown): Promise<f.AcessoDoFi
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
   const r = await f.redefinirAcessoDoFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+// ---- filho dormente (sem acesso ainda) e ficha da criança ----
+
+export async function cadastrarFilhoDormenteAcao(e: { nome: unknown; aceiteResponsavel: unknown }): Promise<f.CadastroDormente> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await f.cadastrarFilhoDormente(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, e)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function darAcessoAoFilhoAcao(alvoId: unknown): Promise<f.AcessoDoFilho> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await f.darAcessoAoFilho(criarFilhoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), usuario.id, alvoId)
+  if (r.ok) revalidatePath('/familia')
+  return r
+}
+
+export async function lerFichaAcao(filhoId: unknown): Promise<fi.RespostaFicha> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  return fi.lerFicha(criarFichaRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), () => lerChavesDaFicha(), usuario.id, filhoId)
+}
+
+export async function salvarFichaAcao(e: { filhoId: unknown; ficha: unknown }): Promise<fi.RespostaSalvar> {
+  const usuario = await obterUsuarioAtual()
+  if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+  const r = await fi.salvarFicha(criarFichaRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), () => lerChavesDaFicha(), usuario.id, e.filhoId, e.ficha)
   if (r.ok) revalidatePath('/familia')
   return r
 }

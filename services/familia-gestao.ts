@@ -17,6 +17,8 @@ export interface GestaoRepo {
   registro(casaId: string): Promise<EntradaDoRegistro[]>
   temSegundoFator(userId: string): Promise<boolean>
   remover(casaId: string, ator: string, alvo: string, alvoNome: string): Promise<void>
+  // Só para filho dormente: apaga o login bloqueado que ninguém usou (sem ele, a conta ficaria órfã).
+  apagarLogin(userId: string): Promise<void>
   mudarParaAdulto(casaId: string, ator: string, alvo: string, alvoNome: string): Promise<void>
   definirPermissao(casaId: string, ator: string, alvo: string, alvoNome: string, valor: boolean): Promise<void>
 }
@@ -59,13 +61,17 @@ export async function removerPessoa(r: GestaoRepo, usuarioId: string, alvoId: un
   if (recusado(p)) return p
   if (p.alvo.userId === usuarioId) return { ok: false, erro: 'Você não pode se tirar da família. Peça a outro adulto autorizado.' }
   if (!podeRemover(usuarioId, p.alvo, p.membros)) return { ok: false, erro: 'A família precisa de pelo menos um adulto autorizado.' }
-  return gravar(() => r.remover(p.ctx.casaId, usuarioId, p.alvo.userId, nomeDaPessoa(p.alvo)))
+  const feito = await gravar(() => r.remover(p.ctx.casaId, usuarioId, p.alvo.userId, nomeDaPessoa(p.alvo)))
+  // Filho dormente nunca entrou: a ficha já saiu junto com a entrada na família; o login bloqueado também sai.
+  if (feito.ok && p.alvo.dormente === true) await r.apagarLogin(p.alvo.userId).catch(() => {})
+  return feito
 }
 
 export async function passarParaAdulto(r: GestaoRepo, usuarioId: string, alvoId: unknown): Promise<RespostaAcao> {
   const p = await preparar(r, alvoId)
   if (recusado(p)) return p
   if (!podeMudarParaAdulto(p.alvo)) return { ok: false, erro: 'Só um filho pode passar a adulto.' }
+  if (p.alvo.dormente === true) return { ok: false, erro: 'Esse filho ainda não tem acesso. Dê o acesso antes.' }
   // Quem vira adulto entra no Levia com segundo fator: sem o código no celular dele, não tem como entrar como adulto.
   if (!(await r.temSegundoFator(p.alvo.userId))) return { ok: false, erro: 'Antes, essa pessoa precisa cadastrar o código de segurança no celular dela.' }
   return gravar(() => r.mudarParaAdulto(p.ctx.casaId, usuarioId, p.alvo.userId, nomeDaPessoa(p.alvo)))

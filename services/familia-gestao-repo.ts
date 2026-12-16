@@ -40,11 +40,13 @@ export function criarGestaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
     async membros(casaId) {
       const [nomes, { data, error }] = await Promise.all([
         listarMembros(servicoDb, casaId),
-        servicoDb.from('casa_membros').select('user_id, pode_gerir').eq('casa_id', casaId),
+        servicoDb.from('casa_membros').select('user_id, pode_gerir, dormente').eq('casa_id', casaId),
       ])
       if (error) falha('ler os membros da família', error)
-      const gestor = new Map(((data ?? []) as { user_id: string; pode_gerir: boolean }[]).map((m) => [m.user_id, m.pode_gerir === true]))
-      return nomes.map((m): MembroGestao => ({ userId: m.userId, nome: m.nome, papel: m.papel, podeGerir: gestor.get(m.userId) ?? false }))
+      const linhas = (data ?? []) as { user_id: string; pode_gerir: boolean; dormente: boolean | null }[]
+      const gestor = new Map(linhas.map((m) => [m.user_id, m.pode_gerir === true]))
+      const dormentes = new Set(linhas.filter((m) => m.dormente === true).map((m) => m.user_id))
+      return nomes.map((m): MembroGestao => ({ userId: m.userId, nome: m.nome, papel: m.papel, podeGerir: gestor.get(m.userId) ?? false, dormente: dormentes.has(m.userId) }))
     },
     async registro(casaId) {
       const { data, error } = await usuarioDb.from('casa_registro').select('id, ator_id, alvo_nome, acao, detalhe, criado_em').eq('casa_id', casaId).order('criado_em', { ascending: false }).limit(50)
@@ -69,6 +71,10 @@ export function criarGestaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
     async remover(casaId, ator, alvo, alvoNome) {
       const { error } = await servicoDb.rpc('gerir_remover_membro', { p_casa: casaId, p_ator: ator, p_alvo: alvo, p_alvo_nome: alvoNome })
       if (error) falha('tirar a pessoa da família', error)
+    },
+    async apagarLogin(userId) {
+      const { error } = await servicoDb.auth.admin.deleteUser(userId)
+      if (error) falha('apagar o acesso do filho', error)
     },
     async mudarParaAdulto(casaId, ator, alvo, alvoNome) {
       const { error } = await servicoDb.rpc('gerir_mudar_papel', { p_casa: casaId, p_ator: ator, p_alvo: alvo, p_alvo_nome: alvoNome })

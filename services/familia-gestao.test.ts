@@ -16,6 +16,7 @@ function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; mfa?: boolean;
     registro: async () => [],
     temSegundoFator: async () => o.mfa ?? true,
     remover: vi.fn(async () => {}),
+    apagarLogin: vi.fn(async () => {}),
     mudarParaAdulto: vi.fn(async () => {}),
     definirPermissao: vi.fn(async () => {}),
   }
@@ -105,5 +106,29 @@ describe('definirPermissao', () => {
     const r = repo()
     expect((await definirPermissao(r, g1.userId, ad.userId, false)).ok).toBe(true)
     expect(r.definirPermissao).not.toHaveBeenCalled()
+  })
+})
+
+describe('filho dormente', () => {
+  const dorm: MembroGestao = { userId: U(7), nome: 'Miguel', papel: 'filho', podeGerir: false, dormente: true }
+  it('ao remover, apaga também o login bloqueado', async () => {
+    const r = repo({ membros: [g1, dorm] })
+    expect((await removerPessoa(r, g1.userId, dorm.userId)).ok).toBe(true)
+    expect(r.apagarLogin).toHaveBeenCalledWith(dorm.userId)
+  })
+  it('filho com acesso mantém o login ao ser removido (como hoje)', async () => {
+    const r = repo()
+    expect((await removerPessoa(r, g1.userId, fi.userId)).ok).toBe(true)
+    expect(r.apagarLogin).not.toHaveBeenCalled()
+  })
+  it('falha ao apagar o login não desfaz a remoção', async () => {
+    const r = repo({ membros: [g1, dorm] })
+    ;(r.apagarLogin as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('x'))
+    expect((await removerPessoa(r, g1.userId, dorm.userId)).ok).toBe(true)
+  })
+  it('não passa a adulto antes de ter acesso', async () => {
+    const r = repo({ membros: [g1, dorm] })
+    expect((await passarParaAdulto(r, g1.userId, dorm.userId)).ok).toBe(false)
+    expect(r.mudarParaAdulto).not.toHaveBeenCalled()
   })
 })

@@ -2,7 +2,8 @@ import type { PapelQuadro } from '@/lib/quadro/compras'
 
 // Regras puras da gestão da família: quem pode mexer em quem e como o registro é escrito na tela.
 
-export type MembroGestao = { userId: string; nome: string | null; papel: PapelQuadro; podeGerir: boolean }
+// dormente: filho cadastrado pelos pais que ainda não recebeu acesso (o login existe, bloqueado).
+export type MembroGestao = { userId: string; nome: string | null; papel: PapelQuadro; podeGerir: boolean; dormente?: boolean }
 
 export const nomeDaPessoa = (m: Pick<MembroGestao, 'nome'> | undefined): string => m?.nome?.trim() || 'Alguém da família'
 
