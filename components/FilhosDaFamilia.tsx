@@ -2,22 +2,20 @@
 
 import Link from 'next/link'
 import { FichaDoFilho } from '@/components/FichaDoFilho'
-import { FormDataDoFilho } from '@/components/FormDataDaFamilia'
 import type { AcoesFicha } from '@/hooks/useFichaDoFilho'
 import { ACOES_FILHOS, useFilhos, type AcoesFilhos } from '@/hooks/useFilhos'
-import { descreverData, type DataDaFamilia } from '@/lib/familia/datas'
 import type { MembroGestao } from '@/lib/familia/gestao'
 import { nomeDaPessoa } from '@/lib/familia/gestao'
 
-// `datas`: o aniversário de cada filho (userId -> data), com o ano porque quem vê esta tela é adulto. `hoje` (AAAA-MM-DD) só serve para a idade.
-type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos; acoesFicha?: AcoesFicha; datas?: Record<string, DataDaFamilia>; hoje?: string }
+// O aniversário do filho vem do Nascimento da ficha (um único lugar): salvar a ficha também atualiza o aniversário.
+type Props = { filhos: MembroGestao[]; acoes?: AcoesFilhos; acoesFicha?: AcoesFicha }
 
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
 const botao = 'min-h-11 rounded-xl px-4 text-base ring-1 ring-zinc-300 bg-lev-card text-zinc-900 disabled:opacity-60'
 
 // Cadastrar um filho: o Levia cria o login e uma senha provisória. No primeiro acesso ele escolhe a própria senha e
 // cadastra o código de segurança no celular dele (a tela do Levia guia cada passo).
-export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS, acoesFicha, datas = {}, hoje }: Props) {
+export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS, acoesFicha }: Props) {
   const c = useFilhos(acoes)
 
   return (
@@ -133,14 +131,6 @@ export function FilhosDaFamilia({ filhos, acoes = ACOES_FILHOS, acoesFicha, data
                 )}
               </div>
               <FichaDoFilho filhoId={f.userId} nome={nomeDaPessoa(f)} acoes={acoesFicha} />
-              <details className="rounded-xl bg-lev-fundo px-3 py-2">
-                <summary className="min-h-9 cursor-pointer text-sm text-zinc-900">
-                  {datas[f.userId] ? `Aniversário: ${descreverData(datas[f.userId], hoje ?? null)}` : 'Informar o aniversário'}
-                </summary>
-                <div className="pt-3">
-                  <FormDataDoFilho filhoId={f.userId} dataAtual={datas[f.userId] ?? null} />
-                </div>
-              </details>
             </li>
           ))}
         </ul>

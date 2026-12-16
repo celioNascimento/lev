@@ -126,3 +126,9 @@ export function sensivelParaOFilho(s: FichaSensivel, saudeLiberada: boolean): Fi
   if (saudeLiberada) return s
   return { ...s, tipoSanguineo: null, alergias: null, plano: null, pediatra: null }
 }
+
+// O nascimento da ficha (AAAA-MM-DD) vira o aniversário usado nos avisos e no Quadro ({ dia, mes, ano }); sem nascimento, tira a data.
+export function aniversarioDoNascimento(nascimento: unknown): { dia: number; mes: number; ano: number } | null {
+  const m = typeof nascimento === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(nascimento.trim()) : null
+  return m ? { ano: Number(m[1]), mes: Number(m[2]), dia: Number(m[3]) } : null
+}
