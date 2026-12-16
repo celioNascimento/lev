@@ -41,12 +41,20 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
       const linhas = (c.data ?? []) as unknown as Record<string, unknown>[]
       if (linhas.length === 0) return []
 
-      const [convitesLidos, membrosLidos] = await Promise.all([
+      const [convitesLidos, membrosLidos, filhosLidos] = await Promise.all([
         db.from('quadro_convites').select('casa_id, compromisso_id, user_id, resposta, recado').in('casa_id', casaIds).limit(50000),
         db.from('casa_membros').select('casa_id, user_id, papel').in('casa_id', casaIds).limit(5000),
+        db.from('quadro_compromisso_filhos').select('compromisso_id, filho_id').in('casa_id', casaIds).limit(50000),
       ])
       if (convitesLidos.error) falha('ler os convites', convitesLidos.error)
       if (membrosLidos.error) falha('ler os membros', membrosLidos.error)
+      // Banco sem a tabela ainda: ninguém tem filhos. Só a ligação (compromisso e filho) é lida; o nome da criança nunca entra no aviso.
+      if (filhosLidos.error && !ausente(filhosLidos.error)) falha('ler os filhos dos compromissos', filhosLidos.error)
+      const filhosDe = new Map<string, string[]>()
+      for (const l of filhosLidos.error ? [] : filhosLidos.data ?? []) {
+        const k = String(l.compromisso_id)
+        filhosDe.set(k, [...(filhosDe.get(k) ?? []), String(l.filho_id)])
+      }
 
       const convitesDe = new Map<string, Convite[]>()
       for (const l of convitesLidos.data ?? []) {
@@ -59,7 +67,8 @@ export function criarAvisosCompromissosRepo(db: SupabaseClient): AvisosCompromis
         membrosDe.set(k, [...(membrosDe.get(k) ?? []), { userId: String(m.user_id), nome: null, papel: papelDe(m.papel) }])
       }
       return linhas.map<CompromissoParaAvisar>((l) => {
-        const compromisso: Compromisso = compromissoDaLinha(l)
+        const base: Compromisso = compromissoDaLinha(l)
+        const compromisso: Compromisso = filhosDe.has(base.id) ? { ...base, filhos: filhosDe.get(base.id) } : base
         return { compromisso, convites: convitesDe.get(compromisso.id) ?? [], membros: membrosDe.get(String(l.casa_id)) ?? [] }
       })
     },

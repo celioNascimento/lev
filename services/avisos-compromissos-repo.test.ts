@@ -40,6 +40,27 @@ describe('compromissos', () => {
     expect(JSON.stringify(r)).not.toContain('NAO-DEVE-PASSAR')
   })
 
+  it('traz os filhos ligados ao compromisso (só os ids; nome da criança nunca)', async () => {
+    const { db } = clienteFalso({
+      casas: { data: [{ id: 'casa1' }] },
+      quadro_compromissos: { data: [linhaCompromisso, { ...linhaCompromisso, id: 'c2', titulo: 'Dentista' }] },
+      quadro_convites: { data: [] },
+      casa_membros: { data: [{ casa_id: 'casa1', user_id: 'celio', papel: 'adulto' }, { casa_id: 'casa1', user_id: 'leo', papel: 'filho' }] },
+      quadro_compromisso_filhos: { data: [{ compromisso_id: 'c2', filho_id: 'leo' }] },
+    })
+    const r = await criarAvisosCompromissosRepo(db).compromissos('2026-12-14', '2026-12-15')
+    expect(r.find((x) => x.compromisso.id === 'c2')?.compromisso.filhos).toEqual(['leo'])
+    expect(r.find((x) => x.compromisso.id === 'c1')?.compromisso).not.toHaveProperty('filhos')
+  })
+
+  it('banco sem a tabela dos filhos ainda: os compromissos saem como antes; outro erro quebra', async () => {
+    const base = { casas: { data: [{ id: 'casa1' }] }, quadro_compromissos: { data: [linhaCompromisso] }, quadro_convites: { data: [] }, casa_membros: { data: [] } }
+    const ausente = clienteFalso({ ...base, quadro_compromisso_filhos: { error: { message: 'x', code: '42P01' } } })
+    expect(await criarAvisosCompromissosRepo(ausente.db).compromissos('a', 'b')).toHaveLength(1)
+    const ruim = clienteFalso({ ...base, quadro_compromisso_filhos: { error: { message: 'boom', code: '500' } } })
+    await expect(criarAvisosCompromissosRepo(ruim.db).compromissos('a', 'b')).rejects.toThrow('Falha ao ler os filhos dos compromissos')
+  })
+
   it('sem casa de família ou sem compromissos, devolve vazio', async () => {
     expect(await criarAvisosCompromissosRepo(clienteFalso({ casas: { data: [] } }).db).compromissos('a', 'b')).toEqual([])
     expect(await criarAvisosCompromissosRepo(clienteFalso({ casas: { data: [{ id: 'c' }] }, quadro_compromissos: { data: [] } }).db).compromissos('a', 'b')).toEqual([])
