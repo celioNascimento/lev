@@ -57,13 +57,24 @@ export const convidadosDosFilhos = (filhos: readonly string[]): string[] | null 
 // O criador responde (Vou / Talvez / Não vou)? Não, quando o compromisso é de filhos: só aparece na agenda.
 export const criadorResponde = (filhos: readonly string[] | null | undefined): boolean => !(filhos && filhos.length > 0)
 
-// Editar: a lista de filhos pode mudar (acrescentar o 2º filho é natural); a validação é a mesma da criação.
-// Se o compromisso já tinha `paraQuem`, trocar para filhos é recusado (o `paraQuem` não muda: apaga e cria de novo).
-export function validarFilhosNaEdicao(paraQuemAtual: string | null | undefined, enviado: unknown, membros: readonly Membro[]): ValidacaoFilhos {
+// Editar. A lista de filhos de um compromisso de filhos pode mudar (acrescentar o 2º filho é natural), mas sempre com ao menos um.
+// Um compromisso que não é de filhos não vira de filhos (ele já tem convites; apaga e cria de novo), e o contrário também não.
+// `enviado` ausente = mantém os filhos de agora. Devolve a lista final.
+export const ERRO_FILHOS_FIXO = 'Não dá para trocar entre compromisso de filhos e outro tipo. Apague e crie de novo.'
+export const ERRO_FILHOS_MINIMO = 'Deixe ao menos um filho neste compromisso. Para tirar todos, apague e crie de novo.'
+
+export function decidirFilhosNaEdicao(atual: readonly string[] | null | undefined, enviado: unknown, membros: readonly Membro[]): ValidacaoFilhos {
+  const hoje = [...(atual ?? [])]
+  if (enviado === undefined) return { ok: true, valor: hoje }
   const r = validarFilhos(enviado, membros)
   if (!r.ok) return r
-  const junto = validarFilhosEParaQuem(r.valor, paraQuemAtual)
-  return junto.ok ? r : junto
+  if (hoje.length === 0) return r.valor.length === 0 ? r : { ok: false, erro: ERRO_FILHOS_FIXO }
+  return r.valor.length > 0 ? r : { ok: false, erro: ERRO_FILHOS_MINIMO }
+}
+
+// O que mudou na lista de filhos: quem entra e quem sai.
+export function diferencaDeFilhos(antes: readonly string[], depois: readonly string[]): { adicionar: string[]; remover: string[] } {
+  return { adicionar: depois.filter((id) => !antes.includes(id)), remover: antes.filter((id) => !depois.includes(id)) }
 }
 
 // ---- quem vê ----

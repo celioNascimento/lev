@@ -17,7 +17,10 @@ import {
   temFilhos,
   validarFilhos,
   validarFilhosEParaQuem,
-  validarFilhosNaEdicao,
+  ERRO_FILHOS_FIXO,
+  ERRO_FILHOS_MINIMO,
+  decidirFilhosNaEdicao,
+  diferencaDeFilhos,
   visiveisParaMim,
   visivelAoMuse,
 } from './filhos-compromisso'
@@ -97,15 +100,34 @@ describe('aplicarFilhos e convites', () => {
   })
 })
 
-describe('validarFilhosNaEdicao', () => {
-  it('pode acrescentar o segundo filho', () => {
-    expect(validarFilhosNaEdicao(null, [MIGUEL, DAVI], membros)).toEqual({ ok: true, valor: [MIGUEL, DAVI] })
+describe('decidirFilhosNaEdicao', () => {
+  it('sem nada enviado, mantém os filhos de agora', () => {
+    expect(decidirFilhosNaEdicao([MIGUEL], undefined, membros)).toEqual({ ok: true, valor: [MIGUEL] })
+    expect(decidirFilhosNaEdicao(undefined, undefined, membros)).toEqual({ ok: true, valor: [] })
   })
-  it('compromisso que já é de um adulto não vira de filhos (apaga e cria de novo)', () => {
-    expect(validarFilhosNaEdicao(GISELLE, [MIGUEL], membros)).toEqual({ ok: false, erro: ERRO_FILHOS_E_ADULTO })
+  it('pode acrescentar o segundo filho e trocar um por outro', () => {
+    expect(decidirFilhosNaEdicao([MIGUEL], [MIGUEL, DAVI], membros)).toEqual({ ok: true, valor: [MIGUEL, DAVI] })
+    expect(decidirFilhosNaEdicao([MIGUEL], [DAVI], membros)).toEqual({ ok: true, valor: [DAVI] })
+  })
+  it('não deixa um compromisso de filhos sem nenhum filho', () => {
+    expect(decidirFilhosNaEdicao([MIGUEL], [], membros)).toEqual({ ok: false, erro: ERRO_FILHOS_MINIMO })
+    expect(decidirFilhosNaEdicao([MIGUEL], null, membros)).toEqual({ ok: false, erro: ERRO_FILHOS_MINIMO })
+  })
+  it('compromisso que não é de filhos não vira de filhos (apaga e cria de novo)', () => {
+    expect(decidirFilhosNaEdicao([], [MIGUEL], membros)).toEqual({ ok: false, erro: ERRO_FILHOS_FIXO })
+    expect(decidirFilhosNaEdicao(undefined, [MIGUEL], membros)).toEqual({ ok: false, erro: ERRO_FILHOS_FIXO })
+    expect(decidirFilhosNaEdicao([], [], membros)).toEqual({ ok: true, valor: [] })
   })
   it('lista inválida é recusada', () => {
-    expect(validarFilhosNaEdicao(null, [CELIO], membros)).toEqual({ ok: false, erro: ERRO_FILHOS })
+    expect(decidirFilhosNaEdicao([MIGUEL], [CELIO], membros)).toEqual({ ok: false, erro: ERRO_FILHOS })
+  })
+})
+
+describe('diferencaDeFilhos', () => {
+  it('quem entra e quem sai', () => {
+    expect(diferencaDeFilhos([MIGUEL], [MIGUEL, DAVI])).toEqual({ adicionar: [DAVI], remover: [] })
+    expect(diferencaDeFilhos([MIGUEL, DAVI], [DAVI])).toEqual({ adicionar: [], remover: [MIGUEL] })
+    expect(diferencaDeFilhos([MIGUEL], [MIGUEL])).toEqual({ adicionar: [], remover: [] })
   })
 })
 
