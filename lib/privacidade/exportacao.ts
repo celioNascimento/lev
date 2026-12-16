@@ -133,6 +133,9 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   // Pedidos que o Muse fez em nome da pessoa (criar ou excluir compromisso) e o que ela decidiu; apagados após 30 dias.
   P('muse_pedidos', 'Pedidos do Muse', 'conta', ['user_id']),
   P('muse_leituras', 'Leitura do Muse', 'conta', ['user_id']),
+  // Avisos entre adultos (docs/passagem-muse-avisos-adultos.md): o que o Muse da pessoa consulta sobre compromissos marcados para ela. Só o cancelado guarda
+  // texto (título, dia e hora de início); apagados 7 dias depois de entregues ou expirados.
+  P('muse_avisos', 'Avisos de compromissos pelo Muse', 'conta', ['user_id']),
 ]
 
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.
