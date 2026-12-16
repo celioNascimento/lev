@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NovoCompromisso } from '@/lib/quadro/agenda'
-import { criarAgendaRepo, filhosDosCompromissos, listarAgenda } from './quadro-repo'
+import { compromissosDoFilho, criarAgendaRepo, filhosDormentes, filhosDosCompromissos, listarAgenda } from './quadro-repo'
 
 type Chamada = { tabela: string; op: 'insert' | 'delete' | 'update' | 'select'; dados?: unknown; filtros: [string, unknown][] }
 
@@ -101,5 +101,45 @@ describe('criarAgendaRepo.editar com filhos', () => {
     const { db, chamadas } = bancoFalso({})
     await criarAgendaRepo(db, db).editar('casa', 'c1', novo, { adicionar: [], remover: [], zerar: false })
     expect(chamadas.some((c) => c.tabela === 'quadro_compromisso_filhos')).toBe(false)
+  })
+})
+
+describe('compromissosDoFilho', () => {
+  it('lê as ligações do filho, depois os compromissos, e devolve cada um com todos os filhos dele', async () => {
+    const { db, chamadas } = bancoFalso({
+      quadro_compromisso_filhos: [{ compromisso_id: 'a', filho_id: 'f1' }, { compromisso_id: 'a', filho_id: 'f2' }],
+      quadro_compromissos: [linha('a')],
+    })
+    const r = await compromissosDoFilho(db, 'casa', 'f1')
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ id: 'a', titulo: 'Dentista', filhos: ['f1', 'f2'] })
+    const ligacao = chamadas.find((c) => c.tabela === 'quadro_compromisso_filhos')
+    expect(ligacao?.filtros).toContainEqual(['eq', ['filho_id', 'f1']])
+    expect(ligacao?.filtros).toContainEqual(['eq', ['casa_id', 'casa']])
+    const compromissos = chamadas.find((c) => c.tabela === 'quadro_compromissos')
+    expect(compromissos?.filtros).toContainEqual(['eq', ['casa_id', 'casa']])
+  })
+  it('filho sem compromissos: lista vazia, sem nem ler a tabela de compromissos', async () => {
+    const { db, chamadas } = bancoFalso({ quadro_compromisso_filhos: [] })
+    expect(await compromissosDoFilho(db, 'casa', 'f1')).toEqual([])
+    expect(chamadas.some((c) => c.tabela === 'quadro_compromissos')).toBe(false)
+  })
+  it('banco sem a tabela ainda: lista vazia; outro erro estoura', async () => {
+    const sem = bancoFalso({}, { 'quadro_compromisso_filhos:select': { code: '42P01', message: 'não existe' } })
+    expect(await compromissosDoFilho(sem.db, 'casa', 'f1')).toEqual([])
+    const ruim = bancoFalso({}, { 'quadro_compromisso_filhos:select': { code: 'XX000', message: 'caiu' } })
+    await expect(compromissosDoFilho(ruim.db, 'casa', 'f1')).rejects.toThrow('Falha ao ler os compromissos do filho')
+  })
+})
+
+describe('filhosDormentes', () => {
+  it('devolve os filhos da casa marcados como dormentes', async () => {
+    const { db, chamadas } = bancoFalso({ casa_membros: [{ user_id: 'f1' }, { user_id: 'f2' }] })
+    expect(await filhosDormentes(db, 'casa')).toEqual(['f1', 'f2'])
+    expect(chamadas[0].filtros).toEqual(expect.arrayContaining([['eq', ['casa_id', 'casa']], ['eq', ['papel', 'filho']], ['eq', ['dormente', true]]]))
+  })
+  it('qualquer erro (inclusive coluna ausente) = ninguém dormente, sem derrubar a agenda', async () => {
+    const { db } = bancoFalso({}, { 'casa_membros:select': { code: '42703', message: 'coluna não existe' } })
+    expect(await filhosDormentes(db, 'casa')).toEqual([])
   })
 })

@@ -3,6 +3,7 @@
 import { ACOES_FICHA, useFichaDoFilho, type AcoesFicha } from '@/hooks/useFichaDoFilho'
 import type { CamposFicha } from '@/lib/familia/ficha-form'
 import { LIMITES, TIPOS_SANGUINEOS } from '@/lib/familia/ficha-filho'
+import { formatarDia } from '@/lib/financas/formatar'
 
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none disabled:bg-lev-fundo'
 const rotulo = 'text-sm text-zinc-600'
@@ -15,7 +16,7 @@ export function FichaDoFilho({ filhoId, nome, acoes = ACOES_FICHA }: Props) {
   const id = (n: string) => `ficha-${filhoId}-${n}`
   const bloqueado = !f.podeEditar
 
-  function texto(chave: keyof Omit<CamposFicha, 'saudeLiberada'>, titulo: string, max: number) {
+  function texto(chave: keyof Omit<CamposFicha, 'saudeLiberada' | 'compromissosLiberados'>, titulo: string, max: number) {
     return (
       <div className="flex flex-col gap-1">
         <label htmlFor={id(chave)} className={rotulo}>{titulo}</label>
@@ -100,6 +101,28 @@ export function FichaDoFilho({ filhoId, nome, acoes = ACOES_FICHA }: Props) {
                 <label htmlFor={id('memorias')} className={rotulo}>O que vale guardar</label>
                 <textarea id={id('memorias')} value={f.campos.memorias} maxLength={LIMITES.memorias} rows={5} disabled={bloqueado} onChange={(e) => f.mudar('memorias', e.target.value)} className={`${campo} py-2`} />
               </div>
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 text-sm font-medium text-zinc-900">Compromissos</legend>
+              {f.compromissos.length === 0 ? (
+                <p className="text-sm text-zinc-600">Nada marcado para {nome} nos próximos dias. Marque em &quot;Novo compromisso&quot;, na agenda do Quadro.</p>
+              ) : (
+                <ul aria-label={`Próximos compromissos de ${nome}`} className="flex flex-col gap-1 text-sm text-zinc-900">
+                  {f.compromissos.map((c) => (
+                    <li key={`${c.id}-${c.dia}`}>
+                      <span className="font-medium">{c.titulo}</span>
+                      <span className="text-zinc-600"> · {formatarDia(c.dia)}{c.horaInicio ? `, ${c.horaInicio}` : ''}{c.local ? ` · ${c.local}` : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {f.podeEditar && (
+                <label className="flex items-start gap-3 text-sm text-zinc-900">
+                  <input type="checkbox" checked={f.campos.compromissosLiberados} onChange={(e) => f.mudar('compromissosLiberados', e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 rounded border-zinc-300" />
+                  <span>{nome} pode ver os compromissos dele e pedir alteração</span>
+                </label>
+              )}
             </fieldset>
 
             {f.erro && <p role="alert" className="text-sm text-lev-vermelho">{f.erro}</p>}

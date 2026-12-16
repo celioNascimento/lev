@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AcoesFicha } from '@/hooks/useFichaDoFilho'
 import { FICHA_VAZIA_ABERTA, FICHA_VAZIA_SENSIVEL } from '@/lib/familia/ficha-filho'
+import type { CompromissoDaFicha } from '@/services/familia-ficha'
 import { FichaDoFilho } from './FichaDoFilho'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
@@ -11,7 +12,7 @@ afterEach(cleanup)
 
 const ficha = (podeEditar: boolean) => ({
   ok: true as const,
-  ficha: { aberta: { ...FICHA_VAZIA_ABERTA, apelido: 'Mig', escola: 'Escola X' }, sensivel: { ...FICHA_VAZIA_SENSIVEL, alergias: 'amendoim-falso' }, saudeLiberada: false, podeEditar },
+  ficha: { aberta: { ...FICHA_VAZIA_ABERTA, apelido: 'Mig', escola: 'Escola X' }, sensivel: { ...FICHA_VAZIA_SENSIVEL, alergias: 'amendoim-falso' }, saudeLiberada: false, compromissosLiberados: false, podeEditar, compromissos: [] as CompromissoDaFicha[] },
 })
 
 function acoes(o: { pode?: boolean; ler?: AcoesFicha['ler']; salvar?: AcoesFicha['salvar'] } = {}): AcoesFicha {
@@ -70,5 +71,59 @@ describe('FichaDoFilho', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar ficha' }))
     expect((await screen.findByRole('alert')).textContent).toContain('futuro')
     expect((screen.getByLabelText('Escola') as HTMLInputElement).value).toBe('Escola Z')
+  })
+
+  describe('compromissos', () => {
+    const comLista = (podeEditar: boolean, liberados = false): AcoesFicha['ler'] =>
+      vi.fn(async () => {
+        const f = ficha(podeEditar)
+        return { ...f, ficha: { ...f.ficha, compromissosLiberados: liberados, compromissos: [{ id: 'c1', titulo: 'Dentista', dia: '2026-12-18', horaInicio: '09:00', local: 'Clínica Sorriso' }] } }
+      }) as AcoesFicha['ler']
+
+    it('lista os próximos compromissos do filho, com dia, hora e local', async () => {
+      render(<FichaDoFilho filhoId="m" nome="Miguel" acoes={acoes({ ler: comLista(true) })} />)
+      abrirDetails()
+      const lista = await screen.findByRole('list', { name: 'Próximos compromissos de Miguel' })
+      expect(lista.textContent).toContain('Dentista')
+      expect(lista.textContent).toContain('09:00')
+      expect(lista.textContent).toContain('Clínica Sorriso')
+    })
+
+    it('sem compromissos: diz onde marcar', async () => {
+      render(<FichaDoFilho filhoId="m" nome="Miguel" acoes={acoes()} />)
+      abrirDetails()
+      expect(await screen.findByText(/Nada marcado para Miguel nos próximos dias/)).toBeTruthy()
+    })
+
+    it('a caixinha começa desligada, liga e vai junto com a ficha, sem mexer na da saúde', async () => {
+      const a = acoes()
+      render(<FichaDoFilho filhoId="m" nome="Miguel" acoes={a} />)
+      abrirDetails()
+      const caixa = (await screen.findByRole('checkbox', { name: /pode ver os compromissos dele/ })) as HTMLInputElement
+      expect(caixa.checked).toBe(false)
+      fireEvent.click(caixa)
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar ficha' }))
+      await waitFor(() => expect(a.salvar).toHaveBeenCalled())
+      expect((a.salvar as ReturnType<typeof vi.fn>).mock.calls[0][0].ficha).toMatchObject({ compromissosLiberados: true, saudeLiberada: false })
+    })
+
+    it('já liberada: a caixinha abre marcada e desmarcar manda falso', async () => {
+      const a = acoes({ ler: comLista(true, true) })
+      render(<FichaDoFilho filhoId="m" nome="Miguel" acoes={a} />)
+      abrirDetails()
+      const caixa = (await screen.findByRole('checkbox', { name: /pode ver os compromissos dele/ })) as HTMLInputElement
+      expect(caixa.checked).toBe(true)
+      fireEvent.click(caixa)
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar ficha' }))
+      await waitFor(() => expect(a.salvar).toHaveBeenCalled())
+      expect((a.salvar as ReturnType<typeof vi.fn>).mock.calls[0][0].ficha).toMatchObject({ compromissosLiberados: false })
+    })
+
+    it('o filho não vê a caixinha', async () => {
+      render(<FichaDoFilho filhoId="m" nome="Miguel" acoes={acoes({ pode: false })} />)
+      abrirDetails()
+      await screen.findByLabelText('Apelido')
+      expect(screen.queryByRole('checkbox', { name: /pode ver os compromissos/ })).toBeNull()
+    })
   })
 })

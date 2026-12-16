@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcoesAgenda } from '@/hooks/useAgenda'
 import type { Compromisso, Convite, DiaDaAgenda, Membro } from '@/lib/quadro/agenda'
@@ -91,12 +91,15 @@ describe('QuadroAgenda', () => {
     render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
     fireEvent.click(screen.getByLabelText('Só algumas pessoas'))
-    expect(screen.getByLabelText('Beto')).toBeTruthy()
-    expect(screen.getByLabelText('Léo')).toBeTruthy()
-    expect(screen.queryByLabelText('Ana')).toBeNull()
+    // O bloco "Ou para os filhos" também lista o Léo; aqui só interessa a lista de quem convidar.
+    const convidar = within(screen.getByRole('group', { name: 'Quem convidar' }))
+    expect(convidar.getByLabelText('Beto')).toBeTruthy()
+    expect(convidar.getByLabelText('Léo')).toBeTruthy()
+    expect(convidar.queryByLabelText('Ana')).toBeNull()
     fireEvent.click(screen.getByLabelText(/Só adultos/))
-    expect(screen.queryByLabelText('Léo')).toBeNull()
-    expect(screen.getByLabelText('Beto')).toBeTruthy()
+    const depois = within(screen.getByRole('group', { name: 'Quem convidar' }))
+    expect(depois.queryByLabelText('Léo')).toBeNull()
+    expect(depois.getByLabelText('Beto')).toBeTruthy()
   })
 
   it('"Para quem": escolher um adulto esconde "só adultos" e "quem convidar", e envia o paraQuem', async () => {
@@ -264,6 +267,114 @@ describe('QuadroAgenda', () => {
       render(<QuadroAgenda dias={dias(hojeCedo())} convites={CONVITES} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} agora="08:30" acoes={acoes()} />)
       act(() => { vi.setSystemTime(new Date('2026-12-04T11:00:00-03:00')); document.dispatchEvent(new Event('visibilitychange')) })
       expect(screen.queryByText('Jantar na vovó')).toBeNull()
+    })
+  })
+
+  describe('compromissos dos filhos', () => {
+    const MEMBROS_F: Membro[] = [...MEMBROS, { userId: 'bia', nome: 'Bia', papel: 'filho' }]
+    const compF = (o: Partial<Compromisso> = {}) => comp({ titulo: 'Dentista', soAdultos: true, paraTodos: false, filhos: ['leo', 'bia'], ...o })
+
+    it('o bloco "Ou para os filhos" lista os filhos da casa e avisa os que ainda não têm acesso', () => {
+      render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} dormentes={['bia']} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+      const bloco = screen.getByRole('group', { name: 'Ou para os filhos' })
+      expect(bloco.textContent).toContain('Léo')
+      expect(bloco.textContent).toContain('Bia(sem acesso ainda)')
+      expect(bloco.textContent).not.toContain('Ana')
+    })
+
+    it('casa sem filhos: não há bloco de filhos', () => {
+      render(<QuadroAgenda dias={[]} convites={[]} membros={[MEMBROS[0], MEMBROS[1]]} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+      expect(screen.queryByRole('group', { name: 'Ou para os filhos' })).toBeNull()
+    })
+
+    it('marcar filhos esconde "só adultos" e "quem convidar", explica a regra e envia os filhos', async () => {
+      const a = acoes()
+      render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+      const bloco = screen.getByRole('group', { name: 'Ou para os filhos' })
+      fireEvent.click(within(bloco).getByLabelText('Léo'))
+      fireEvent.click(within(bloco).getByLabelText('Bia'))
+      expect(screen.queryByLabelText(/Só adultos/)).toBeNull()
+      expect(screen.queryByLabelText('Só algumas pessoas')).toBeNull()
+      expect(screen.getByText(/Só os adultos veem este compromisso e recebem os avisos/)).toBeTruthy()
+      fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Dentista' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(a.criar).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Dentista', filhos: ['leo', 'bia'], soAdultos: true, paraTodos: false, convidados: [] })))
+      expect((a.criar as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('paraQuem')
+    })
+
+    it('escolher um adulto desmarca os filhos, e marcar um filho tira o adulto', async () => {
+      const a = acoes()
+      render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+      const bloco = screen.getByRole('group', { name: 'Ou para os filhos' })
+      fireEvent.click(within(bloco).getByLabelText('Léo'))
+      fireEvent.change(screen.getByLabelText('Para quem'), { target: { value: 'beto' } })
+      expect((within(bloco).getByLabelText('Léo') as HTMLInputElement).checked).toBe(false)
+      fireEvent.click(within(bloco).getByLabelText('Bia'))
+      expect((screen.getByLabelText('Para quem') as HTMLSelectElement).value).toBe('__filhos')
+      fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Consulta' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(a.criar).toHaveBeenCalled())
+      const enviado = (a.criar as ReturnType<typeof vi.fn>).mock.calls[0][0]
+      expect(enviado.filhos).toEqual(['bia'])
+      expect(enviado).not.toHaveProperty('paraQuem')
+    })
+
+    it('desmarcar todos os filhos devolve as escolhas de sempre e não envia filhos', async () => {
+      const a = acoes()
+      render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+      const bloco = screen.getByRole('group', { name: 'Ou para os filhos' })
+      fireEvent.click(within(bloco).getByLabelText('Léo'))
+      fireEvent.click(within(bloco).getByLabelText('Léo'))
+      expect((screen.getByLabelText('Toda a família') as HTMLInputElement).checked).toBe(true)
+      fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Festa' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(a.criar).toHaveBeenCalled())
+      expect((a.criar as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('filhos')
+    })
+
+    it('o cartão mostra "Para: Léo e Bia", sem botões de resposta e sem "Só adultos"', () => {
+      render(<QuadroAgenda dias={dias(compF())} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+      expect(screen.getByText('Para: Léo e Bia')).toBeTruthy()
+      expect(screen.queryByText('Só adultos')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Vou' })).toBeNull()
+    })
+
+    it('editar compromisso de filhos: mostra os filhos marcados, deixa trocar e envia a lista nova', async () => {
+      const a = acoes()
+      render(<QuadroAgenda dias={dias(compF())} convites={[]} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+      const bloco = screen.getByRole('group', { name: 'Filhos deste compromisso' })
+      expect((within(bloco).getByLabelText('Léo') as HTMLInputElement).checked).toBe(true)
+      expect(screen.queryByLabelText('Para quem')).toBeNull()
+      expect(screen.queryByText(/Quem criou continua convidado/)).toBeNull()
+      fireEvent.click(within(bloco).getByLabelText('Bia'))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+      await waitFor(() => expect(a.editar).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', filhos: ['leo'], soAdultos: true, paraTodos: false })))
+    })
+
+    it('editar compromisso comum: sem bloco de filhos e sem filhos no envio', async () => {
+      const a = acoes()
+      render(<QuadroAgenda dias={dias(comp())} convites={CONVITES} membros={MEMBROS_F} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+      expect(screen.queryByRole('group', { name: 'Filhos deste compromisso' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+      await waitFor(() => expect(a.editar).toHaveBeenCalled())
+      expect((a.editar as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('filhos')
+    })
+
+    it('o filho liberado vê "Para: você", sem editar, apagar, custo nem resposta', () => {
+      render(<QuadroAgenda dias={dias(compF({ filhos: ['leo'] }))} convites={[]} membros={MEMBROS_F} eu="leo" papel="filho" hoje={HOJE} acoes={acoes()} custos={[{ compromissoId: 'c1', valor: 90, categoria: 'Saúde' }]} />)
+      expect(screen.getByText('Para: você')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Apagar' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Novo compromisso' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Vou' })).toBeNull()
+      expect(screen.queryByText(/Custo previsto/)).toBeNull()
     })
   })
 })
