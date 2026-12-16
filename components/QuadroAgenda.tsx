@@ -40,7 +40,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
 
   return (
     <div className="flex flex-col gap-4">
-      {pode && (a.aberto ? <FormCompromisso a={a} membros={membros} fixo={eu} fechar={() => a.setAberto(false)} /> : (
+      {pode && (a.aberto ? <FormCompromisso a={a} hoje={hoje} membros={membros} fixo={eu} fechar={() => a.setAberto(false)} /> : (
         <button type="button" onClick={() => a.setAberto(true)} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white">
           Novo compromisso
         </button>
@@ -64,7 +64,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
               const chave = `${o.compromisso.id}-${o.dia}`
               const doCompromisso = convites.filter((c) => c.compromissoId === o.compromisso.id)
               return a.editando?.chave === chave ? (
-                <FormCompromisso key={chave} a={a} membros={membros} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
+                <FormCompromisso key={chave} a={a} hoje={hoje} membros={membros} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
               ) : (
                 <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} dadosDeCusto={dadosDeCusto} />
               )
@@ -173,7 +173,7 @@ function BotaoApagar({ titulo, repete, ocupado, apagar }: { titulo: string; repe
 
 // O mesmo formulário serve para compromisso novo e para editar. `fixo` é quem sempre continua convidado e por isso não aparece na lista:
 // quem está criando (novo) ou quem criou o compromisso (edição).
-function FormCompromisso({ a, membros, fixo, editar = false, fechar }: { a: Hook; membros: Membro[]; fixo: string; editar?: boolean; fechar: () => void }) {
+function FormCompromisso({ a, hoje, membros, fixo, editar = false, fechar }: { a: Hook; hoje: string; membros: Membro[]; fixo: string; editar?: boolean; fechar: () => void }) {
   const possiveis = convidaveis(membros, a.soAdultos).filter((m) => m.userId !== fixo)
   const filhos = membros.filter((m) => m.papel === 'filho').map((m) => m.userId)
   // "Para quem": os outros adultos da casa (quem cria não escolhe a si mesmo). Depois de criado não se troca.
@@ -195,7 +195,7 @@ function FormCompromisso({ a, membros, fixo, editar = false, fechar }: { a: Hook
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className={rotulo} htmlFor="ag-dia">Dia</label>
-          <input id="ag-dia" type="date" value={a.dia} onChange={(e) => a.setDia(e.target.value)} className={campo} />
+          <input id="ag-dia" type="date" min={a.dia && a.dia < hoje ? undefined : hoje} value={a.dia} onChange={(e) => a.setDia(e.target.value)} className={campo} />
         </div>
         <div>
           <label className={rotulo} htmlFor="ag-inicio">Hora</label>
