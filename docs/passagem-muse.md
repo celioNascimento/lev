@@ -12,7 +12,7 @@ Complementa `arquitetura.md` e `passagem-widget-android.md` (o `/api/widget` foi
 ## Decisões do Célio (12/12)
 - **Objetivo:** consultar, lançar gastos e receber resumos/avisos. **Agora: só leitura.** Lançar gasto fica para a 2ª etapa.
 - **Módulos:** contas a pagar, mês e saldos, quadro e datas da família.
-- **Quem usa:** só o Célio (uso pessoal).
+- **Quem usa:** só o Célio (uso pessoal). **Atualizado em 16/12:** passa a ser **cada adulto da casa, com a própria chave** (a Giselle já tem a dela). Cada Muse lê só o que a chave dele permite; os avisos de compromisso são sempre endereçados à dona da chave. Ver `passagem-muse-avisos-adultos.md`.
 - **Avisos: os dois lados.** O Levia avisa pelo push que já existe; o Muse pode mandar o resumo por iniciativa dele (a conferir se o Muse agenda tarefas).
 - **Autenticação:** chave pessoal só leitura (gerada no Levia, mostrada uma vez, com validade, revogável). **Interface:** API REST + documento OpenAPI (não MCP).
 - **Fica de fora (nada disso sai do Levia):** presente oculto, dados e datas de menores, pedidos dos filhos e valores de investimentos. Veículos estavam fora e passaram a sair em 13/12, só da Família e em campos limitados (`passagem-muse-saude-veiculos.md`).
@@ -39,6 +39,8 @@ O Muse não faz login com senha + código e não renova token de uso único. A c
 | `/api/muse/orcamentos/impacto` | "cabe no orçamento?" para categoria, valor e mês (o Levia calcula; nada é gravado) | `app/api/muse/orcamentos/impacto` |
 | `/api/muse/saude` | Saúde financeira do mês, a da aba Saúde: gastoPct, projecaoPct, ritmo, reservaMeses e reservaFaixa (sem saldo), cartaoPctRenda, cartaoParcelasFuturas, conferirPendentes (só a contagem), orçamentos perto/estourados e os 5 mais usados. Ver `passagem-muse-saude-veiculos.md` | `app/api/muse/saude`, `services/muse-saude-leitor.ts` |
 | `/api/muse/veiculos` | Veículos ativos da Família: apelido, tipo, ano, km, consumo, vencimentos, manutenção, gasto do mês e do ano e custo por km. Sem placa, marca, modelo, valor de compra, CNH nem compra individual | `app/api/muse/veiculos`, `services/muse-veiculos-leitor.ts` |
+| `/api/muse/avisos` | **Avisos pendentes** de compromissos que outro adulto marcou, alterou ou cancelou para o dono da chave (máx. 20, mais antigos primeiro). Qualquer escopo. Ver `passagem-muse-avisos-adultos.md` | `app/api/muse/avisos`, `services/muse-avisos.ts` |
+| `POST /api/muse/avisos/{id}/entregue` | Marca o aviso como entregue (só escopo `agenda`; idempotente; 404 igual para aviso de outra pessoa ou inexistente) | `app/api/muse/avisos/[id]/entregue` |
 | `/api/muse/openapi` | documento OpenAPI da integração (sem dado de ninguém, único que não pede chave) | `lib/muse/openapi.ts` |
 
 Erros: 400 `pedido-invalido`, 401 `sem-chave`, 403 `chave-invalida`, 429 `muitos-pedidos` (com `Retry-After: 60`), 500 `falha-interna`. `/api/muse/*` fica fora da barreira de login em `lib/auth/rotas.ts` (como `/api/widget`); cada rota se protege sozinha pelo molde `responderMuse` (`services/muse-rotas.ts`).
@@ -61,6 +63,9 @@ Só adulto, com senha + código (regra no serviço). Gerar chave com nome (mostr
 
 ## 2ª etapa (feita em `passagem-muse-gasto.md`): lançar gasto
 Só depois da leitura aprovada. Desenho provisório: o Muse **propõe** o gasto e ele só entra depois do Célio confirmar no Levia (escrita nunca direta). Exige rota de escrita, chave com escopo separado e nova rodada de decisões.
+
+## Avisos entre adultos (16/12; PRs 1 a 4 em `passagem-muse-avisos-adultos.md`)
+O Levia **não chama o Muse**: guarda um aviso pendente (`muse_avisos`) para cada adulto envolvido, e o Muse de cada pessoa consulta só os dela e marca como entregue. Compromisso marcado "para" outro adulto aparece para o criador só em `/api/muse/agenda` (não em `/atencao` nem nas análises). Quem criou fica fora do compromisso (sem botões e sem lembretes).
 
 ## Em aberto
 - [ ] O Muse alcança a URL de homologação? A proteção de deploy da Vercel pode bloquear a máquina da Meta. Conferir antes de testar.

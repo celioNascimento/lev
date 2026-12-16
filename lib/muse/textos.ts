@@ -25,6 +25,7 @@ export const SECOES_DO_QUE_O_MUSE_VE: SecaoDoQueOMuseVe[] = [
       'Contas a pagar e o que pede atenção.',
       'O mês: entrou, gastou, saldos e fatura do cartão.',
       'Agenda, tarefas, lembretes e datas da família (de adultos).',
+      'Avisos de compromissos que outro adulto marcou para você (criado, alterado ou cancelado). Cada Muse lê só os avisos da própria pessoa.',
       'Orçamentos, gastos por categoria e previsão dos próximos meses.',
       'Saúde financeira, sem o saldo da reserva (só a faixa e os meses cobertos).',
       'Veículos da família: apelido, tipo, ano, vencimentos, manutenção, km, consumo e custos somados.',
@@ -38,6 +39,7 @@ export const SECOES_DO_QUE_O_MUSE_VE: SecaoDoQueOMuseVe[] = [
       'Lançar km, abastecimento, serviço feito ou renovar um vencimento de veículo.',
       'Propor um plano com custo previsto, para os adultos.',
       'Tudo isso só vale depois que você confirma em Pedidos do Muse, em até 24 horas.',
+      'Marcar como entregue um aviso de compromisso que ele já passou a você. Isso não confirma nada: a resposta (Vou, Talvez, Não vou) é sempre no Levia.',
     ],
   },
   {

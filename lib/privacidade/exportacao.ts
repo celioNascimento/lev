@@ -105,7 +105,7 @@ const P = (tabela: string, rotulo: string, grupo: GrupoDeDados, colunas: string[
 
 // Na Família: só o que aponta para a pessoa.
 export const TABELAS_DA_PESSOA_NA_FAMILIA: TabelaDaPessoa[] = [
-  P('quadro_compromissos', 'Compromissos que você criou', 'quadro', ['criado_por']),
+  P('quadro_compromissos', 'Compromissos que você criou ou que foram marcados para você', 'quadro', ['criado_por', 'para_quem']),
   P('quadro_compras', 'Itens de compras que você criou', 'quadro', ['criado_por']),
   P('quadro_convites', 'Suas respostas a compromissos', 'quadro', ['user_id']),
   P('quadro_lembretes', 'Lembretes seus', 'quadro', ['responsavel_id', 'criado_por']),
