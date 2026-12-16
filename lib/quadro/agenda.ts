@@ -40,6 +40,8 @@ export type Compromisso = {
   origem?: 'muse' | null
   // Para quem é: o id de UM adulto da casa. Ausente ou nulo = como sempre foi (docs/passagem-muse-avisos-adultos.md; regras em ./para-quem).
   paraQuem?: string | null
+  // Filhos a quem o compromisso se refere (ids de login). Ausente ou vazio = como sempre foi (docs/passagem-compromissos-dos-filhos.md; regras em ./filhos-compromisso).
+  filhos?: string[]
 }
 
 export type Convite = { compromissoId: string; userId: string; resposta: Resposta | null; recado: string | null }
