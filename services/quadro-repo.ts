@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Compromisso, Convite, Membro, Repeticao, Resposta } from '@/lib/quadro/agenda'
+import { diferencaDeFilhos } from '@/lib/quadro/filhos-compromisso'
 import type { ItemCompra, PapelQuadro } from '@/lib/quadro/compras'
 import type { Pedido, RespostaDeAdulto, Situacao } from '@/lib/quadro/pedidos'
 import type { Lembrete } from '@/lib/quadro/lembretes'
@@ -135,6 +136,26 @@ export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
   }
 }
 
+// Os filhos ligados a cada compromisso (docs/passagem-compromissos-dos-filhos.md). Pelo RLS o adulto lê todos; o filho, só a própria linha.
+// Compromisso sem filhos não aparece no mapa. Banco sem a tabela ainda (migration não aplicada) = ninguém tem filhos.
+export async function filhosDosCompromissos(db: SupabaseClient, casaId: string, compromissoIds: string[]): Promise<Map<string, string[]>> {
+  const mapa = new Map<string, string[]>()
+  if (compromissoIds.length === 0) return mapa
+  const { data, error } = await db.from('quadro_compromisso_filhos').select('compromisso_id, filho_id').eq('casa_id', casaId).in('compromisso_id', compromissoIds).limit(5000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return mapa
+    falha('ler os filhos dos compromissos', error)
+  }
+  for (const l of data ?? []) {
+    const id = String(l.compromisso_id)
+    mapa.set(id, [...(mapa.get(id) ?? []), String(l.filho_id)])
+  }
+  return mapa
+}
+
+// Acrescenta `filhos` só nos compromissos que têm (os outros ficam exatamente como eram).
+const comOsFilhos = (c: Compromisso, filhos: Map<string, string[]>): Compromisso => (filhos.has(c.id) ? { ...c, filhos: filhos.get(c.id) } : c)
+
 // Compromissos (e convites) que a pessoa enxerga, pelo RLS, que podem cair entre `de` e `ate`:
 // os únicos dentro da janela e os que se repetem e já começaram.
 export async function listarAgenda(db: SupabaseClient, casaId: string, de: string, ate: string): Promise<{ compromissos: Compromisso[]; convites: Convite[] }> {
@@ -150,8 +171,10 @@ export async function listarAgenda(db: SupabaseClient, casaId: string, de: strin
     if (error.code && TABELA_AUSENTE.has(error.code)) return { compromissos: [], convites: [] }
     falha('ler a agenda', error)
   }
-  const compromissos: Compromisso[] = (data ?? []).map(compromissoDaLinha)
-  if (compromissos.length === 0) return { compromissos, convites: [] }
+  const linhas: Compromisso[] = (data ?? []).map(compromissoDaLinha)
+  if (linhas.length === 0) return { compromissos: linhas, convites: [] }
+  const filhos = await filhosDosCompromissos(db, casaId, linhas.map((x) => x.id))
+  const compromissos = linhas.map((c) => comOsFilhos(c, filhos))
   const c = await db.from('quadro_convites').select('compromisso_id, user_id, resposta, recado').eq('casa_id', casaId).in('compromisso_id', compromissos.map((x) => x.id)).limit(5000)
   if (c.error) falha('ler os convites', c.error)
   const convites: Convite[] = (c.data ?? []).map((l) => ({ compromissoId: String(l.compromisso_id), userId: String(l.user_id), resposta: (l.resposta ?? null) as Resposta | null, recado: l.recado === null ? null : String(l.recado) }))
@@ -172,12 +195,21 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
         .select('id')
         .single()
       if (error) falha('criar o compromisso', error)
-      if (convidados.length === 0) return String(data.id)
-      const convites = await servicoDb.from('quadro_convites').insert(convidados.map((u) => ({ casa_id: casaId, compromisso_id: data.id, user_id: u })))
-      if (convites.error) {
-        // Sem os convites o compromisso fica pela metade: desfaz (só este, que acabou de nascer).
-        await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', data.id)
-        falha('convidar a família', convites.error)
+      if (convidados.length > 0) {
+        const convites = await servicoDb.from('quadro_convites').insert(convidados.map((u) => ({ casa_id: casaId, compromisso_id: data.id, user_id: u })))
+        if (convites.error) {
+          // Sem os convites o compromisso fica pela metade: desfaz (só este, que acabou de nascer).
+          await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', data.id)
+          falha('convidar a família', convites.error)
+        }
+      }
+      if (c.filhos && c.filhos.length > 0) {
+        const ligacao = await servicoDb.from('quadro_compromisso_filhos').insert(c.filhos.map((f) => ({ casa_id: casaId, compromisso_id: data.id, filho_id: f })))
+        if (ligacao.error) {
+          // Sem os filhos o compromisso ficaria sem dono (ninguém o veria direito): desfaz (só este, que acabou de nascer; convites vão junto).
+          await servicoDb.from('quadro_compromissos').delete().eq('casa_id', casaId).eq('id', data.id)
+          falha('ligar os filhos ao compromisso', ligacao.error)
+        }
       }
       return String(data.id)
     },
@@ -207,7 +239,8 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
       if (!data) return null
       const convites = await servicoDb.from('quadro_convites').select('user_id').eq('casa_id', casaId).eq('compromisso_id', id).limit(200)
       if (convites.error) falha('ler os convites', convites.error)
-      return { compromisso: compromissoDaLinha(data), convidados: (convites.data ?? []).map((l) => String(l.user_id)) }
+      const filhos = await filhosDosCompromissos(servicoDb, casaId, [id])
+      return { compromisso: comOsFilhos(compromissoDaLinha(data), filhos), convidados: (convites.data ?? []).map((l) => String(l.user_id)) }
     },
     async editar(casaId, id, c, convites) {
       // Ordem pensada para repetir sem estragar: primeiro zera as respostas (se o dia ou a hora mudaram), depois grava o compromisso,
@@ -232,6 +265,19 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
       if (convites.adicionar.length > 0) {
         const r = await servicoDb.from('quadro_convites').insert(convites.adicionar.map((u) => ({ casa_id: casaId, compromisso_id: id, user_id: u })))
         if (r.error) falha('convidar', r.error)
+      }
+      // Filhos: só mexe quando a edição traz a lista (compromisso de filhos). Acrescenta antes de tirar, para nunca ficar sem filho no meio.
+      if (c.filhos) {
+        const atuais = (await filhosDosCompromissos(servicoDb, casaId, [id])).get(id) ?? []
+        const { adicionar, remover } = diferencaDeFilhos(atuais, c.filhos)
+        if (adicionar.length > 0) {
+          const r = await servicoDb.from('quadro_compromisso_filhos').insert(adicionar.map((f) => ({ casa_id: casaId, compromisso_id: id, filho_id: f })))
+          if (r.error) falha('ligar os filhos ao compromisso', r.error)
+        }
+        if (remover.length > 0) {
+          const r = await servicoDb.from('quadro_compromisso_filhos').delete().eq('casa_id', casaId).eq('compromisso_id', id).in('filho_id', remover)
+          if (r.error) falha('retirar filhos do compromisso', r.error)
+        }
       }
     },
   }

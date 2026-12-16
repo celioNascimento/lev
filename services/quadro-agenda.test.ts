@@ -401,3 +401,94 @@ describe('trava de data passada', () => {
     expect(await editarCompromisso(r, { id: ID, titulo: 'Jantar novo', dia: '2026-12-08', horaInicio: '19:00' }, undefined, undefined, undefined, HOJE)).toEqual({ ok: true })
   })
 })
+
+describe('compromissos dos filhos (docs/passagem-compromissos-dos-filhos.md)', () => {
+  const FILHO = 'leo'
+  const DE_FILHOS: Compromisso = { ...ATUAL, soAdultos: true, paraTodos: false, filhos: [FILHO] }
+
+  it('criar: só adulto/ninguém convidado/sem resposta; grava os filhos e devolve o id; sem aviso de convite', async () => {
+    const r = repo({ criar: vi.fn(async () => 'novo-id') })
+    const avisar = vi.fn(async () => {})
+    const { a } = avisosFalsos()
+    expect(await criarCompromisso(r, 'ana', { ...base, titulo: 'Dentista', filhos: [FILHO] }, undefined, avisar, a)).toEqual({ ok: true, id: 'novo-id' })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ titulo: 'Dentista', soAdultos: true, paraTodos: false, filhos: [FILHO] }), [], undefined)
+    expect(avisar).not.toHaveBeenCalled()
+    expect(a.criado).not.toHaveBeenCalled()
+  })
+  it('criar: vários filhos, mesmo vindo "para todos" ou "só alguns"', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraTodos: false, convidados: ['beto'], filhos: [FILHO] })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ soAdultos: true, paraTodos: false, filhos: [FILHO] }), [], undefined)
+  })
+  it('criar: recusa adulto no lugar de filho, tablet, gente de fora e filhos junto com "para quem"', async () => {
+    for (const filhos of [['beto'], ['tab'], ['de-fora'], 'leo', [42]]) {
+      const r = repo()
+      expect((await criarCompromisso(r, 'ana', { ...base, filhos })).ok, JSON.stringify(filhos)).toBe(false)
+      expect(r.criar).not.toHaveBeenCalled()
+    }
+    const r = repo()
+    expect((await criarCompromisso(r, 'ana', { ...base, filhos: [FILHO], paraQuem: 'beto' })).ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+  it('criar: o Muse (e o plano escondido dele) nunca cria compromisso de filhos', async () => {
+    const r = repo()
+    expect((await criarCompromisso(r, 'ana', { ...base, filhos: [FILHO] }, 'muse')).ok).toBe(false)
+    expect((await criarCompromisso(r, 'ana', { ...base, filhos: [FILHO], soOCriador: true })).ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+  it('criar: filho e tablet não criam (só adulto)', async () => {
+    const r = repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }) })
+    expect((await criarCompromisso(r, 'leo', { ...base, filhos: [FILHO] })).ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+  it('criar sem filhos: nada muda (sem a chave "filhos" no que é gravado)', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, filhos: [] })
+    expect(vi.mocked(r.criar).mock.calls[0][2]).not.toHaveProperty('filhos')
+  })
+
+  it('editar: filho que não é da casa é recusado', async () => {
+    const r = repo({ compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    expect((await editarCompromisso(r, { ...base, id: ID, filhos: [FILHO, 'mia'] })).ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+  })
+  it('editar: filho novo da casa entra; convites e respostas ficam como estão; nada vai ao Muse', async () => {
+    const membros: Membro[] = [...MEMBROS, { userId: 'mia', nome: 'Mia', papel: 'filho' }]
+    const r = repo({ membros: async () => membros, compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    const avisar = vi.fn(async () => {})
+    const { a } = avisosFalsos()
+    expect(await editarCompromisso(r, { ...base, id: ID, filhos: [FILHO, 'mia'] }, avisar, 'ana', a)).toEqual({ ok: true })
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.objectContaining({ soAdultos: true, paraTodos: false, filhos: [FILHO, 'mia'] }), { adicionar: [], remover: [], zerar: false })
+    expect(avisar).not.toHaveBeenCalled()
+    expect(a.editado).not.toHaveBeenCalled()
+  })
+  it('editar sem mandar filhos mantém os de agora; sem nenhum, recusa', async () => {
+    const r = repo({ compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    expect((await editarCompromisso(r, { ...base, titulo: 'Dentista (novo horário)', id: ID })).ok).toBe(true)
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.objectContaining({ titulo: 'Dentista (novo horário)', filhos: [FILHO] }), expect.anything())
+    const r2 = repo({ compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    expect((await editarCompromisso(r2, { ...base, id: ID, filhos: [] })).ok).toBe(false)
+    expect(r2.editar).not.toHaveBeenCalled()
+  })
+  it('editar: compromisso comum não vira de filhos', async () => {
+    const r = repo()
+    expect((await editarCompromisso(r, { ...base, id: ID, filhos: [FILHO] })).ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+  })
+  it('editar: filho não edita', async () => {
+    const r = repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }), compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    expect((await editarCompromisso(r, { ...base, id: ID })).ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+  })
+  it('apagar compromisso de filhos: não grava aviso de cancelamento do Muse', async () => {
+    const { a } = avisosFalsos()
+    const r = repo({ compromisso: async () => ({ compromisso: DE_FILHOS, convidados: [] }) })
+    expect(await apagarCompromisso(r, ID, a)).toEqual({ ok: true })
+    expect(a.cancelando).not.toHaveBeenCalled()
+    expect(r.apagar).toHaveBeenCalledWith('casa', ID)
+  })
+  it('responder convite de compromisso de filhos: ninguém foi convidado', async () => {
+    const r = repo({ responder: vi.fn(async () => false) })
+    expect(await responderConvite(r, 'ana', { compromissoId: ID, resposta: 'vou' })).toEqual({ ok: false, erro: 'Você não foi convidado para este compromisso.' })
+  })
+})

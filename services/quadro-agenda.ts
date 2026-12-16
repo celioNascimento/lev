@@ -4,6 +4,7 @@ import {
 } from '@/lib/quadro/agenda'
 import { destinatariosDoAviso, mudouParaAviso } from '@/lib/muse/avisos-adultos'
 import { avisoNovoConvite } from '@/lib/quadro/avisos'
+import { aplicarFilhos, convidadosDosFilhos, decidirFilhosNaEdicao, temFilhos, validarFilhos, validarFilhosEParaQuem } from '@/lib/quadro/filhos-compromisso'
 import { aplicarParaQuem, convidadosDoParaQuem, ehParaOutro, validarParaQuem, validarParaQuemNaEdicao } from '@/lib/quadro/para-quem'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
@@ -41,7 +42,8 @@ export async function criarCompromisso(
   usuarioId: string,
   // `soOCriador`: só quem criou fica convidado (plano escondido do Muse). Só o serviço de confirmação passa isso.
   // `paraQuem`: o id de um adulto da casa (docs/passagem-muse-avisos-adultos.md). Com ele, só essa pessoa é convidada e quem criou fica fora.
-  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean; paraQuem?: unknown },
+  // `filhos`: ids de filhos da casa (docs/passagem-compromissos-dos-filhos.md). Com eles o compromisso é só dos adultos, sem convites, e fica de fora do Muse.
+  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean; paraQuem?: unknown; filhos?: unknown },
   // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
   origem?: 'muse',
   // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
@@ -61,6 +63,18 @@ export async function criarCompromisso(
   const membros = await r.membros(ctx.casaId)
   const pq = validarParaQuem(e.paraQuem, membros)
   if (!pq.ok) return pq
+  const fh = validarFilhos(e.filhos, membros)
+  if (!fh.ok) return fh
+  if (fh.valor.length > 0) {
+    // O Muse (e o plano escondido dele) nunca cria compromisso de filhos; adulto OU filhos, não os dois.
+    if (origem === 'muse' || e.soOCriador === true) return { ok: false, erro: 'O Muse não cria compromissos dos filhos.' }
+    const junto = validarFilhosEParaQuem(fh.valor, pq.valor)
+    if (!junto.ok) return junto
+    // Ninguém é convidado nem responde Vou / Não vou: o compromisso só aparece na agenda dos adultos (os avisos entram na PR 4).
+    const deFilhos = { ...aplicarFilhos(v.valor, fh.valor), filhos: fh.valor }
+    const novoId = await r.criar(ctx.casaId, usuarioId, deFilhos, convidadosDosFilhos(fh.valor) ?? [], origem)
+    return typeof novoId === 'string' ? { ok: true, id: novoId } : { ok: true }
+  }
   // Para si mesmo vale a regra de hoje (nada é gravado); o plano escondido do Muse nunca tem "para quem".
   const paraQuem = e.soOCriador === true || !ehParaOutro(pq.valor, usuarioId) ? null : pq.valor
   const valor = paraQuem ? aplicarParaQuem({ ...v.valor, paraQuem }, paraQuem, usuarioId) : v.valor
@@ -107,7 +121,7 @@ function escolherConvidados(
 // As respostas só zeram se o dia ou a hora mudarem; o criador original continua convidado; filho nunca entra em "só adultos".
 export async function editarCompromisso(
   r: AgendaRepo,
-  e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown; paraQuem?: unknown },
+  e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown; paraQuem?: unknown; filhos?: unknown },
   avisar: Avisar = semAviso,
   quemEditou?: string,
   avisos?: AvisosDoQuadro,
@@ -128,6 +142,13 @@ export async function editarCompromisso(
   const fixo = validarParaQuemNaEdicao(paraQuem, e.paraQuem)
   if (!fixo.ok) return fixo
   const membros = await r.membros(ctx.casaId)
+  // Compromisso de filhos: a lista de filhos pode mudar (sempre com ao menos um); ninguém é convidado e nada vai para o Muse.
+  const df = decidirFilhosNaEdicao(atual.compromisso.filhos, e.filhos, membros)
+  if (!df.ok) return df
+  if (df.valor.length > 0) {
+    await r.editar(ctx.casaId, e.id, { ...aplicarFilhos(v.valor, df.valor), filhos: df.valor }, { adicionar: [], remover: [], zerar: false })
+    return { ok: true }
+  }
   if (paraQuem && !validarParaQuem(paraQuem, membros).ok) return { ok: false, erro: 'Quem recebe este compromisso já não é adulto da família. Apague e crie de novo.' }
   // Com "para quem" ficam só adultos, só essa pessoa convidada e o criador de fora (o criador não volta a ser convidado ao editar).
   const valor = paraQuem ? { ...v.valor, soAdultos: true, paraTodos: false } : v.valor
@@ -166,7 +187,8 @@ export async function apagarCompromisso(r: AgendaRepo, id: unknown, avisos?: Avi
   if (!(await r.compromissoDaCasa(ctx.casaId, id))) return { ok: false, erro: 'Compromisso não encontrado.' }
   // O aviso de cancelamento é gravado ANTES de apagar (depois, a linha perderia o vínculo com o compromisso) e desfeito se a exclusão falhar.
   const atual = avisos ? await r.compromisso(ctx.casaId, id) : null
-  const cancelamento = avisos && atual ? await avisos.cancelando({ casaId: ctx.casaId, compromissoId: id, minimo: minimoDoCompromisso(atual.compromisso) }) : null
+  // Compromisso de filhos não vai para o Muse: nenhum aviso de cancelamento.
+  const cancelamento = avisos && atual && !temFilhos(atual.compromisso) ? await avisos.cancelando({ casaId: ctx.casaId, compromissoId: id, minimo: minimoDoCompromisso(atual.compromisso) }) : null
   try {
     await r.apagar(ctx.casaId, id)
   } catch (erro) {

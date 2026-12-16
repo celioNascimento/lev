@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { somarDias, type Convite } from '@/lib/quadro/agenda'
+import { soOQueOMuseVe } from '@/lib/quadro/filhos-compromisso'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { DataDaFamilia } from '@/lib/familia/datas'
 import { semPresenteOculto } from '@/lib/muse/exclusoes'
@@ -42,7 +43,7 @@ export async function lerAgendaDoMuse(admin: SupabaseClient, e: { casaId: string
   if (compras.error) falha('as compras', compras.error)
   const tarefasLidas: TarefaLida[] = (tarefas.data ?? []).map((t) => ({ id: String(t.id), titulo: String(t.titulo), materia: (t.materia as string | null) ?? null, prazo: (t.prazo as string | null) ?? null, responsavelId: (t.responsavel_id as string | null) ?? null, feita: t.feita_em !== null }))
   const comprasLidas: CompraLida[] = (compras.data ?? []).map((c) => ({ id: String(c.id), nome: String(c.nome), quantidade: (c.quantidade as string | null) ?? null, loja: (c.loja as string | null) ?? null, comprado: Boolean(c.comprado) }))
-  return agendaParaOMuse({ compromissos: agenda.compromissos, convites: agenda.convites as Convite[], tarefas: tarefasLidas, compras: comprasLidas, adultos, userId: e.userId, hoje: e.hoje, dias: e.dias, incluirParaOutros: e.incluirParaOutros })
+  return agendaParaOMuse({ compromissos: soOQueOMuseVe(agenda.compromissos), convites: agenda.convites as Convite[], tarefas: tarefasLidas, compras: comprasLidas, adultos, userId: e.userId, hoje: e.hoje, dias: e.dias, incluirParaOutros: e.incluirParaOutros })
 }
 
 // O caixa do mês com a mesma conta da aba Mês, mas SEM os lançamentos com presente oculto (dos dois lados), tirados antes de somar.
@@ -77,7 +78,7 @@ export async function lerAtencaoDoMuse(admin: SupabaseClient, e: { casaId: strin
   return atencaoParaOMuse({
     contas,
     pagamentos,
-    compromissos: agenda.compromissos,
+    compromissos: soOQueOMuseVe(agenda.compromissos),
     convites: agenda.convites,
     tarefas: (tarefas.data ?? []).map((t) => ({ id: String(t.id), titulo: String(t.titulo), materia: (t.materia as string | null) ?? null, prazo: (t.prazo as string | null) ?? null, responsavelId: (t.responsavel_id as string | null) ?? null, feita: t.feita_em !== null })),
     lembretes,
