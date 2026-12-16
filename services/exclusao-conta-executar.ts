@@ -3,7 +3,8 @@
 
 export type PedidoVencido = { id: string; userId: string; desconectarBancos: boolean; itensPluggy: string[] }
 
-export type ResultadoNoBanco = { familiasApagadas: number; itensPluggy: string[] }
+// dormentesApagados: filhos sem acesso que saíram com a Família apagada; o login bloqueado de cada um é apagado aqui.
+export type ResultadoNoBanco = { familiasApagadas: number; itensPluggy: string[]; dormentesApagados?: string[] }
 
 export interface ExecutorRepo {
   vencidas(agora: Date): Promise<PedidoVencido[]>
@@ -35,6 +36,9 @@ export async function executarExclusao(repo: ExecutorRepo, pedido: PedidoVencido
   const feito = await repo.executarNoBanco(pedido.userId, pedido.desconectarBancos)
   const itens = unicos([...pedido.itensPluggy, ...meus, ...feito.itensPluggy])
   if (feito.itensPluggy.length > 0) await repo.guardarItensPluggy(pedido.id, itens)
+
+  // Logins bloqueados dos filhos sem acesso que saíram com a Família: sem eles, ficariam contas órfãs. Um que falhe não trava a exclusão.
+  for (const d of feito.dormentesApagados ?? []) await repo.apagarConta(d).catch(() => {})
 
   await repo.apagarConta(pedido.userId)
 

@@ -141,9 +141,10 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.
 export const FORA_DO_ARQUIVO: Record<string, string> = {
   cofre_chave_casa: 'Chave cifrada do cofre da Família: material de segurança, não é dado seu para baixar.',
-  // Ficha da criança (PR 1 do perfil dormente). A exportação e a exclusão dela entram no PR 4 (a parte sensível precisa ser decifrada pelo servidor).
-  filho_fichas: 'Ficha da criança (parte aberta): dado de menor, sai pelo responsável no PR 4 do perfil dormente.',
-  filho_fichas_sensivel: 'Ficha da criança (parte sensível, cifrada): só o servidor decifra; sai pelo responsável no PR 4 do perfil dormente.',
+  // Ficha da criança: dado de menor (e de saúde) que pertence à criança, não à pessoa que baixa o arquivo. Sai pelo canal do titular (art. 18),
+  // porque a parte sensível só o servidor decifra. A exclusão não depende disto: a ficha sai em cascata com a família ou com o filho.
+  filho_fichas: 'Ficha da criança (parte aberta): dado de menor, sai pelo canal do titular.',
+  filho_fichas_sensivel: 'Ficha da criança (parte sensível, cifrada): só o servidor decifra; sai pelo canal do titular.',
 }
 
 // O que não está no arquivo, para a pessoa saber (vai dentro do próprio arquivo e na tela).
@@ -151,6 +152,7 @@ export const AVISOS_DO_ARQUIVO: string[] = [
   'Dados da Família que pertencem à casa (contas, lançamentos, projetos, veículos) não entram: eles são da família toda e trazem dados de outras pessoas. Peça ao canal de privacidade se precisar de algum deles.',
   'O cofre sai só com os itens cifrados. As chaves do cofre e o endereço do aviso no celular não são exportados, por segurança.',
   'O código dos convites e dos tablets não é guardado em texto, então não existe para exportar.',
+  'A ficha da criança (dados de menor e de saúde preenchidos pelos pais) não entra neste arquivo, porque a parte de saúde fica cifrada e só o servidor abre. Peça pelo canal de privacidade em /titular.',
 ]
 
 export function removerColunas(linhas: Record<string, unknown>[], omitir: string[] | undefined): Record<string, unknown>[] {

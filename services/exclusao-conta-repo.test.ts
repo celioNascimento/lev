@@ -88,7 +88,7 @@ describe('criarExclusaoRepo.executarNoBanco / apagarConta', () => {
   it('chama a função do banco com a pessoa e a escolha, e traduz o resultado', async () => {
     const chamadas: unknown[] = []
     const db = { rpc: async (nome: string, args: unknown) => { chamadas.push([nome, args]); return { data: { familias_apagadas: 1, itens_pluggy: ['i1'] }, error: null } } } as unknown as SupabaseClient
-    expect(await criarExclusaoRepo(db).executarNoBanco('u1', true)).toEqual({ familiasApagadas: 1, itensPluggy: ['i1'] })
+    expect(await criarExclusaoRepo(db).executarNoBanco('u1', true)).toEqual({ familiasApagadas: 1, itensPluggy: ['i1'], dormentesApagados: [] })
     expect(chamadas).toEqual([['excluir_conta_executar', { p_user: 'u1', p_desconectar_bancos: true }]])
   })
   it('apagar uma conta que já não existe não é erro; outros erros são', async () => {

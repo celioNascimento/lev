@@ -28,6 +28,15 @@ describe('ExcluirConta: pedir', () => {
     expect(screen.getAllByText(/30 dias/).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Baixe seus dados/ }).getAttribute('href')).toBe('/meus-dados')
   })
+  it('sem herdeiro, avisa que a Família e a ficha dos filhos sem acesso também saem', () => {
+    render(<ExcluirConta situacao={podePedir({ destino: { tipo: 'familia_apagada', filhosSemAcesso: 2 }, herdeiroNome: null })} acoes={acoes()} />)
+    expect(screen.getByText(/ficha dos filhos que ainda não têm acesso/)).toBeTruthy()
+    expect(screen.queryByText(/única pessoa da Família/)).toBeNull()
+  })
+  it('única pessoa e sem filhos sem acesso: o texto de sempre', () => {
+    render(<ExcluirConta situacao={podePedir({ destino: { tipo: 'familia_apagada', filhosSemAcesso: 0 }, herdeiroNome: null })} acoes={acoes()} />)
+    expect(screen.getByText(/única pessoa da Família/)).toBeTruthy()
+  })
   it('sem bancos autorizados na Família, não pergunta sobre bancos', () => {
     render(<ExcluirConta situacao={podePedir()} acoes={acoes()} />)
     expect(screen.queryByText(/Bancos da Família que você autorizou/)).toBeNull()
