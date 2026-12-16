@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AvisoGravado, CompromissoDoAviso, NovoAviso, TipoDoAviso } from '@/lib/muse/avisos-adultos'
 import { RETENCAO_AVISO_DIAS } from '@/lib/muse/avisos-adultos'
 import type { AvisosRepo } from './muse-avisos'
-import { compromissoDaLinha, COLUNAS_COMPROMISSO, listarMembros } from './quadro-repo'
+import { compromissoDaLinha, COLUNAS_COMPROMISSO, listarMembrosPeloServico } from './quadro-repo'
 
 // Tudo aqui usa o cliente de SERVIÇO: `muse_avisos` não tem política para o navegador. Quem chama já conferiu a chave do Muse
 // e passa a pessoa e a casa que vêm do banco, nunca do corpo do pedido.
@@ -106,7 +106,7 @@ export function criarAvisosRepo(db: SupabaseClient): AvisosRepo {
       return mapa
     },
 
-    membros: (casaId) => listarMembros(db, casaId),
+    membros: (casaId) => listarMembrosPeloServico(db, casaId),
 
     async marcarEntregue(userId, casaId, id, agora) {
       const { data, error } = await db.from('muse_avisos').select('id, entregue_em').eq('id', id).eq('user_id', userId).eq('casa_id', casaId).maybeSingle()

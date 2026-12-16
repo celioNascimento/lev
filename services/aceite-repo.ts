@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { aceiteEmDia, MARCA_DO_ACEITE } from '@/lib/legal/aceite'
 import type { AceiteRepo, NovoAceite } from './aceite'
 import { contextoGestaoDaPessoa } from './familia-gestao-repo'
-import { listarMembros } from './quadro-repo'
+import { listarMembrosPeloServico } from './quadro-repo'
 
 // O contexto da pessoa usa o cliente do USUÁRIO (RLS). Ler e gravar o aceite usa o cliente de SERVIÇO: a tabela não tem política
 // para o navegador, e a marca na conta (app_metadata) só a chave de serviço altera.
@@ -15,7 +15,7 @@ export function criarAceiteRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
   return {
     contexto: () => contextoGestaoDaPessoa(usuarioDb, usuarioId),
     async filhosSemAceite(casaId, versao) {
-      const filhos = (await listarMembros(servicoDb, casaId)).filter((m) => m.papel === 'filho')
+      const filhos = (await listarMembrosPeloServico(servicoDb, casaId)).filter((m) => m.papel === 'filho')
       const pendentes = []
       for (const f of filhos) {
         const { data, error } = await servicoDb.auth.admin.getUserById(f.userId)

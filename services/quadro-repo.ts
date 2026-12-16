@@ -101,6 +101,20 @@ export async function listarMembros(db: SupabaseClient, casaId: string): Promise
   return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
 }
 
+// O mesmo, para o cliente de SERVIÇO (sem pessoa logada): a função do banco confere auth.uid(), que ali é nulo, e devolveria a lista vazia.
+// Quem chama já conferiu no servidor que a pessoa é da família; aqui só se lê nome e papel dos membros dela.
+export async function listarMembrosPeloServico(servicoDb: SupabaseClient, casaId: string): Promise<Membro[]> {
+  const { data, error } = await servicoDb.from('casa_membros').select('user_id, papel, criado_em').eq('casa_id', casaId).order('criado_em', { ascending: true })
+  if (error) falha('ler os membros da família', error)
+  const linhas = (data ?? []) as { user_id: unknown; papel: unknown }[]
+  if (linhas.length === 0) return []
+  const ids = linhas.map((l) => String(l.user_id))
+  const { data: perfis, error: e2 } = await servicoDb.from('perfis_pessoa').select('user_id, nome').in('user_id', ids)
+  if (e2) falha('ler os nomes da família', e2)
+  const nomes = new Map(((perfis ?? []) as { user_id: unknown; nome: unknown }[]).map((p) => [String(p.user_id), p.nome ? String(p.nome) : null]))
+  return linhas.map((l) => ({ userId: String(l.user_id), nome: nomes.get(String(l.user_id)) ?? null, papel: papelDe(l.papel) }))
+}
+
 export const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem, para_quem'
 
 export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
