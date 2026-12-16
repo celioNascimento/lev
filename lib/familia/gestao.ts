@@ -19,7 +19,8 @@ export function podeRemover(eu: string, alvo: MembroGestao, membros: MembroGesta
 }
 
 // Só filho passa a adulto (quando cresce). Adulto não volta a filho e o tablet não muda de papel.
-export const podeMudarParaAdulto = (alvo: MembroGestao): boolean => alvo.papel === 'filho'
+// O filho sem acesso (dormente) primeiro recebe o acesso.
+export const podeMudarParaAdulto = (alvo: MembroGestao): boolean => alvo.papel === 'filho' && alvo.dormente !== true
 
 // Só adulto recebe a permissão. Ninguém mexe na própria permissão (evita se tirar por engano ou se dar sozinho).
 export function podeMudarPermissao(eu: string, alvo: MembroGestao): boolean {
