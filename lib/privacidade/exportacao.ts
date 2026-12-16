@@ -141,6 +141,9 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
 // Tabelas com `casa_id` que de propósito NÃO saem no arquivo, e por quê. O teste das migrations usa esta lista.
 export const FORA_DO_ARQUIVO: Record<string, string> = {
   cofre_chave_casa: 'Chave cifrada do cofre da Família: material de segurança, não é dado seu para baixar.',
+  // Ficha da criança (PR 1 do perfil dormente). A exportação e a exclusão dela entram no PR 4 (a parte sensível precisa ser decifrada pelo servidor).
+  filho_fichas: 'Ficha da criança (parte aberta): dado de menor, sai pelo responsável no PR 4 do perfil dormente.',
+  filho_fichas_sensivel: 'Ficha da criança (parte sensível, cifrada): só o servidor decifra; sai pelo responsável no PR 4 do perfil dormente.',
 }
 
 // O que não está no arquivo, para a pessoa saber (vai dentro do próprio arquivo e na tela).
