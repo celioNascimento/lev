@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FICHA_VAZIA_SENSIVEL, idadeEmAnos, LIMITES, sensivelParaOFilho, validarFicha } from './ficha-filho'
+import { aniversarioDoNascimento, FICHA_VAZIA_SENSIVEL, idadeEmAnos, LIMITES, sensivelParaOFilho, validarFicha } from './ficha-filho'
 
 const HOJE = new Date(Date.UTC(2026, 11, 16))
 
@@ -72,5 +72,16 @@ describe('sensivelParaOFilho', () => {
   })
   it('liberada, mostra tudo', () => {
     expect(sensivelParaOFilho(s, true)).toEqual(s)
+  })
+})
+
+describe('aniversarioDoNascimento', () => {
+  it('quebra AAAA-MM-DD em dia, mês e ano', () => {
+    expect(aniversarioDoNascimento('2020-06-06')).toEqual({ dia: 6, mes: 6, ano: 2020 })
+  })
+  it('vazio ou fora do formato tira a data', () => {
+    expect(aniversarioDoNascimento('')).toBeNull()
+    expect(aniversarioDoNascimento(null)).toBeNull()
+    expect(aniversarioDoNascimento('06/06/2020')).toBeNull()
   })
 })

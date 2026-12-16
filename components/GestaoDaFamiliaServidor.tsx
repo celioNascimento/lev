@@ -37,7 +37,7 @@ export async function GestaoDaFamiliaServidor() {
       <CabecalhoModulo rotulo="Família" titulo="Gerir a família" modulo="quadro" voltar={{ href: '/quadro', rotulo: 'Quadro' }} />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-4">
         <ConvitesDaFamilia convites={convites ?? []} agora={agora.toISOString()} />
-        <FilhosDaFamilia filhos={dados.membros.filter((m) => m.papel === 'filho')} datas={datas.porPessoa} hoje={hoje} />
+        <FilhosDaFamilia filhos={dados.membros.filter((m) => m.papel === 'filho')} />
         <DatasDaCasa casamento={datas.casamento} hoje={hoje} />
         <TabletsDaFamilia tablets={dados.membros.filter((m) => m.papel === 'quadro')} />
         <GestaoDaFamilia membros={dados.membros} registro={dados.registro} eu={usuario.id} />

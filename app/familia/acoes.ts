@@ -16,6 +16,7 @@ import { criarFilhoRepo } from '@/services/familia-filho-repo'
 import * as fi from '@/services/familia-ficha'
 import { criarFichaRepo } from '@/services/familia-ficha-repo'
 import { lerChavesDaFicha } from '@/lib/familia/ficha-cripto'
+import { aniversarioDoNascimento } from '@/lib/familia/ficha-filho'
 import * as g from '@/services/familia-gestao'
 import { contextoGestaoDaPessoa, criarGestaoRepo } from '@/services/familia-gestao-repo'
 import * as t from '@/services/familia-tablet'
@@ -123,8 +124,12 @@ export async function salvarFichaAcao(e: { filhoId: unknown; ficha: unknown }): 
   const usuario = await obterUsuarioAtual()
   if (!usuario) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
   const r = await fi.salvarFicha(criarFichaRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), () => lerChavesDaFicha(), usuario.id, e.filhoId, e.ficha)
-  if (r.ok) revalidatePath('/familia')
-  return r
+  if (!r.ok) return r
+  // O nascimento da ficha é o único lugar onde se informa a data: aqui ele também vira o aniversário (avisos e Quadro).
+  const aberta = typeof e.ficha === 'object' && e.ficha !== null ? (e.ficha as { aberta?: { nascimento?: unknown } }).aberta : undefined
+  const sync = await d.salvarDataDoFilho(criarDatasGestaoRepo(await criarClienteServidor(), criarClienteAdmin(), usuario.id), { filhoId: e.filhoId, data: aniversarioDoNascimento(aberta?.nascimento) }, diaDeHoje())
+  revalidatePath('/familia')
+  return sync.ok ? r : { ok: false, erro: 'A ficha foi salva, mas não deu para atualizar o aniversário. Tente salvar de novo.' }
 }
 
 // ---- tablets ----
