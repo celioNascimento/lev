@@ -4,7 +4,7 @@ import type { EntradaDoRegistro, MembroGestao } from '@/lib/familia/gestao'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { TABELA_AUSENTE } from './contas-a-pagar-repo'
 import type { ContextoGestao, GestaoRepo } from './familia-gestao'
-import { listarMembros } from './quadro-repo'
+import { listarMembrosPeloServico } from './quadro-repo'
 
 // Leituras de contexto e do registro usam o cliente do USUÁRIO (RLS). A lista com a permissão de cada um e as três mudanças
 // usam o de SERVIÇO, só depois de contexto() confirmar, pelo login, que quem pede é adulto autorizado.
@@ -39,7 +39,7 @@ export function criarGestaoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
     contexto: () => contextoGestaoDaPessoa(usuarioDb, usuarioId),
     async membros(casaId) {
       const [nomes, { data, error }] = await Promise.all([
-        listarMembros(servicoDb, casaId),
+        listarMembrosPeloServico(servicoDb, casaId),
         servicoDb.from('casa_membros').select('user_id, pode_gerir, dormente').eq('casa_id', casaId),
       ])
       if (error) falha('ler os membros da família', error)
