@@ -2,7 +2,8 @@ import type { PapelQuadro } from '@/lib/quadro/compras'
 
 // Regras puras da gestão da família: quem pode mexer em quem e como o registro é escrito na tela.
 
-export type MembroGestao = { userId: string; nome: string | null; papel: PapelQuadro; podeGerir: boolean }
+// dormente: filho cadastrado pelos pais que ainda não recebeu acesso (o login existe, bloqueado).
+export type MembroGestao = { userId: string; nome: string | null; papel: PapelQuadro; podeGerir: boolean; dormente?: boolean }
 
 export const nomeDaPessoa = (m: Pick<MembroGestao, 'nome'> | undefined): string => m?.nome?.trim() || 'Alguém da família'
 
@@ -36,6 +37,8 @@ const VERBO: Record<string, string> = {
   revogou_convite: 'cancelou o convite',
   aceitou_convite: 'entrou pelo convite:',
   cadastrou_filho: 'cadastrou o filho',
+  cadastrou_filho_dormente: 'cadastrou, sem acesso ainda, o filho',
+  deu_acesso_ao_filho: 'deu acesso ao filho',
   redefiniu_acesso: 'redefiniu a senha e o 2º fator de',
   pareou_tablet: 'pareou o tablet',
   desligou_tablet: 'desligou o tablet',

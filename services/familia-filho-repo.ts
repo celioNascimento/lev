@@ -10,6 +10,8 @@ import { contextoGestaoDaPessoa, criarGestaoRepo } from './familia-gestao-repo'
 
 // Tudo aqui usa o cliente de SERVIÇO depois de o contexto confirmar, pelo login, que quem pede é adulto autorizado.
 
+const BLOQUEIO_DO_DORMENTE = '876000h' // ~100 anos
+
 function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
@@ -46,6 +48,29 @@ export function criarFilhoRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
         if (e3) falha('tirar o aparelho do filho', e3)
       }
       return data.user.email ?? ''
+    },
+    async criarLoginDormente(email, senha) {
+      // ban_duration muito longo = login bloqueado até "dar acesso" (que tira o bloqueio).
+      const { data, error } = await servicoDb.auth.admin.createUser({ email, password: senha, email_confirm: true, ban_duration: BLOQUEIO_DO_DORMENTE, app_metadata: { [AVISO_TROCAR_SENHA]: true, [MARCA_DO_ACEITE]: VERSAO_DOCUMENTOS } })
+      if (error) return { erro: error.code === 'email_exists' || error.code === 'user_already_exists' ? 'login_em_uso' : 'falha' }
+      return { userId: data.user.id }
+    },
+    async concluirDormente(casaId, ator, userId, nome) {
+      const { error } = await servicoDb.rpc('filho_cadastrar_dormente', { p_casa: casaId, p_ator: ator, p_user: userId, p_nome: nome })
+      if (error) falha('cadastrar o filho sem acesso', error)
+    },
+    async liberarLogin(userId, senha) {
+      const { data, error } = await servicoDb.auth.admin.updateUserById(userId, { password: senha, ban_duration: 'none', app_metadata: { [AVISO_TROCAR_SENHA]: true } })
+      if (error) falha('liberar o acesso do filho', error)
+      return data.user.email ?? ''
+    },
+    async bloquearLogin(userId) {
+      const { error } = await servicoDb.auth.admin.updateUserById(userId, { ban_duration: BLOQUEIO_DO_DORMENTE })
+      if (error) falha('bloquear o acesso do filho', error)
+    },
+    async concluirAcesso(casaId, ator, userId) {
+      const { error } = await servicoDb.rpc('filho_dar_acesso', { p_casa: casaId, p_ator: ator, p_user: userId })
+      if (error) falha('dar o acesso ao filho', error)
     },
     async registrar(casaId, ator, alvoId, alvoNome, acao) {
       const { error } = await servicoDb.from('casa_registro').insert({ casa_id: casaId, ator_id: ator, alvo_id: alvoId, alvo_nome: alvoNome, acao })
