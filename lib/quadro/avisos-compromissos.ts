@@ -1,6 +1,7 @@
 import type { Aviso } from '@/lib/financas/contas-a-pagar-push'
 import { diaLocal, horaLocal } from '@/lib/financas/classificar'
 import { temItensDaCasa, type ItensDaCasa } from './avisos-casa'
+import { adultosQueRecebemAviso, temFilhos } from './filhos-compromisso'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite, type Membro, type Ocorrencia } from './agenda'
 
 // Regras puras dos avisos de compromisso no celular (sem banco, sem rede, sem relógio: quem chama diz que horas são).
@@ -60,7 +61,10 @@ export const PREFERENCIAS_PADRAO: PreferenciasDeAviso = { contas: true, compromi
 // ---- quem recebe ----
 
 // Convidados que não disseram "Não vou". Só quem ainda é membro da casa e não é o tablet; em "só adultos", só adultos.
+// Compromisso de filhos (docs/passagem-compromissos-dos-filhos.md) não tem convites: quem recebe são os adultos da casa, todos, e só eles
+// (filho e tablet nunca). O texto do aviso é o mesmo dos outros compromissos: título e hora, sem o nome da criança, local ou custo.
 export function destinatarios(c: Pick<CompromissoParaAvisar, 'compromisso' | 'convites' | 'membros'>): string[] {
+  if (temFilhos(c.compromisso)) return adultosQueRecebemAviso(c.membros)
   const papelDe = new Map(c.membros.map((m) => [m.userId, m.papel]))
   const ids = new Set<string>()
   for (const convite of c.convites) {

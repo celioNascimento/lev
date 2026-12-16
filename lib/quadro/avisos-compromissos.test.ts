@@ -247,3 +247,51 @@ describe('resumo da manhã com a casa e a família', () => {
     expect(montarResumoDaManha([{ titulo: 'Cinema', hora: '19:00' }], null, vazia)!.titulo).toBe('Compromissos de hoje')
   })
 })
+
+describe('compromissos dos filhos (docs/passagem-compromissos-dos-filhos.md)', () => {
+  const deFilhos = (o: Partial<Compromisso> = {}): CompromissoParaAvisar => ({
+    compromisso: comp({ id: 'cf', titulo: 'Dentista', dia: '2026-12-14', horaInicio: '15:00', soAdultos: true, paraTodos: false, filhos: ['leo'], ...o }),
+    convites: [],
+    membros,
+  })
+
+  it('os dois adultos recebem, sem convite; filho e tablet nunca', () => {
+    expect(destinatarios(deFilhos()).sort()).toEqual(['celio', 'gih'])
+  })
+  it('nem convite perdido de filho ou tablet muda isso', () => {
+    const c = { ...deFilhos(), convites: [convite('leo', null, 'cf'), convite('tablet', null, 'cf')] }
+    expect(destinatarios(c).sort()).toEqual(['celio', 'gih'])
+  })
+  it('casa sem adultos: ninguém recebe', () => {
+    expect(destinatarios({ ...deFilhos(), membros: membros.filter((m) => m.papel !== 'adulto') })).toEqual([])
+  })
+  it('1 hora antes: os dois adultos, com título e hora, sem o nome da criança', () => {
+    const avisos = avisosDeUmaHoraAntes([deFilhos()], { dia: '2026-12-14', hora: '14:10' })
+    expect(ids(avisos)).toEqual(['celio', 'gih'])
+    expect(avisos[0].aviso.corpo).toBe('Dentista às 15h.')
+    expect(JSON.stringify(avisos)).not.toContain('Léo')
+    expect(avisos.map((a) => a.chave)).toEqual(['uma_hora:cf:2026-12-14', 'uma_hora:cf:2026-12-14'])
+  })
+  it('1 hora antes: não repete o que o resumo das 8h já cobriu (entre 8h e 9h)', () => {
+    expect(avisosDeUmaHoraAntes([deFilhos({ horaInicio: '08:30' })], { dia: '2026-12-14', hora: '07:45' })).toEqual([])
+  })
+  it('resumo das 8h: aparece para os dois adultos', () => {
+    const porPessoa = itensDoResumoPorPessoa([deFilhos()], '2026-12-14')
+    expect([...porPessoa.keys()].sort()).toEqual(['celio', 'gih'])
+    expect(porPessoa.get('celio')).toEqual([{ titulo: 'Dentista', hora: '15:00' }])
+    expect(porPessoa.has('leo')).toBe(false)
+  })
+  it('véspera: avisa os dois adultos do que começa até as 10h de amanhã; depois disso fica para o resumo', () => {
+    const cedo = avisosDaVespera([deFilhos({ dia: '2026-12-15', horaInicio: '09:30' })], '2026-12-14')
+    expect(ids(cedo)).toEqual(['celio', 'gih'])
+    expect(cedo[0].aviso.corpo).toBe('Amanhã: Dentista 9h30')
+    expect(avisosDaVespera([deFilhos({ dia: '2026-12-15', horaInicio: '15:00' })], '2026-12-14')).toEqual([])
+  })
+  it('compromisso de filhos que se repete avisa a cada ocorrência', () => {
+    const semanal = deFilhos({ repete: 'semanal', dia: '2026-12-07' })
+    expect(ids(avisosDeUmaHoraAntes([semanal], { dia: '2026-12-14', hora: '14:30' }))).toEqual(['celio', 'gih'])
+  })
+  it('compromisso comum com a mesma lista de membros continua como antes (só convidados)', () => {
+    expect(destinatarios(item({}, [convite('gih')]))).toEqual(['gih'])
+  })
+})
