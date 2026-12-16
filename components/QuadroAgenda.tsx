@@ -10,6 +10,7 @@ import {
 } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { chaveDoImpacto, podeVerCusto, type Custo, type ImpactoDoCusto } from '@/lib/quadro/custo'
+import { opcoesParaQuem, rotuloDosFilhos, temFilhos } from '@/lib/quadro/filhos-compromisso'
 
 // `custos`, `impactos` e `categorias` só chegam para adulto (o custo é dinheiro da casa); sem eles o cartão não mostra nada de custo.
 type Props = {
@@ -17,11 +18,15 @@ type Props = {
   // Hora de agora ("HH:MM", São Paulo) quando o servidor desenhou a tela. Com ela, a agenda tira sozinha o que já terminou; sem ela, mostra tudo do dia.
   agora?: string
   custos?: Custo[]; impactos?: Record<string, ImpactoDoCusto>; categorias?: string[]
+  // Filhos que ainda não têm acesso ao app (perfil dormente): a lista de "Para quem" avisa ao lado do nome.
+  dormentes?: string[]
 }
 type DadosDeCusto = { custos: Custo[]; impactos: Record<string, ImpactoDoCusto>; categorias: string[] }
 
 const campo = 'min-h-11 w-full rounded-xl border border-zinc-300 bg-lev-card px-3 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-lev-destaque focus:outline-none'
 const rotulo = 'text-sm text-zinc-600'
+// Valor só da tela: o "Para quem" mostra isto enquanto há filhos marcados (não vai para o servidor).
+const FILHOS = '__filhos'
 
 function tituloDoDia(dia: string, hoje: string): string {
   if (dia === hoje) return `Hoje, ${formatarDia(dia)}`
@@ -30,7 +35,7 @@ function tituloDoDia(dia: string, hoje: string): string {
 }
 
 // A agenda da família: o que vem pela frente, dia a dia, com os convites. Só adulto cria, edita e apaga; todo convidado responde (menos o tablet, que só lê).
-export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: hojeDoServidor, agora: agoraDoServidor, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [] }: Props) {
+export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: hojeDoServidor, agora: agoraDoServidor, acoes = ACOES_AGENDA, custos = [], impactos = {}, categorias = [], dormentes = [] }: Props) {
   const a = useAgenda(acoes, hojeDoServidor)
   const relogio = useAgoraDoQuadro(agoraDoServidor ? { hoje: hojeDoServidor, agora: agoraDoServidor } : null)
   const hoje = relogio?.hoje ?? hojeDoServidor
@@ -40,7 +45,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
 
   return (
     <div className="flex flex-col gap-4">
-      {pode && (a.aberto ? <FormCompromisso a={a} hoje={hoje} membros={membros} fixo={eu} fechar={() => a.setAberto(false)} /> : (
+      {pode && (a.aberto ? <FormCompromisso a={a} hoje={hoje} membros={membros} dormentes={dormentes} fixo={eu} fechar={() => a.setAberto(false)} /> : (
         <button type="button" onClick={() => a.setAberto(true)} className="min-h-11 rounded-xl bg-lev-destaque px-4 text-base font-medium text-white">
           Novo compromisso
         </button>
@@ -64,7 +69,7 @@ export function QuadroAgenda({ dias: todos, convites, membros, eu, papel, hoje: 
               const chave = `${o.compromisso.id}-${o.dia}`
               const doCompromisso = convites.filter((c) => c.compromissoId === o.compromisso.id)
               return a.editando?.chave === chave ? (
-                <FormCompromisso key={chave} a={a} hoje={hoje} membros={membros} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
+                <FormCompromisso key={chave} a={a} hoje={hoje} membros={membros} dormentes={dormentes} fixo={o.compromisso.criadoPor ?? ''} editar fechar={a.cancelarEdicao} />
               ) : (
                 <CartaoCompromisso key={chave} o={o} chave={chave} convites={doCompromisso} membros={membros} eu={eu} papel={papel} a={a} dadosDeCusto={dadosDeCusto} />
               )
@@ -95,7 +100,9 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
             {c.local ? ` · ${c.local}` : ''}
             {c.repete !== 'nao' && repete ? ` · ${repete.rotulo.toLowerCase()}` : ''}
           </p>
-          {c.paraQuem ? (
+          {temFilhos(c) ? (
+            <p className="text-sm text-lev-destaque">Para: {papel === 'filho' ? 'você' : rotuloDosFilhos(c.filhos ?? [], membros)}</p>
+          ) : c.paraQuem ? (
             <p className="text-sm text-lev-destaque">Para: {c.paraQuem === eu ? 'você' : nomeDoMembro(mesmo(c.paraQuem))}</p>
           ) : (
             c.soAdultos && <p className="text-sm text-lev-destaque">Só adultos</p>
@@ -173,12 +180,15 @@ function BotaoApagar({ titulo, repete, ocupado, apagar }: { titulo: string; repe
 
 // O mesmo formulário serve para compromisso novo e para editar. `fixo` é quem sempre continua convidado e por isso não aparece na lista:
 // quem está criando (novo) ou quem criou o compromisso (edição).
-function FormCompromisso({ a, hoje, membros, fixo, editar = false, fechar }: { a: Hook; hoje: string; membros: Membro[]; fixo: string; editar?: boolean; fechar: () => void }) {
+function FormCompromisso({ a, hoje, membros, dormentes, fixo, editar = false, fechar }: { a: Hook; hoje: string; membros: Membro[]; dormentes: string[]; fixo: string; editar?: boolean; fechar: () => void }) {
   const possiveis = convidaveis(membros, a.soAdultos).filter((m) => m.userId !== fixo)
   const filhos = membros.filter((m) => m.papel === 'filho').map((m) => m.userId)
   // "Para quem": os outros adultos da casa (quem cria não escolhe a si mesmo). Depois de criado não se troca.
   const outrosAdultos = membros.filter((m) => m.papel === 'adulto' && m.userId !== fixo)
   const nomeDoDestino = nomeDoMembro(membros.find((m) => m.userId === a.paraQuem))
+  // Os filhos da casa (com ou sem acesso ainda). Compromisso novo escolhe à vontade; na edição só quem já é de filhos mexe nessa lista.
+  const opcoesDeFilhos = opcoesParaQuem(membros, new Set(dormentes)).filter((o) => o.tipo === 'filho')
+  const mostrarFilhos = opcoesDeFilhos.length > 0 && (editar ? a.editandoFilhos : true)
 
   return (
     <form
@@ -230,8 +240,9 @@ function FormCompromisso({ a, hoje, membros, fixo, editar = false, fechar }: { a
       {!editar && outrosAdultos.length > 0 && (
         <div>
           <label className={rotulo} htmlFor="ag-para-quem">Para quem</label>
-          <select id="ag-para-quem" value={a.paraQuem} onChange={(e) => a.escolherParaQuem(e.target.value)} className={campo}>
+          <select id="ag-para-quem" value={a.filhos.length > 0 ? FILHOS : a.paraQuem} onChange={(e) => a.escolherParaQuem(e.target.value)} className={campo}>
             <option value="">A família</option>
+            {a.filhos.length > 0 && <option value={FILHOS} disabled>Só os filhos (marcados abaixo)</option>}
             {outrosAdultos.map((m) => (
               <option key={m.userId} value={m.userId}>{nomeDoMembro(m)}</option>
             ))}
@@ -239,7 +250,24 @@ function FormCompromisso({ a, hoje, membros, fixo, editar = false, fechar }: { a
         </div>
       )}
 
-      {a.paraQuem ? (
+      {mostrarFilhos && (
+        <fieldset className="flex flex-col gap-1">
+          <legend className={rotulo}>{editar ? 'Filhos deste compromisso' : 'Ou para os filhos'}</legend>
+          {opcoesDeFilhos.map((o) => (
+            <label key={o.id} className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+              <input type="checkbox" checked={a.filhos.includes(o.id)} onChange={() => a.alternarFilho(o.id)} className="size-5" />
+              {o.nome}
+              {o.dormente ? <span className="text-sm text-zinc-600">(sem acesso ainda)</span> : null}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {a.filhos.length > 0 ? (
+        <p className="text-sm text-zinc-700">
+          Só os adultos veem este compromisso e recebem os avisos. Cada filho só vê o dele depois que você liberar na ficha dele. Não tem convite nem &quot;Vou / Não vou&quot;.
+        </p>
+      ) : a.paraQuem ? (
         <p className="text-sm text-zinc-700">
           {editar ? `Para: ${nomeDoDestino} (não dá para trocar; para mudar, apague e crie de novo). ` : ''}
           Só {nomeDoDestino} responde a este compromisso, e os filhos não veem. Você acompanha pela agenda.
@@ -272,7 +300,7 @@ function FormCompromisso({ a, hoje, membros, fixo, editar = false, fechar }: { a
         </>
       )}
 
-      {editar && !a.paraQuem && (
+      {editar && !a.paraQuem && a.filhos.length === 0 && (
         <p className="text-sm text-zinc-600">
           Quem criou continua convidado. Se mudar o dia ou a hora, quem já respondeu precisa responder de novo.
           {a.repete !== 'nao' ? ' A mudança vale para todas as vezes em que o compromisso se repete.' : ''}

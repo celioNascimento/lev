@@ -153,6 +153,31 @@ export async function filhosDosCompromissos(db: SupabaseClient, casaId: string, 
   return mapa
 }
 
+// Quais filhos da casa ainda não têm acesso (perfil dormente). Só para a tela avisar "sem acesso ainda" ao lado do nome.
+// Cliente de SERVIÇO: quem chama já confirmou, pelo login, que a pessoa é adulto da casa. Falha ou banco sem a coluna = ninguém dormente.
+export async function filhosDormentes(servicoDb: SupabaseClient, casaId: string): Promise<string[]> {
+  const { data, error } = await servicoDb.from('casa_membros').select('user_id').eq('casa_id', casaId).eq('papel', 'filho').eq('dormente', true)
+  if (error) return []
+  return (data ?? []).map((l) => String(l.user_id))
+}
+
+// Os compromissos de um filho (ligados a ele), do mais antigo ao mais novo. Cliente de SERVIÇO: quem chama já confirmou o adulto e a casa.
+// Banco sem a tabela ainda = nenhum. Cada compromisso volta com `filhos` (todos os filhos dele, não só este).
+export async function compromissosDoFilho(servicoDb: SupabaseClient, casaId: string, filhoId: string): Promise<Compromisso[]> {
+  const { data: ligacoes, error } = await servicoDb.from('quadro_compromisso_filhos').select('compromisso_id').eq('casa_id', casaId).eq('filho_id', filhoId).limit(1000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return []
+    falha('ler os compromissos do filho', error)
+  }
+  const ids = (ligacoes ?? []).map((l) => String(l.compromisso_id))
+  if (ids.length === 0) return []
+  const { data, error: e2 } = await servicoDb.from('quadro_compromissos').select(COLUNAS_COMPROMISSO).eq('casa_id', casaId).in('id', ids).order('dia', { ascending: true }).limit(1000)
+  if (e2) falha('ler os compromissos do filho', e2)
+  const compromissos = (data ?? []).map((l) => compromissoDaLinha(l as Record<string, unknown>))
+  const filhos = await filhosDosCompromissos(servicoDb, casaId, compromissos.map((c) => c.id))
+  return compromissos.map((c) => comOsFilhos(c, filhos))
+}
+
 // Acrescenta `filhos` só nos compromissos que têm (os outros ficam exatamente como eram).
 const comOsFilhos = (c: Compromisso, filhos: Map<string, string[]>): Compromisso => (filhos.has(c.id) ? { ...c, filhos: filhos.get(c.id) } : c)
 

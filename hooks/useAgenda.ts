@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { apagarCompromissoAcao, criarCompromissoAcao, editarCompromissoAcao, responderConviteAcao } from '@/app/quadro/acoes'
 import { useRodarAcao } from '@/hooks/useRodarAcao'
 import type { Compromisso, Repeticao, Resposta } from '@/lib/quadro/agenda'
+import { temFilhos } from '@/lib/quadro/filhos-compromisso'
 
 type Retorno = { ok: true } | { ok: false; erro: string }
 
@@ -34,9 +35,14 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   const [convidados, setConvidados] = useState<string[]>([])
   // Para quem é o compromisso: vazio = a família (como sempre foi); com id = só aquele adulto (docs/passagem-muse-avisos-adultos.md).
   const [paraQuem, setParaQuem] = useState('')
+  // Para quais filhos é o compromisso (docs/passagem-compromissos-dos-filhos.md): vazio = como sempre foi. Filhos e "para quem" não andam juntos.
+  const [filhos, setFilhos] = useState<string[]>([])
+  // Na edição: o compromisso aberto é de filhos? Só então o bloco dos filhos aparece (não se troca entre filhos e outro tipo).
+  const [editandoFilhos, setEditandoFilhos] = useState(false)
 
   function limpar() {
     setTitulo(''); setHoraInicio(''); setHoraFim(''); setLocal(''); setRepete('nao'); setRepeteAte(''); setSoAdultos(false); setParaTodos(true); setConvidados([]); setParaQuem('')
+    setFilhos([]); setEditandoFilhos(false)
   }
 
   // Abrir o formulário de compromisso novo fecha uma edição em andamento (e limpa o que ela deixou nos campos).
@@ -58,6 +64,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
     setTitulo(c.titulo); setDia(c.dia); setHoraInicio(c.horaInicio ?? ''); setHoraFim(c.horaFim ?? ''); setLocal(c.local ?? '')
     setRepete(c.repete); setRepeteAte(c.repeteAte ?? ''); setSoAdultos(c.soAdultos); setParaTodos(c.paraTodos); setParaQuem(c.paraQuem ?? '')
     setConvidados(convidadosAtuais.filter((u) => u !== c.criadoPor))
+    setFilhos(c.filhos ?? []); setEditandoFilhos(temFilhos(c))
   }
 
   function cancelarEdicao() {
@@ -69,7 +76,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
 
   async function salvarEdicao() {
     if (!editando) return
-    const dados = { id: editando.id, titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}) }
+    const dados = { id: editando.id, titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}), ...(editandoFilhos ? { filhos } : {}) }
     if (await rodar(() => acoes.editar(dados) as Promise<Retorno>)) {
       setEditando(null)
       limpar()
@@ -78,7 +85,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   }
 
   async function criar() {
-    const dados = { titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}) }
+    const dados = { titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}), ...(filhos.length > 0 ? { filhos } : {}) }
     if (await rodar(() => acoes.criar(dados) as Promise<Retorno>)) {
       limpar()
       setAberto(false)
@@ -101,10 +108,23 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
     setSoAdultos(id !== '')
     setParaTodos(id === '')
     setConvidados([])
+    if (id !== '') setFilhos([])
+  }
+
+  // Marcar ou desmarcar um filho. Com algum filho marcado o compromisso é só dos adultos, sem convite e sem "para quem"; sem nenhum, volta ao padrão.
+  function alternarFilho(id: string) {
+    const novos = filhos.includes(id) ? filhos.filter((x) => x !== id) : [...filhos, id]
+    setFilhos(novos)
+    setConvidados([])
+    if (novos.length > 0) {
+      setParaQuem(''); setSoAdultos(true); setParaTodos(false)
+    } else if (!editandoFilhos) {
+      setSoAdultos(false); setParaTodos(true)
+    }
   }
 
   return {
-    paraQuem, escolherParaQuem,
+    paraQuem, escolherParaQuem, filhos, alternarFilho, editandoFilhos,
     aberto, setAberto, titulo, setTitulo, dia, setDia, horaInicio, setHoraInicio, horaFim, setHoraFim, local, setLocal, repete, setRepete,
     repeteAte, setRepeteAte, soAdultos, mudarSoAdultos, paraTodos, setParaTodos, convidados, alternarConvidado, erro, setErro, ocupado, criar,
     editando, editar, cancelarEdicao, salvarEdicao,

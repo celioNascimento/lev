@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { lerFichaAcao, salvarFichaAcao } from '@/app/familia/acoes'
 import { comLimite, mensagemDeFalha } from '@/lib/com-limite'
 import { CAMPOS_VAZIOS, camposParaEntrada, fichaParaCampos, type CamposFicha } from '@/lib/familia/ficha-form'
+import type { CompromissoDaFicha } from '@/services/familia-ficha'
 
 export type AcoesFicha = { ler: typeof lerFichaAcao; salvar: typeof salvarFichaAcao }
 export const ACOES_FICHA: AcoesFicha = { ler: lerFichaAcao, salvar: salvarFichaAcao }
@@ -15,6 +16,8 @@ export function useFichaDoFilho(filhoId: string, acoes: AcoesFicha) {
   const [estado, setEstado] = useState<Estado>('fechada')
   const [campos, setCampos] = useState<CamposFicha>({ ...CAMPOS_VAZIOS })
   const [podeEditar, setPodeEditar] = useState(false)
+  // Os próximos compromissos do filho (só o adulto recebe; vazio para quem não é).
+  const [compromissos, setCompromissos] = useState<CompromissoDaFicha[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [salvo, setSalvo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
@@ -30,7 +33,7 @@ export function useFichaDoFilho(filhoId: string, acoes: AcoesFicha) {
         setErro(r.erro); setEstado('erro')
         return
       }
-      setCampos(fichaParaCampos(r.ficha)); setPodeEditar(r.ficha.podeEditar); setEstado('pronta')
+      setCampos(fichaParaCampos(r.ficha)); setPodeEditar(r.ficha.podeEditar); setCompromissos(r.ficha.compromissos ?? []); setEstado('pronta')
     } catch (e) {
       setErro(mensagemDeFalha(e)); setEstado('erro')
     } finally {
@@ -57,5 +60,5 @@ export function useFichaDoFilho(filhoId: string, acoes: AcoesFicha) {
     }
   }
 
-  return { estado, campos, podeEditar, erro, salvo, ocupado, carregar, mudar, salvar }
+  return { estado, campos, podeEditar, compromissos, erro, salvo, ocupado, carregar, mudar, salvar }
 }

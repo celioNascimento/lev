@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { lerChavesDaFicha, type Cifrado } from '@/lib/familia/ficha-cripto'
 import type { MembroGestao } from '@/lib/familia/gestao'
+import type { Compromisso } from '@/lib/quadro/agenda'
 import { lerFicha, salvarFicha, type AbertaGravada, type FichaRepo } from './familia-ficha'
 import type { ContextoGestao } from './familia-gestao'
 
@@ -15,14 +16,15 @@ const chaves = () => lerChavesDaFicha({ FICHA_FILHO_CHAVES: `1:${randomBytes(32)
 const ADULTO: ContextoGestao = { casaId: 'c', papel: 'adulto', podeGerir: false }
 
 // Repositório em memória: guarda o que o serviço grava, inclusive o texto cifrado.
-function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; membros?: MembroGestao[] } = {}) {
+function repo(o: { aberto?: boolean; ctx?: ContextoGestao | null; membros?: MembroGestao[]; compromissos?: Compromisso[] } = {}) {
   const banco = { aberta: new Map<string, AbertaGravada>(), sensivel: new Map<string, Cifrado>() }
   const r: FichaRepo = {
     aberto: () => o.aberto ?? true,
     contexto: async () => (o.ctx === undefined ? ADULTO : o.ctx),
     membros: async () => o.membros ?? [ana, caio, miguel, davi],
     lerAberta: async (id) => banco.aberta.get(id) ?? null,
-    gravarAberta: vi.fn(async (_c, id, a, saude) => { banco.aberta.set(id, { ...a, saudeLiberada: saude }) }),
+    gravarAberta: vi.fn(async (_c, id, a, lib) => { banco.aberta.set(id, { ...a, ...lib }) }),
+    compromissosDoFilho: vi.fn(async () => o.compromissos ?? []),
     lerSensivel: async (id) => banco.sensivel.get(id) ?? null,
     gravarSensivel: vi.fn(async (_c, id, c) => { banco.sensivel.set(id, c) }),
   }
@@ -82,6 +84,86 @@ describe('salvarFicha', () => {
     const x = await salvarFicha(r, () => lerChavesDaFicha({}), ana.userId, miguel.userId, FICHA, HOJE)
     expect(x).toMatchObject({ ok: false, erro: expect.stringContaining('proteção') })
     expect(banco.aberta.size + banco.sensivel.size).toBe(0)
+  })
+})
+
+const comp = (o: Partial<Compromisso>): Compromisso => ({ id: 'c1', titulo: 'Dentista', dia: '2026-12-20', horaInicio: '15:00', horaFim: null, local: 'Clínica', repete: 'nao', repeteAte: null, soAdultos: true, paraTodos: false, criadoPor: ana.userId, filhos: [miguel.userId], ...o })
+
+describe('liberação dos compromissos', () => {
+  it('começa desligada, só muda quando mandada e não mexe na liberação da saúde', async () => {
+    const { r, banco } = repo()
+    const k = chaves()
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, FICHA, HOJE)
+    expect(banco.aberta.get(miguel.userId)).toMatchObject({ saudeLiberada: false, compromissosLiberados: false })
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, { ...FICHA, compromissosLiberados: true }, HOJE)
+    expect(banco.aberta.get(miguel.userId)).toMatchObject({ saudeLiberada: false, compromissosLiberados: true })
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, FICHA, HOJE)
+    expect(banco.aberta.get(miguel.userId)?.compromissosLiberados).toBe(true)
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, { ...FICHA, saudeLiberada: true }, HOJE)
+    expect(banco.aberta.get(miguel.userId)).toMatchObject({ saudeLiberada: true, compromissosLiberados: true })
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, { ...FICHA, compromissosLiberados: false }, HOJE)
+    expect(banco.aberta.get(miguel.userId)).toMatchObject({ saudeLiberada: true, compromissosLiberados: false })
+  })
+  it('valor que não é verdadeiro/falso é ignorado (mantém o que estava)', async () => {
+    const { r, banco } = repo()
+    const k = chaves()
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, { ...FICHA, compromissosLiberados: true }, HOJE)
+    await salvarFicha(r, () => k, ana.userId, miguel.userId, { ...FICHA, compromissosLiberados: 'não' }, HOJE)
+    expect(banco.aberta.get(miguel.userId)?.compromissosLiberados).toBe(true)
+  })
+  it('filho e tablet não mudam a liberação (nem chegam a gravar)', async () => {
+    for (const papel of ['filho', 'quadro'] as const) {
+      const { r, banco } = repo({ ctx: { casaId: 'c', papel, podeGerir: false } })
+      const x = await salvarFicha(r, chaves, davi.userId, davi.userId, { ...FICHA, compromissosLiberados: true }, HOJE)
+      expect(x.ok).toBe(false)
+      expect(banco.aberta.size).toBe(0)
+    }
+  })
+})
+
+describe('compromissos na ficha', () => {
+  const DIA = '2026-12-16'
+  it('o adulto recebe os próximos, do mais perto ao mais longe, sem os que já passaram nem os além de 90 dias', async () => {
+    const { r } = repo({ compromissos: [
+      comp({ id: 'a', titulo: 'Passou', dia: '2026-12-10' }),
+      comp({ id: 'b', titulo: 'Longe', dia: '2027-06-01' }),
+      comp({ id: 'c', titulo: 'Depois', dia: '2026-12-30', horaInicio: null, local: null }),
+      comp({ id: 'd', titulo: 'Logo', dia: '2026-12-18', horaInicio: '09:00' }),
+    ] })
+    const x = await lerFicha(r, chaves, ana.userId, miguel.userId, DIA)
+    expect(x).toMatchObject({ ok: true })
+    if (!x.ok) return
+    expect(x.ficha.compromissos).toEqual([
+      { id: 'd', titulo: 'Logo', dia: '2026-12-18', horaInicio: '09:00', local: 'Clínica' },
+      { id: 'c', titulo: 'Depois', dia: '2026-12-30', horaInicio: null, local: null },
+    ])
+  })
+  it('mostra no máximo 5 e conta cada dia de um compromisso que repete', async () => {
+    const { r } = repo({ compromissos: [comp({ id: 'r', titulo: 'Natação', dia: '2026-12-17', repete: 'semanal' })] })
+    const x = await lerFicha(r, chaves, ana.userId, miguel.userId, DIA)
+    if (!x.ok) throw new Error('esperava ok')
+    expect(x.ficha.compromissos).toHaveLength(5)
+    expect(x.ficha.compromissos.map((c) => c.dia)).toEqual(['2026-12-17', '2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14'])
+  })
+  it('sem compromissos: lista vazia', async () => {
+    const x = await lerFicha(repo().r, chaves, ana.userId, miguel.userId, DIA)
+    expect(x).toMatchObject({ ok: true, ficha: { compromissos: [], compromissosLiberados: false } })
+  })
+  it('o filho lê a própria ficha sem a lista (nem consulta os compromissos) e vê se está liberado', async () => {
+    const k = chaves()
+    const { r } = repo({ ctx: { casaId: 'c', papel: 'filho', podeGerir: false }, compromissos: [comp({ filhos: [davi.userId] })] })
+    await salvarFicha({ ...r, contexto: async () => ADULTO }, () => k, ana.userId, davi.userId, { ...FICHA, compromissosLiberados: true }, HOJE)
+    const x = await lerFicha(r, () => k, davi.userId, davi.userId, DIA)
+    expect(x).toMatchObject({ ok: true, ficha: { podeEditar: false, compromissosLiberados: true, compromissos: [] } })
+    expect(r.compromissosDoFilho).not.toHaveBeenCalled()
+  })
+  it('só pede os compromissos do filho que passou na checagem, da casa do adulto', async () => {
+    const { r } = repo()
+    await lerFicha(r, chaves, ana.userId, miguel.userId, DIA)
+    expect(r.compromissosDoFilho).toHaveBeenCalledWith('c', miguel.userId)
+    ;(r.compromissosDoFilho as ReturnType<typeof vi.fn>).mockClear()
+    expect((await lerFicha(r, chaves, ana.userId, U(99), DIA)).ok).toBe(false)
+    expect(r.compromissosDoFilho).not.toHaveBeenCalled()
   })
 })
 

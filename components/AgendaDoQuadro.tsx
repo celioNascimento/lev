@@ -6,9 +6,10 @@ import { diaDeHoje } from '@/lib/financas/periodo'
 import { horaDeAgora } from '@/lib/home/modulos'
 import { agruparPorDia, ocorrenciasEntre, somarDias } from '@/lib/quadro/agenda'
 import { podeVerCusto } from '@/lib/quadro/custo'
+import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { impactosDosCustos, listarCategoriasDeCusto, listarCustos } from '@/services/quadro-custos-repo'
-import { contextoDoQuadro, listarAgenda, listarMembros } from '@/services/quadro-repo'
+import { contextoDoQuadro, filhosDormentes, listarAgenda, listarMembros } from '@/services/quadro-repo'
 
 // Quantos dias à frente a agenda mostra.
 const DIAS_A_FRENTE = 60
@@ -42,6 +43,16 @@ export async function AgendaDoQuadro() {
     }
   }
 
+  // Quais filhos ainda não têm acesso: só o adulto cria compromisso, então só ele precisa dessa lista (para o aviso "sem acesso ainda").
+  let dormentes: string[] = []
+  if (contexto && contexto.papel === 'adulto') {
+    try {
+      dormentes = await filhosDormentes(criarClienteAdmin(), contexto.casaId)
+    } catch {
+      dormentes = []
+    }
+  }
+
   return (
     <>
       <CabecalhoModulo rotulo="Agenda" titulo="Quadro da família" modulo="quadro" />
@@ -58,6 +69,7 @@ export async function AgendaDoQuadro() {
             custos={custos}
             impactos={impactos}
             categorias={categorias}
+            dormentes={dormentes}
           />
         ) : (
           <p className="rounded-2xl bg-lev-card p-4 text-base text-zinc-600 ring-1 ring-zinc-200">O Quadro aparece quando você faz parte de uma família no Levia.</p>

@@ -4,6 +4,7 @@ import type { Cifrado } from '@/lib/familia/ficha-cripto'
 import type { FichaAberta, Turno } from '@/lib/familia/ficha-filho'
 import type { AbertaGravada, FichaRepo } from './familia-ficha'
 import { contextoGestaoDaPessoa, criarGestaoRepo } from './familia-gestao-repo'
+import { compromissosDoFilho } from './quadro-repo'
 
 // Tudo aqui usa o cliente de SERVIÇO depois de o contexto confirmar, pelo login, a família e o papel de quem pede.
 
@@ -18,20 +19,21 @@ export function criarFichaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCli
     contexto: () => contextoGestaoDaPessoa(usuarioDb, usuarioId),
     membros: (casaId) => gestao.membros(casaId),
     async lerAberta(filhoId): Promise<AbertaGravada | null> {
-      const { data, error } = await servicoDb.from('filho_fichas').select('apelido, nascimento, escola, serie, turno, professor, contato_escola, saude_liberada').eq('user_id', filhoId).maybeSingle()
+      const { data, error } = await servicoDb.from('filho_fichas').select('apelido, nascimento, escola, serie, turno, professor, contato_escola, saude_liberada, compromissos_liberados').eq('user_id', filhoId).maybeSingle()
       if (error) falha('ler a ficha', error)
       if (!data) return null
       const l = data as Record<string, unknown>
       const t = (k: string) => (typeof l[k] === 'string' ? (l[k] as string) : null)
-      return { apelido: t('apelido'), nascimento: t('nascimento'), escola: t('escola'), serie: t('serie'), turno: t('turno') as Turno | null, professor: t('professor'), contatoEscola: t('contato_escola'), saudeLiberada: l.saude_liberada === true }
+      return { apelido: t('apelido'), nascimento: t('nascimento'), escola: t('escola'), serie: t('serie'), turno: t('turno') as Turno | null, professor: t('professor'), contatoEscola: t('contato_escola'), saudeLiberada: l.saude_liberada === true, compromissosLiberados: l.compromissos_liberados === true }
     },
-    async gravarAberta(casaId, filhoId, a: FichaAberta, saudeLiberada, porQuem) {
+    async gravarAberta(casaId, filhoId, a: FichaAberta, liberacoes, porQuem) {
       const { error } = await servicoDb.from('filho_fichas').upsert({
         user_id: filhoId, casa_id: casaId, apelido: a.apelido, nascimento: a.nascimento, escola: a.escola, serie: a.serie, turno: a.turno,
-        professor: a.professor, contato_escola: a.contatoEscola, saude_liberada: saudeLiberada, atualizada_em: new Date().toISOString(), atualizada_por: porQuem,
+        professor: a.professor, contato_escola: a.contatoEscola, saude_liberada: liberacoes.saudeLiberada, compromissos_liberados: liberacoes.compromissosLiberados, atualizada_em: new Date().toISOString(), atualizada_por: porQuem,
       }, { onConflict: 'user_id' })
       if (error) falha('gravar a ficha', error)
     },
+    compromissosDoFilho: (casaId, filhoId) => compromissosDoFilho(servicoDb, casaId, filhoId),
     async lerSensivel(filhoId): Promise<Cifrado | null> {
       const { data, error } = await servicoDb.from('filho_fichas_sensivel').select('versao_chave, cifrado').eq('user_id', filhoId).maybeSingle()
       if (error) falha('ler a parte protegida da ficha', error)
