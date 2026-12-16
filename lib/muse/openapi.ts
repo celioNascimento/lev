@@ -217,6 +217,19 @@ export function documentoOpenApi(urlBase: string): Record<string, unknown> {
         },
       },
       '/api/muse/agenda/criados-pelo-muse': lista('criados-pelo-muse', 'Compromissos futuros que o próprio Muse criou (para escolher qual propor excluir). Só chave com escopo "agenda".'),
+      '/api/muse/avisos': lista('avisos', 'Avisos pendentes de compromissos para o dono da chave (criado, alterado ou cancelado), os mais antigos primeiro, no máximo 20. Só os da própria pessoa; qualquer escopo. Depois de avisar a pessoa, marque cada um como entregue. Consulte de tempos em tempos: o Levia não chama o Muse.'),
+      '/api/muse/avisos/{id}/entregue': {
+        post: {
+          summary: 'Marca um aviso como entregue (só chave com escopo "agenda"). Pode repetir sem problema. Mede a entrega, não a leitura.',
+          security: [{ chave: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': { description: 'Aviso marcado como entregue (ou já estava).', content: { 'application/json': { schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean' } } } } } },
+            '404': { description: 'Aviso não encontrado (inexistente ou de outra pessoa; a resposta é a mesma).' },
+            ...ERROS,
+          },
+        },
+      },
       '/api/muse/orcamentos': lista(
         'orcamentos',
         'Orçamentos do mês: uma linha por teto, da categoria (sub nula) e de cada subcategoria que tem teto, com gasto, percentualUsado (pode passar de 100) e restante (negativo = estourou). Gasto pela data da compra; presente oculto fora da conta.',

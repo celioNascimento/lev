@@ -16,6 +16,8 @@ import * as l from '@/services/quadro-lembretes'
 import * as t from '@/services/quadro-tarefas'
 import type { Avisar } from '@/services/quadro-avisos'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
+import { criarAvisosDoQuadro, type AvisosDoQuadro } from '@/services/muse-avisos'
+import { criarAvisosRepo } from '@/services/muse-avisos-repo'
 import { criarAgendaRepo, criarComprasRepo, criarLembretesRepo, criarPedidosRepo, criarTarefasRepo } from '@/services/quadro-repo'
 
 // Ações da lista de compras do Quadro. Cada uma confere o login; a família, o papel e o segundo fator
@@ -56,21 +58,21 @@ export async function limparCompradosAcao() {
 
 // ---- agenda ----
 
-async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string, avisar: Avisar) => Promise<RespostaAcao>): Promise<RespostaAcao> {
+async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string, avisar: Avisar, avisos: AvisosDoQuadro) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()
   if (!usuario) return NEGADO
   const admin = criarClienteAdmin()
-  const resposta = await f(criarAgendaRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin))
+  const resposta = await f(criarAgendaRepo(await criarClienteServidor(), admin), usuario.id, avisarDepois(admin), criarAvisosDoQuadro(criarAvisosRepo(admin)))
   if (resposta.ok) revalidatePath('/quadro', 'layout')
   return resposta
 }
 
 export async function criarCompromissoAcao(e: Parameters<typeof a.criarCompromisso>[2]) {
-  return executarAgenda((r, u, av) => a.criarCompromisso(r, u, e, undefined, av))
+  return executarAgenda((r, u, av, avisos) => a.criarCompromisso(r, u, e, undefined, av, avisos))
 }
 
 export async function editarCompromissoAcao(e: Parameters<typeof a.editarCompromisso>[1]) {
-  return executarAgenda((r, u, av) => a.editarCompromisso(r, e, av, u))
+  return executarAgenda((r, u, av, avisos) => a.editarCompromisso(r, e, av, u, avisos))
 }
 
 export async function responderConviteAcao(e: { compromissoId: unknown; resposta: unknown; recado?: unknown }) {
@@ -78,7 +80,7 @@ export async function responderConviteAcao(e: { compromissoId: unknown; resposta
 }
 
 export async function apagarCompromissoAcao(id: unknown) {
-  return executarAgenda((r) => a.apagarCompromisso(r, id))
+  return executarAgenda((r, _u, _av, avisos) => a.apagarCompromisso(r, id, avisos))
 }
 
 // Custo previsto do compromisso (só adulto; o serviço confere o papel). Os dois campos vazios tiram o custo.

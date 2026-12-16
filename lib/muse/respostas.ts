@@ -9,6 +9,7 @@ import { itensDeAniversarios } from '@/lib/home/fontes'
 import type { DataDaFamilia } from '@/lib/familia/datas'
 import type { Lembrete } from '@/lib/quadro/lembretes'
 import { ocorrenciasEntre, somarDias, type Compromisso, type Convite } from '@/lib/quadro/agenda'
+import { soOsMeus } from '@/lib/quadro/para-quem'
 import { situacaoDoPedido, type DecisaoDoPedido } from './agenda-pedidos'
 import { filtrarAtencao } from './exclusoes'
 import { aplicarListaBranca, aplicarListaBrancaEmLista } from './lista-branca'
@@ -59,9 +60,13 @@ export function agendaParaOMuse(e: {
   userId: string
   hoje: string
   dias: number
+  // Compromisso criado "para" outro adulto (docs/passagem-muse-avisos-adultos.md): só a rota de agenda mostra a quem criou.
+  // Por padrão fica de fora (atenção e análises seguem o que a tela inicial já faz: só o que é da própria pessoa).
+  incluirParaOutros?: boolean
 }): Record<string, unknown>[] {
   const ate = somarDias(e.hoje, e.dias)
-  const visiveis = e.compromissos.filter((c) => c.criadoPor === e.userId || c.paraTodos || e.convites.some((v) => v.compromissoId === c.id && v.userId === e.userId))
+  const seus = e.incluirParaOutros === true ? e.compromissos : soOsMeus(e.compromissos, e.userId)
+  const visiveis = seus.filter((c) => c.criadoPor === e.userId || c.paraTodos || e.convites.some((v) => v.compromissoId === c.id && v.userId === e.userId))
   const compromissos = ocorrenciasEntre(visiveis, e.hoje, ate).map((o) => ({ id: `agenda:${o.compromisso.id}:${o.dia}`, tipo: 'compromisso', titulo: o.compromisso.titulo, dia: o.dia, hora: hora(o.compromisso.horaInicio), detalhe: o.compromisso.local }))
   // Tarefa de filho (dever de casa) é dado de menor: só entram tarefas de adultos. Atrasadas entram; sem prazo, não.
   const tarefas = e.tarefas

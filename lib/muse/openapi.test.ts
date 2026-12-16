@@ -8,10 +8,10 @@ type Doc = { servers: { url: string }[]; paths: Record<string, { get?: Operacao;
 const doc = documentoOpenApi('https://levia.exemplo') as unknown as Doc
 
 describe('documentoOpenApi', () => {
-  it('usa o endereço informado; só os nove pedidos (compromisso, exclusão, conta, gasto, plano, km, abastecimento, serviço e vencimento) e a leitura devolvida ao Levia são POST, o resto é leitura (GET)', () => {
+  it('usa o endereço informado; só os nove pedidos (compromisso, exclusão, conta, gasto, plano, km, abastecimento, serviço e vencimento), a leitura devolvida ao Levia e a marca de aviso entregue são POST, o resto é leitura (GET)', () => {
     expect(doc.servers).toEqual([{ url: 'https://levia.exemplo' }])
     const posts = Object.entries(doc.paths).filter(([, c]) => 'post' in c).map(([k]) => k)
-    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-abastecimento', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-km', '/api/muse/agenda/pedidos-plano', '/api/muse/agenda/pedidos-servico', '/api/muse/agenda/pedidos-vencimento', '/api/muse/analise/leitura'])
+    expect(posts.sort()).toEqual(['/api/muse/agenda/pedidos', '/api/muse/agenda/pedidos-abastecimento', '/api/muse/agenda/pedidos-conta', '/api/muse/agenda/pedidos-exclusao', '/api/muse/agenda/pedidos-gasto', '/api/muse/agenda/pedidos-km', '/api/muse/agenda/pedidos-plano', '/api/muse/agenda/pedidos-servico', '/api/muse/agenda/pedidos-vencimento', '/api/muse/analise/leitura', '/api/muse/avisos/{id}/entregue'])
     for (const [caminho, operacoes] of Object.entries(doc.paths)) expect(Object.keys(operacoes)).toEqual(posts.includes(caminho) ? ['post'] : ['get'])
   })
   it('cada rota exige a chave e promete exatamente os campos da lista branca', () => {
@@ -86,6 +86,16 @@ describe('documentoOpenApi', () => {
       for (const proibido of ['veiculoId', 'id', 'placa', 'marca', 'modelo', 'casaId']) expect(Object.keys(corpo.properties)).not.toContain(proibido)
     }
   })
+  it('os avisos exigem a chave e prometem os campos da lista branca; marcar como entregue exige o id', () => {
+    const op = doc.paths['/api/muse/avisos'].get!
+    expect(op.security).toEqual([{ chave: [] }])
+    const esquema = op.responses['200'].content!['application/json'].schema
+    expect(Object.keys((esquema.items ?? esquema).properties as object).sort()).toEqual([...CAMPOS_DO_MUSE.avisos].sort())
+    const post = doc.paths['/api/muse/avisos/{id}/entregue'].post as unknown as Operacao & { parameters: { name: string; required: boolean }[] }
+    expect(post.security).toEqual([{ chave: [] }])
+    expect(post.parameters).toEqual([expect.objectContaining({ name: 'id', required: true })])
+    expect(post.responses['404']).toBeDefined()
+  })
   it('tem estas rotas e nenhuma outra', () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/api/muse/agenda',
@@ -103,6 +113,8 @@ describe('documentoOpenApi', () => {
       '/api/muse/analise',
       '/api/muse/analise/leitura',
       '/api/muse/atencao',
+      '/api/muse/avisos',
+      '/api/muse/avisos/{id}/entregue',
       '/api/muse/contas-a-pagar',
       '/api/muse/datas',
       '/api/muse/gastos-por-categoria',

@@ -2,10 +2,12 @@ import {
   convidaveis, diferencaDeConvites, MAX_RECADO, mudouDiaOuHora, podeCriarCompromisso, podeEditarCompromisso, RESPOSTAS, validarNovoCompromisso,
   type Compromisso, type Membro, type NovoCompromisso, type Resposta,
 } from '@/lib/quadro/agenda'
+import { destinatariosDoAviso, mudouParaAviso } from '@/lib/muse/avisos-adultos'
 import { avisoNovoConvite } from '@/lib/quadro/avisos'
 import { aplicarParaQuem, convidadosDoParaQuem, ehParaOutro, validarParaQuem, validarParaQuemNaEdicao } from '@/lib/quadro/para-quem'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
+import { minimoDoCompromisso, type AvisosDoQuadro } from './muse-avisos'
 import { semAviso, type Avisar } from './quadro-avisos'
 
 // Agenda do Quadro: criar compromisso com convites, editar, responder o convite e apagar.
@@ -43,6 +45,8 @@ export async function criarCompromisso(
   origem?: 'muse',
   // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
   avisar: Avisar = semAviso,
+  // Aviso pendente para o Muse de cada adulto convidado (docs/passagem-muse-avisos-adultos.md). Por padrão ninguém; falha nunca derruba a criação.
+  avisos?: AvisosDoQuadro,
 ): Promise<RespostaAcao & { id?: string }> {
   const v = validarNovoCompromisso(e)
   if (!v.ok) return v
@@ -62,6 +66,7 @@ export async function criarCompromisso(
   if (!escolha.ok) return escolha
   const id = await r.criar(ctx.casaId, usuarioId, valor, escolha.convidados, origem)
   await avisar(escolha.convidados.filter((u) => u !== usuarioId), avisoNovoConvite(valor))
+  if (typeof id === 'string') await avisos?.criado({ casaId: ctx.casaId, compromissoId: id, destinatarios: destinatariosDoAviso({ membros, convidados: escolha.convidados, criador: usuarioId }) })
   return typeof id === 'string' ? { ok: true, id } : { ok: true }
 }
 
@@ -101,6 +106,7 @@ export async function editarCompromisso(
   e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown; paraQuem?: unknown },
   avisar: Avisar = semAviso,
   quemEditou?: string,
+  avisos?: AvisosDoQuadro,
 ): Promise<RespostaAcao> {
   if (typeof e.id !== 'string' || !ID.test(e.id)) return { ok: false, erro: 'Pedido inválido.' }
   const v = validarNovoCompromisso(e)
@@ -122,6 +128,11 @@ export async function editarCompromisso(
   if (!escolha.ok) return escolha
   const { adicionar, remover } = diferencaDeConvites(atual.convidados, escolha.convidados)
   await r.editar(ctx.casaId, e.id, valor, { adicionar, remover, zerar: mudouDiaOuHora(atual.compromisso, valor) })
+  if (avisos) {
+    // Quem editou sabe o que fez: não recebe aviso da própria edição.
+    const sem = (ids: string[]) => destinatariosDoAviso({ membros, convidados: ids, criador: atual.compromisso.criadoPor }).filter((u) => u !== quemEditou)
+    await avisos.editado({ casaId: ctx.casaId, compromissoId: e.id, antes: sem(atual.convidados), depois: sem(escolha.convidados), mudou: mudouParaAviso(atual.compromisso, valor), minimo: minimoDoCompromisso(valor) })
+  }
   // Só quem foi acrescentado agora recebe o convite; quem já estava convidado não (o aviso de "mudou o horário" fica para depois).
   await avisar(adicionar.filter((u) => u !== quemEditou), avisoNovoConvite(valor))
   return { ok: true }
@@ -140,12 +151,21 @@ export async function responderConvite(r: AgendaRepo, usuarioId: string, e: { co
   return gravou ? { ok: true } : { ok: false, erro: 'Você não foi convidado para este compromisso.' }
 }
 
-export async function apagarCompromisso(r: AgendaRepo, id: unknown): Promise<RespostaAcao> {
+export async function apagarCompromisso(r: AgendaRepo, id: unknown, avisos?: AvisosDoQuadro): Promise<RespostaAcao> {
   if (typeof id !== 'string' || !ID.test(id)) return { ok: false, erro: 'Pedido inválido.' }
   const ctx = await r.contexto()
   if (!ctx) return NAO_AUTORIZADO
   if (!podeCriarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos apagam compromissos.' }
   if (!(await r.compromissoDaCasa(ctx.casaId, id))) return { ok: false, erro: 'Compromisso não encontrado.' }
-  await r.apagar(ctx.casaId, id)
+  // O aviso de cancelamento é gravado ANTES de apagar (depois, a linha perderia o vínculo com o compromisso) e desfeito se a exclusão falhar.
+  const atual = avisos ? await r.compromisso(ctx.casaId, id) : null
+  const cancelamento = avisos && atual ? await avisos.cancelando({ casaId: ctx.casaId, compromissoId: id, minimo: minimoDoCompromisso(atual.compromisso) }) : null
+  try {
+    await r.apagar(ctx.casaId, id)
+  } catch (erro) {
+    await cancelamento?.desfazer()
+    throw erro
+  }
+  await cancelamento?.confirmar()
   return { ok: true }
 }

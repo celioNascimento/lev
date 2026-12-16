@@ -13,6 +13,6 @@ export async function GET(request: Request) {
   return responderMuse(request, { repo: criarChavesRepo(admin), agora: () => new Date() }, async (ctx, params) => {
     const dias = diasPedidos(params.get('dias'))
     if (dias === null) return pedidoInvalido()
-    return lerAgendaDoMuse(admin, { casaId: ctx.casaId, userId: ctx.userId, hoje: diaDeHoje(), dias })
+    return lerAgendaDoMuse(admin, { casaId: ctx.casaId, userId: ctx.userId, hoje: diaDeHoje(), dias, incluirParaOutros: true })
   })
 }
