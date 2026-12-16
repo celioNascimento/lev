@@ -1,5 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { ListaDeCards } from '@/components/ListaDeCards'
+import { obterUsuarioAtual } from '@/lib/auth/sessao'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { horaDeAgora } from '@/lib/home/modulos'
 import type { SecaoLista } from '@/lib/lista-padrao'
@@ -42,6 +43,9 @@ export async function CofreDaHome() {
 
 // O bloco Próximo compromisso: o próximo da agenda da família (vale em qualquer espaço e papel; o banco só entrega o que a pessoa pode ver).
 export async function ProximoCompromissoDaHome() {
-  const secoes = await ou('o próximo compromisso', async () => secoesDoProximoCompromissoDaHome(await criarClienteServidor(), diaDeHoje(), horaDeAgora()))
+  const secoes = await ou('o próximo compromisso', async () => {
+    const usuario = await obterUsuarioAtual()
+    return usuario ? secoesDoProximoCompromissoDaHome(await criarClienteServidor(), diaDeHoje(), horaDeAgora(), usuario.id) : null
+  })
   return secoes ? <ListaDeCards secoes={secoes} /> : null
 }

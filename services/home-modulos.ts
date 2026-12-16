@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DIAS_DA_SEMANA } from '@/lib/home/atencao'
+import { soOsMeus } from '@/lib/quadro/para-quem'
 import { secoesDeCofre, secoesDeCompras, secoesDeVeiculos, secoesDoProximoCompromisso } from '@/lib/home/modulos'
 import type { SecaoLista } from '@/lib/lista-padrao'
 import { ocorrenciasEntre, somarDias } from '@/lib/quadro/agenda'
@@ -32,10 +33,11 @@ export async function secoesDoCofreDaHome(db: SupabaseClient): Promise<SecaoList
 
 // O próximo compromisso da agenda da família (vale em qualquer espaço e papel; o banco só entrega o que a pessoa pode ver).
 // `agora` é a hora de hoje ("HH:MM", fuso de São Paulo), para o compromisso que já passou não aparecer como "próximo".
-export async function secoesDoProximoCompromissoDaHome(dbSemFiltro: SupabaseClient, hoje: string, agora: string): Promise<SecaoLista[] | null> {
+// `eu` é quem está olhando: o compromisso que ele marcou para outro adulto aparece na agenda do Quadro, mas não aqui (só o que é dele).
+export async function secoesDoProximoCompromissoDaHome(dbSemFiltro: SupabaseClient, hoje: string, agora: string, eu: string): Promise<SecaoLista[] | null> {
   const contexto = await contextoDoQuadro(dbSemFiltro)
   if (!contexto) return null
   const fim = somarDias(hoje, DIAS_DA_SEMANA)
   const { compromissos } = await listarAgenda(dbSemFiltro, contexto.casaId, hoje, fim)
-  return secoesDoProximoCompromisso(ocorrenciasEntre(compromissos, hoje, fim), hoje, agora)
+  return secoesDoProximoCompromisso(ocorrenciasEntre(soOsMeus(compromissos, eu), hoje, fim), hoje, agora)
 }

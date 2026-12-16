@@ -32,9 +32,11 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   const [soAdultos, setSoAdultos] = useState(false)
   const [paraTodos, setParaTodos] = useState(true)
   const [convidados, setConvidados] = useState<string[]>([])
+  // Para quem é o compromisso: vazio = a família (como sempre foi); com id = só aquele adulto (docs/passagem-muse-avisos-adultos.md).
+  const [paraQuem, setParaQuem] = useState('')
 
   function limpar() {
-    setTitulo(''); setHoraInicio(''); setHoraFim(''); setLocal(''); setRepete('nao'); setRepeteAte(''); setSoAdultos(false); setParaTodos(true); setConvidados([])
+    setTitulo(''); setHoraInicio(''); setHoraFim(''); setLocal(''); setRepete('nao'); setRepeteAte(''); setSoAdultos(false); setParaTodos(true); setConvidados([]); setParaQuem('')
   }
 
   // Abrir o formulário de compromisso novo fecha uma edição em andamento (e limpa o que ela deixou nos campos).
@@ -54,7 +56,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
     setErro(null)
     setEditando({ id: c.id, chave })
     setTitulo(c.titulo); setDia(c.dia); setHoraInicio(c.horaInicio ?? ''); setHoraFim(c.horaFim ?? ''); setLocal(c.local ?? '')
-    setRepete(c.repete); setRepeteAte(c.repeteAte ?? ''); setSoAdultos(c.soAdultos); setParaTodos(c.paraTodos)
+    setRepete(c.repete); setRepeteAte(c.repeteAte ?? ''); setSoAdultos(c.soAdultos); setParaTodos(c.paraTodos); setParaQuem(c.paraQuem ?? '')
     setConvidados(convidadosAtuais.filter((u) => u !== c.criadoPor))
   }
 
@@ -67,7 +69,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
 
   async function salvarEdicao() {
     if (!editando) return
-    const dados = { id: editando.id, titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados }
+    const dados = { id: editando.id, titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}) }
     if (await rodar(() => acoes.editar(dados) as Promise<Retorno>)) {
       setEditando(null)
       limpar()
@@ -76,7 +78,7 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
   }
 
   async function criar() {
-    const dados = { titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados }
+    const dados = { titulo, dia, horaInicio, horaFim, local, repete, repeteAte, soAdultos, paraTodos, convidados, ...(paraQuem ? { paraQuem } : {}) }
     if (await rodar(() => acoes.criar(dados) as Promise<Retorno>)) {
       limpar()
       setAberto(false)
@@ -93,7 +95,16 @@ export function useAgenda(acoes: AcoesAgenda, hoje: string) {
     if (v) setConvidados((atual) => atual.filter((x) => !filhos.includes(x)))
   }
 
+  // Escolher um adulto fecha as outras escolhas (só adultos, só ele convidado); voltar para "a família" devolve o padrão.
+  function escolherParaQuem(id: string) {
+    setParaQuem(id)
+    setSoAdultos(id !== '')
+    setParaTodos(id === '')
+    setConvidados([])
+  }
+
   return {
+    paraQuem, escolherParaQuem,
     aberto, setAberto, titulo, setTitulo, dia, setDia, horaInicio, setHoraInicio, horaFim, setHoraFim, local, setLocal, repete, setRepete,
     repeteAte, setRepeteAte, soAdultos, mudarSoAdultos, paraTodos, setParaTodos, convidados, alternarConvidado, erro, setErro, ocupado, criar,
     editando, editar, cancelarEdicao, salvarEdicao,

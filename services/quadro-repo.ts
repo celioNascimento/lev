@@ -101,7 +101,7 @@ export async function listarMembros(db: SupabaseClient, casaId: string): Promise
   return ((data ?? []) as { user_id: unknown; nome: unknown; papel: unknown }[]).map((m) => ({ userId: String(m.user_id), nome: m.nome ? String(m.nome) : null, papel: papelDe(m.papel) }))
 }
 
-export const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem'
+export const COLUNAS_COMPROMISSO = 'id, titulo, dia, hora_inicio, hora_fim, local, repete, repete_ate, so_adultos, para_todos, criado_por, origem, para_quem'
 
 export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
   return {
@@ -117,6 +117,7 @@ export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
     paraTodos: Boolean(l.para_todos),
     criadoPor: l.criado_por === null ? null : String(l.criado_por),
     origem: l.origem === 'muse' ? 'muse' : null,
+    paraQuem: l.para_quem == null ? null : String(l.para_quem),
   }
 }
 
@@ -152,7 +153,7 @@ export function criarAgendaRepo(usuarioDb: SupabaseClient, servicoDb: SupabaseCl
         .from('quadro_compromissos')
         .insert({
           casa_id: casaId, criado_por: usuarioId, origem: origem ?? null, titulo: c.titulo, dia: c.dia, hora_inicio: c.horaInicio, hora_fim: c.horaFim, local: c.local,
-          repete: c.repete, repete_ate: c.repeteAte, so_adultos: c.soAdultos, para_todos: c.paraTodos,
+          repete: c.repete, repete_ate: c.repeteAte, so_adultos: c.soAdultos, para_todos: c.paraTodos, para_quem: c.paraQuem ?? null,
         })
         .select('id')
         .single()

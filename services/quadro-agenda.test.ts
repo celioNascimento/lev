@@ -94,6 +94,55 @@ describe('criarCompromisso', () => {
   })
 })
 
+describe('criarCompromisso com "para quem"', () => {
+  it('para outro adulto: só ele é convidado, o criador fica fora, vira só adultos e não é para todos', async () => {
+    const r = repo({ criar: vi.fn(async () => 'novo-id') })
+    const avisar = vi.fn(async () => {})
+    expect(await criarCompromisso(r, 'ana', { ...base, paraQuem: 'beto' }, undefined, avisar)).toEqual({ ok: true, id: 'novo-id' })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ paraQuem: 'beto', soAdultos: true, paraTodos: false }), ['beto'], undefined)
+    expect(avisar).toHaveBeenCalledWith(['beto'], expect.anything())
+  })
+  it('ignora o "todos" e os convidados que vierem junto: quem manda é o "para quem"', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraQuem: 'beto', paraTodos: true, soAdultos: false, convidados: ['leo', 'ana'] })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.objectContaining({ soAdultos: true, paraTodos: false }), ['beto'], undefined)
+  })
+  it('qualquer adulto cria para qualquer adulto, nos dois sentidos', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'beto', { ...base, paraQuem: 'ana' })
+    expect(r.criar).toHaveBeenCalledWith('casa', 'beto', expect.anything(), ['ana'], undefined)
+  })
+  it('recusa filho, tablet e quem não é da casa, sem gravar nada', async () => {
+    const r = repo()
+    for (const paraQuem of ['leo', 'tab', 'estranho', 42]) expect((await criarCompromisso(r, 'ana', { ...base, paraQuem })).ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+  it('para si mesmo vale a regra de hoje: nada de "para quem" gravado e quem criou também responde', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraQuem: 'ana' })
+    const gravado = (r.criar as ReturnType<typeof vi.fn>).mock.calls[0][2]
+    expect(gravado.paraQuem).toBeUndefined()
+    expect(gravado.paraTodos).toBe(true)
+    expect((r.criar as ReturnType<typeof vi.fn>).mock.calls[0][3]).toEqual(['ana', 'beto', 'leo'])
+  })
+  it('vazio ou em branco é "a família" (como sempre foi)', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, paraQuem: '  ' })
+    await criarCompromisso(r, 'ana', { ...base, paraQuem: null })
+    for (const c of (r.criar as ReturnType<typeof vi.fn>).mock.calls) expect(c[3]).toEqual(['ana', 'beto', 'leo'])
+  })
+  it('o plano escondido do Muse nunca ganha "para quem"', async () => {
+    const r = repo()
+    await criarCompromisso(r, 'ana', { ...base, soOCriador: true, paraQuem: 'beto' }, 'muse')
+    expect(r.criar).toHaveBeenCalledWith('casa', 'ana', expect.not.objectContaining({ paraQuem: 'beto' }), ['ana'], 'muse')
+  })
+  it('filho e tablet seguem sem poder criar, mesmo com "para quem"', async () => {
+    const r = repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }) })
+    expect((await criarCompromisso(r, 'leo', { ...base, paraQuem: 'ana' })).ok).toBe(false)
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+})
+
 describe('responderConvite', () => {
   it('grava a resposta da própria pessoa, com recado limpo', async () => {
     const r = repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }) })
@@ -130,6 +179,46 @@ describe('apagarCompromisso', () => {
     expect((await apagarCompromisso(repo(), 'x')).ok).toBe(false)
     expect(f.apagar).not.toHaveBeenCalled()
     expect(fora.apagar).not.toHaveBeenCalled()
+  })
+})
+
+describe('editarCompromisso com "para quem"', () => {
+  const PARA_BETO: Compromisso = { ...ATUAL, soAdultos: true, paraTodos: false, paraQuem: 'beto' }
+  const doBeto = (o: Partial<AgendaRepo> = {}) => repo({ compromisso: async () => ({ compromisso: PARA_BETO, convidados: ['beto'] }), ...o })
+  const edicao = { id: ID, titulo: 'Dentista', dia: '2026-12-08', horaInicio: '19:00' }
+
+  it('mantém só o "para quem" convidado e o criador fora, mesmo com convidados no pedido', async () => {
+    const r = doBeto()
+    expect(await editarCompromisso(r, { ...edicao, convidados: ['ana', 'leo'], paraTodos: true, soAdultos: false }, undefined, 'ana')).toEqual({ ok: true })
+    expect(r.editar).toHaveBeenCalledWith('casa', ID, expect.objectContaining({ soAdultos: true, paraTodos: false }), { adicionar: [], remover: [], zerar: false })
+  })
+  it('outro adulto que edita não coloca o criador de volta nos convites', async () => {
+    const r = doBeto()
+    await editarCompromisso(r, edicao, undefined, 'beto')
+    expect((r.editar as ReturnType<typeof vi.fn>).mock.calls[0][3].adicionar).toEqual([])
+  })
+  it('mudar o horário zera a resposta do "para quem"', async () => {
+    const r = doBeto()
+    await editarCompromisso(r, { ...edicao, horaInicio: '20:00' })
+    expect((r.editar as ReturnType<typeof vi.fn>).mock.calls[0][3].zerar).toBe(true)
+  })
+  it('não dá para trocar, tirar ou incluir o "para quem" na edição', async () => {
+    const r = doBeto()
+    for (const paraQuem of ['ana', '', null, 7]) expect((await editarCompromisso(r, { ...edicao, paraQuem })).ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+    const comum = repo()
+    expect((await editarCompromisso(comum, { ...edicao, paraQuem: 'beto' })).ok).toBe(false)
+    expect(comum.editar).not.toHaveBeenCalled()
+  })
+  it('enviar o mesmo "para quem" passa', async () => {
+    const r = doBeto()
+    expect(await editarCompromisso(r, { ...edicao, paraQuem: 'beto' })).toEqual({ ok: true })
+  })
+  it('se a pessoa já não é adulta da casa, recusa e manda apagar e criar de novo', async () => {
+    const r = doBeto({ membros: async () => MEMBROS.filter((m) => m.userId !== 'beto') })
+    const res = await editarCompromisso(r, edicao)
+    expect(res.ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
   })
 })
 

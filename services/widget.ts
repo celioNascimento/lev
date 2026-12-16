@@ -65,7 +65,7 @@ export function estadoDoUsuario(usuario: User, nivel: 'aal1' | 'aal2' | null): E
 }
 
 // Cada cartão falha sozinho: se a leitura der erro, ele some e o resto do widget segue (como na tela inicial).
-async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: string, esconder: boolean): Promise<CartaoDoWidget | null> {
+async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: string, esconder: boolean, eu: string): Promise<CartaoDoWidget | null> {
   try {
     switch (id) {
       case 'projetos-ativos':
@@ -77,7 +77,7 @@ async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: s
       case 'cofre':
         return cartaoDeSecoes(id, await secoesDoCofreDaHome(c.db), esconder)
       case 'proximo-compromisso':
-        return cartaoDeSecoes(id, await secoesDoProximoCompromissoDaHome(c.dbSemFiltro, hoje, agora), esconder)
+        return cartaoDeSecoes(id, await secoesDoProximoCompromissoDaHome(c.dbSemFiltro, hoje, agora, eu), esconder)
       case 'como-esta-o-mes':
         return cartaoDoMes(await lerCaixaDoMes(c.db, mesDeHoje(), hoje), esconder)
     }
@@ -87,8 +87,8 @@ async function lerCartao(id: CartaoId, c: ClientesDaHome, hoje: string, agora: s
   }
 }
 
-async function lerCartoes(ids: readonly CartaoId[], c: ClientesDaHome, hoje: string, agora: string, esconder: boolean): Promise<CartaoDoWidget[]> {
-  const lidos = await Promise.all(ids.map((id) => lerCartao(id, c, hoje, agora, esconder)))
+async function lerCartoes(ids: readonly CartaoId[], c: ClientesDaHome, hoje: string, agora: string, esconder: boolean, eu: string): Promise<CartaoDoWidget[]> {
+  const lidos = await Promise.all(ids.map((id) => lerCartao(id, c, hoje, agora, esconder, eu)))
   return lidos.flatMap((l) => (l ? [l] : []))
 }
 
@@ -125,7 +125,7 @@ export async function lerPayloadDoWidget(token: string, opcoes: OpcoesDoWidget, 
   const escolha = escolherBlocos(opcoes.blocos, lido.papel)
   const [fichas, cartoes] = await Promise.all([
     escolha.fichas.length > 0 ? lerDadosDasFichas(clientes.db, escolha.fichas).then((d) => fichasDoWidget(escolha.fichas, d, opcoes.esconderValores)) : [],
-    lerCartoes(escolha.cartoes, clientes, lido.hoje, horaDeAgora(agora), opcoes.esconderValores),
+    lerCartoes(escolha.cartoes, clientes, lido.hoje, horaDeAgora(agora), opcoes.esconderValores, usuario.id),
   ])
 
   return {

@@ -8,6 +8,7 @@ import type { Espaco } from '@/lib/espaco/espaco'
 import { faturasParaConfirmar } from '@/lib/financas/confirmar-fatura'
 import { DIAS_DA_SEMANA, type FonteAtencao, type ItemAtencao } from '@/lib/home/atencao'
 import { horaDeAgora } from '@/lib/home/modulos'
+import { soOsMeus } from '@/lib/quadro/para-quem'
 import { itensDeAgenda, itensDeAniversarios, itensDeConciliacao, itensDeContas, itensDeFaturas, itensDeLembretes, itensDePedidos, itensDePedidosDoMuse, itensDeTarefas, itensDeVeiculos } from '@/lib/home/fontes'
 import { somarDias } from '@/lib/quadro/agenda'
 import type { PapelQuadro } from '@/lib/quadro/compras'
@@ -119,7 +120,8 @@ async function doQuadro(db: SupabaseClient, eu: string, hoje: string, agora: str
   const abertos = pedidos.filter((p) => p.situacao === 'aberto' || p.situacao === 'conversar')
   const { vistos, respostas } = abertos.length > 0 ? await tentarVazio(() => listarVistosERespostas(db, casaId, abertos.map((p) => p.id)), { vistos: [], respostas: [] }) : { vistos: [], respostas: [] }
   return [
-    ...itensDeAgenda({ ...agenda, eu, hoje, agora }),
+    // O compromisso que a pessoa marcou para outro adulto fica só na agenda do Quadro (não entra em "Próximos dias").
+    ...itensDeAgenda({ ...agenda, compromissos: soOsMeus(agenda.compromissos, eu), eu, hoje, agora }),
     ...itensDeLembretes({ lembretes, papel, eu, hoje }),
     ...itensDeTarefas({ tarefas, membros, papel, eu, hoje }),
     ...itensDePedidos({ pedidos, vistos, respostas, membros, papel, eu, hoje }),

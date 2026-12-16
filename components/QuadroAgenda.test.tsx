@@ -99,6 +99,67 @@ describe('QuadroAgenda', () => {
     expect(screen.getByLabelText('Beto')).toBeTruthy()
   })
 
+  it('"Para quem": escolher um adulto esconde "só adultos" e "quem convidar", e envia o paraQuem', async () => {
+    const a = acoes()
+    render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    const seletor = screen.getByLabelText('Para quem') as HTMLSelectElement
+    expect(Array.from(seletor.options).map((o) => o.textContent)).toEqual(['A família', 'Beto'])
+    expect(screen.getByLabelText(/Só adultos/)).toBeTruthy()
+    fireEvent.change(seletor, { target: { value: 'beto' } })
+    expect(screen.queryByLabelText(/Só adultos/)).toBeNull()
+    expect(screen.queryByLabelText('Só algumas pessoas')).toBeNull()
+    expect(screen.getByText(/Só Beto responde a este compromisso, e os filhos não veem/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Dentista' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(a.criar).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Dentista', paraQuem: 'beto', soAdultos: true, paraTodos: false, convidados: [] })))
+  })
+
+  it('"Para quem": voltar para "A família" devolve as escolhas de sempre e não envia paraQuem', async () => {
+    const a = acoes()
+    render(<QuadroAgenda dias={[]} convites={[]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    fireEvent.change(screen.getByLabelText('Para quem'), { target: { value: 'beto' } })
+    fireEvent.change(screen.getByLabelText('Para quem'), { target: { value: '' } })
+    expect((screen.getByLabelText(/Só adultos/) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText('Toda a família') as HTMLInputElement).checked).toBe(true)
+    fireEvent.change(screen.getByLabelText('Nome do compromisso'), { target: { value: 'Festa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(a.criar).toHaveBeenCalled())
+    expect((a.criar as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('paraQuem')
+  })
+
+  it('casa com um adulto só: não há "Para quem" para escolher', () => {
+    render(<QuadroAgenda dias={[]} convites={[]} membros={[MEMBROS[0], MEMBROS[2]]} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo compromisso' }))
+    expect(screen.queryByLabelText('Para quem')).toBeNull()
+  })
+
+  it('compromisso para outro adulto: selo "Para: Beto" para quem marcou, sem botões de resposta; "Para: você" e botões para ele', () => {
+    const c = comp({ soAdultos: true, paraTodos: false, paraQuem: 'beto' })
+    const convites: Convite[] = [{ compromissoId: 'c1', userId: 'beto', resposta: null, recado: null }]
+    const { rerender } = render(<QuadroAgenda dias={dias(c)} convites={convites} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.getByText('Para: Beto')).toBeTruthy()
+    expect(screen.queryByText('Só adultos')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Vou' })).toBeNull()
+    expect(screen.getByText(/0 vão · 0 talvez · 0 não vão · 1 sem resposta/)).toBeTruthy()
+    rerender(<QuadroAgenda dias={dias(c)} convites={convites} membros={MEMBROS} eu="beto" papel="adulto" hoje={HOJE} acoes={acoes()} />)
+    expect(screen.getByText('Para: você')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Vou' })).toBeTruthy()
+  })
+
+  it('editar compromisso para outro adulto: sem seletor, mostra para quem é e que não troca, e salva com o mesmo paraQuem', async () => {
+    const a = acoes()
+    const c = comp({ soAdultos: true, paraTodos: false, paraQuem: 'beto' })
+    render(<QuadroAgenda dias={dias(c)} convites={[{ compromissoId: 'c1', userId: 'beto', resposta: null, recado: null }]} membros={MEMBROS} eu="ana" papel="adulto" hoje={HOJE} acoes={a} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(screen.queryByLabelText('Para quem')).toBeNull()
+    expect(screen.getByText(/Para: Beto \(não dá para trocar/)).toBeTruthy()
+    expect(screen.queryByText(/Quem criou continua convidado/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(a.editar).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', paraQuem: 'beto', soAdultos: true, paraTodos: false })))
+  })
+
   it('mostra o erro do servidor e mantém o formulário aberto', async () => {
     const a = acoes()
     a.criar = vi.fn(async () => ({ ok: false as const, erro: 'Escolha quem vai ser convidado.' }))

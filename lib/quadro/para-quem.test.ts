@@ -6,7 +6,9 @@ import {
   aplicarParaQuem,
   convidadosDoParaQuem,
   criadorEhConvidado,
+  ehDoMeuInteresse,
   ehParaOutro,
+  soOsMeus,
   validarParaQuem,
   validarParaQuemNaEdicao,
 } from './para-quem'
@@ -103,5 +105,29 @@ describe('validarParaQuemNaEdicao', () => {
     for (const [atual, enviado] of [[GISELLE, CELIO], [GISELLE, null], [GISELLE, ''], [null, GISELLE], [GISELLE, 7]] as const) {
       expect(validarParaQuemNaEdicao(atual, enviado)).toEqual({ ok: false, erro: ERRO_PARA_QUEM_FIXO })
     }
+  })
+})
+
+describe('ehDoMeuInteresse (tela inicial e widget)', () => {
+  it('sem paraQuem é de todos que enxergam', () => {
+    expect(ehDoMeuInteresse(null, CELIO)).toBe(true)
+    expect(ehDoMeuInteresse(undefined, CELIO)).toBe(true)
+  })
+  it('com paraQuem só é de quem é o paraQuem; quem marcou para outro não vê na home', () => {
+    expect(ehDoMeuInteresse(GISELLE, GISELLE)).toBe(true)
+    expect(ehDoMeuInteresse(GISELLE, CELIO)).toBe(false)
+  })
+})
+
+describe('soOsMeus', () => {
+  const lista = [{ id: 'a', paraQuem: null }, { id: 'b', paraQuem: GISELLE }, { id: 'c' }, { id: 'd', paraQuem: CELIO }]
+  it('quem marcou para a Giselle não fica com o dela; a Giselle fica', () => {
+    expect(soOsMeus(lista, CELIO).map((c) => c.id)).toEqual(['a', 'c', 'd'])
+    expect(soOsMeus(lista, GISELLE).map((c) => c.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('não altera a lista recebida', () => {
+    const copia = [...lista]
+    soOsMeus(lista, CELIO)
+    expect(lista).toEqual(copia)
   })
 })

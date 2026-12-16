@@ -160,6 +160,32 @@ describe('migrations', () => {
     expect((semComentarios.match(/delete\s+from/gi) ?? []).length).toBe(1)
   })
 
+  it('avisos entre adultos (PR 2): coluna nova opcional, tabela só do servidor, sem política, sem função e sem comando destrutivo', () => {
+    const texto = sql.find((x) => x.f === '20261216140000_muse_avisos_adultos.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    // A única alteração numa tabela existente: uma coluna nova, nula nas linhas antigas, e a regra que trava só o que não pode existir.
+    expect(/alter table public\.quadro_compromissos\s+add column para_quem uuid references auth\.users \(id\) on delete set null;/i.test(semComentarios)).toBe(true)
+    expect(/add constraint quadro_compromissos_para_quem_check check \(para_quem is null or \(so_adultos and not para_todos\)\)/i.test(semComentarios)).toBe(true)
+    const alteradas = [...semComentarios.matchAll(/alter table public\.(\w+)/gi)].map((m) => m[1].toLowerCase())
+    expect(alteradas.filter((t) => t !== 'muse_avisos')).toEqual(['quadro_compromissos', 'quadro_compromissos'])
+    // A tabela nova: só o servidor lê e grava.
+    expect(/create table public\.muse_avisos\b/i.test(semComentarios)).toBe(true)
+    expect(/alter table public\.muse_avisos enable row level security/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on public\.muse_avisos from anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/create policy|\bgrant\b/i.test(semComentarios)).toBe(false)
+    expect(/create (?:or replace )?function|security definer/i.test(semComentarios)).toBe(false)
+    // O compromisso apagado não leva o aviso (ele vira nulo); conta e casa apagadas levam.
+    expect(/compromisso_id uuid references public\.quadro_compromissos \(id\) on delete set null/i.test(semComentarios)).toBe(true)
+    expect(/user_id uuid not null references auth\.users \(id\) on delete cascade/i.test(semComentarios)).toBe(true)
+    expect(/casa_id uuid not null references public\.casas \(id\) on delete cascade/i.test(semComentarios)).toBe(true)
+    // Não duplica, e só o cancelado guarda texto (nunca o local).
+    expect(/unique \(user_id, compromisso_id, versao\)/i.test(semComentarios)).toBe(true)
+    expect(/tipo in \('criado', 'alterado', 'cancelado'\)/i.test(semComentarios)).toBe(true)
+    expect(/tipo = 'cancelado' and titulo is not null and dia is not null/i.test(semComentarios)).toBe(true)
+    expect(/\blocal\b/i.test(semComentarios.split(/create table public\.muse_avisos/i)[1] ?? '')).toBe(false)
+    expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios)).toBe(false)
+  })
+
   it('conciliação manual × banco: tabelas só de leitura para a casa, função só da chave de serviço e deletes travados', () => {
     const texto = sql.find((x) => x.f === '20261212200000_conciliacao_manual_banco.sql')?.texto ?? ''
     const semComentarios = texto.replace(/--.*$/gm, '')

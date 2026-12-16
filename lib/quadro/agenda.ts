@@ -38,6 +38,8 @@ export type Compromisso = {
   criadoPor: string | null
   // De onde veio: nulo = criado no app; 'muse' = proposto pelo Muse e confirmado por um adulto (selo "via Muse").
   origem?: 'muse' | null
+  // Para quem é: o id de UM adulto da casa. Ausente ou nulo = como sempre foi (docs/passagem-muse-avisos-adultos.md; regras em ./para-quem).
+  paraQuem?: string | null
 }
 
 export type Convite = { compromissoId: string; userId: string; resposta: Resposta | null; recado: string | null }

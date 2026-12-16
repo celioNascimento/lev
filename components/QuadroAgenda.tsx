@@ -95,7 +95,11 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
             {c.local ? ` · ${c.local}` : ''}
             {c.repete !== 'nao' && repete ? ` · ${repete.rotulo.toLowerCase()}` : ''}
           </p>
-          {c.soAdultos && <p className="text-sm text-lev-destaque">Só adultos</p>}
+          {c.paraQuem ? (
+            <p className="text-sm text-lev-destaque">Para: {c.paraQuem === eu ? 'você' : nomeDoMembro(mesmo(c.paraQuem))}</p>
+          ) : (
+            c.soAdultos && <p className="text-sm text-lev-destaque">Só adultos</p>
+          )}
           {c.origem === 'muse' && <p className="text-sm text-zinc-600">via Muse</p>}
         </div>
         {podeEditarCompromisso(papel) && (
@@ -172,6 +176,9 @@ function BotaoApagar({ titulo, repete, ocupado, apagar }: { titulo: string; repe
 function FormCompromisso({ a, membros, fixo, editar = false, fechar }: { a: Hook; membros: Membro[]; fixo: string; editar?: boolean; fechar: () => void }) {
   const possiveis = convidaveis(membros, a.soAdultos).filter((m) => m.userId !== fixo)
   const filhos = membros.filter((m) => m.papel === 'filho').map((m) => m.userId)
+  // "Para quem": os outros adultos da casa (quem cria não escolhe a si mesmo). Depois de criado não se troca.
+  const outrosAdultos = membros.filter((m) => m.papel === 'adulto' && m.userId !== fixo)
+  const nomeDoDestino = nomeDoMembro(membros.find((m) => m.userId === a.paraQuem))
 
   return (
     <form
@@ -220,31 +227,52 @@ function FormCompromisso({ a, membros, fixo, editar = false, fechar }: { a: Hook
         )}
       </div>
 
-      <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
-        <input type="checkbox" checked={a.soAdultos} onChange={(e) => a.mudarSoAdultos(e.target.checked, filhos)} className="size-5" />
-        Só adultos (os filhos não veem)
-      </label>
+      {!editar && outrosAdultos.length > 0 && (
+        <div>
+          <label className={rotulo} htmlFor="ag-para-quem">Para quem</label>
+          <select id="ag-para-quem" value={a.paraQuem} onChange={(e) => a.escolherParaQuem(e.target.value)} className={campo}>
+            <option value="">A família</option>
+            {outrosAdultos.map((m) => (
+              <option key={m.userId} value={m.userId}>{nomeDoMembro(m)}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className={rotulo}>Quem convidar</legend>
-        <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
-          <input type="radio" name="ag-quem" checked={a.paraTodos} onChange={() => a.setParaTodos(true)} className="size-5" />
-          {a.soAdultos ? 'Todos os adultos' : 'Toda a família'}
-        </label>
-        <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
-          <input type="radio" name="ag-quem" checked={!a.paraTodos} onChange={() => a.setParaTodos(false)} className="size-5" />
-          Só algumas pessoas
-        </label>
-        {!a.paraTodos &&
-          possiveis.map((m) => (
-            <label key={m.userId} className="ml-8 flex min-h-11 items-center gap-3 text-base text-zinc-900">
-              <input type="checkbox" checked={a.convidados.includes(m.userId)} onChange={() => a.alternarConvidado(m.userId)} className="size-5" />
-              {nomeDoMembro(m)}
+      {a.paraQuem ? (
+        <p className="text-sm text-zinc-700">
+          {editar ? `Para: ${nomeDoDestino} (não dá para trocar; para mudar, apague e crie de novo). ` : ''}
+          Só {nomeDoDestino} responde a este compromisso, e os filhos não veem. Você acompanha pela agenda.
+        </p>
+      ) : (
+        <>
+          <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+            <input type="checkbox" checked={a.soAdultos} onChange={(e) => a.mudarSoAdultos(e.target.checked, filhos)} className="size-5" />
+            Só adultos (os filhos não veem)
+          </label>
+
+          <fieldset className="flex flex-col gap-1">
+            <legend className={rotulo}>Quem convidar</legend>
+            <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+              <input type="radio" name="ag-quem" checked={a.paraTodos} onChange={() => a.setParaTodos(true)} className="size-5" />
+              {a.soAdultos ? 'Todos os adultos' : 'Toda a família'}
             </label>
-          ))}
-      </fieldset>
+            <label className="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+              <input type="radio" name="ag-quem" checked={!a.paraTodos} onChange={() => a.setParaTodos(false)} className="size-5" />
+              Só algumas pessoas
+            </label>
+            {!a.paraTodos &&
+              possiveis.map((m) => (
+                <label key={m.userId} className="ml-8 flex min-h-11 items-center gap-3 text-base text-zinc-900">
+                  <input type="checkbox" checked={a.convidados.includes(m.userId)} onChange={() => a.alternarConvidado(m.userId)} className="size-5" />
+                  {nomeDoMembro(m)}
+                </label>
+              ))}
+          </fieldset>
+        </>
+      )}
 
-      {editar && (
+      {editar && !a.paraQuem && (
         <p className="text-sm text-zinc-600">
           Quem criou continua convidado. Se mudar o dia ou a hora, quem já respondeu precisa responder de novo.
           {a.repete !== 'nao' ? ' A mudança vale para todas as vezes em que o compromisso se repete.' : ''}
