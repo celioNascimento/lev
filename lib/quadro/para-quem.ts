@@ -44,3 +44,10 @@ export function validarParaQuemNaEdicao(atual: string | null, enviado: unknown):
   const normal = typeof enviado === 'string' ? enviado.trim() || null : enviado
   return normal === atual ? { ok: true } : { ok: false, erro: ERRO_PARA_QUEM_FIXO }
 }
+
+// Na tela inicial e no widget só entra o que é "meu": o compromisso para outro adulto aparece na agenda de quem criou
+// (com o selo "Para: fulano"), mas não em "Próximos dias" nem em "Próximo compromisso" dele. Para quem é o `paraQuem`, aparece normalmente.
+export const ehDoMeuInteresse = (paraQuem: string | null | undefined, eu: string): boolean => !paraQuem || paraQuem === eu
+
+// A lista só com o que é meu (ver `ehDoMeuInteresse`).
+export const soOsMeus = <T extends { paraQuem?: string | null }>(compromissos: readonly T[], eu: string): T[] => compromissos.filter((c) => ehDoMeuInteresse(c.paraQuem, eu))

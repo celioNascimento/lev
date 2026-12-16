@@ -3,6 +3,7 @@ import {
   type Compromisso, type Membro, type NovoCompromisso, type Resposta,
 } from '@/lib/quadro/agenda'
 import { avisoNovoConvite } from '@/lib/quadro/avisos'
+import { aplicarParaQuem, convidadosDoParaQuem, ehParaOutro, validarParaQuem, validarParaQuemNaEdicao } from '@/lib/quadro/para-quem'
 import type { RespostaAcao } from './personalizacao'
 import type { ContextoQuadro } from './quadro-compras'
 import { semAviso, type Avisar } from './quadro-avisos'
@@ -36,7 +37,8 @@ export async function criarCompromisso(
   r: AgendaRepo,
   usuarioId: string,
   // `soOCriador`: só quem criou fica convidado (plano escondido do Muse). Só o serviço de confirmação passa isso.
-  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean },
+  // `paraQuem`: o id de um adulto da casa (docs/passagem-muse-avisos-adultos.md). Com ele, só essa pessoa é convidada e quem criou fica fora.
+  e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean; paraQuem?: unknown },
   // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
   origem?: 'muse',
   // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
@@ -48,10 +50,18 @@ export async function criarCompromisso(
   if (!ctx) return NAO_AUTORIZADO
   if (!podeCriarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos criam compromissos. Para pedir um, use "Pedir permissão".' }
 
-  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, usuarioId, e.soOCriador === true)
+  const membros = await r.membros(ctx.casaId)
+  const pq = validarParaQuem(e.paraQuem, membros)
+  if (!pq.ok) return pq
+  // Para si mesmo vale a regra de hoje (nada é gravado); o plano escondido do Muse nunca tem "para quem".
+  const paraQuem = e.soOCriador === true || !ehParaOutro(pq.valor, usuarioId) ? null : pq.valor
+  const valor = paraQuem ? aplicarParaQuem({ ...v.valor, paraQuem }, paraQuem, usuarioId) : v.valor
+  const escolha = paraQuem
+    ? { ok: true as const, convidados: convidadosDoParaQuem(paraQuem, usuarioId) ?? [] }
+    : escolherConvidados(membros, v.valor, e.convidados, usuarioId, e.soOCriador === true)
   if (!escolha.ok) return escolha
-  const id = await r.criar(ctx.casaId, usuarioId, v.valor, escolha.convidados, origem)
-  await avisar(escolha.convidados.filter((u) => u !== usuarioId), avisoNovoConvite(v.valor))
+  const id = await r.criar(ctx.casaId, usuarioId, valor, escolha.convidados, origem)
+  await avisar(escolha.convidados.filter((u) => u !== usuarioId), avisoNovoConvite(valor))
   return typeof id === 'string' ? { ok: true, id } : { ok: true }
 }
 
@@ -88,7 +98,7 @@ function escolherConvidados(
 // As respostas só zeram se o dia ou a hora mudarem; o criador original continua convidado; filho nunca entra em "só adultos".
 export async function editarCompromisso(
   r: AgendaRepo,
-  e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown },
+  e: Parameters<typeof validarNovoCompromisso>[0] & { id: unknown; convidados?: unknown; paraQuem?: unknown },
   avisar: Avisar = semAviso,
   quemEditou?: string,
 ): Promise<RespostaAcao> {
@@ -100,12 +110,20 @@ export async function editarCompromisso(
   if (!podeEditarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos editam compromissos.' }
   const atual = await r.compromisso(ctx.casaId, e.id)
   if (!atual) return { ok: false, erro: 'Compromisso não encontrado.' }
-  const escolha = escolherConvidados(await r.membros(ctx.casaId), v.valor, e.convidados, atual.compromisso.criadoPor)
+  // "Para quem" não muda depois de criado (para trocar, apaga e cria de novo): só vale o mesmo valor, ou nada enviado.
+  const paraQuem = atual.compromisso.paraQuem ?? null
+  const fixo = validarParaQuemNaEdicao(paraQuem, e.paraQuem)
+  if (!fixo.ok) return fixo
+  const membros = await r.membros(ctx.casaId)
+  if (paraQuem && !validarParaQuem(paraQuem, membros).ok) return { ok: false, erro: 'Quem recebe este compromisso já não é adulto da família. Apague e crie de novo.' }
+  // Com "para quem" ficam só adultos, só essa pessoa convidada e o criador de fora (o criador não volta a ser convidado ao editar).
+  const valor = paraQuem ? { ...v.valor, soAdultos: true, paraTodos: false } : v.valor
+  const escolha = paraQuem ? { ok: true as const, convidados: [paraQuem] } : escolherConvidados(membros, v.valor, e.convidados, atual.compromisso.criadoPor)
   if (!escolha.ok) return escolha
   const { adicionar, remover } = diferencaDeConvites(atual.convidados, escolha.convidados)
-  await r.editar(ctx.casaId, e.id, v.valor, { adicionar, remover, zerar: mudouDiaOuHora(atual.compromisso, v.valor) })
+  await r.editar(ctx.casaId, e.id, valor, { adicionar, remover, zerar: mudouDiaOuHora(atual.compromisso, valor) })
   // Só quem foi acrescentado agora recebe o convite; quem já estava convidado não (o aviso de "mudou o horário" fica para depois).
-  await avisar(adicionar.filter((u) => u !== quemEditou), avisoNovoConvite(v.valor))
+  await avisar(adicionar.filter((u) => u !== quemEditou), avisoNovoConvite(valor))
   return { ok: true }
 }
 

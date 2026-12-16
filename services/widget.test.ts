@@ -163,6 +163,13 @@ describe('lerPayloadDoWidget', () => {
     expect(r.ok && r.payload.cartoes).toEqual([])
   })
 
+  it('o próximo compromisso é lido para quem está olhando (o que ele marcou para outro adulto fica de fora)', async () => {
+    const { dep } = dependencias({ user: usuario() })
+    await lerPayloadDoWidget(jwt('aal2'), { ...opcoes, blocos: ['proximo-compromisso'] }, dep)
+    expect(proximo).toHaveBeenCalledTimes(1)
+    expect(proximo.mock.calls[0][3]).toBe('u1')
+  })
+
   it('"Próximos dias" fora do pedido: lista vazia', async () => {
     lerItens.mockResolvedValue({ itens: [{ ...item, dia: '2026-12-08' }], hoje: '2026-12-06', fora: [], papel: 'adulto' })
     const { dep } = dependencias({ user: usuario() })
