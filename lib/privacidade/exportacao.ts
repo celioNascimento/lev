@@ -145,6 +145,8 @@ export const FORA_DO_ARQUIVO: Record<string, string> = {
   // porque a parte sensível só o servidor decifra. A exclusão não depende disto: a ficha sai em cascata com a família ou com o filho.
   filho_fichas: 'Ficha da criança (parte aberta): dado de menor, sai pelo canal do titular.',
   filho_fichas_sensivel: 'Ficha da criança (parte sensível, cifrada): só o servidor decifra; sai pelo canal do titular.',
+  // Quais filhos entram em cada compromisso: liga uma criança a um compromisso (às vezes uma consulta). A exclusão não depende disto: sai em cascata com o compromisso ou com o filho.
+  quadro_compromisso_filhos: 'Ligação entre compromissos e filhos: dado de menor, sai pelo canal do titular (PR 6 de docs/passagem-compromissos-dos-filhos.md).',
 }
 
 // O que não está no arquivo, para a pessoa saber (vai dentro do próprio arquivo e na tela).
