@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { obterUsuarioAtual } from '@/lib/auth/sessao'
+import { cadastroAberto } from '@/lib/familia/chave'
+import { podeGerirAFamilia } from '@/lib/familia/pode-gerir'
 import { diaDeHoje } from '@/lib/financas/periodo'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteServidor } from '@/lib/supabase/server'
@@ -15,7 +17,7 @@ import * as fi from '@/services/familia-ficha'
 import { criarFichaRepo } from '@/services/familia-ficha-repo'
 import { lerChavesDaFicha } from '@/lib/familia/ficha-cripto'
 import * as g from '@/services/familia-gestao'
-import { criarGestaoRepo } from '@/services/familia-gestao-repo'
+import { contextoGestaoDaPessoa, criarGestaoRepo } from '@/services/familia-gestao-repo'
 import * as t from '@/services/familia-tablet'
 import { criarTabletRepo } from '@/services/familia-tablet-repo'
 import type { RespostaAcao } from '@/services/personalizacao'
@@ -24,6 +26,18 @@ import type { RespostaAcao } from '@/services/personalizacao'
 // são conferidas de novo dentro do serviço.
 
 const NEGADO: RespostaAcao = { ok: false, erro: 'Sua sessão expirou. Entre de novo.' }
+
+// Para o atalho do ☰: a pessoa pode gerir a família (com a chave ligada)? Nulo = não deu para saber (o menu não mostra a linha).
+export async function podeGerirFamiliaAcao(): Promise<boolean | null> {
+  try {
+    if (!cadastroAberto()) return false
+    const usuario = await obterUsuarioAtual()
+    if (!usuario) return null
+    return podeGerirAFamilia(await contextoGestaoDaPessoa(await criarClienteServidor(), usuario.id))
+  } catch {
+    return null
+  }
+}
 
 async function executar(f: (r: g.GestaoRepo, usuarioId: string) => Promise<RespostaAcao>): Promise<RespostaAcao> {
   const usuario = await obterUsuarioAtual()

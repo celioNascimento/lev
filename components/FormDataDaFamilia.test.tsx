@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
-vi.mock('@/app/familia/acoes', () => ({ salvarDataDoFilhoAcao: vi.fn(), salvarCasamentoAcao: vi.fn() }))
+vi.mock('@/app/familia/acoes', () => ({ salvarDataDoFilhoAcao: vi.fn(), salvarCasamentoAcao: vi.fn(), podeGerirFamiliaAcao: vi.fn(async () => false) }))
 vi.mock('@/app/contas/acoes', () => ({ salvarMinhaDataAcao: vi.fn(), salvarMeuNomeAcao: vi.fn() }))
 
 import { FormBase } from './FormDataDaFamilia'

@@ -16,6 +16,8 @@ export type SecaoMenu = { titulo: string | null; itens: ItemMenu[] }
 export const ROTA_OUTRO_APARELHO = ROTAS_CONFIG.outroAparelho
 // Onde cada pessoa liga, desliga e move os blocos da tela inicial.
 export const ROTA_PERSONALIZAR_INICIO = '/personalizar'
+// Onde se gere a família (filhos, convites, tablets). O ☰ só mostra a linha a quem pode gerir.
+export const ROTA_GERIR_FAMILIA = '/familia'
 // Investimentos saiu da barra de abas de Contas (06/12/2026) e passou a ser aberto pelo ☰.
 export const ROTA_INVESTIMENTOS = '/contas/investimentos'
 // A análise do Levia (atenção, mês contra mês e próximos dias), aberta pelo ☰. docs/passagem-analises.md.
