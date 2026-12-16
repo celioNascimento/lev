@@ -33,6 +33,7 @@ export interface AgendaRepo {
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
+const DIA_PASSADO = { ok: false as const, erro: 'Essa data já passou. Escolha hoje ou um dia à frente.' }
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function criarCompromisso(
@@ -47,9 +48,12 @@ export async function criarCompromisso(
   avisar: Avisar = semAviso,
   // Aviso pendente para o Muse de cada adulto convidado (docs/passagem-muse-avisos-adultos.md). Por padrão ninguém; falha nunca derruba a criação.
   avisos?: AvisosDoQuadro,
+  // Hoje (AAAA-MM-DD). Quando vem, o dia do compromisso não pode ser anterior (a tela passa; o Muse tem as próprias conferências).
+  hoje?: string,
 ): Promise<RespostaAcao & { id?: string }> {
   const v = validarNovoCompromisso(e)
   if (!v.ok) return v
+  if (hoje && v.valor.dia < hoje) return DIA_PASSADO
   const ctx = await r.contexto()
   if (!ctx) return NAO_AUTORIZADO
   if (!podeCriarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos criam compromissos. Para pedir um, use "Pedir permissão".' }
@@ -107,6 +111,7 @@ export async function editarCompromisso(
   avisar: Avisar = semAviso,
   quemEditou?: string,
   avisos?: AvisosDoQuadro,
+  hoje?: string,
 ): Promise<RespostaAcao> {
   if (typeof e.id !== 'string' || !ID.test(e.id)) return { ok: false, erro: 'Pedido inválido.' }
   const v = validarNovoCompromisso(e)
@@ -116,6 +121,8 @@ export async function editarCompromisso(
   if (!podeEditarCompromisso(ctx.papel)) return { ok: false, erro: 'Só os adultos editam compromissos.' }
   const atual = await r.compromisso(ctx.casaId, e.id)
   if (!atual) return { ok: false, erro: 'Compromisso não encontrado.' }
+  // Mudar para um dia que já passou não vale; deixar um compromisso antigo no próprio dia (só editar o texto, por exemplo) continua valendo.
+  if (hoje && v.valor.dia < hoje && v.valor.dia !== atual.compromisso.dia) return DIA_PASSADO
   // "Para quem" não muda depois de criado (para trocar, apaga e cria de novo): só vale o mesmo valor, ou nada enviado.
   const paraQuem = atual.compromisso.paraQuem ?? null
   const fixo = validarParaQuemNaEdicao(paraQuem, e.paraQuem)

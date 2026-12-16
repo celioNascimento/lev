@@ -68,11 +68,11 @@ async function executarAgenda(f: (r: a.AgendaRepo, usuarioId: string, avisar: Av
 }
 
 export async function criarCompromissoAcao(e: Parameters<typeof a.criarCompromisso>[2]) {
-  return executarAgenda((r, u, av, avisos) => a.criarCompromisso(r, u, e, undefined, av, avisos))
+  return executarAgenda((r, u, av, avisos) => a.criarCompromisso(r, u, e, undefined, av, avisos, diaDeHoje()))
 }
 
 export async function editarCompromissoAcao(e: Parameters<typeof a.editarCompromisso>[1]) {
-  return executarAgenda((r, u, av, avisos) => a.editarCompromisso(r, e, av, u, avisos))
+  return executarAgenda((r, u, av, avisos) => a.editarCompromisso(r, e, av, u, avisos, diaDeHoje()))
 }
 
 export async function responderConviteAcao(e: { compromissoId: unknown; resposta: unknown; recado?: unknown }) {

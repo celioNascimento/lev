@@ -374,3 +374,30 @@ describe('avisos do Muse (docs/passagem-muse-avisos-adultos.md)', () => {
     expect(r.apagar).toHaveBeenCalled()
   })
 })
+
+describe('trava de data passada', () => {
+  const HOJE = '2026-12-16'
+  it('criar num dia que já passou é recusado e nada é gravado', async () => {
+    const r = repo()
+    const res = await criarCompromisso(r, 'ana', { ...base, dia: '2026-12-11' }, undefined, undefined, undefined, HOJE)
+    expect(res).toEqual({ ok: false, erro: 'Essa data já passou. Escolha hoje ou um dia à frente.' })
+    expect(r.criar).not.toHaveBeenCalled()
+  })
+  it('criar para hoje ou à frente passa', async () => {
+    expect((await criarCompromisso(repo(), 'ana', { ...base, dia: HOJE }, undefined, undefined, undefined, HOJE)).ok).toBe(true)
+    expect((await criarCompromisso(repo(), 'ana', { ...base, dia: '2027-01-11' }, undefined, undefined, undefined, HOJE)).ok).toBe(true)
+  })
+  it('sem "hoje" a conferência não roda (pedidos do Muse)', async () => {
+    expect((await criarCompromisso(repo(), 'ana', { ...base, dia: '2020-01-01' })).ok).toBe(true)
+  })
+  it('editar para um dia que já passou é recusado', async () => {
+    const r = repo()
+    const res = await editarCompromisso(r, { id: ID, titulo: 'Jantar', dia: '2026-12-10', horaInicio: '19:00' }, undefined, undefined, undefined, HOJE)
+    expect(res.ok).toBe(false)
+    expect(r.editar).not.toHaveBeenCalled()
+  })
+  it('editar o texto de um compromisso antigo, sem mudar o dia, continua valendo', async () => {
+    const r = repo()
+    expect(await editarCompromisso(r, { id: ID, titulo: 'Jantar novo', dia: '2026-12-08', horaInicio: '19:00' }, undefined, undefined, undefined, HOJE)).toEqual({ ok: true })
+  })
+})
