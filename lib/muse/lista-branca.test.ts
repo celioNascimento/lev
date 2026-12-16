@@ -26,6 +26,7 @@ describe('lista branca de campos', () => {
       veiculos: ['apelido', 'tipo', 'ano', 'kmAtual', 'kmAtualEm', 'consumoMedio', 'consumoUltimo', 'consumoUnidade', 'pedemAtencao', 'gastoMes', 'gastoAno', 'custoPorKmMes', 'custoPorKmAno'],
       'veiculos-vencimentos': ['nome', 'venceEm', 'estado', 'texto'],
       'veiculos-manutencao': ['item', 'estado', 'texto', 'ultimaData', 'ultimoKm'],
+      avisos: ['id', 'tipo', 'versao', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'criadoPor'],
     })
   })
   it('nenhuma rota libera campo que identifica pessoa, e-mail, caminho interno ou investimento', () => {

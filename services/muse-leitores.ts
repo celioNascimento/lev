@@ -29,7 +29,8 @@ async function adultosDaCasa(admin: SupabaseClient, casaId: string): Promise<Set
   return new Set((data ?? []).map((m) => m.user_id as string))
 }
 
-export async function lerAgendaDoMuse(admin: SupabaseClient, e: { casaId: string; userId: string; hoje: string; dias: number }): Promise<Record<string, unknown>[]> {
+// `incluirParaOutros`: só a rota de agenda passa; atenção e análises leem sem o compromisso que a pessoa marcou "para" outro adulto.
+export async function lerAgendaDoMuse(admin: SupabaseClient, e: { casaId: string; userId: string; hoje: string; dias: number; incluirParaOutros?: boolean }): Promise<Record<string, unknown>[]> {
   const ate = somarDias(e.hoje, e.dias)
   const [agenda, adultos, tarefas, compras] = await Promise.all([
     listarAgenda(admin, e.casaId, e.hoje, ate),
@@ -41,7 +42,7 @@ export async function lerAgendaDoMuse(admin: SupabaseClient, e: { casaId: string
   if (compras.error) falha('as compras', compras.error)
   const tarefasLidas: TarefaLida[] = (tarefas.data ?? []).map((t) => ({ id: String(t.id), titulo: String(t.titulo), materia: (t.materia as string | null) ?? null, prazo: (t.prazo as string | null) ?? null, responsavelId: (t.responsavel_id as string | null) ?? null, feita: t.feita_em !== null }))
   const comprasLidas: CompraLida[] = (compras.data ?? []).map((c) => ({ id: String(c.id), nome: String(c.nome), quantidade: (c.quantidade as string | null) ?? null, loja: (c.loja as string | null) ?? null, comprado: Boolean(c.comprado) }))
-  return agendaParaOMuse({ compromissos: agenda.compromissos, convites: agenda.convites as Convite[], tarefas: tarefasLidas, compras: comprasLidas, adultos, userId: e.userId, hoje: e.hoje, dias: e.dias })
+  return agendaParaOMuse({ compromissos: agenda.compromissos, convites: agenda.convites as Convite[], tarefas: tarefasLidas, compras: comprasLidas, adultos, userId: e.userId, hoje: e.hoje, dias: e.dias, incluirParaOutros: e.incluirParaOutros })
 }
 
 // O caixa do mês com a mesma conta da aba Mês, mas SEM os lançamentos com presente oculto (dos dois lados), tirados antes de somar.

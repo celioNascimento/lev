@@ -57,6 +57,14 @@ describe('agendaParaOMuse', () => {
     })
     expect(r.map((i) => i.titulo).sort()).toEqual(['Convidado', 'Meu', 'Para todos'])
   })
+  it('compromisso marcado "para" outro adulto: o criador só o vê na agenda (incluirParaOutros); atenção e análises não; o dono sempre vê', () => {
+    const paraGih = comp({ id: '7', titulo: 'Dentista da Gih', criadoPor: 'celio', paraQuem: 'gih' })
+    const c = [paraGih, comp({ id: '8', titulo: 'Meu', criadoPor: 'celio' })]
+    expect(agendaParaOMuse({ ...base, compromissos: c }).map((i) => i.titulo)).toEqual(['Meu'])
+    expect(agendaParaOMuse({ ...base, compromissos: c, incluirParaOutros: true }).map((i) => i.titulo).sort()).toEqual(['Dentista da Gih', 'Meu'])
+    const convite = [{ compromissoId: '7', userId: 'gih', resposta: null, recado: null }]
+    expect(agendaParaOMuse({ ...base, userId: 'gih', compromissos: c, convites: convite }).map((i) => i.titulo)).toEqual(['Dentista da Gih'])
+  })
   it('hora sem segundos, local no detalhe, id estável e nenhum nome de convidado', () => {
     const r = agendaParaOMuse({ ...base, compromissos: [comp({ id: '1', paraTodos: true })], convites: [{ compromissoId: '1', userId: 'filho-do-casal', resposta: 'vou', recado: 'quero ir!' }] })
     expect(r).toEqual([{ id: 'agenda:1:2026-12-14', tipo: 'compromisso', titulo: 'Dentista', dia: '2026-12-14', hora: '09:30', detalhe: 'Centro' }])

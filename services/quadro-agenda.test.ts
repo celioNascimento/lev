@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Compromisso, Membro } from '@/lib/quadro/agenda'
+import type { AvisosDoQuadro } from './muse-avisos'
 import { apagarCompromisso, criarCompromisso, editarCompromisso, responderConvite, type AgendaRepo } from './quadro-agenda'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -294,5 +295,82 @@ describe('aviso do convite novo', () => {
     const avisar = vi.fn(async () => {})
     await editarCompromisso(repo({ compromisso: async () => ({ compromisso: ATUAL, convidados: ['ana', 'beto', 'leo'] }) }), { ...base, id: ID, paraTodos: true }, avisar, 'ana')
     expect(avisar).toHaveBeenCalledWith([], expect.anything())
+  })
+})
+
+function avisosFalsos() {
+  const confirmar = vi.fn(async () => {})
+  const desfazer = vi.fn(async () => {})
+  const a = { criado: vi.fn(async () => {}), editado: vi.fn(async () => {}), cancelando: vi.fn<AvisosDoQuadro['cancelando']>(async () => ({ confirmar, desfazer })) }
+  return { a, confirmar, desfazer }
+}
+
+describe('avisos do Muse (docs/passagem-muse-avisos-adultos.md)', () => {
+  it('criar para todos: avisa só os adultos, sem quem criou (filho e tablet nunca)', async () => {
+    const { a } = avisosFalsos()
+    await criarCompromisso(repo({ criar: vi.fn(async () => 'novo-id') }), 'ana', base, undefined, undefined, a)
+    expect(a.criado).toHaveBeenCalledWith({ casaId: 'casa', compromissoId: 'novo-id', destinatarios: ['beto'] })
+  })
+  it('criar "para" outro adulto: só ele recebe', async () => {
+    const { a } = avisosFalsos()
+    await criarCompromisso(repo({ criar: vi.fn(async () => 'novo-id') }), 'ana', { ...base, paraQuem: 'beto' }, undefined, undefined, a)
+    expect(a.criado).toHaveBeenCalledWith({ casaId: 'casa', compromissoId: 'novo-id', destinatarios: ['beto'] })
+  })
+  it('plano escondido do Muse (só o criador) não avisa ninguém', async () => {
+    const { a } = avisosFalsos()
+    await criarCompromisso(repo({ criar: vi.fn(async () => 'novo-id') }), 'ana', { ...base, soOCriador: true }, 'muse', undefined, a)
+    expect(a.criado).toHaveBeenCalledWith({ casaId: 'casa', compromissoId: 'novo-id', destinatarios: [] })
+  })
+  it('sem id devolvido pelo banco, nada de aviso; pedido recusado também não avisa', async () => {
+    const { a } = avisosFalsos()
+    await criarCompromisso(repo(), 'ana', base, undefined, undefined, a)
+    await criarCompromisso(repo(), 'ana', { ...base, paraQuem: 'leo' }, undefined, undefined, a)
+    expect(a.criado).not.toHaveBeenCalled()
+  })
+  it('editar mudando a hora: passa antes e depois (sem o criador e sem quem editou) e "mudou"', async () => {
+    const { a } = avisosFalsos()
+    const r = repo()
+    await editarCompromisso(r, { ...base, id: ID, horaInicio: '20:00' }, undefined, 'beto', a)
+    expect(a.editado).toHaveBeenCalledWith(expect.objectContaining({ casaId: 'casa', compromissoId: ID, antes: [], depois: [], mudou: true }))
+  })
+  it('editar sem mudar dia, hora nem local: "mudou" falso', async () => {
+    const { a } = avisosFalsos()
+    await editarCompromisso(repo(), { ...base, id: ID, titulo: 'Jantar com a família', dia: ATUAL.dia, horaInicio: ATUAL.horaInicio }, undefined, undefined, a)
+    expect(a.editado).toHaveBeenCalledWith(expect.objectContaining({ mudou: false, antes: ['beto'], depois: expect.any(Array) }))
+  })
+  it('editar compromisso "para" outro adulto: a pessoa continua como destinatária', async () => {
+    const { a } = avisosFalsos()
+    const r = repo({ compromisso: async () => ({ compromisso: { ...ATUAL, paraQuem: 'beto', soAdultos: true, paraTodos: false }, convidados: ['beto'] }) })
+    await editarCompromisso(r, { ...base, id: ID, dia: '2026-12-09' }, undefined, 'ana', a)
+    expect(a.editado).toHaveBeenCalledWith(expect.objectContaining({ antes: ['beto'], depois: ['beto'], mudou: true }))
+  })
+  it('apagar: grava o cancelamento antes de apagar e confirma depois', async () => {
+    const { a, confirmar, desfazer } = avisosFalsos()
+    const ordem: string[] = []
+    a.cancelando.mockImplementation(async () => { ordem.push('avisos'); return { confirmar: async () => { ordem.push('confirmar') }, desfazer } })
+    const r = repo({ apagar: vi.fn(async () => { ordem.push('apagar') }) })
+    expect(await apagarCompromisso(r, ID, a)).toEqual({ ok: true })
+    expect(ordem).toEqual(['avisos', 'apagar', 'confirmar'])
+    expect(a.cancelando).toHaveBeenCalledWith({ casaId: 'casa', compromissoId: ID, minimo: { titulo: 'Jantar', dia: '2026-12-08', horaInicio: '19:00' } })
+    expect(desfazer).not.toHaveBeenCalled()
+    void confirmar
+  })
+  it('apagar que falha desfaz o cancelamento e repassa o erro', async () => {
+    const { a, confirmar, desfazer } = avisosFalsos()
+    const r = repo({ apagar: vi.fn(async () => { throw new Error('banco') }) })
+    await expect(apagarCompromisso(r, ID, a)).rejects.toThrow('banco')
+    expect(desfazer).toHaveBeenCalled()
+    expect(confirmar).not.toHaveBeenCalled()
+  })
+  it('apagar sem permissão ou de outra casa não toca nos avisos', async () => {
+    const { a } = avisosFalsos()
+    await apagarCompromisso(repo({ contexto: async () => ({ casaId: 'casa', papel: 'filho' }) }), ID, a)
+    await apagarCompromisso(repo({ compromissoDaCasa: async () => false }), ID, a)
+    expect(a.cancelando).not.toHaveBeenCalled()
+  })
+  it('sem o gancho (testes, chamadas antigas) tudo segue como antes', async () => {
+    const r = repo()
+    expect(await apagarCompromisso(r, ID)).toEqual({ ok: true })
+    expect(r.apagar).toHaveBeenCalled()
   })
 })

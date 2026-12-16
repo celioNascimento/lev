@@ -18,6 +18,8 @@ import { ERRO_DECISAO_FALHA, confirmarPedidoDoMuse, contarPedidosPendentes, recu
 import { criarDecisoesRepo } from '@/services/muse-decisoes-repo'
 import { criarAvisadorDoServidor } from '@/services/quadro-avisos-repo'
 import { criarCustosRepo } from '@/services/quadro-custos-repo'
+import { criarAvisosDoQuadro } from '@/services/muse-avisos'
+import { criarAvisosRepo } from '@/services/muse-avisos-repo'
 import { criarAgendaRepo } from '@/services/quadro-repo'
 
 // Confirmar e recusar os pedidos do Muse. Quem decide (e o nível de segurança) vem da SESSÃO, nunca do pedido do navegador:
@@ -61,7 +63,7 @@ export async function confirmarPedidoAcao(id: unknown, quemVe?: unknown): Promis
     const db = await criarClienteServidor()
     const admin = criarClienteAdmin()
     // O Muse só enxerga a casa Família, então a conta e o gasto nascem sempre no espaço "familia", seja qual for o seletor do app.
-    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin), { custos: criarCustosRepo(db, admin), quemVe }, veiculosDaFamilia(db, admin))
+    const r = await confirmarPedidoDoMuse(criarDecisoesRepo(admin), criarAgendaRepo(db, admin), criarContasAPagarRepo(db, admin, 'familia'), criarManualRepo(db, admin, 'familia'), q, id, diaDeHoje(), avisarDepois(admin), { custos: criarCustosRepo(db, admin), quemVe }, veiculosDaFamilia(db, admin), criarAvisosDoQuadro(criarAvisosRepo(admin)))
     if (r.ok) atualizarTelas()
     return r
   } catch (e) {

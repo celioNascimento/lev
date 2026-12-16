@@ -3,6 +3,7 @@
 // consulta só os avisos dela, com a chave dela, e marca como entregue. Na dúvida, a regra recusa (falha fechada).
 
 import { mudouDiaOuHora, nomeDoMembro, type Compromisso, type Membro } from '@/lib/quadro/agenda'
+import { CAMPOS_DO_MUSE } from './lista-branca'
 
 export const TIPOS_DO_AVISO = ['criado', 'alterado', 'cancelado'] as const
 export type TipoDoAviso = (typeof TIPOS_DO_AVISO)[number]
@@ -179,7 +180,7 @@ export function pendentesDoMuse(avisos: readonly AvisoGravado[], userId: string,
 }
 
 // Lista branca do aviso: nenhum id de login, de casa ou de compromisso; só o `id` do próprio aviso e o nome de exibição de quem criou.
-export const CAMPOS_DO_AVISO = ['id', 'tipo', 'versao', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'criadoPor'] as const
+export const CAMPOS_DO_AVISO = CAMPOS_DO_MUSE.avisos
 
 export type CompromissoDoAviso = Pick<Compromisso, 'titulo' | 'dia' | 'horaInicio' | 'horaFim' | 'local' | 'criadoPor'>
 export type AvisoParaOMuse = Record<(typeof CAMPOS_DO_AVISO)[number], string | number | null>

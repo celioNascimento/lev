@@ -1,7 +1,7 @@
 // Lista branca de campos: o que o Muse pode receber em cada rota. Campo que não está aqui não sai, e é descartado
 // mesmo que o servidor monte o objeto com ele por engano. O teste trava a lista: mudar um campo exige mudar o teste.
 
-export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases', 'datas', 'saude', 'saude-orcamentos', 'veiculos', 'veiculos-vencimentos', 'veiculos-manutencao'] as const
+export const ROTAS_DO_MUSE = ['atencao', 'mes', 'contas-a-pagar', 'agenda', 'pedido', 'criados-pelo-muse', 'orcamentos', 'gastos-por-categoria', 'previsao', 'impacto', 'analise', 'analise-atencao', 'analise-comparativo', 'analise-proximos', 'analise-frases', 'datas', 'saude', 'saude-orcamentos', 'veiculos', 'veiculos-vencimentos', 'veiculos-manutencao', 'avisos'] as const
 export type RotaDoMuse = (typeof ROTAS_DO_MUSE)[number]
 
 // Campos de cada item, por rota. Sem ids de pessoa, sem caminhos internos (href), sem e-mail, sem nome de convidado.
@@ -33,6 +33,8 @@ export const CAMPOS_DO_MUSE = {
   veiculos: ['apelido', 'tipo', 'ano', 'kmAtual', 'kmAtualEm', 'consumoMedio', 'consumoUltimo', 'consumoUnidade', 'pedemAtencao', 'gastoMes', 'gastoAno', 'custoPorKmMes', 'custoPorKmAno'],
   'veiculos-vencimentos': ['nome', 'venceEm', 'estado', 'texto'],
   'veiculos-manutencao': ['item', 'estado', 'texto', 'ultimaData', 'ultimoKm'],
+  // Avisos entre adultos (docs/passagem-muse-avisos-adultos.md): só os pendentes da pessoa dona da chave. Nenhum id de login, de casa ou de compromisso; só o id do próprio aviso e o nome de exibição de quem criou. No cancelamento não vêm local nem quem criou.
+  avisos: ['id', 'tipo', 'versao', 'titulo', 'dia', 'horaInicio', 'horaFim', 'local', 'criadoPor'],
 } as const satisfies Record<RotaDoMuse, readonly string[]>
 
 type Item = Record<string, unknown>
