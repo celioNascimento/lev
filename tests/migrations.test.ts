@@ -219,4 +219,34 @@ describe('migrations', () => {
     // Nenhuma tabela existente é alterada.
     expect(/alter table/gi.test(semComentarios.replace(/alter table public\.(lancamentos_consolidados|pares_recusados) enable row level security;/gi, ''))).toBe(false)
   })
+
+  it('compromissos dos filhos (PR 2): tabela nova só de leitura, coluna com padrão, função reescrita igual para quem não tem filhos e sem comando destrutivo', () => {
+    const texto = sql.find((x) => x.f === '20261216230000_compromissos_dos_filhos.sql')?.texto ?? ''
+    const semComentarios = texto.replace(/--.*$/gm, '')
+    // A única alteração numa tabela existente: o interruptor dos pais, falso nas fichas que já existem.
+    const alteradas = [...semComentarios.matchAll(/alter table public\.(\w+)/gi)].map((m) => m[1].toLowerCase())
+    expect(alteradas.filter((t) => t !== 'quadro_compromisso_filhos')).toEqual(['filho_fichas'])
+    expect(/alter table public\.filho_fichas\s+add column compromissos_liberados boolean not null default false;/i.test(semComentarios)).toBe(true)
+    // A tabela nova: RLS, leitura só pelo select e nenhuma escrita para o navegador (só o servidor grava).
+    expect(/create table public\.quadro_compromisso_filhos\b/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on public\.quadro_compromisso_filhos from anon, authenticated/i.test(semComentarios)).toBe(true)
+    expect(/grant select on public\.quadro_compromisso_filhos to authenticated/i.test(semComentarios)).toBe(true)
+    expect(/grant\s+(insert|update|delete|all)/i.test(semComentarios)).toBe(false)
+    expect((semComentarios.match(/create policy/gi) ?? []).length).toBe(1)
+    expect(/for select to authenticated/i.test(semComentarios)).toBe(true)
+    // Some junto com o compromisso e com o filho (ou a casa).
+    expect(/compromisso_id uuid not null references public\.quadro_compromissos \(id\) on delete cascade/i.test(semComentarios)).toBe(true)
+    expect(/foreign key \(casa_id, filho_id\) references public\.casa_membros \(casa_id, user_id\) on delete cascade/i.test(semComentarios)).toBe(true)
+    // O gatilho confere papel, casa e "só adultos, não para todos"; a função de ver mantém a regra antiga e as mesmas permissões.
+    expect(/m\.papel = 'filho'/i.test(semComentarios)).toBe(true)
+    expect(/c\.so_adultos and not c\.para_todos/i.test(semComentarios)).toBe(true)
+    expect(/create or replace function public\.posso_ver_compromisso\(p_id uuid\)/i.test(semComentarios)).toBe(true)
+    expect(/ficha\.compromissos_liberados/i.test(semComentarios)).toBe(true)
+    expect(/revoke all on function public\.posso_ver_compromisso\(uuid\) from public, anon;/i.test(semComentarios)).toBe(true)
+    expect(/grant execute on function public\.posso_ver_compromisso\(uuid\) to authenticated;/i.test(semComentarios)).toBe(true)
+    // A regra de antes continua inteira no ramo "sem filhos".
+    expect(/\(not c\.so_adultos or public\.meu_papel_na_casa\(c\.casa_id\) = 'adulto'\)/i.test(semComentarios)).toBe(true)
+    expect(/c\.criado_por = \(select auth\.uid\(\)\)\s+or c\.para_todos\s+or exists \(select 1 from public\.quadro_convites v/i.test(semComentarios)).toBe(true)
+    expect(/\b(drop\s+table|drop\s+column|truncate|delete\s+from)\b/i.test(semComentarios)).toBe(false)
+  })
 })
