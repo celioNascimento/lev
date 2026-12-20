@@ -25,6 +25,8 @@ export type TransacaoBruta = {
   interna?: Interna | null
   // A pessoa marcou esta entrada como renda (ex.: salário que chega como "transferência da mesma pessoa").
   renda?: boolean
+  // Entrada que é só o salário já contado em outro banco (transferência da mesma pessoa de mesmo valor). Nunca é renda: vence a marca "É renda", a divisão e as regras de renda.
+  espelhoSalario?: boolean
   // Só em pagamento de fatura: mês (AAAA-MM) da fatura que a pessoa escolheu para este pagamento.
   mesFatura?: string | null
   // Mês (AAAA-MM) a que a pessoa disse que esta saída da conta corrente pertence ("Esse gasto é de outro mês"). Gráficos, categorias,

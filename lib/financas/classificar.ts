@@ -85,8 +85,9 @@ export function classificar(t: TransacaoBruta, regras: RegraUsuario[] = []): Cla
   const fluxo = fluxoNormalizado(t)
   if (t.reservada) return classificarReservada(t, fluxo)
   const regra = regraDaParte(t, 'gasto') ?? acharRegra(t, regras, 'gasto')
-  const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 ? (regraDaParte(t, 'renda') ?? acharRegra(t, regras, 'renda')) : undefined
-  const natureza = naturezaDe(t, fluxo, Boolean(regraRenda))
+  const espelho = Boolean(t.espelhoSalario) && t.contaTipo === 'BANK' && fluxo > 0
+  const regraRenda = t.contaTipo === 'BANK' && fluxo > 0 && !espelho ? (regraDaParte(t, 'renda') ?? acharRegra(t, regras, 'renda')) : undefined
+  const natureza = espelho ? 'transferencia_propria' : naturezaDe(t, fluxo, Boolean(regraRenda))
   const grupoDoBanco = grupoDaCategoria(t.categoria)
   // A subcategoria do banco só vale enquanto a compra está no grupo dele; se a pessoa a levou para outro grupo, vale a dela.
   const sub = regra ? (regra.sub ?? (regra.grupo === grupoDoBanco ? subDaCategoria(t.categoria) : null)) : subDaCategoria(t.categoria)
