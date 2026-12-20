@@ -12,6 +12,7 @@ import type { TransacaoBruta } from '@/lib/financas/tipos'
 import { chaveParcela } from '@/lib/projetos/gastos'
 import { comEstimativas } from './cotacoes'
 import { expandirPartes, resolverDivisao } from '@/lib/financas/divisao'
+import { entradasEspelhoDeSalario } from '@/lib/financas/salario-espelhado'
 import { listarDivisoes } from './divisoes-repo'
 import { listarMarcasVeiculo } from './veiculo-gastos-repo'
 import { listarMarcasProjeto } from './projeto-gastos-repo'
@@ -130,13 +131,21 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
       return [{ id: l.id, casaId: l.casa_id, valor: Number(l.valor), data: l.data, descricao: l.descricao, contaTipo: conta.tipo, manual, interna: Boolean(internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos)) }]
     }),
   )
+  // Salário que entra no banco do salário e chega ao outro como transferência da mesma pessoa: só o primeiro é renda.
+  const espelhosDeSalario = entradasEspelhoDeSalario(
+    linhas.flatMap((l) => {
+      const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
+      return conta ? [{ id: l.id, contaId: String(l.conta_id), contaTipo: conta.tipo, valor: Number(l.valor), data: l.data, categoria: l.categoria, manual: Boolean(l.manual) }] : []
+    }),
+  )
   const lidas = linhas.flatMap((l) => {
     const conta = Array.isArray(l.contas_bancarias) ? l.contas_bancarias[0] : l.contas_bancarias
     if (!conta) return []
     const manual = Boolean(l.manual)
+    const espelhoSalario = espelhosDeSalario.has(l.id)
     const interna = internaDe({ id: l.id, descricao: l.descricao, contaTipo: conta.tipo, manual }, internas.marcas, internas.trechos) ?? (entreEspacos.has(l.id) ? ('marca' as const) : null)
     // Marcada como dinheiro da casa: passa a valer como "entre contas suas" em todas as telas (o dado no banco não muda).
-    const categoria = interna ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
+    const categoria = interna || espelhoSalario ? CATEGORIA_TRANSFERENCIA_PROPRIA : l.categoria
     const chave = chaveParcela({ descricao: l.descricao, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, contaId: String(l.conta_id) })
     // Compra de um projeto é gasto único e planejado: não entra na média do dia a dia (o gasto continua nos totais do mês).
     const projeto = marcasProjeto.porTransacao[l.id] ?? (chave ? marcasProjeto.porChave[chave] : undefined)
@@ -144,8 +153,8 @@ export async function listarTransacoes(db: SupabaseClient, desdeISO: string, con
     const veiculo = marcasVeiculo.porTransacao[l.id] ?? (chave ? marcasVeiculo.porChave[chave] : undefined)
     // A divisão própria do lançamento vence a da compra parcelada. Compra em moeda estrangeira não se divide (o valor ainda é estimado).
     const salva = divisoes.porTransacao[l.id] ?? (chave ? divisoes.porChave[chave] : undefined)
-    const divisao = salva && (!l.moeda || l.moeda === 'BRL') ? (resolverDivisao(Number(l.valor), salva) ?? undefined) : undefined
-    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), mesFatura: ajustes.mesFatura[l.id] ?? null, mesCompetencia: manual ? undefined : ajustes.mesGasto[l.id], contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto) || Boolean(veiculo?.foraDaMedia), projeto, veiculo, divisao, ocultaAte: l.oculta_id ? ocultacoes[String(l.oculta_id)] : undefined }]
+    const divisao = salva && !espelhoSalario && (!l.moeda || l.moeda === 'BRL') ? (resolverDivisao(Number(l.valor), salva) ?? undefined) : undefined
+    return [{ id: l.id, descricao: l.descricao, valor: Number(l.valor), tipo: l.tipo, data: l.data, categoria, contaTipo: conta.tipo, parcela: l.parcela_atual && l.parcela_total ? { atual: l.parcela_atual, total: l.parcela_total } : null, faturaMes: comprasFatura[l.id] ?? l.fatura_mes_previsto ?? mesDoCartao(l, conta.tipo, configsCartao), faturaAjustada: Boolean(comprasFatura[l.id]), nota: notas[l.id] ?? null, manual, interna, renda: ajustes.renda.has(l.id), espelhoSalario: espelhoSalario || undefined, mesFatura: ajustes.mesFatura[l.id] ?? null, mesCompetencia: manual ? undefined : ajustes.mesGasto[l.id], contaId: String(l.conta_id), cartaoPago: ajustes.cartaoPago[l.id] ?? null, moeda: l.moeda && l.moeda !== 'BRL' ? l.moeda : undefined, tags: tagsDasTransacoes[l.id], foraDaMedia: estaForaDaMedia(tagsDasTransacoes[l.id] ?? [], tags) || Boolean(projeto) || Boolean(veiculo?.foraDaMedia), projeto, veiculo, divisao, ocultaAte: l.oculta_id ? ocultacoes[String(l.oculta_id)] : undefined }]
   })
   // Compra em dólar que o banco ainda não converteu entra com o valor estimado pela cotação do dia (marcada como estimativa).
   const todas = await comEstimativas([...lidas, ...reservadas])
