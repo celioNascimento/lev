@@ -8,16 +8,16 @@ type Props = { pedidos: PedidoNaTela[]; acoes?: AcoesDosPedidos } // `acoes`: ga
 
 const classeBotao = 'min-h-12 rounded-xl px-5 text-base font-medium disabled:opacity-60'
 
-// Pedidos que o Muse mandou e esperam a sua decisão. O Muse só propõe: nada entra na agenda sem você tocar em Confirmar.
+// Pedidos que o Muse ou o Claude conectado mandaram e esperam a sua decisão. Eles só propõem: nada entra na agenda sem você tocar em Confirmar.
 export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
   const f = usePedidosDoMuse(acoes)
   // Quem vê o plano: começa em "só eu" (na dúvida, fica escondido). Só vale para pedido de plano.
   const [quemVe, setQuemVe] = useState<Record<string, 'so_eu' | 'adultos'>>({})
 
   return (
-    <section aria-label="Pedidos do Muse" className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold text-zinc-900">Pedidos do Muse</h2>
-      <p className="text-sm text-zinc-600">O Muse só propõe. Nada entra na agenda, nem vira conta a pagar ou gasto, sem você confirmar. Cada pedido vale por 24 horas.</p>
+    <section aria-label="Pedidos para confirmar" className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold text-zinc-900">Pedidos para confirmar</h2>
+      <p className="text-sm text-zinc-600">O Muse e o Claude só propõem. Nada entra na agenda, nem vira conta a pagar ou gasto, sem você confirmar. Cada pedido vale por 24 horas.</p>
       {f.erro && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">
           {f.erro}
@@ -31,6 +31,7 @@ export function PedidosDoMuse({ pedidos, acoes = ACOES_DOS_PEDIDOS }: Props) {
             <li key={p.id} className="flex flex-col gap-2 rounded-2xl bg-amber-50 p-4">
               <span className="text-sm font-medium text-zinc-700">
                 {p.rotulo} · {p.validade}
+                {p.selo && <> · {p.selo}</>}
               </span>
               <span className="break-words text-base font-semibold text-zinc-900">{p.titulo}</span>
               {p.quando && <span className="text-base text-zinc-800">{p.quando}</span>}

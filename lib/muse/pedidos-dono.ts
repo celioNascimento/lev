@@ -4,6 +4,7 @@
 import type { DecisaoDoPedido } from './agenda-pedidos'
 import { AVISO_GASTO_PARECIDO } from './gasto-pedidos'
 import { nomeDoVencimento } from '@/lib/veiculos/vencimentos'
+import { SELO_DO_CLAUDE } from '@/lib/mcp/origem'
 
 export type PedidoDoDono = {
   id: string
@@ -36,10 +37,12 @@ export type PedidoDoDono = {
   criadoEm: string
   expiraEm: string
   decisao: DecisaoDoPedido | null
+  // Quem pediu (docs/passagem-mcp.md, PR 4). Sem valor = Muse.
+  origem?: 'muse' | 'claude'
 }
 
 // O compromisso que um pedido de excluir aponta (nulo = já não existe ou é de outra casa).
-export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string | null; horaFim: string | null; local: string | null; origem: 'muse' | null }
+export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string | null; horaFim: string | null; local: string | null; origem: 'muse' | 'claude' | null }
 
 export type PedidoNaTela = {
   id: string
@@ -62,6 +65,8 @@ export type PedidoNaTela = {
   escolheQuemVe?: boolean
   // Falso quando só dá para recusar (o compromisso do pedido de excluir já não existe).
   podeConfirmar: boolean
+  // "via Claude" no pedido feito pelo Claude conectado (docs/passagem-mcp.md, PR 4). Ausente nos do Muse.
+  selo?: string
 }
 
 export const AVISO_CRIAR = 'Todos da família, inclusive os filhos, vão ver este compromisso na agenda.'
@@ -71,11 +76,12 @@ export const AVISO_GASTO = 'Entra como gasto manual da família, em dinheiro ou 
 export const AVISO_PLANO = 'Entra na agenda como compromisso só de adultos, com o custo previsto. Você escolhe quem vê. Filhos nunca veem, e o valor não soma nos totais do mês.'
 // Pedidos de veículo (docs/passagem-muse-veiculos-escrita.md): o dono confirma ou recusa; confirmar grava pelos mesmos serviços do app.
 export const AVISO_VEICULO_SUMIU = 'Este veículo já não existe. Só dá para recusar o pedido.'
-export const AVISO_KM = 'Entra no histórico de km do veículo, com o dia em que o Muse propôs. O km só pode crescer.'
+export const AVISO_KM = 'Entra no histórico de km do veículo, com o dia do pedido. O km só pode crescer.'
 export const AVISO_ABASTECIMENTO = 'Entra nos abastecimentos do veículo. Com valor, também lança o gasto em dinheiro (Combustível); sem valor, fica em "Para completar".'
 export const AVISO_SERVICO = 'Entra nos serviços feitos do veículo e atualiza os itens da manutenção. Com valor, também lança o gasto em dinheiro (Manutenção).'
 export const AVISO_VENCIMENTO = 'Renova o vencimento para a nova data e guarda a data antiga no histórico. Com valor, também lança o gasto em dinheiro.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
+export const AVISO_SUMIU_CLAUDE = 'Este compromisso já não existe ou não foi criado pelo Claude. Só dá para recusar o pedido.'
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
@@ -134,7 +140,13 @@ function descreverPedidoDeVeiculo(p: PedidoDoDono, validade: string, parecidos: 
 }
 
 // `parecidos`: quantos gastos já lançados parecem ser o mesmo do pedido de gasto (só avisa; nunca bloqueia).
+// O pedido do Claude sai com o selo "via Claude"; o texto é o mesmo.
 export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos = 0): PedidoNaTela {
+  const r = descreverConteudo(p, compromisso, agora, parecidos)
+  return p.origem === 'claude' ? { ...r, selo: SELO_DO_CLAUDE } : r
+}
+
+function descreverConteudo(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos: number): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
   if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return descreverPedidoDeVeiculo(p, validade, parecidos)
   if (p.acao === 'conta') {
@@ -195,8 +207,9 @@ export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto |
       podeConfirmar: true,
     }
   }
-  if (!compromisso || compromisso.origem !== 'muse') {
-    return { id: p.id, acao: 'excluir', rotulo: 'Excluir compromisso', titulo: compromisso?.titulo ?? 'Compromisso que não existe mais', quando: '', local: null, validade, aviso: AVISO_SUMIU, podeConfirmar: false }
+  const origem = p.origem ?? 'muse'
+  if (!compromisso || compromisso.origem !== origem) {
+    return { id: p.id, acao: 'excluir', rotulo: 'Excluir compromisso', titulo: compromisso?.titulo ?? 'Compromisso que não existe mais', quando: '', local: null, validade, aviso: origem === 'claude' ? AVISO_SUMIU_CLAUDE : AVISO_SUMIU, podeConfirmar: false }
   }
   return {
     id: p.id,

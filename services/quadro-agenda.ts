@@ -21,7 +21,7 @@ export interface AgendaRepo {
   membros(casaId: string): Promise<Membro[]>
   // Cria o compromisso e os convites juntos; se os convites falham, o compromisso não fica.
   // Devolve o id do compromisso criado (o plano do Muse precisa dele para gravar o custo previsto).
-  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[], origem?: 'muse'): Promise<string | void>
+  criar(casaId: string, usuarioId: string, c: NovoCompromisso, convidados: string[], origem?: 'muse' | 'claude'): Promise<string | void>
   // Grava a resposta no convite da própria pessoa. Falso = ela não foi convidada (ou o compromisso não é da casa dela).
   responder(casaId: string, compromissoId: string, usuarioId: string, resposta: Resposta, recado: string | null): Promise<boolean>
   compromissoDaCasa(casaId: string, id: string): Promise<boolean>
@@ -44,8 +44,8 @@ export async function criarCompromisso(
   // `paraQuem`: o id de um adulto da casa (docs/passagem-muse-avisos-adultos.md). Com ele, só essa pessoa é convidada e quem criou fica fora.
   // `filhos`: ids de filhos da casa (docs/passagem-compromissos-dos-filhos.md). Com eles o compromisso é só dos adultos, sem convites, e fica de fora do Muse.
   e: Parameters<typeof validarNovoCompromisso>[0] & { convidados?: unknown; soOCriador?: boolean; paraQuem?: unknown; filhos?: unknown },
-  // 'muse' só vem do serviço que confirma um pedido do Muse (nunca de um pedido do navegador).
-  origem?: 'muse',
+  // 'muse' ou 'claude' só vêm do serviço que confirma um pedido do Muse ou do Claude (nunca de um pedido do navegador).
+  origem?: 'muse' | 'claude',
   // Quem foi convidado recebe o aviso na hora (chave "Casa e família"). Por padrão ninguém é avisado (testes e pedidos do Muse).
   avisar: Avisar = semAviso,
   // Aviso pendente para o Muse de cada adulto convidado (docs/passagem-muse-avisos-adultos.md). Por padrão ninguém; falha nunca derruba a criação.
@@ -68,6 +68,7 @@ export async function criarCompromisso(
   if (fh.valor.length > 0) {
     // O Muse (e o plano escondido dele) nunca cria compromisso de filhos; adulto OU filhos, não os dois.
     if (origem === 'muse' || e.soOCriador === true) return { ok: false, erro: 'O Muse não cria compromissos dos filhos.' }
+    if (origem === 'claude') return { ok: false, erro: 'O Claude não cria compromissos dos filhos.' }
     const junto = validarFilhosEParaQuem(fh.valor, pq.valor)
     if (!junto.ok) return junto
     // Ninguém é convidado nem responde Vou / Não vou: o compromisso só aparece na agenda dos adultos (os avisos entram na PR 4).

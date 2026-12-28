@@ -89,6 +89,10 @@ export function validarPedidoDeExcluir(corpo: unknown): { ok: true; compromissoI
 // Só compromisso criado pelo Muse pode ser excluído por ele (marca `origem = 'muse'`). Os criados no app nunca.
 export const podeExcluirPeloMuse = (c: { origem: string | null | undefined }): boolean => c.origem === 'muse'
 
+// Mesma regra para quem pede (Muse ou Claude, docs/passagem-mcp.md, PR 4): cada um só exclui o que entrou por pedido dele.
+export type OrigemDoPedido = 'muse' | 'claude'
+export const podeExcluirPelaOrigem = (c: { origem: string | null | undefined }, origem: OrigemDoPedido): boolean => c.origem === origem
+
 // ---- situação e decisão ----
 
 export type DecisaoDoPedido = 'confirmado' | 'recusado'

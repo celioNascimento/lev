@@ -91,5 +91,5 @@ export const LEITORES: Readonly<Record<string, Leitor>> = {
   },
 }
 
-// As ferramentas que já respondem. Pedidos e escrita direta chegam nas PRs 4 e 5; até lá não aparecem para o Claude.
-export const FERRAMENTAS_PRONTAS: ReadonlySet<string> = new Set(Object.keys(LEITORES))
+// As leituras desta lista. `ver_pedido` e `ver_compromissos_criados_pelo_claude` ficam com os pedidos (mcp-pedidos.ts, PR 4).
+export const LEITURAS_PRONTAS: ReadonlySet<string> = new Set(Object.keys(LEITORES))

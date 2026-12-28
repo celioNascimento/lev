@@ -133,7 +133,7 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   // Aplicativos conectados por OAuth (docs/passagem-mcp.md): nome do aplicativo, para onde o login volta, a permissão e as datas.
   P('conexoes_mcp', 'Aplicativos conectados', 'conta', ['user_id']),
   // Pedidos que o Muse fez em nome da pessoa (criar ou excluir compromisso) e o que ela decidiu; apagados após 30 dias.
-  P('muse_pedidos', 'Pedidos do Muse', 'conta', ['user_id']),
+  P('muse_pedidos', 'Pedidos do Muse e do Claude', 'conta', ['user_id']),
   P('muse_leituras', 'Leitura do Muse', 'conta', ['user_id']),
   // Avisos entre adultos (docs/passagem-muse-avisos-adultos.md): o que o Muse da pessoa consulta sobre compromissos marcados para ela. Só o cancelado guarda
   // texto (título, dia e hora de início); apagados 7 dias depois de entregues ou expirados.

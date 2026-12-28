@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { OrigemDoPedido } from '@/lib/muse/agenda-pedidos'
 import { GRUPOS } from '@/lib/financas/categorias'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
@@ -76,16 +77,24 @@ function falha(acao: string, erro: { message: string }): never {
   throw new Error(`Falha ao ${acao}: ${erro.message}`)
 }
 
-export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
+// Quem pede: a chave do Muse (padrão) ou a conexão do Claude (docs/passagem-mcp.md, PR 4). Os pedidos dos dois ficam na mesma tabela,
+// separados pela coluna de quem pediu e pela origem; o dono confirma todos na mesma tela.
+export type QuemPede = { coluna: 'chave_id' | 'conexao_id'; origem: OrigemDoPedido }
+export const PEDE_O_MUSE: QuemPede = { coluna: 'chave_id', origem: 'muse' }
+export const PEDE_O_CLAUDE: QuemPede = { coluna: 'conexao_id', origem: 'claude' }
+
+export function criarPedidosRepo(db: SupabaseClient, quem: QuemPede = PEDE_O_MUSE): PedidosRepo {
   return {
+    origem: quem.origem,
+
     async pendentesDaChave(chaveId, agora) {
-      const { data, error } = await db.from('muse_pedidos').select(COLUNAS).eq('chave_id', chaveId).is('decisao', null).gt('expira_em', agora.toISOString()).order('criado_em').limit(50)
+      const { data, error } = await db.from('muse_pedidos').select(COLUNAS).eq(quem.coluna, chaveId).is('decisao', null).gt('expira_em', agora.toISOString()).order('criado_em').limit(50)
       if (error) falha('ler os pedidos pendentes', error)
       return ((data ?? []) as Linha[]).map(paraPedido)
     },
 
     async contarDesde(chaveId, desde) {
-      const { count, error } = await db.from('muse_pedidos').select('id', { count: 'exact', head: true }).eq('chave_id', chaveId).gte('criado_em', desde.toISOString())
+      const { count, error } = await db.from('muse_pedidos').select('id', { count: 'exact', head: true }).eq(quem.coluna, chaveId).gte('criado_em', desde.toISOString())
       if (error) falha('contar os pedidos', error)
       return count ?? Number.POSITIVE_INFINITY
     },
@@ -94,7 +103,9 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
       const { data, error } = await db
         .from('muse_pedidos')
         .insert({
-          chave_id: d.chaveId,
+          [quem.coluna]: d.chaveId,
+          // O pedido do Muse não manda a origem (o banco preenche 'muse'): assim a rota do Muse segue igual mesmo antes da migration da PR 4.
+          ...(quem.origem === 'muse' ? {} : { origem: quem.origem }),
           user_id: d.userId,
           casa_id: d.casaId,
           acao: d.acao,
@@ -123,14 +134,14 @@ export function criarPedidosRepo(db: SupabaseClient): PedidosRepo {
     },
 
     async porId(chaveId, id) {
-      const { data, error } = await db.from('muse_pedidos').select(COLUNAS).eq('id', id).eq('chave_id', chaveId).maybeSingle()
+      const { data, error } = await db.from('muse_pedidos').select(COLUNAS).eq('id', id).eq(quem.coluna, chaveId).maybeSingle()
       if (error) falha('ler o pedido', error)
       return data ? paraPedido(data as Linha) : null
     },
 
     async compromissosDoMuse(casaId, hoje): Promise<CompromissoDoMuse[]> {
-      const { data, error } = await db.from('quadro_compromissos').select('id, titulo, dia, hora_inicio').eq('casa_id', casaId).eq('origem', 'muse').gte('dia', hoje).order('dia').order('hora_inicio').limit(50)
-      if (error) falha('ler os compromissos do Muse', error)
+      const { data, error } = await db.from('quadro_compromissos').select('id, titulo, dia, hora_inicio').eq('casa_id', casaId).eq('origem', quem.origem).gte('dia', hoje).order('dia').order('hora_inicio').limit(50)
+      if (error) falha('ler os compromissos criados por pedido', error)
       return (data ?? []).map((c) => ({ id: String(c.id), titulo: String(c.titulo), dia: String(c.dia), horaInicio: hhmm((c.hora_inicio as string | null) ?? null) }))
     },
 

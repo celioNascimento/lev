@@ -11,6 +11,7 @@ import {
 import type { PapelQuadro } from '@/lib/quadro/compras'
 import { chaveDoImpacto, podeVerCusto, type Custo, type ImpactoDoCusto } from '@/lib/quadro/custo'
 import { opcoesParaQuem, rotuloDosFilhos, temFilhos } from '@/lib/quadro/filhos-compromisso'
+import { SELO_DO_CLAUDE } from '@/lib/mcp/origem'
 
 // `custos`, `impactos` e `categorias` só chegam para adulto (o custo é dinheiro da casa); sem eles o cartão não mostra nada de custo.
 type Props = {
@@ -108,6 +109,7 @@ function CartaoCompromisso({ o, chave, convites, membros, eu, papel, a, dadosDeC
             c.soAdultos && <p className="text-sm text-lev-destaque">Só adultos</p>
           )}
           {c.origem === 'muse' && <p className="text-sm text-zinc-600">via Muse</p>}
+          {c.origem === 'claude' && <p className="text-sm text-zinc-600">{SELO_DO_CLAUDE}</p>}
         </div>
         {podeEditarCompromisso(papel) && (
           <div className="flex shrink-0 items-center">

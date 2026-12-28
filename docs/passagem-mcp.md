@@ -1,6 +1,6 @@
 # Levia – passagem: conector do Claude (servidor MCP), 28/12/2026
 
-Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353) e 2 (#354) mescladas. PR 3 (servidor MCP com as leituras) feita. As migrations `conexoes_mcp` e `mcp_contador` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
+Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353), 2 (#354) e 3 (#355) mescladas. PR 4 (pedidos com confirmação) feita. As migrations `conexoes_mcp`, `mcp_contador` e `mcp_pedidos` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
 
 ## Pedido do Célio (28/12)
 Ligar o Claude ao Levia para **ler e alterar** dados, pensando no Levia como um app que pode virar comercial.
@@ -62,10 +62,30 @@ Decisões técnicas: o servidor OAuth do Supabase não tem escopos próprios, po
 3. No Claude: Configurações > Conectores > adicionar conector personalizado com o endereço que aparece em Configurações > Aplicativos conectados. Entrar com senha e código, escolher a permissão e permitir.
 4. Perguntar: "o que pede atenção no Levia?", "como está o mês?", "o que falta comprar?".
 
+## PR 4: pedidos que a pessoa confirma no Levia
+O Claude usa a MESMA fila e as MESMAS regras dos pedidos do Muse: mesmas validações, mesmo "pedido igual", 5 pendentes e 10 por hora (por conexão), 24 horas de validade. Nada é gravado antes de o dono da conexão tocar em Confirmar, com senha e código.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `supabase/migrations/20261228150000_mcp_pedidos.sql` | `muse_pedidos` ganha `origem` ('muse' ou 'claude') e `conexao_id`; `chave_id` aceita nulo, com check que amarra cada origem ao seu dono. `quadro_compromissos.origem` passa a aceitar 'claude'. Teste em `supabase/tests/rls_mcp_pedidos.sql`. |
+| `services/muse-pedidos-repo.ts` | `criarPedidosRepo(db, PEDE_O_CLAUDE)` usa a coluna `conexao_id` e a origem 'claude'. O Muse segue igual (não manda a origem; o banco preenche). |
+| `services/mcp-pedidos.ts` | As 9 ferramentas de pedido (cada uma chama a regra do Muse), `ver_pedido` (só os desta conexão) e `ver_compromissos_criados_pelo_claude`. |
+| `services/mcp-ferramentas.ts` | Junta leituras e pedidos e decide quem atende cada ferramenta. |
+| `services/muse-decisoes.ts`, `services/muse-decisoes-repo.ts`, `lib/muse/pedidos-dono.ts` | Confirmar cria o compromisso com a origem do pedido; o Claude só exclui o que entrou por pedido dele (e o Muse, o dele). O pedido do Claude aparece com o selo "via Claude". O repo lê `*` para a tela continuar funcionando antes da migration. |
+| `components/PedidosDoMuse.tsx`, `PedidosDoMuseServidor.tsx`, `MenuLev.tsx`, `lib/home/faixa.ts`, `lib/home/fontes.ts` | A tela, o menu e a tela inicial passam a dizer "Pedidos para confirmar"; o item do Claude diz "Claude propõe". O endereço continua `/pedidos-do-muse`. |
+| `components/QuadroAgenda.tsx`, `services/quadro-repo.ts`, `services/quadro-agenda.ts` | Selo "via Claude" na agenda; o Claude não cria compromisso de filhos. |
+
+### Ordem de aplicar
+1. `20261228130000_conexoes_mcp`, `20261228140000_mcp_contador` e `20261228150000_mcp_pedidos`, nessa ordem, cada uma com o seu teste de RLS.
+2. Sem a `mcp_pedidos`, o Muse e a tela de pedidos seguem funcionando; só os pedidos do Claude falham.
+
+### Ficou de fora (de propósito)
+- Aviso no celular quando o Claude propõe: a pessoa está conversando com o Claude, e o pedido já aparece na tela inicial. Se quiser, entra depois com uma preferência própria ("Avisos do Claude"), para não misturar com a do Muse.
+
 ## Próximas PRs (empilhadas; o Célio faz o merge)
 2. **(feita, ver acima) Login OAuth:** ligar o servidor OAuth 2.1 e o registro dinâmico de clientes no Supabase da homologação (**só com "pode aplicar"**; conferir antes que as chaves de assinatura não derrubam as sessões abertas), tela de consentimento (componente, hook, service), tabela de conexões com a permissão e tela em Configurações para ver e desconectar. Conferir se o token sai com aal2; se não sair, a rota identifica a pessoa pelo token e lê com o cliente de serviço e a lista branca, como no Muse.
 3. **(feita, ver acima) Ferramentas de leitura:** `/api/mcp` (JSON-RPC escrito à mão, sem dependência nova, sem estado), documento do recurso protegido e resposta 401 que leva o Claude ao login.
-4. **Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
+4. **(feita, ver acima) Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
 5. **Quadro direto:** as 6 ferramentas diretas.
 6. **Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.
 7. **Teste real:** cada pessoa adiciona o endereço `/api/mcp` no Claude como conector personalizado.

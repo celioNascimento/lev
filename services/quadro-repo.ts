@@ -131,7 +131,7 @@ export function compromissoDaLinha(l: Record<string, unknown>): Compromisso {
     soAdultos: Boolean(l.so_adultos),
     paraTodos: Boolean(l.para_todos),
     criadoPor: l.criado_por === null ? null : String(l.criado_por),
-    origem: l.origem === 'muse' ? 'muse' : null,
+    origem: l.origem === 'muse' || l.origem === 'claude' ? l.origem : null,
     paraQuem: l.para_quem == null ? null : String(l.para_quem),
   }
 }

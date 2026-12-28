@@ -8,7 +8,9 @@ import { listarVencimentosDoVeiculo } from './veiculo-vencimentos-repo'
 // (que vem da sessão, nunca do pedido), então ninguém decide o pedido de outra pessoa.
 
 // `veiculos(apelido, combustivel)`: só o que a tela precisa para mostrar o pedido de veículo (apelido e a unidade do abastecimento).
-const COLUNAS = 'id, user_id, casa_id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, veiculo_id, km, quantidade, tanque_cheio, itens, tipo_vencimento, criado_em, expira_em, decisao, veiculos(apelido, combustivel)'
+// Todas as colunas do pedido (`*`): assim a coluna `origem` (PR 4 do conector do Claude, docs/passagem-mcp.md) vem quando existe e,
+// antes da migration, a tela continua funcionando (sem `origem` = pedido do Muse). Só o que está em `paraPedido` sai daqui.
+const COLUNAS = '*, veiculos(apelido, combustivel)'
 
 type Linha = {
   id: string
@@ -34,6 +36,7 @@ type Linha = {
   criado_em: string
   expira_em: string
   decisao: string | null
+  origem?: string | null
   veiculos: { apelido: string; combustivel: string | null } | { apelido: string; combustivel: string | null }[] | null
 }
 
@@ -69,6 +72,7 @@ const paraPedido = (l: Linha): PedidoDoDono => ({
   criadoEm: l.criado_em,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,
+  origem: l.origem === 'claude' ? 'claude' : 'muse',
 })
 
 function falha(acao: string, erro: { message: string }): never {
@@ -125,7 +129,7 @@ export function criarDecisoesRepo(db: SupabaseClient): DecisoesRepo {
         horaInicio: hhmm((data.hora_inicio as string | null) ?? null),
         horaFim: hhmm((data.hora_fim as string | null) ?? null),
         local: data.local === null ? null : String(data.local),
-        origem: data.origem === 'muse' ? 'muse' : null,
+        origem: data.origem === 'muse' || data.origem === 'claude' ? data.origem : null,
       }
     },
 

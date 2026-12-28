@@ -2,7 +2,7 @@ import {
   acharPedidoIgual,
   expiracaoDoPedido,
   podeCriarPedido,
-  podeExcluirPeloMuse,
+  podeExcluirPelaOrigem,
   validarPedidoDeCriar,
   validarPedidoDeExcluir,
   type PedidoComConteudo,
@@ -34,6 +34,8 @@ import { ehUuid } from '@/lib/widget/aparelhos'
 // A chave do Muse NUNCA grava no Quadro: aqui só nasce um pedido pendente (24 h). Quem cria ou apaga é o dono da chave, no app (PR 4).
 // A pessoa, a casa e a chave vêm sempre da chave autenticada, nunca do corpo do pedido.
 
+// `chaveId` é o id de QUEM PEDE: a chave do Muse ou, no conector do Claude (docs/passagem-mcp.md, PR 4), a conexão. O repositório
+// sabe qual das duas colunas usar (services/muse-pedidos-repo.ts).
 export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
 
 export type NovoPedido = ContextoDoPedido & {
@@ -64,6 +66,8 @@ export type CompromissoDoMuse = { id: string; titulo: string; dia: string; horaI
 export type AoCriarPedido = (pedido: PedidoDeAgenda) => void
 
 export interface PedidosRepo {
+  // De onde vem o pedido. Sem valor = Muse. Decide qual compromisso pode ser excluído: só os que entraram por pedido da mesma origem.
+  readonly origem?: 'muse' | 'claude'
   // Pedidos da chave ainda sem decisão e que não venceram.
   pendentesDaChave(chaveId: string, agora: Date): Promise<PedidoDeAgenda[]>
   // Quantos pedidos a chave criou desde o instante dado (de qualquer situação).
@@ -71,7 +75,7 @@ export interface PedidosRepo {
   criar(dados: NovoPedido): Promise<PedidoDeAgenda>
   // Só devolve o pedido se for desta chave.
   porId(chaveId: string, id: string): Promise<PedidoDeAgenda | null>
-  // Compromissos futuros da casa criados pelo Muse (origem "muse").
+  // Compromissos futuros da casa criados pela origem do repositório (Muse ou Claude).
   compromissosDoMuse(casaId: string, hoje: string): Promise<CompromissoDoMuse[]>
   // O compromisso da casa (nulo se não existe ou é de outra casa), com a origem.
   // `titulo` só serve para o aviso "o Muse propõe excluir".
@@ -242,7 +246,7 @@ export async function proporExcluirCompromisso(repo: PedidosRepo, ctx: ContextoD
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   // Compromisso de outra casa, que não existe ou foi criado no app: tudo responde igual ("não encontrado"), sem dizer qual é o caso.
   const c = await repo.compromissoDaCasa(ctx.casaId, v.compromissoId)
-  if (!c || !podeExcluirPeloMuse(c)) return { ok: false, status: 404, erro: 'nao-encontrado' }
+  if (!c || !podeExcluirPelaOrigem(c, repo.origem ?? 'muse')) return { ok: false, status: 404, erro: 'nao-encontrado' }
   // O pedido de excluir não guarda o título; ele vai só para o aviso ("Muse propõe excluir: Jantar"), nunca para o banco.
   return registrar(repo, ctx, { acao: 'excluir', compromissoId: v.compromissoId }, agora, aoCriar && ((p) => aoCriar({ ...p, titulo: c.titulo ?? null })))
 }

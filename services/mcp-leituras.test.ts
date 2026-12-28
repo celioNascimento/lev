@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FERRAMENTAS } from '@/lib/mcp/ferramentas'
-import { ErroDeUso, FERRAMENTAS_PRONTAS, LEITORES } from './mcp-leituras'
+import { ErroDeUso, LEITURAS_PRONTAS, LEITORES } from './mcp-leituras'
 
 // Os leitores leem o banco; aqui só a parte que decide antes de ler (entrada inválida não chega ao banco).
 const admin = { from: vi.fn(() => { throw new Error('não deveria ler o banco') }) } as never
@@ -8,9 +8,9 @@ const ctx = { userId: 'u', casaId: 'c' }
 const HOJE = '2026-12-28'
 
 describe('leituras do conector', () => {
-  it('prontas = todas as leituras do catálogo, menos as de pedido (PR 4)', () => {
+  it('leituras = todas as leituras do catálogo, menos as que olham os pedidos (ficam em mcp-pedidos)', () => {
     const leituras = FERRAMENTAS.filter((f) => f.tipo === 'leitura').map((f) => f.nome)
-    expect([...FERRAMENTAS_PRONTAS].sort()).toEqual(leituras.filter((n) => n !== 'ver_pedido' && n !== 'ver_compromissos_criados_pelo_claude').sort())
+    expect([...LEITURAS_PRONTAS].sort()).toEqual(leituras.filter((n) => n !== 'ver_pedido' && n !== 'ver_compromissos_criados_pelo_claude').sort())
   })
   it('mês fora do formato vira erro de uso, sem ler o banco', async () => {
     for (const nome of ['ver_resumo_do_mes', 'ver_contas_a_pagar', 'ver_orcamentos', 'ver_gastos_por_categoria']) {

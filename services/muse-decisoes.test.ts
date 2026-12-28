@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CompromissoVisto, PedidoDoDono } from '@/lib/muse/pedidos-dono'
 import {
-  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_VEICULO_SUMIU, ERRO_DECISAO_VENCEU,
+  ERRO_DECISAO_JA_DECIDIDO, ERRO_DECISAO_NAO_ACHEI, ERRO_DECISAO_OUTRA_CASA, ERRO_DECISAO_SEM_PERMISSAO, ERRO_DECISAO_SUMIU, ERRO_DECISAO_SUMIU_CLAUDE, ERRO_DECISAO_VEICULO_SUMIU, ERRO_DECISAO_VENCEU,
   confirmarPedidoDoMuse, limparPedidosAntigos, listarPedidosDoMuse, pedidosPendentesDoDono, recusarPedidoDoMuse, type DecisoesRepo, type GastosProximosRepo, type QuemDecide, type VeiculosDoMuse, contarPedidosPendentes } from './muse-decisoes'
 import type { ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
@@ -691,5 +691,36 @@ describe('contarPedidosPendentes', () => {
   it('falha de leitura vira zero, sem derrubar a tela', async () => {
     const repo = decisoes(pedido(), doMuse, { pendentes: vi.fn(async () => { throw new Error('banco fora') }) })
     expect(await contarPedidosPendentes(repo, 'ana', AGORA)).toBe(0)
+  })
+})
+
+// Conector do Claude, PR 4 (docs/passagem-mcp.md): o pedido do Claude é confirmado na mesma tela e pelas mesmas regras.
+describe('confirmarPedidoDoMuse: pedido do Claude', () => {
+  const doClaude: CompromissoVisto = { ...doMuse, origem: 'claude' }
+  it('o compromisso confirmado nasce com a origem "claude"', async () => {
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(decisoes(pedido({ origem: 'claude' })), a, contas(), manual(), DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(a.criar).toHaveBeenCalledTimes(1)
+    expect(a.criar.mock.calls[0][4]).toBe('claude')
+  })
+  it('sem origem gravada continua sendo do Muse', async () => {
+    const a = agenda()
+    await confirmarPedidoDoMuse(decisoes(pedido()), a, contas(), manual(), DONO, ID, HOJE)
+    expect(a.criar.mock.calls[0][4]).toBe('muse')
+  })
+  it('o Claude só exclui o que entrou por pedido dele; o compromisso do Muse fica', async () => {
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(decisoes(excluir({ origem: 'claude' }), doClaude), a, contas(), manual(), DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(a.apagar).toHaveBeenCalledTimes(1)
+    const b = agenda()
+    const d = decisoes(excluir({ origem: 'claude' }), doMuse)
+    expect(await confirmarPedidoDoMuse(d, b, contas(), manual(), DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_SUMIU_CLAUDE })
+    expect(b.apagar).not.toHaveBeenCalled()
+    expect(d.marcar).not.toHaveBeenCalled()
+  })
+  it('e o Muse não exclui o que entrou pelo Claude', async () => {
+    const a = agenda()
+    expect(await confirmarPedidoDoMuse(decisoes(excluir(), doClaude), a, contas(), manual(), DONO, ID, HOJE)).toEqual({ ok: false, erro: ERRO_DECISAO_SUMIU })
+    expect(a.apagar).not.toHaveBeenCalled()
   })
 })
