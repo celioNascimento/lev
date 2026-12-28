@@ -1,6 +1,6 @@
 # Levia – passagem: conector do Claude (servidor MCP), 28/12/2026
 
-Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353), 2 (#354), 3 (#355) e 4 (#356) mescladas. PR 5 (Quadro direto) feita. As migrations `conexoes_mcp`, `mcp_contador`, `mcp_pedidos` e `mcp_escritas` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
+Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353) a 5 (#357) mescladas. PR 6 (documentação e LGPD) feita. As migrations `conexoes_mcp`, `mcp_contador`, `mcp_pedidos` e `mcp_escritas` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
 
 ## Pedido do Célio (28/12)
 Ligar o Claude ao Levia para **ler e alterar** dados, pensando no Levia como um app que pode virar comercial.
@@ -99,7 +99,7 @@ Decisão do Célio: estes três entram na hora, sem confirmação. Cada ferramen
 3. **(feita, ver acima) Ferramentas de leitura:** `/api/mcp` (JSON-RPC escrito à mão, sem dependência nova, sem estado), documento do recurso protegido e resposta 401 que leva o Claude ao login.
 4. **(feita, ver acima) Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
 5. **(feita, ver acima) Quadro direto:** as 6 ferramentas diretas.
-6. **Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.
+6. **(feita) Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.
 7. **Teste real:** cada pessoa adiciona o endereço `/api/mcp` no Claude como conector personalizado.
 
 ## Em aberto

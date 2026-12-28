@@ -827,3 +827,13 @@ Regras:
 - **Home e listas:** ícones em círculo em `ListaDeCards`, faixa de urgência com ícone dourado, fichas (`Bloco`) e Projetos ativos mais respirados.
 - **Bloco opcional `como-esta-o-mes`** (desligado, só adulto, primeiro do catálogo): sobrou, entrou e gastou, 3 maiores categorias e o sobrou dos últimos 6 meses, com as contas da aba Mês. Regras em `lib/home/mes-bloco.ts`, leitura em `services/home-mes.ts` (`lerBlocoDoMes`), desenho em `components/ComoEstaOMes.tsx`. Passou a ser o mesmo bloco do widget (antes só dele).
 - Testes: `lib/home/mes-bloco.test.ts`, `components/ComoEstaOMes.test.tsx`, `lib/home/blocos.test.ts`, `lib/widget/escolha.test.ts`, `components/PainelPersonalizarInicio.test.tsx`.
+
+## 35. Conector do Claude: servidor MCP (feat/mcp-*, 28/12/2026)
+- Desenho e decisões em [`passagem-mcp.md`](passagem-mcp.md). Cada adulto liga o próprio Claude ao Levia como conector personalizado, com o endereço que aparece em Configurações > Aplicativos conectados.
+- **Login:** OAuth 2.1 do Supabase. A tela de consentimento é do Levia (`/oauth/consentimento`, exige senha + código), onde o adulto escolhe a permissão: só leitura, ou leitura e escrita. A conexão fica em `conexoes_mcp`; ver e desligar em `/seguranca/conexoes`. Regras em `lib/mcp/consentimento.ts`; serviço em `services/conexoes-mcp.ts`.
+- **Servidor:** `POST /api/mcp` (JSON-RPC escrito à mão, sem estado, sem dependência nova) e `/api/mcp/recurso` (descoberta do login). Token conferido em `services/mcp-acesso.ts`: precisa da conexão ativa, das mesmas barreiras da chave do Muse e da casa da conexão; 60 chamadas por minuto (`mcp_contador`).
+- **Ferramentas** (catálogo em `lib/mcp/ferramentas.ts`, quem atende em `services/mcp-ferramentas.ts`):
+  - **Leitura (15):** as 12 do Muse, pelos mesmos leitores e listas brancas, mais compras, tarefas e lembretes (`lib/mcp/quadro.ts`). Em `services/mcp-leituras.ts`.
+  - **Pedidos (9):** compromisso com ou sem custo, excluir compromisso criado pelo Claude, gasto, conta a pagar, km, abastecimento, serviço e vencimento do veículo. Mesma fila do Muse (`muse_pedidos` com `origem = 'claude'`), confirmada em Pedidos para confirmar (`/pedidos-do-muse`), com o selo "via Claude". Em `services/mcp-pedidos.ts`.
+  - **Quadro direto (6):** pôr e marcar itens de compra, criar e concluir as próprias tarefas e lembretes, pelas mesmas funções do app; nada apaga; 30 mudanças por hora (`mcp_escritas`). Em `services/mcp-quadro.ts`.
+- **Banco:** migrations `20261228130000_conexoes_mcp`, `20261228140000_mcp_contador`, `20261228150000_mcp_pedidos` e `20261228160000_mcp_escritas`, cada uma com teste de RLS em `supabase/tests/`.
