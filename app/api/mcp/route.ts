@@ -5,11 +5,11 @@ import { baseDoLevia, cabecalhoDoDesafio, tokenDoCabecalho } from '@/lib/mcp/rec
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarConexoesRepo } from '@/services/conexoes-mcp-repo'
 import { autenticarNoMcp } from '@/services/mcp-acesso'
-import { FERRAMENTAS_PRONTAS, LEITORES } from '@/services/mcp-leituras'
+import { FERRAMENTAS_PRONTAS, executarFerramenta } from '@/services/mcp-ferramentas'
 import { responderMcp } from '@/services/mcp-servidor'
 import { criarVerificador } from '@/services/mcp-verificador'
 
-// O servidor MCP do Levia (docs/passagem-mcp.md, PR 3): o Claude manda cada mensagem num POST, com o token OAuth no cabeçalho.
+// O servidor MCP do Levia (docs/passagem-mcp.md, PRs 3 e 4): o Claude manda cada mensagem num POST, com o token OAuth no cabeçalho.
 // Sem sessão e sem streaming: cada POST recebe um JSON. GET e DELETE não são usados. Fica fora da barreira de login
 // (lib/auth/rotas.ts): a rota se protege sozinha pelo token e pela conexão guardada.
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     prontas: FERRAMENTAS_PRONTAS,
     // Qual versão do Levia está no ar (o commit da Vercel), como em /versao.
     versaoDoApp: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev',
-    executar: (nome, ctx, entrada) => LEITORES[nome](admin, { userId: ctx.userId, casaId: ctx.casaId }, entrada, hoje),
+    executar: (nome, ctx, entrada) => executarFerramenta(admin, nome, ctx, entrada, hoje, new Date()),
   })
   return resposta === null ? new Response(null, { status: 202, headers: SEM_CACHE }) : jsonRpc(resposta)
 }

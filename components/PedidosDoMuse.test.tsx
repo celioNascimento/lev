@@ -50,7 +50,7 @@ describe('PedidosDoMuse', () => {
   it('sem pedidos, avisa e explica que o Muse só propõe', () => {
     render(<PedidosDoMuse pedidos={[]} acoes={acoes()} />)
     expect(screen.getByText('Nenhum pedido aguardando.')).toBeTruthy()
-    expect(screen.getByText(/O Muse só propõe/)).toBeTruthy()
+    expect(screen.getByText(/O Muse e o Claude só propõem/)).toBeTruthy()
   })
   it('mostra o texto inteiro do pedido e o aviso sobre a família e os filhos', () => {
     render(<PedidosDoMuse pedidos={[pedido()]} acoes={acoes()} />)

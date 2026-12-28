@@ -226,6 +226,13 @@ describe('itensDePedidosDoMuse', () => {
   it('sem pedidos, nenhum item', () => {
     expect(itensDePedidosDoMuse({ hoje: HOJE, pedidos: [] })).toEqual([])
   })
+  it('pedido do Claude (selo "via Claude") diz Claude no lugar de Muse e leva à mesma tela', () => {
+    const itens = itensDePedidosDoMuse({ hoje: HOJE, pedidos: [{ id: 'a', acao: 'criar', titulo: 'Jantar', validade: 'Vence em 5 h', selo: 'via Claude' }, { id: 'b', acao: 'gasto', titulo: 'Pizza', validade: 'Vence em 2 h', selo: 'via Claude' }] })
+    expect(itens).toEqual([
+      expect.objectContaining({ id: 'muse:a', titulo: 'Claude propõe: Jantar', href: '/pedidos-do-muse' }),
+      expect.objectContaining({ id: 'muse:b', titulo: 'Claude propõe um gasto: Pizza' }),
+    ])
+  })
 })
 
 describe('itensDeConciliacao', () => {

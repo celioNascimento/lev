@@ -32,7 +32,7 @@ export function MenuLev({ contarAparelhos, contarPedidos, conferirGestao }: { co
   // "Pedidos do Muse" só aparece enquanto há pedido esperando (com o número e o ponto de atenção), no fim da primeira lista.
   const comPedidos: SecaoMenu[] =
     pedidosDoMuse > 0
-      ? comAviso.map((s, i) => (i === 0 ? { ...s, itens: [...s.itens, { rotulo: 'Pedidos do Muse', href: ROTA_PEDIDOS_DO_MUSE, icone: 'avisos', valor: String(pedidosDoMuse), tom: 'atencao', ponto: true }] } : s))
+      ? comAviso.map((s, i) => (i === 0 ? { ...s, itens: [...s.itens, { rotulo: 'Pedidos para confirmar', href: ROTA_PEDIDOS_DO_MUSE, icone: 'avisos', valor: String(pedidosDoMuse), tom: 'atencao', ponto: true }] } : s))
       : comAviso
   // "Gerir a família" entra logo depois do Quadro, só para quem pode gerir (adulto autorizado, com a chave ligada).
   const secoes: SecaoMenu[] = podeGerirFamilia

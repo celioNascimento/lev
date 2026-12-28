@@ -1,6 +1,7 @@
 // Cada fonte da tela inicial vira `ItemAtencao`. Tudo puro: recebe os dados já lidos e devolve os itens.
 // O que a pessoa pode ver já foi decidido pelo banco (RLS); aqui só se filtra o que é para a tela inicial.
 
+import { SELO_DO_CLAUDE } from '@/lib/mcp/origem'
 import { atrasadasAntes, ocorrenciasDoMes, rotuloDaSituacao, type ContaAPagar, type PagamentoConta } from '@/lib/financas/contas-a-pagar'
 import type { FaturaPendente } from '@/lib/financas/confirmar-fatura'
 import { anosNaProxima, aniversariosParaAvisar, avisoDoAniversario, proximaOcorrencia, diasAte, type AniversarioDeMembro, type DataDaFamilia } from '@/lib/familia/datas'
@@ -137,11 +138,26 @@ export function itensDePedidos(e: { pedidos: readonly Pedido[]; vistos: readonly
 }
 
 // Pedidos do Muse (criar ou excluir compromisso, criar conta, lançar gasto ou registrar algo de um veículo) esperando a confirmação do dono da chave. Pedem resposta AGORA e valem 24 h, por isso o dia é hoje.
-export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'; titulo: string; validade: string }[]; hoje: string }): ItemAtencao[] {
+function tituloDoPedido(quem: 'Muse' | 'Claude', acao: string, titulo: string): string {
+  const texto: Record<string, string> = {
+    excluir: `${quem} quer excluir`,
+    conta: `${quem} propõe uma conta`,
+    gasto: `${quem} propõe um gasto`,
+    plano: `${quem} propõe um plano`,
+    km: `${quem} propõe registrar o km`,
+    abastecimento: `${quem} propõe um abastecimento`,
+    servico: `${quem} propõe um serviço feito`,
+    vencimento: `${quem} propõe renovar`,
+  }
+  return `${texto[acao] ?? `${quem} propõe`}: ${titulo}`
+}
+
+// `selo` "via Claude" marca o pedido do Claude conectado (docs/passagem-mcp.md, PR 4): o texto diz "Claude" no lugar de "Muse".
+export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'; titulo: string; validade: string; selo?: string }[]; hoje: string }): ItemAtencao[] {
   return e.pedidos.map((p) => ({
     id: `muse:${p.id}`,
     fonte: 'muse' as const,
-    titulo: p.acao === 'excluir' ? `Muse quer excluir: ${p.titulo}` : p.acao === 'conta' ? `Muse propõe uma conta: ${p.titulo}` : p.acao === 'gasto' ? `Muse propõe um gasto: ${p.titulo}` : p.acao === 'plano' ? `Muse propõe um plano: ${p.titulo}` : p.acao === 'km' ? `Muse propõe registrar o km: ${p.titulo}` : p.acao === 'abastecimento' ? `Muse propõe um abastecimento: ${p.titulo}` : p.acao === 'servico' ? `Muse propõe um serviço feito: ${p.titulo}` : p.acao === 'vencimento' ? `Muse propõe renovar: ${p.titulo}` : `Muse propõe: ${p.titulo}`,
+    titulo: tituloDoPedido(p.selo === SELO_DO_CLAUDE ? 'Claude' : 'Muse', p.acao, p.titulo),
     detalhe: `Confirmar ou recusar · ${p.validade}`,
     dia: e.hoje,
     hora: null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AVISO_GASTO_PARECIDO } from './gasto-pedidos'
-import { AVISO_CONTA, AVISO_GASTO, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
+import { AVISO_CONTA, AVISO_GASTO, AVISO_CRIAR, AVISO_EXCLUIR, AVISO_SUMIU, AVISO_SUMIU_CLAUDE, descreverPedido, rotuloDoValor, rotuloDaHora, rotuloDoDia, validadeDoPedido, type CompromissoVisto, type PedidoDoDono } from './pedidos-dono'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const criar = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => ({
@@ -90,5 +90,18 @@ describe('descreverPedido: gasto', () => {
   it('o aviso diz que é gasto manual e que não mexe na fatura do cartão', () => {
     expect(AVISO_GASTO).toMatch(/gasto manual/)
     expect(AVISO_GASTO).toMatch(/fatura do cartão/)
+  })
+})
+
+// Conector do Claude, PR 4 (docs/passagem-mcp.md).
+describe('descreverPedido: pedido do Claude', () => {
+  it('mesmo texto, com o selo "via Claude"; o do Muse fica sem selo', () => {
+    expect(descreverPedido(criar({ origem: 'claude' }), null, AGORA)).toMatchObject({ rotulo: 'Criar compromisso', titulo: 'Dentista', selo: 'via Claude' })
+    expect(descreverPedido(criar(), null, AGORA).selo).toBeUndefined()
+  })
+  it('excluir só vale para compromisso que entrou pelo Claude', () => {
+    expect(descreverPedido(excluir({ origem: 'claude' }), alvo({ origem: 'claude' }), AGORA)).toMatchObject({ aviso: AVISO_EXCLUIR, podeConfirmar: true })
+    expect(descreverPedido(excluir({ origem: 'claude' }), alvo(), AGORA)).toMatchObject({ aviso: AVISO_SUMIU_CLAUDE, podeConfirmar: false })
+    expect(descreverPedido(excluir(), alvo({ origem: 'claude' }), AGORA)).toMatchObject({ aviso: AVISO_SUMIU, podeConfirmar: false })
   })
 })

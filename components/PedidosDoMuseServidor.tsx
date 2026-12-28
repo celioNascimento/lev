@@ -31,7 +31,7 @@ export async function PedidosDoMuseServidor() {
   }
   return (
     <>
-      <CabecalhoModulo rotulo="Pedidos do Muse" voltar={{ href: '/', rotulo: 'Início' }} />
+      <CabecalhoModulo rotulo="Pedidos para confirmar" voltar={{ href: '/', rotulo: 'Início' }} />
       <main className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-6 px-5 pb-8">
         {lista.ok ? (
           <>

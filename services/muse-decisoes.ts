@@ -1,4 +1,4 @@
-import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPeloMuse, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
+import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPelaOrigem, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
 import { entradaDaConta, pedidoDeContaGuardado } from '@/lib/muse/conta-pedidos'
 import { compromissoDoPlano, custoDoPlano, pedidoDePlanoGuardado, quemVeDoPlano, type QuemVeOPlano } from '@/lib/muse/plano-pedidos'
@@ -54,13 +54,14 @@ export type RespostaDeDecisao = { ok: true } | { ok: false; erro: string }
 
 export const ERRO_DECISAO_SEM_PERMISSAO = 'Só adultos, com o código de segurança, podem decidir os pedidos do Muse.'
 export const ERRO_DECISAO_NAO_ACHEI = 'Não encontrei este pedido. Atualize a tela e tente de novo.'
-export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça ao Muse para propor de novo.'
+export const ERRO_DECISAO_VENCEU = 'Este pedido venceu. Peça para propor de novo.'
 export const ERRO_DECISAO_JA_DECIDIDO = 'Este pedido já foi decidido.'
 export const ERRO_DECISAO_OUTRA_CASA = 'Este pedido é de outra família. Recuse-o.'
 export const ERRO_DECISAO_FALHA = 'Não foi possível concluir agora. Tente de novo em instantes.'
 export const ERRO_DECISAO_QUEM_VE = 'Escolha quem vê o plano: só você ou os dois adultos.'
 export const ERRO_DECISAO_VEICULO_SUMIU = 'Este veículo já não existe ou foi arquivado. Recuse o pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
+export const ERRO_DECISAO_SUMIU_CLAUDE = 'Este compromisso já não existe ou não foi criado pelo Claude. Recuse o pedido.'
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
 export async function limparPedidosAntigos(repo: DecisoesRepo, userId: string, agora: Date): Promise<void> {
@@ -224,6 +225,8 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
   const p = await carregar(repo, q, id)
   if (falhou(p)) return p
 
+  // Quem pediu (Muse ou Claude): marca o compromisso criado e decide o que pode ser excluído.
+  const origem = p.origem ?? 'muse'
   const contexto = await agenda.contexto()
   if (!contexto) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
   if (contexto.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
@@ -237,7 +240,7 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
   } else if (p.acao === 'criar') {
     const v = validarPedidoDeCriar({ titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local }, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
-    executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), 'muse', avisar, avisos)
+    executar = () => criarCompromisso(agenda, q.userId, compromissoDoPedido(v.valor), origem, avisar, avisos)
   } else if (p.acao === 'plano') {
     const v = pedidoDePlanoGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }
@@ -246,7 +249,7 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     const custo = custoDoPlano(v.valor)
     // Cria o compromisso e, em seguida, o custo previsto. Se o custo falhar, o compromisso recém-criado é apagado (nada fica pela metade).
     executar = async () => {
-      const criado = await criarCompromisso(agenda, q.userId, compromissoDoPlano(v.valor, quemVe), 'muse', avisar, avisos)
+      const criado = await criarCompromisso(agenda, q.userId, compromissoDoPlano(v.valor, quemVe), origem, avisar, avisos)
       if (!criado.ok) return criado
       const compromissoId = criado.id
       if (!compromissoId) return { ok: false, erro: ERRO_DECISAO_FALHA }
@@ -277,10 +280,11 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     if (casaDasContas !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
     executar = () => criarContaAPagar(contas, entradaDaConta(v.valor), hoje)
   } else {
+    const sumiu = origem === 'claude' ? ERRO_DECISAO_SUMIU_CLAUDE : ERRO_DECISAO_SUMIU
     const compromissoId = p.compromissoId
-    if (!compromissoId) return { ok: false, erro: ERRO_DECISAO_SUMIU }
+    if (!compromissoId) return { ok: false, erro: sumiu }
     const alvo = await repo.compromisso(p.casaId, compromissoId)
-    if (!alvo || !podeExcluirPeloMuse(alvo)) return { ok: false, erro: ERRO_DECISAO_SUMIU }
+    if (!alvo || !podeExcluirPelaOrigem(alvo, origem)) return { ok: false, erro: sumiu }
     executar = () => apagarCompromisso(agenda, compromissoId, avisos)
   }
 
@@ -291,7 +295,7 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
     await repo.desfazer(p.id, q.userId).catch(() => {})
     return r
   } catch (e) {
-    console.error('Falha ao confirmar o pedido do Muse:', e instanceof Error ? e.message : 'erro desconhecido')
+    console.error('Falha ao confirmar o pedido:', e instanceof Error ? e.message : 'erro desconhecido')
     await repo.desfazer(p.id, q.userId).catch(() => {})
     return { ok: false, erro: ERRO_DECISAO_FALHA }
   }

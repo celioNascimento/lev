@@ -37,7 +37,8 @@ export type Compromisso = {
   paraTodos: boolean
   criadoPor: string | null
   // De onde veio: nulo = criado no app; 'muse' = proposto pelo Muse e confirmado por um adulto (selo "via Muse").
-  origem?: 'muse' | null
+  // 'claude' = proposto pelo Claude conectado e confirmado por um adulto (selo "via Claude", docs/passagem-mcp.md, PR 4).
+  origem?: 'muse' | 'claude' | null
   // Para quem é: o id de UM adulto da casa. Ausente ou nulo = como sempre foi (docs/passagem-muse-avisos-adultos.md; regras em ./para-quem).
   paraQuem?: string | null
   // Filhos a quem o compromisso se refere (ids de login). Ausente ou vazio = como sempre foi (docs/passagem-compromissos-dos-filhos.md; regras em ./filhos-compromisso).

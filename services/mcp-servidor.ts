@@ -17,7 +17,7 @@ import {
 import type { ContextoDoMcp } from './mcp-acesso'
 import { ErroDeUso } from './mcp-leituras'
 
-// Conector do Claude, PR 3: responde uma mensagem MCP de quem já passou pelo login (ver mcp-acesso.ts).
+// Conector do Claude, PRs 3 e 4: responde uma mensagem MCP de quem já passou pelo login (ver mcp-acesso.ts).
 // Só lista e executa as ferramentas que a conexão pode usar E que já estão prontas.
 
 export type DependenciasDoServidor = {
@@ -27,7 +27,7 @@ export type DependenciasDoServidor = {
 }
 
 export const TEXTO_SO_LEITURA = 'Esta conexão com o Levia é só de leitura. Para mudar, desligue em Configurações > Aplicativos conectados e conecte de novo escolhendo leitura e escrita.'
-export const TEXTO_FALHA_DA_FERRAMENTA = 'O Levia não conseguiu ler isso agora. Tente de novo em instantes.'
+export const TEXTO_FALHA_DA_FERRAMENTA = 'O Levia não conseguiu responder isso agora. Tente de novo em instantes.'
 
 // Devolve a resposta JSON-RPC, ou nulo quando a mensagem é uma notificação (o HTTP responde 202 sem corpo).
 export async function responderMcp(texto: string, ctx: ContextoDoMcp, dep: DependenciasDoServidor): Promise<Resposta | null> {
