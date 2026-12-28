@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { diaLocal } from '@/lib/financas/classificar'
 import type { Recusa } from '@/lib/financas/contas-a-pagar-extrato'
-import type { ContaAPagar, PagamentoConta, Recorrencia } from '@/lib/financas/contas-a-pagar'
+import { comValoresDoMes, type ContaAPagar, type PagamentoConta, type Recorrencia, type ValorDoMes } from '@/lib/financas/contas-a-pagar'
 import type { Espaco } from '@/lib/espaco/espaco'
 import type { ContasAPagarRepo } from './contas-a-pagar'
 import { criarPersonalizacaoRepo } from './personalizacao-repo'
@@ -57,7 +57,23 @@ export const paraPagamento = (l: LinhaPagamento): PagamentoConta => ({
   transacaoId: l.transacao_id === null ? null : String(l.transacao_id),
 })
 
+// Valores ajustados mês a mês ("Valor deste mês"). Sem a tabela (migration não aplicada), nenhum mês tem ajuste e vale o estimado.
+export async function listarValoresDoMes(db: SupabaseClient): Promise<ValorDoMes[]> {
+  const { data, error } = await db.from('contas_a_pagar_valores').select('conta_id, competencia, valor').limit(5000)
+  if (error) {
+    if (error.code && TABELA_AUSENTE.has(error.code)) return []
+    falha('ler os valores do mês das contas', error)
+  }
+  return (data ?? []).map((l) => ({ contaId: String(l.conta_id), competencia: String(l.competencia), valor: Number(l.valor) }))
+}
+
+// As contas já vêm com os valores ajustados de cada mês, para toda tela (e o Muse e o Claude) somar o mesmo valor.
 export async function listarContasAPagar(db: SupabaseClient): Promise<ContaAPagar[]> {
+  const [contas, valores] = await Promise.all([lerContasAPagar(db), listarValoresDoMes(db)])
+  return comValoresDoMes(contas, valores)
+}
+
+async function lerContasAPagar(db: SupabaseClient): Promise<ContaAPagar[]> {
   let { data, error } = await db.from('contas_a_pagar').select(COLUNAS).limit(1000)
   if (error?.code === COLUNA_AUSENTE) ({ data, error } = await db.from('contas_a_pagar').select(COLUNAS_ANTIGAS).limit(1000) as unknown as { data: typeof data; error: typeof error })
   if (error) {
@@ -144,6 +160,24 @@ export function criarContasAPagarRepo(usuarioDb: SupabaseClient, servicoDb: Supa
     async apagarPagamento(contaId, competencia) {
       const { error } = await servicoDb.from('pagamentos_conta').delete().eq('conta_id', contaId).eq('competencia', competencia)
       if (error) falha('apagar o pagamento', error)
+    },
+    async valorDoMes(contaId, competencia) {
+      const { data, error } = await usuarioDb.from('contas_a_pagar_valores').select('valor').eq('conta_id', contaId).eq('competencia', competencia).maybeSingle()
+      if (error) {
+        if (error.code && TABELA_AUSENTE.has(error.code)) return null
+        falha('ler o valor do mês', error)
+      }
+      return data ? Number(data.valor) : null
+    },
+    async salvarValorDoMes(casaId, contaId, competencia, valor) {
+      const { error } = await servicoDb
+        .from('contas_a_pagar_valores')
+        .upsert({ casa_id: casaId, conta_id: contaId, competencia, valor, atualizado_em: new Date().toISOString() }, { onConflict: 'conta_id,competencia' })
+      if (error) falha('gravar o valor do mês', error)
+    },
+    async apagarValorDoMes(contaId, competencia) {
+      const { error } = await servicoDb.from('contas_a_pagar_valores').delete().eq('conta_id', contaId).eq('competencia', competencia)
+      if (error) falha('voltar ao valor estimado', error)
     },
     async saidaDoExtrato(transacaoId) {
       const { data, error } = await usuarioDb.from('transacoes_bancarias').select('valor, tipo, data, manual, contas_bancarias(tipo)').eq('id', transacaoId).maybeSingle()

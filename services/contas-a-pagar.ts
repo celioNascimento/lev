@@ -1,5 +1,5 @@
 import {
-  ocorreEm, validarDiaDoPagamento, validarMesDeEncerramento, validarNovaConta,
+  ocorreEm, validarDiaDoPagamento, validarMesDeEncerramento, validarNovaConta, validarValorDoMes,
   type ContaAPagar, type NovaConta, type PagamentoConta,
 } from '@/lib/financas/contas-a-pagar'
 import { modoDaConta, type TipoDoLancamento } from '@/lib/financas/contas-a-pagar-da-saida'
@@ -44,6 +44,12 @@ export interface ContasAPagarRepo {
   origemJaUsada(transacaoId: string): Promise<boolean>
   // Guarda que a pessoa disse "não é essa" para a sugestão (não pergunta de novo).
   recusar(casaId: string, contaId: string, competencia: string, transacaoId: string): Promise<void>
+  // Valor ajustado de um mês ("Valor deste mês"); nulo se o mês vale o estimado.
+  valorDoMes(contaId: string, competencia: string): Promise<number | null>
+  // Grava (ou troca) o valor ajustado do mês.
+  salvarValorDoMes(casaId: string, contaId: string, competencia: string, valor: number): Promise<void>
+  // Apaga o ajuste: o mês volta a valer o estimado da conta.
+  apagarValorDoMes(contaId: string, competencia: string): Promise<void>
 }
 
 const NAO_AUTORIZADO: RespostaAcao = { ok: false, erro: 'Não foi possível confirmar o seu acesso. Entre de novo.' }
@@ -141,6 +147,33 @@ export function editarContaAPagar(repo: ContasAPagarRepo, e: { id: unknown; nome
   })
 }
 
+// "Valor deste mês": muda só o valor esperado de um mês (ex.: a fatura da luz chegou), sem mexer no estimado da conta.
+// Valor igual ao estimado apaga o ajuste. `voltarAoEstimado` faz o mesmo direto.
+export function definirValorDoMes(repo: ContasAPagarRepo, e: { contaId: unknown; competencia: unknown; valor: unknown }, hoje: string): Promise<RespostaAcao> {
+  return tentar(async () => {
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    const { casaId, conta } = achada
+    const paga = mesValido(e.competencia) ? (await repo.pagamento(conta.id, e.competencia)) !== null : false
+    const v = validarValorDoMes(conta, e.competencia, e.valor, { paga, hoje })
+    if (!v.ok) return v
+    const competencia = e.competencia as string
+    if (v.valor.acao === 'apagar') await repo.apagarValorDoMes(conta.id, competencia)
+    else await repo.salvarValorDoMes(casaId, conta.id, competencia, v.valor.valor)
+    return { ok: true }
+  })
+}
+
+export function voltarAoEstimado(repo: ContasAPagarRepo, e: { contaId: unknown; competencia: unknown }): Promise<RespostaAcao> {
+  return tentar(async () => {
+    if (!mesValido(e.competencia)) return { ok: false, erro: 'Mês inválido.' }
+    const achada = await contaDaCasa(repo, e.contaId)
+    if (ehResposta(achada)) return achada
+    await repo.apagarValorDoMes(achada.conta.id, e.competencia)
+    return { ok: true }
+  })
+}
+
 // Encerra a partir de um mês: os meses anteriores continuam no histórico e dali em diante a conta não nasce mais.
 export function encerrarContaAPagar(repo: ContasAPagarRepo, e: { id: unknown; mes: unknown }): Promise<RespostaAcao> {
   return tentar(async () => {
@@ -175,8 +208,9 @@ export function marcarContaPaga(repo: ContasAPagarRepo, manual: ManualRepo, e: E
     if (ehResposta(achada)) return achada
     const { casaId, conta } = achada
     if (!ocorreEm(conta, e.competencia)) return { ok: false, erro: 'Essa conta não vence nesse mês.' }
-    // Valor em branco vale o estimado.
-    const real = e.valorReal === undefined || e.valorReal === null || e.valorReal === '' ? ({ ok: true, valor: conta.valorEstimado } as const) : validarValor(e.valorReal)
+    // Valor em branco vale o valor do mês (o ajustado, se houver; senão o estimado).
+    const emBranco = e.valorReal === undefined || e.valorReal === null || e.valorReal === ''
+    const real = emBranco ? ({ ok: true, valor: (await repo.valorDoMes(conta.id, e.competencia)) ?? conta.valorEstimado } as const) : validarValor(e.valorReal)
     if (!real.ok) return real
     if (await repo.pagamento(conta.id, e.competencia)) return { ok: false, erro: 'Esta conta já está marcada como paga neste mês.' }
 

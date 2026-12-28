@@ -62,6 +62,8 @@ export const criarContaAPagarAcao = criando(servidor.criarContaAPagarAcao)
 // Em "Tudo" pergunta "Em qual espaço?" (a conta nasce no espaço escolhido; o servidor confere se o lançamento é dele).
 export const criarContaDaSaidaAcao = criando(servidor.criarContaDaSaidaAcao)
 export const editarContaAPagarAcao = editando(servidor.editarContaAPagarAcao)
+export const definirValorDoMesAcao = editando(servidor.definirValorDoMesAcao)
+export const voltarAoEstimadoAcao = editando(servidor.voltarAoEstimadoAcao)
 export const encerrarContaAPagarAcao = editando(servidor.encerrarContaAPagarAcao)
 export const excluirContaAPagarAcao = editando(servidor.excluirContaAPagarAcao)
 export const marcarContaPagaAcao = editando(servidor.marcarContaPagaAcao)

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { confirmarPagamentoExtratoAcao, criarContaAPagarAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao, recusarSugestaoAcao, resolverDuplicidadeAcao, vincularAoExtratoAcao } from '@/app/contas/acoes'
+import { confirmarPagamentoExtratoAcao, criarContaAPagarAcao, definirValorDoMesAcao, desmarcarContaPagaAcao, editarContaAPagarAcao, encerrarContaAPagarAcao, excluirContaAPagarAcao, marcarContaPagaAcao, recusarSugestaoAcao, resolverDuplicidadeAcao, vincularAoExtratoAcao, voltarAoEstimadoAcao } from '@/app/contas/acoes'
 import { useEnvioSaude } from '@/hooks/useEnvioSaude'
 import type { Recorrencia } from '@/lib/financas/contas-a-pagar'
 import type { Correspondencia } from '@/lib/financas/contas-a-pagar-extrato'
@@ -19,6 +19,8 @@ export type AcoesContasAPagar = {
   recusar: typeof recusarSugestaoAcao
   duplicidade: typeof resolverDuplicidadeAcao
   vincular: typeof vincularAoExtratoAcao
+  valorDoMes: typeof definirValorDoMesAcao
+  voltarAoEstimado: typeof voltarAoEstimadoAcao
 }
 
 export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
@@ -32,6 +34,8 @@ export const ACOES_CONTAS_A_PAGAR: AcoesContasAPagar = {
   recusar: recusarSugestaoAcao,
   duplicidade: resolverDuplicidadeAcao,
   vincular: vincularAoExtratoAcao,
+  valorDoMes: definirValorDoMesAcao,
+  voltarAoEstimado: voltarAoEstimadoAcao,
 }
 
 // Marcar uma conta como paga: pelo banco (só marca) ou em dinheiro (também lança o gasto).
@@ -61,6 +65,22 @@ export function useGerirConta(acoes: AcoesContasAPagar, aoConcluir: () => void) 
     desmarcar: async (contaId: string, competencia: string) => { if (await desmarcar.enviar({ contaId, competencia })) aoConcluir() },
     encerrar: async (id: string, mes: string) => { if (await encerrar.enviar({ id, mes })) aoConcluir() },
     excluir: async (id: string) => { if (await excluir.enviar(id)) aoConcluir() },
+  }
+}
+
+// "Valor deste mês": o valor esperado só daquele mês (ex.: a fatura chegou), ou voltar ao estimado da conta.
+// `inicial` é o valor que o mês vale hoje (o ajustado ou o estimado).
+export function useValorDoMes(acoes: AcoesContasAPagar, conta: { contaId: string; competencia: string }, inicial: number, aoConcluir: () => void) {
+  const [valor, setValor] = useState(String(inicial).replace('.', ','))
+  const salvar = useEnvioSaude<string>((v) => acoes.valorDoMes({ contaId: conta.contaId, competencia: conta.competencia, valor: v }) as Promise<Resposta>)
+  const voltar = useEnvioSaude<null>(() => acoes.voltarAoEstimado({ contaId: conta.contaId, competencia: conta.competencia }) as Promise<Resposta>)
+  return {
+    valor,
+    setValor,
+    enviando: salvar.enviando || voltar.enviando,
+    erro: salvar.erro ?? voltar.erro,
+    salvar: async () => { if (await salvar.enviar(valor)) aoConcluir() },
+    voltarAoEstimado: async () => { if (await voltar.enviar(null)) aoConcluir() },
   }
 }
 

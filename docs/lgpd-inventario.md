@@ -55,7 +55,7 @@ Retenção "enquanto a conta existir" = vale até a pessoa (ou a casa) ser exclu
 | `ajustes_caixa`, `compras_fatura`, `divisoes_transacao`, `notas_transacao`, `transferencias_internas`, `regras_categoria`, `categorias_usuario`, `categorias_renda_usuario`, `apelidos_banco`, `tags`, `tag_transacao`, `sugestoes_recusadas`, `lancamentos_consolidados`, `pares_recusados` | Escolhas e **textos livres** da pessoa (observações, nomes de categorias, tags) | Adulto | M | Personalizar a leitura do dinheiro | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
 | `faturas_mes`, `faturas_pagas`, `config_cartao`, `config_cartao_conta`, `importacoes` | Totais e datas de fatura, arquivos importados (só os dados lidos, o arquivo não é guardado) | Adulto | M | Conferir faturas | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
 | `renda_casa`, `orcamentos_*` | Renda e tetos por categoria | Adulto | M | Saúde financeira | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
-| `contas_a_pagar`, `pagamentos_conta` | Contas, vencimentos, valores | Adulto | M | Avisar o que vence | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
+| `contas_a_pagar`, `pagamentos_conta`, `contas_a_pagar_valores` | Contas, vencimentos, valores | Adulto | M | Avisar o que vence | Execução do contrato | Adultos da casa | Enquanto a casa existir | Supabase |
 | `ocultacoes_transacao` | Quem escondeu um lançamento de quem (presente oculto) | Adulto | M | Surpresas de presente | Execução do contrato | Quem escondeu | Até a data configurada | Supabase |
 
 ### 3.3 Projetos, veículos, cofre

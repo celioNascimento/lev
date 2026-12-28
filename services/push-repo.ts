@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ContaComCasa } from '@/lib/financas/contas-a-pagar-push'
-import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
-import { COLUNAS, paraConta, paraPagamento, TABELA_AUSENTE } from './contas-a-pagar-repo'
+import { comValoresDoMes, type PagamentoConta } from '@/lib/financas/contas-a-pagar'
+import { COLUNAS, listarValoresDoMes, paraConta, paraPagamento, TABELA_AUSENTE } from './contas-a-pagar-repo'
 import type { Assinatura, AssinaturasRepo, AvisosRepo } from './push'
 
 // Tudo aqui usa o cliente de SERVIÇO (ignora RLS), porque o cron não tem pessoa logada e as assinaturas
@@ -14,12 +14,13 @@ function falha(acao: string, erro: { message: string }): never {
 export function criarAvisosRepo(db: SupabaseClient): AvisosRepo {
   return {
     async contas(): Promise<ContaComCasa[]> {
-      const { data, error } = await db.from('contas_a_pagar').select(COLUNAS).limit(5000)
+      const [{ data, error }, valores] = await Promise.all([db.from('contas_a_pagar').select(COLUNAS).limit(5000), listarValoresDoMes(db)])
       if (error) {
         if (error.code && TABELA_AUSENTE.has(error.code)) return []
         falha('ler as contas a pagar', error)
       }
-      return (data ?? []).map(paraConta)
+      // O aviso mostra o valor do mês, se a pessoa ajustou aquele mês.
+      return comValoresDoMes((data ?? []).map(paraConta), valores)
     },
 
     async pagamentos(): Promise<PagamentoConta[]> {

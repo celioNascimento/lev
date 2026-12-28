@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  atrasadasAntes, avisosDeContas, linhaDeFatura, ordenarPorVencimento, rotuloDaSituacao, ocorrenciasDoMes, ocorreEm, resumirContas, situacaoDa, validarMesDeEncerramento, validarNovaConta, vencimentoNoMes,
+  atrasadasAntes, avisosDeContas, comValoresDoMes, linhaDeFatura, validarValorDoMes, valorNoMes, ordenarPorVencimento, rotuloDaSituacao, ocorrenciasDoMes, ocorreEm, resumirContas, situacaoDa, validarMesDeEncerramento, validarNovaConta, vencimentoNoMes,
   type ContaAPagar, type PagamentoConta,
 } from './contas-a-pagar'
 
@@ -141,5 +141,60 @@ describe('avisosDeContas', () => {
     const r = avisosDeContas([luz], [pag('a', '2026-12')], '2026-12-04')
     expect(r.atrasadas).toBe(2) // outubro e novembro sem pagamento
     expect(r.pendentes).toBe(2)
+  })
+})
+
+describe('valor deste mês', () => {
+  const luzAjustada: ContaAPagar = { ...luz, valoresDoMes: { '2027-01': 236.55 } }
+
+  it('o mês ajustado vale o valor próprio; os outros, o estimado', () => {
+    expect(valorNoMes(luzAjustada, '2027-01')).toBe(236.55)
+    expect(valorNoMes(luzAjustada, '2027-02')).toBe(100)
+    expect(valorNoMes(luz, '2027-01')).toBe(100)
+  })
+
+  it('junta os valores às contas certas e ignora os de contas que não estão na lista', () => {
+    const [a, b] = comValoresDoMes([luz, ipva], [
+      { contaId: 'a', competencia: '2027-01', valor: 90 },
+      { contaId: 'a', competencia: '2027-02', valor: 95 },
+      { contaId: 'outra', competencia: '2027-01', valor: 1 },
+    ])
+    expect(a.valoresDoMes).toEqual({ '2027-01': 90, '2027-02': 95 })
+    expect(b.valoresDoMes).toBeUndefined()
+    expect(comValoresDoMes([luz], [])[0]).toBe(luz)
+  })
+
+  it('a ocorrência do mês traz o valor do mês, o estimado da conta e a marca de ajuste; as somas usam o valor do mês', () => {
+    const [jan] = ocorrenciasDoMes([luzAjustada], [], '2027-01', '2026-12-28')
+    expect(jan).toMatchObject({ valorEstimado: 236.55, valorDaConta: 100, ajustadoNoMes: true })
+    const [fev] = ocorrenciasDoMes([luzAjustada], [], '2027-02', '2026-12-28')
+    expect(fev).toMatchObject({ valorEstimado: 100, valorDaConta: 100, ajustadoNoMes: false })
+    expect(resumirContas([jan, fev]).falta).toBe(336.55)
+  })
+
+  it('conta paga soma o valor real, mesmo com o mês ajustado', () => {
+    const [jan] = ocorrenciasDoMes([luzAjustada], [pag('a', '2027-01', 240)], '2027-01', '2027-01-10')
+    expect(resumirContas([jan]).pago).toBe(240)
+  })
+
+  const hoje = '2026-12-28'
+  it('aceita um mês em que a conta vence, ainda não pago', () => {
+    expect(validarValorDoMes(luz, '2027-01', '236,55', { paga: false, hoje })).toEqual({ ok: true, valor: { acao: 'gravar', valor: 236.55 } })
+    expect(validarValorDoMes(ipva, '2026-12', 1400, { paga: false, hoje })).toEqual({ ok: true, valor: { acao: 'gravar', valor: 1400 } })
+  })
+
+  it('valor igual ao estimado volta ao estimado (apaga o ajuste)', () => {
+    expect(validarValorDoMes(luz, '2027-01', '100', { paga: false, hoje })).toEqual({ ok: true, valor: { acao: 'apagar' } })
+  })
+
+  it('recusa avulsa, mês sem a conta, longe demais, mês pago e valor ruim', () => {
+    expect(validarValorDoMes(conserto, '2026-12', 10, { paga: false, hoje }).ok).toBe(false)
+    expect(validarValorDoMes(ipva, '2027-01', 10, { paga: false, hoje }).ok).toBe(false)
+    expect(validarValorDoMes(luz, '2026-09', 10, { paga: false, hoje }).ok).toBe(false)
+    expect(validarValorDoMes(luz, '2028-01', 10, { paga: false, hoje }).ok).toBe(false)
+    expect(validarValorDoMes(luz, '2027-12', 10, { paga: false, hoje }).ok).toBe(true)
+    expect(validarValorDoMes(luz, '2027-01', 10, { paga: true, hoje })).toEqual({ ok: false, erro: 'Esta conta já está paga neste mês. O valor que vale é o do pagamento.' })
+    expect(validarValorDoMes(luz, '2027-01', '0', { paga: false, hoje }).ok).toBe(false)
+    expect(validarValorDoMes(luz, '2027-13', 10, { paga: false, hoje }).ok).toBe(false)
   })
 })

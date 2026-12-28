@@ -7,6 +7,7 @@ vi.mock('@/app/contas/acoes', () => ({
   criarContaAPagarAcao: vi.fn(), editarContaAPagarAcao: vi.fn(), encerrarContaAPagarAcao: vi.fn(),
   excluirContaAPagarAcao: vi.fn(), marcarContaPagaAcao: vi.fn(), desmarcarContaPagaAcao: vi.fn(),
   confirmarPagamentoExtratoAcao: vi.fn(), recusarSugestaoAcao: vi.fn(), resolverDuplicidadeAcao: vi.fn(), vincularAoExtratoAcao: vi.fn(),
+  definirValorDoMesAcao: vi.fn(), voltarAoEstimadoAcao: vi.fn(),
 }))
 vi.mock('@/components/MenuLev', () => ({ MenuLev: () => null }))
 vi.mock('@/components/MenuAcoes', () => ({ MenuAcoes: () => null }))
@@ -18,17 +19,17 @@ import { PainelContasAPagar } from './PainelContasAPagar'
 
 const HOJE = '2026-12-04'
 const base = { tipo: 'conta' as const, grupo: 'Moradia', sub: null, recorrencia: 'mensal' as const, competencia: '2026-12' }
-const luz: OcorrenciaConta = { ...base, contaId: 'a', nome: 'Luz', vencimento: '2026-12-10', valorEstimado: 120, pagamento: null, situacao: 'a_vencer' }
-const agua: OcorrenciaConta = { ...base, contaId: 'b', nome: 'Água', vencimento: '2026-12-02', valorEstimado: 80, pagamento: null, situacao: 'atrasada' }
+const luz: OcorrenciaConta = { ...base, contaId: 'a', nome: 'Luz', vencimento: '2026-12-10', valorEstimado: 120, valorDaConta: 120, ajustadoNoMes: false, pagamento: null, situacao: 'a_vencer' }
+const agua: OcorrenciaConta = { ...base, contaId: 'b', nome: 'Água', vencimento: '2026-12-02', valorEstimado: 80, valorDaConta: 80, ajustadoNoMes: false, pagamento: null, situacao: 'atrasada' }
 const internet: OcorrenciaConta = {
-  ...base, contaId: 'c', nome: 'Internet', vencimento: '2026-12-01', valorEstimado: 100, situacao: 'paga',
+  ...base, contaId: 'c', nome: 'Internet', vencimento: '2026-12-01', valorEstimado: 100, valorDaConta: 100, ajustadoNoMes: false, situacao: 'paga',
   pagamento: { contaId: 'c', competencia: '2026-12', valorReal: 99.9, pagoEm: '2026-12-01', forma: 'banco', transacaoId: null },
 }
-const antiga: OcorrenciaConta = { ...base, contaId: 'd', nome: 'Gás', competencia: '2026-11', vencimento: '2026-11-20', valorEstimado: 60, pagamento: null, situacao: 'atrasada' }
+const antiga: OcorrenciaConta = { ...base, contaId: 'd', nome: 'Gás', competencia: '2026-11', vencimento: '2026-11-20', valorEstimado: 60, valorDaConta: 60, ajustadoNoMes: false, pagamento: null, situacao: 'atrasada' }
 const fatura = linhaDeFatura({ cartaoId: 'k1', nome: 'Fatura Nubank', competencia: '2026-12', vencimento: '2026-12-07', valor: 900, paga: false }, HOJE)
 
 const ok = async () => ({ ok: true as const })
-const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok), confirmarExtrato: vi.fn(ok), recusar: vi.fn(ok), duplicidade: vi.fn(ok), vincular: vi.fn(ok) }) as unknown as AcoesContasAPagar
+const acoesFalsas = (): AcoesContasAPagar => ({ criar: vi.fn(ok), editar: vi.fn(ok), encerrar: vi.fn(ok), excluir: vi.fn(ok), marcar: vi.fn(ok), desmarcar: vi.fn(ok), confirmarExtrato: vi.fn(ok), recusar: vi.fn(ok), duplicidade: vi.fn(ok), vincular: vi.fn(ok), valorDoMes: vi.fn(ok), voltarAoEstimado: vi.fn(ok) }) as unknown as AcoesContasAPagar
 
 function montar(acoes = acoesFalsas(), extras: Partial<Parameters<typeof PainelContasAPagar>[0]> = {}) {
   const doMes = [internet, agua, luz, fatura]
@@ -119,6 +120,32 @@ describe('PainelContasAPagar', () => {
     expect(acoes.excluir).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Sim, excluir a conta' }))
     await waitFor(() => expect(acoes.excluir).toHaveBeenCalledWith('a'))
+  })
+
+  it('valor deste mês: muda só o mês aberto; conta paga não oferece', async () => {
+    const acoes = montar()
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Luz' }))
+    expect(screen.getByText(/Os outros meses continuam com o estimado de R\$\s?120,00/)).toBeTruthy()
+    const campo = screen.getByLabelText(/Valor deste mês/)
+    await userEvent.clear(campo)
+    await userEvent.type(campo, '98,40')
+    await userEvent.click(screen.getByRole('button', { name: /Salvar o valor de/ }))
+    await waitFor(() => expect(acoes.valorDoMes).toHaveBeenCalledWith({ contaId: 'a', competencia: '2026-12', valor: '98,40' }))
+    expect(screen.queryByRole('button', { name: /Voltar ao estimado/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Internet' }))
+    expect(screen.queryByLabelText(/Valor deste mês/)).toBeNull()
+  })
+
+  it('mês com valor próprio: a linha avisa, o valor sai sem "~" e dá para voltar ao estimado', async () => {
+    const acoes = acoesFalsas()
+    const ajustada: OcorrenciaConta = { ...luz, valorEstimado: 98.4, valorDaConta: 120, ajustadoNoMes: true }
+    render(<PainelContasAPagar mes={{ atual: '2026-12', hoje: '2026-12', limite: '2027-12' }} doMes={[ajustada]} atrasadas={[]} resumo={resumirContas([ajustada])} grupos={['Moradia']} manuais={[]} hoje={HOJE} acoes={acoes} />)
+    expect(screen.getByText(/valor do mês/)).toBeTruthy()
+    expect(screen.queryByText(/~R\$\s?98,40/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Opções de Luz' }))
+    expect((screen.getByLabelText(/Valor estimado/) as HTMLInputElement).value).toBe('120')
+    await userEvent.click(screen.getByRole('button', { name: /Voltar ao estimado/ }))
+    await waitFor(() => expect(acoes.voltarAoEstimado).toHaveBeenCalledWith({ contaId: 'a', competencia: '2026-12' }))
   })
 
   it('nova conta mensal: envia os campos digitados', async () => {

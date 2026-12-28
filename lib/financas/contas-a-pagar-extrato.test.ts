@@ -4,7 +4,7 @@ import type { OcorrenciaConta } from './contas-a-pagar'
 import type { TransacaoBruta } from './tipos'
 
 const oc = (nome: string, id: string, vencimento: string, valorEstimado: number, pagamento: OcorrenciaConta['pagamento'] = null): OcorrenciaConta => ({
-  tipo: 'conta', contaId: id, nome, grupo: 'Moradia', sub: null, recorrencia: 'mensal', competencia: vencimento.slice(0, 7), vencimento, valorEstimado, pagamento, situacao: pagamento ? 'paga' : 'a_vencer',
+  tipo: 'conta', contaId: id, nome, grupo: 'Moradia', sub: null, recorrencia: 'mensal', competencia: vencimento.slice(0, 7), vencimento, valorEstimado, valorDaConta: valorEstimado, ajustadoNoMes: false, pagamento, situacao: pagamento ? 'paga' : 'a_vencer',
 })
 const saida = (id: string, dia: string, valor: number, descricao = 'ENEL', grupo?: string | null, sub?: string | null): SaidaDoExtrato => ({ id, dia, valor, descricao, grupo, sub })
 const conta = (id: string, grupo: string, sub: string | null, vencimento: string, valorEstimado: number): OcorrenciaConta => ({ ...oc('Luz', id, vencimento, valorEstimado), grupo, sub })

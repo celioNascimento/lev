@@ -43,9 +43,12 @@ function Linha({ l, hoje, abrir, aviso, acoes }: { l: LinhaPagar; hoje: string; 
     <>
       <span className="min-w-0 flex-1 text-left">
         <span className={`block truncate text-base ${l.pagamento ? 'text-zinc-600 line-through' : 'text-zinc-900'}`}>{l.nome}</span>
-        <span className={`block text-sm ${COR[l.situacao]}`}>{rotuloDaSituacao(l, hoje)}</span>
+        <span className={`block text-sm ${COR[l.situacao]}`}>
+          {rotuloDaSituacao(l, hoje)}
+          {l.tipo === 'conta' && l.ajustadoNoMes && !l.pagamento && <span className="text-zinc-600"> · valor do mês</span>}
+        </span>
       </span>
-      <span className="shrink-0 text-base tabular-nums text-zinc-900">{l.pagamento ? '' : '~'}{formatarReais(valor)}</span>
+      <span className="shrink-0 text-base tabular-nums text-zinc-900">{l.pagamento || (l.tipo === 'conta' && l.ajustadoNoMes) ? '' : '~'}{formatarReais(valor)}</span>
     </>
   )
   if (l.tipo === 'fatura') {

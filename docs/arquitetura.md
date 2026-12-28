@@ -115,6 +115,7 @@ Projeto Supabase: `lev-homologacao` (`wnljqnsixssvyeochnud`), o único ambiente 
 | `lancamentos_consolidados` | Lançamento do banco que já absorveu um lançamento à mão (PK = o do banco) | Só a função `consolidar_lancamento_manual` |
 | `pares_recusados` | Par à mão × banco que a pessoa disse "são dois" (PK manual + banco) | Ações do servidor |
 | `pagamentos_conta` | O que foi pago em cada mês (PK conta + competência; valor real, forma banco/dinheiro, gasto manual ligado) | Ações do servidor |
+| `contas_a_pagar_valores` | Valor esperado de um mês de uma conta, no lugar do estimado (PK conta + competência). Migration `20261228170000_contas_valor_do_mes` | Ações do servidor |
 | `assinaturas_push` | Celulares que ligaram o aviso das contas (endereço e chaves do Web Push; um por navegador). **Sem nenhuma permissão para o navegador**, só o servidor lê e grava | Ações do servidor e cron |
 | `avisos_preferencias` | Chaves de aviso por pessoa (`contas`, `compromissos`, `casa`, `resumo`, `mostrar_valores`, `cartao`; sem linha = tudo ligado). A pessoa **lê só a própria linha**; grava só o servidor | Ações do servidor |
 | `avisos_compromissos_enviados` | Chave de cada aviso de compromisso já enviado (pessoa + chave), para não repetir. **Sem nenhuma permissão para o navegador**; sem texto do aviso; apagada depois de 7 dias (as chaves `cartao:*` depois de 120) | Cron |

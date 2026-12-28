@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { confirmarPagamentoExtrato, vincularAoExtrato, criarContaAPagar, criarContaDaSaida, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
+import { confirmarPagamentoExtrato, definirValorDoMes, voltarAoEstimado, vincularAoExtrato, criarContaAPagar, criarContaDaSaida, desmarcarContaPaga, recusarSugestao, resolverDuplicidade, editarContaAPagar, encerrarContaAPagar, excluirContaAPagar, marcarContaPaga, type ContaDoBanco, type ContasAPagarRepo } from './contas-a-pagar'
 import type { ManualRepo } from './manual'
 import type { PagamentoConta } from '@/lib/financas/contas-a-pagar'
 
@@ -29,6 +29,9 @@ function repoFalso(sobre: Partial<ContasAPagarRepo> = {}): ContasAPagarRepo {
     origemJaUsada: vi.fn().mockResolvedValue(false),
     trocarPorExtrato: vi.fn().mockResolvedValue(undefined),
     recusar: vi.fn().mockResolvedValue(undefined),
+    valorDoMes: vi.fn().mockResolvedValue(null),
+    salvarValorDoMes: vi.fn().mockResolvedValue(undefined),
+    apagarValorDoMes: vi.fn().mockResolvedValue(undefined),
     ...sobre,
   }
 }
@@ -377,5 +380,52 @@ describe('criarContaDaSaida', () => {
     expect(await criarContaDaSaida(repo, pedido, HOJE)).toEqual({ ok: false, erro: 'Não foi possível salvar agora. Tente de novo em instantes.' })
     expect(repo.excluir).toHaveBeenCalledWith(NOVA)
     erro.mockRestore()
+  })
+})
+
+describe('valor deste mês', () => {
+  const HOJE = '2026-12-28'
+
+  it('grava o valor de um mês ainda não pago, na casa de quem está logado', async () => {
+    const repo = repoFalso()
+    expect(await definirValorDoMes(repo, { contaId: ID, competencia: '2027-01', valor: '236,55' }, HOJE)).toEqual({ ok: true })
+    expect(repo.salvarValorDoMes).toHaveBeenCalledWith('casa-1', ID, '2027-01', 236.55)
+    expect(repo.apagarValorDoMes).not.toHaveBeenCalled()
+  })
+
+  it('valor igual ao estimado apaga o ajuste em vez de gravar', async () => {
+    const repo = repoFalso()
+    expect(await definirValorDoMes(repo, { contaId: ID, competencia: '2027-01', valor: 120 }, HOJE)).toEqual({ ok: true })
+    expect(repo.apagarValorDoMes).toHaveBeenCalledWith(ID, '2027-01')
+    expect(repo.salvarValorDoMes).not.toHaveBeenCalled()
+  })
+
+  it('recusa mês já pago e conta de outra casa, sem gravar', async () => {
+    const paga: PagamentoConta = { contaId: ID, competencia: '2027-01', valorReal: 230, pagoEm: '2027-01-05', forma: 'banco', transacaoId: null }
+    const repoPaga = repoFalso({ pagamento: vi.fn().mockResolvedValue(paga) })
+    expect(await definirValorDoMes(repoPaga, { contaId: ID, competencia: '2027-01', valor: 236.55 }, HOJE)).toEqual({ ok: false, erro: 'Esta conta já está paga neste mês. O valor que vale é o do pagamento.' })
+    const repoOutra = repoFalso({ conta: vi.fn().mockResolvedValue({ ...luz, casaId: 'casa-2' }) })
+    expect(await definirValorDoMes(repoOutra, { contaId: ID, competencia: '2027-01', valor: 236.55 }, HOJE)).toEqual({ ok: false, erro: 'Conta não encontrada.' })
+    expect(repoPaga.salvarValorDoMes).not.toHaveBeenCalled()
+    expect(repoOutra.salvarValorDoMes).not.toHaveBeenCalled()
+  })
+
+  it('falha do banco vira mensagem amigável', async () => {
+    const repo = repoFalso({ salvarValorDoMes: vi.fn().mockRejectedValue(new Error('boom')) })
+    const r = await definirValorDoMes(repo, { contaId: ID, competencia: '2027-01', valor: 236.55 }, HOJE)
+    expect(r.ok).toBe(false)
+  })
+
+  it('voltar ao estimado apaga o ajuste do mês', async () => {
+    const repo = repoFalso()
+    expect(await voltarAoEstimado(repo, { contaId: ID, competencia: '2027-01' })).toEqual({ ok: true })
+    expect(repo.apagarValorDoMes).toHaveBeenCalledWith(ID, '2027-01')
+    expect(await voltarAoEstimado(repo, { contaId: ID, competencia: 'jan' })).toEqual({ ok: false, erro: 'Mês inválido.' })
+  })
+
+  it('pagar com o valor em branco usa o valor do mês, se houver', async () => {
+    const repo = repoFalso({ valorDoMes: vi.fn().mockResolvedValue(236.55) })
+    expect(await marcarContaPaga(repo, manualFalso(), { contaId: ID, competencia: '2026-12', forma: 'banco', valorReal: '' }, '2026-12-20')).toEqual({ ok: true })
+    expect(repo.salvarPagamento).toHaveBeenCalledWith('casa-1', expect.objectContaining({ valorReal: 236.55 }))
   })
 })
