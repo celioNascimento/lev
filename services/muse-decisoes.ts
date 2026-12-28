@@ -1,6 +1,8 @@
 import { RETENCAO_PEDIDO_DIAS, compromissoDoPedido, podeDecidirPedido, podeExcluirPelaOrigem, situacaoDoPedido, validarPedidoDeCriar, type DecisaoDoPedido } from '@/lib/muse/agenda-pedidos'
 import { podeGerirChaves } from '@/lib/muse/chave'
 import { entradaDaConta, pedidoDeContaGuardado } from '@/lib/muse/conta-pedidos'
+import { pedidoDeValorGuardado } from '@/lib/muse/conta-valor-pedidos'
+import { rotuloDoValor } from '@/lib/muse/pedidos-dono'
 import { compromissoDoPlano, custoDoPlano, pedidoDePlanoGuardado, quemVeDoPlano, type QuemVeOPlano } from '@/lib/muse/plano-pedidos'
 import { DIAS_DE_FOLGA_DA_DUPLICIDADE, contarGastosParecidos, entradaDoGasto, pedidoDeGastoGuardado, type GastoExistente } from '@/lib/muse/gasto-pedidos'
 import { descreverPedido, type CompromissoVisto, type PedidoDoDono, type PedidoNaTela } from '@/lib/muse/pedidos-dono'
@@ -8,7 +10,7 @@ import { somarDias } from '@/lib/quadro/agenda'
 import { diaLocal } from '@/lib/financas/classificar'
 import { pedidoDeAbastecimentoGuardado, pedidoDeKmGuardado, pedidoDeServicoGuardado, pedidoDeVencimentoGuardado, resolverItensDoServico, resolverVencimentoDoPedido, tipoDoGastoDoPedido, type VencimentoDoVeiculo } from '@/lib/muse/veiculo-pedidos'
 import { ehUuid } from '@/lib/widget/aparelhos'
-import { criarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
+import { criarContaAPagar, definirValorDoMes, editarContaAPagar, type ContasAPagarRepo } from './contas-a-pagar'
 import { criarLancamento, type ManualRepo } from './manual'
 import { salvarCusto, type CustosRepo } from './quadro-custos'
 import type { AvisosDoQuadro } from './muse-avisos'
@@ -62,6 +64,9 @@ export const ERRO_DECISAO_QUEM_VE = 'Escolha quem vê o plano: só você ou os d
 export const ERRO_DECISAO_VEICULO_SUMIU = 'Este veículo já não existe ou foi arquivado. Recuse o pedido.'
 export const ERRO_DECISAO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Recuse o pedido.'
 export const ERRO_DECISAO_SUMIU_CLAUDE = 'Este compromisso já não existe ou não foi criado pelo Claude. Recuse o pedido.'
+export const ERRO_DECISAO_CONTA_SUMIU = 'Esta conta já não existe. Recuse o pedido.'
+export const ERRO_DECISAO_MES_PAGO = 'Esta conta já foi paga neste mês. Recuse o pedido.'
+export const erroDoValorQueMudou = (atual: number): string => `O valor desta conta mudou depois do pedido (agora ${rotuloDoValor(atual)}). Recuse e peça de novo.`
 
 // Retenção: pedido decidido ou vencido some depois de RETENCAO_PEDIDO_DIAS. Nunca derruba quem chama.
 export async function limparPedidosAntigos(repo: DecisoesRepo, userId: string, agora: Date): Promise<void> {
@@ -214,6 +219,30 @@ async function prepararPedidoDeVeiculo(
   }
 }
 
+// Novo valor de uma conta que já existe (só o Claude; docs/passagem-contas-valor-do-mes.md, PR 2). Confere tudo antes de gravar e devolve o que executar.
+// A conta é lida com a sessão do dono (RLS), na casa do pedido. Se o valor que vale hoje não for mais o do pedido (alguém mudou a conta depois),
+// ou se o mês já foi pago, o pedido não aplica: o dono recusa e o Claude pede de novo, com o valor certo.
+// "mes" grava pelo mesmo serviço de "Valor deste mês"; "conta" muda só o valor estimado pelo mesmo serviço de "Editar conta" (nome e categoria ficam).
+async function prepararPedidoDeValor(contas: ContasAPagarRepo, p: PedidoDoDono, hoje: string): Promise<{ ok: true; executar: () => Promise<RespostaDeDecisao> } | { ok: false; erro: string }> {
+  const v = pedidoDeValorGuardado({ contaId: p.contaId ?? null, competencia: p.competencia ?? null, alcance: p.alcance ?? null, valor: p.valor, valorAnterior: p.valorAnterior ?? null, titulo: p.titulo })
+  if (!v.ok) return recusar(v.erro)
+  const pedido = v.valor
+  const casaDasContas = await contas.obterCasaId()
+  if (!casaDasContas) return { ok: false, erro: ERRO_DECISAO_SEM_PERMISSAO }
+  if (casaDasContas !== p.casaId) return { ok: false, erro: ERRO_DECISAO_OUTRA_CASA }
+  const conta = await contas.conta(pedido.contaId)
+  if (!conta || conta.casaId !== p.casaId) return { ok: false, erro: ERRO_DECISAO_CONTA_SUMIU }
+  if (pedido.alcance === 'conta') {
+    if (conta.valorEstimado !== pedido.valorAnterior) return { ok: false, erro: erroDoValorQueMudou(conta.valorEstimado) }
+    return { ok: true, executar: () => editarContaAPagar(contas, { id: conta.id, nome: conta.nome, grupo: conta.grupo, sub: conta.sub, valorEstimado: pedido.valor }) }
+  }
+  const competencia = pedido.competencia as string
+  if (await contas.pagamento(conta.id, competencia)) return { ok: false, erro: ERRO_DECISAO_MES_PAGO }
+  const atual = (await contas.valorDoMes(conta.id, competencia)) ?? conta.valorEstimado
+  if (atual !== pedido.valorAnterior) return { ok: false, erro: erroDoValorQueMudou(atual) }
+  return { ok: true, executar: () => definirValorDoMes(contas, { contaId: conta.id, competencia, valor: pedido.valor }, hoje) }
+}
+
 // `hoje` é AAAA-MM-DD no fuso da família. Ordem: confere tudo, grava a decisão (só um chamado ganha), cria ou apaga como o dono e,
 // se isso falhar, devolve o pedido a pendente para ele poder tentar de novo.
 // `avisar`: os convidados do compromisso criado são avisados na hora (decisão do Célio, 13/12), como num convite criado no app; por padrão ninguém.
@@ -271,6 +300,10 @@ export async function confirmarPedidoDoMuse(repo: DecisoesRepo, agenda: AgendaRe
       const g = entradaDoGasto(v.valor)
       return criarLancamento(manual, { contaId, descricao: g.descricao, valor: g.valor, tipo: g.tipo, data: g.data, grupo: g.grupo, sub: g.sub, nota: g.nota }, hoje)
     }
+  } else if (p.acao === 'valor_conta') {
+    const preparado = await prepararPedidoDeValor(contas, p, hoje)
+    if (!preparado.ok) return preparado
+    executar = preparado.executar
   } else if (p.acao === 'conta') {
     const v = pedidoDeContaGuardado(p, hoje)
     if (!v.ok) return { ok: false, erro: `${v.erro} Recuse este pedido.` }

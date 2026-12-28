@@ -9,6 +9,8 @@ import {
   type PedidoDeCriar,
 } from '@/lib/muse/agenda-pedidos'
 import { validarPedidoDeConta, type CategoriasConhecidas, type PedidoDeConta } from '@/lib/muse/conta-pedidos'
+import { resolverPedidoDeValor, validarFormaDoPedidoDeValor, type PedidoDeValorDaConta } from '@/lib/muse/conta-valor-pedidos'
+import type { ContaAPagar } from '@/lib/financas/contas-a-pagar'
 import { validarPedidoDeGasto, type PedidoDeGasto } from '@/lib/muse/gasto-pedidos'
 import { validarPedidoDePlano, type PedidoDePlano } from '@/lib/muse/plano-pedidos'
 import {
@@ -39,7 +41,7 @@ import { ehUuid } from '@/lib/widget/aparelhos'
 export type ContextoDoPedido = { chaveId: string; userId: string; casaId: string }
 
 export type NovoPedido = ContextoDoPedido & {
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento' | 'valor_conta'
   dados: PedidoDeCriar | null
   compromissoId: string | null
   // Só no pedido de conta (nome vai em `titulo` e o vencimento em `dia`, no banco).
@@ -50,6 +52,8 @@ export type NovoPedido = ContextoDoPedido & {
   plano: PedidoDePlano | null
   // Só nos pedidos de veículo: o veículo (já conferido, da casa da chave) e o pedido com o apelido OFICIAL dele.
   veiculo: PedidoDeVeiculoParaGravar | null
+  // Só no pedido de novo valor de uma conta que já existe (só o Claude).
+  valorDaConta?: PedidoDeValorDaConta | null
   expiraEm: string
 }
 
@@ -90,6 +94,9 @@ export interface PedidosRepo {
   planosDoVeiculo(casaId: string, veiculoId: string): Promise<ItemDoPlano[]>
   // Vencimentos do veículo, com `contaAberta` (tem conta a pagar ligada e ela ainda não foi paga).
   vencimentosDoVeiculo(casaId: string, veiculoId: string): Promise<VencimentoDoVeiculo[]>
+  // A conta a pagar da casa (lida com a chave de serviço, presa à casa), já com os valores de cada mês, e se o mês dado já foi pago.
+  // Nulo se não existe ou é de outra casa. Só para o pedido de novo valor de conta.
+  contaDaCasa(casaId: string, contaId: string, competencia: string): Promise<{ conta: ContaAPagar; paga: boolean } | null>
 }
 
 export type ResultadoDoPedido =
@@ -100,6 +107,10 @@ const UMA_HORA_MS = 60 * 60 * 1000
 
 const conteudo = (p: PedidoDeAgenda): PedidoComConteudo | null => {
   if (p.acao === 'excluir') return p.compromissoId ? { acao: 'excluir', compromissoId: p.compromissoId } : null
+  if (p.acao === 'valor_conta') {
+    const alcance = p.alcance === 'mes' || p.alcance === 'conta' ? p.alcance : null
+    return p.contaId && alcance && p.valor !== null && p.valorAnterior != null ? { acao: 'valor_conta', dados: { contaId: p.contaId, competencia: p.competencia ?? null, alcance, valor: p.valor, valorAnterior: p.valorAnterior, nome: p.titulo ?? '' } } : null
+  }
   if (p.acao === 'conta') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'conta', dados: { nome: p.titulo, valor: p.valor, vencimento: p.dia, grupo: p.grupo, sub: p.sub } } : null
   if (p.acao === 'plano') return p.titulo && p.dia && p.valor !== null && p.grupo ? { acao: 'plano', dados: { titulo: p.titulo, dia: p.dia, horaInicio: p.horaInicio, horaFim: p.horaFim, local: p.local, valor: p.valor, grupo: p.grupo } } : null
   if (p.acao === 'gasto') return p.titulo && p.dia && p.valor !== null ? { acao: 'gasto', dados: { descricao: p.titulo, valor: p.valor, data: p.dia, grupo: p.grupo, sub: p.sub, nota: p.nota ?? '' } } : null
@@ -144,6 +155,7 @@ async function registrar(repo: PedidosRepo, ctx: ContextoDoPedido, novo: PedidoC
     conta: novo.acao === 'conta' ? novo.dados : null,
     gasto: novo.acao === 'gasto' ? novo.dados : null,
     plano: novo.acao === 'plano' ? novo.dados : null,
+    valorDaConta: novo.acao === 'valor_conta' ? novo.dados : null,
     veiculo: ehDeVeiculo(novo) ? ({ acao: novo.acao, veiculoId: veiculoDoPedido(novo, veiculoId), dados: novo.dados } as PedidoDeVeiculoParaGravar) : null,
     expiraEm: expiracaoDoPedido(agora).toISOString(),
   })
@@ -166,6 +178,18 @@ export async function proporContaAPagar(repo: PedidosRepo, ctx: ContextoDoPedido
   const v = validarPedidoDeConta(corpo, hoje, await repo.categoriasDaCasa(ctx.casaId))
   if (!v.ok) return { ok: false, status: 400, erro: 'pedido-invalido', detalhe: v.erro }
   return registrar(repo, ctx, { acao: 'conta', dados: v.valor }, agora, aoCriar)
+}
+
+// O Claude propõe mudar o valor de uma conta que já existe: só aquele mês ("mes") ou o valor estimado da conta ("conta").
+// A conta é lida presa à casa de quem pede; conta de outra casa, que não existe ou id errado respondem igual ("não encontrado").
+export async function proporValorDaConta(repo: PedidosRepo, ctx: ContextoDoPedido, corpo: unknown, hoje: string, agora: Date, aoCriar?: AoCriarPedido): Promise<ResultadoDoPedido> {
+  const f = validarFormaDoPedidoDeValor(corpo)
+  if (!f.ok) return recusa(f.erro)
+  const achada = await repo.contaDaCasa(ctx.casaId, f.valor.contaId, f.valor.competencia)
+  if (!achada) return { ok: false, status: 404, erro: 'nao-encontrado' }
+  const v = resolverPedidoDeValor(f.valor, achada.conta, { paga: achada.paga, hoje })
+  if (!v.ok) return recusa(v.erro)
+  return registrar(repo, ctx, { acao: 'valor_conta', dados: v.valor }, agora, aoCriar)
 }
 
 // O Muse propõe lançar um gasto manual. A categoria (se vier) tem de existir no Levia; nada vira gasto antes de o dono confirmar.

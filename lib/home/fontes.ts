@@ -148,12 +148,13 @@ function tituloDoPedido(quem: 'Muse' | 'Claude', acao: string, titulo: string): 
     abastecimento: `${quem} propõe um abastecimento`,
     servico: `${quem} propõe um serviço feito`,
     vencimento: `${quem} propõe renovar`,
+    valor_conta: `${quem} propõe um novo valor`,
   }
   return `${texto[acao] ?? `${quem} propõe`}: ${titulo}`
 }
 
 // `selo` "via Claude" marca o pedido do Claude conectado (docs/passagem-mcp.md, PR 4): o texto diz "Claude" no lugar de "Muse".
-export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'; titulo: string; validade: string; selo?: string }[]; hoje: string }): ItemAtencao[] {
+export function itensDePedidosDoMuse(e: { pedidos: readonly { id: string; acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento' | 'valor_conta'; titulo: string; validade: string; selo?: string }[]; hoje: string }): ItemAtencao[] {
   return e.pedidos.map((p) => ({
     id: `muse:${p.id}`,
     fonte: 'muse' as const,

@@ -33,6 +33,8 @@ const paraConta = (o: OcorrenciaConta) => ({
   id: `conta:${o.contaId}:${o.competencia}`,
   nome: o.nome,
   valor: o.pagamento ? o.pagamento.valorReal : o.valorEstimado,
+  // O estimado da conta (vale para os meses sem valor próprio). Diferente de `valor` quando o mês foi ajustado ou já foi pago.
+  valorDaConta: o.valorDaConta,
   vencimento: o.vencimento,
   situacao: SITUACAO[o.situacao],
 })
@@ -137,7 +139,7 @@ export function atencaoParaOMuse(e: {
 
 export type PedidoDeAgenda = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento' | 'valor_conta'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
@@ -159,6 +161,12 @@ export type PedidoDeAgenda = {
   tanqueCheio?: boolean | null
   itens?: readonly string[] | null
   tipoVencimento?: string | null
+  // Só no pedido de novo valor de conta (só o Claude; docs/passagem-contas-valor-do-mes.md): a conta, o mês (no alcance "mes"), o alcance e o
+  // valor que valia na hora do pedido. `titulo` é o nome da conta e `valor` é o novo valor.
+  contaId?: string | null
+  competencia?: string | null
+  alcance?: string | null
+  valorAnterior?: number | null
   expiraEm: string
   decisao: DecisaoDoPedido | null
 }

@@ -9,6 +9,7 @@ import {
   proporKm,
   proporPlano,
   proporServico,
+  proporValorDaConta,
   proporVencimento,
   type ContextoDoPedido,
   type PedidosRepo,
@@ -27,6 +28,7 @@ export const TEXTO_CONFIRMAR_NO_LEVIA = 'Pedido aguardando a confirmação da pe
 export const TEXTO_PEDIDO_IGUAL = 'Já existia um pedido igual aguardando confirmação; nada novo foi criado.'
 export const TEXTO_LIMITE_DE_PEDIDOS = 'Há pedidos demais aguardando ou criados na última hora. Peça para a pessoa decidir os pendentes no Levia e tente depois.'
 export const TEXTO_NAO_ACHEI = 'Não encontrei. O compromisso precisa ter entrado por pedido do Claude (veja ver_compromissos_criados_pelo_claude) e o pedido precisa ser desta conexão.'
+export const TEXTO_CONTA_NAO_ACHADA = 'Não encontrei esta conta. Use um id de ver_contas_a_pagar.'
 
 type Proposta = (repo: PedidosRepo, ctx: ContextoDoPedido, e: Entrada, hoje: string, agora: Date) => Promise<ResultadoDoPedido>
 
@@ -37,6 +39,7 @@ export const PROPOSTAS: Readonly<Record<string, Proposta>> = {
   propor_excluir_compromisso: (repo, ctx, e, _hoje, agora) => proporExcluirCompromisso(repo, ctx, e, agora),
   propor_gasto: (repo, ctx, e, hoje, agora) => proporGasto(repo, ctx, e, hoje, agora),
   propor_conta_a_pagar: (repo, ctx, e, hoje, agora) => proporContaAPagar(repo, ctx, e, hoje, agora),
+  propor_valor_da_conta: (repo, ctx, e, hoje, agora) => proporValorDaConta(repo, ctx, e, hoje, agora),
   propor_km: (repo, ctx, e, hoje, agora) => proporKm(repo, ctx, e, hoje, agora),
   propor_abastecimento: (repo, ctx, e, hoje, agora) => proporAbastecimento(repo, ctx, e, hoje, agora),
   propor_servico_do_veiculo: (repo, ctx, e, hoje, agora) => proporServico(repo, ctx, e, hoje, agora),
@@ -47,17 +50,17 @@ export const PROPOSTAS: Readonly<Record<string, Proposta>> = {
 const contexto = (ctx: ContextoDoPedidoDoClaude): ContextoDoPedido => ({ chaveId: ctx.conexaoId, userId: ctx.userId, casaId: ctx.casaId })
 
 // Erro de uso volta como texto para o Claude corrigir (o detalhe é fixo, das regras do Muse, sem dado de ninguém).
-function resposta(r: ResultadoDoPedido): Record<string, unknown> {
+function resposta(r: ResultadoDoPedido, nome: string): Record<string, unknown> {
   if (r.ok) return { pedido: r.pedido, situacao: r.criado ? TEXTO_CONFIRMAR_NO_LEVIA : `${TEXTO_PEDIDO_IGUAL} ${TEXTO_CONFIRMAR_NO_LEVIA}` }
   if (r.erro === 'limite-de-pedidos') throw new ErroDeUso(TEXTO_LIMITE_DE_PEDIDOS)
-  if (r.erro === 'nao-encontrado') throw new ErroDeUso(TEXTO_NAO_ACHEI)
+  if (r.erro === 'nao-encontrado') throw new ErroDeUso(nome === 'propor_valor_da_conta' ? TEXTO_CONTA_NAO_ACHADA : TEXTO_NAO_ACHEI)
   throw new ErroDeUso(r.detalhe ?? 'Pedido inválido. Confira os campos.')
 }
 
 export async function proporPeloClaude(repo: PedidosRepo, nome: string, ctx: ContextoDoPedidoDoClaude, e: Entrada, hoje: string, agora: Date): Promise<Record<string, unknown>> {
   const proposta = PROPOSTAS[nome]
   if (!proposta) throw new Error(`Ferramenta de pedido desconhecida: ${nome}`)
-  return resposta(await proposta(repo, contexto(ctx), e, hoje, agora))
+  return resposta(await proposta(repo, contexto(ctx), e, hoje, agora), nome)
 }
 
 // ver_pedido: só os pedidos desta conexão. Outro id, de outra conexão ou do Muse, responde "não encontrei".
