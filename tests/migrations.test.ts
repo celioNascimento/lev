@@ -97,6 +97,11 @@ describe('migrations', () => {
       if (f === '20261212230000_muse_contador.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.muse_contador\b/gi, '')
       }
+      // Contador de chamadas do conector do Claude (docs/passagem-mcp.md, PR 3): mesmo desenho do muse_contador. O único delete é a limpeza,
+      // dentro da função mcp_contar_chamada (só a chave de serviço executa), das contagens com mais de 1 hora.
+      if (f === '20261228140000_mcp_contador.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.mcp_contador\b/gi, '')
+      }
       // Aparelhos do widget (PR 5): o único delete apaga UMA sessão do Supabase (auth.sessions), dentro da função encerrar_sessao_widget, que só a
       // chave de serviço executa e que confere que a sessão é da pessoa informada. É como se revoga o acesso de um aparelho perdido.
       if (f === '20261209100000_aparelhos_widget.sql') {

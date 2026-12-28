@@ -1,6 +1,6 @@
 # Levia – passagem: conector do Claude (servidor MCP), 28/12/2026
 
-Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PR 1 (regras puras, #353) mesclada. PR 2 (login OAuth: consentimento, conexões e Aplicativos conectados) feita; a migration e a configuração do Supabase esperam o "pode aplicar" do Célio.**
+Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353) e 2 (#354) mescladas. PR 3 (servidor MCP com as leituras) feita. As migrations `conexoes_mcp` e `mcp_contador` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
 
 ## Pedido do Célio (28/12)
 Ligar o Claude ao Levia para **ler e alterar** dados, pensando no Levia como um app que pode virar comercial.
@@ -43,9 +43,28 @@ Decisões técnicas: o servidor OAuth do Supabase não tem escopos próprios, po
 3. Authentication > URL Configuration: conferir que a **Site URL** é o endereço da Vercel da homologação (a tela de consentimento fica em Site URL + caminho).
 4. Não precisa trocar as chaves de assinatura agora: elas só são exigidas para o escopo `openid`, que o conector não vai pedir.
 
+## PR 3: o servidor MCP, só leitura
+| Arquivo | O que faz |
+|---|---|
+| `app/api/mcp/route.ts` | O servidor: um POST por mensagem, JSON-RPC, sem sessão e sem streaming (GET e DELETE = 405). Sem token: 401 com `WWW-Authenticate` apontando `/api/mcp/recurso`. Fora da barreira de login (`lib/auth/rotas.ts`). |
+| `app/api/mcp/recurso/route.ts` | Documento do recurso protegido (RFC 9728): `resource` = `<base>/api/mcp`, servidor de autorização = `<URL do Supabase>/auth/v1`. |
+| `lib/mcp/protocolo.ts` | initialize (versões 2025-11-25, 2025-06-18 e 2025-03-26), ping, tools/list, tools/call; confere a entrada contra o esquema do catálogo. |
+| `lib/mcp/recurso.ts` | Endereço público (`MCP_URL_PUBLICA` na Vercel, ou o host do pedido), emissor do Supabase, documento, desafio e leitura do token (só no cabeçalho). |
+| `services/mcp-acesso.ts` (+ `mcp-verificador.ts`) | Token conferido no Supabase (`getClaims`); exige `client_id` (token de sessão do app não serve); acha a conexão ativa; mesmas barreiras do Muse; casa precisa ser a mesma da conexão; 60 chamadas por minuto (`mcp_contador`); grava o último uso a cada 10 min. |
+| `services/mcp-leituras.ts` | As 15 leituras: as 12 do Muse (mesmos leitores, mesma lista branca) e as 3 do Quadro (compras, tarefas, lembretes). `ver_pedido` e `ver_compromissos_criados_pelo_claude` chegam com os pedidos (PR 4). |
+| `services/mcp-servidor.ts` | Lista só o que a conexão pode usar e já está pronto; erro de uso volta como texto para o Claude; falha interna sem detalhe. |
+| `supabase/migrations/20261228140000_mcp_contador.sql` | Contador por conexão e minuto (RLS ligado, sem política). Teste em `supabase/tests/rls_mcp_contador.sql`. |
+| `components/AplicativosConectadosServidor.tsx` | Mostra o endereço para colar no Claude. |
+
+### Para testar (depois do merge e dos passos no Supabase)
+1. Aplicar também `20261228140000_mcp_contador` e rodar `supabase/tests/rls_mcp_contador.sql`.
+2. Opcional: cadastrar `MCP_URL_PUBLICA` na Vercel com o endereço fixo da homologação (sem ela, vale o endereço que chega no pedido).
+3. No Claude: Configurações > Conectores > adicionar conector personalizado com o endereço que aparece em Configurações > Aplicativos conectados. Entrar com senha e código, escolher a permissão e permitir.
+4. Perguntar: "o que pede atenção no Levia?", "como está o mês?", "o que falta comprar?".
+
 ## Próximas PRs (empilhadas; o Célio faz o merge)
 2. **(feita, ver acima) Login OAuth:** ligar o servidor OAuth 2.1 e o registro dinâmico de clientes no Supabase da homologação (**só com "pode aplicar"**; conferir antes que as chaves de assinatura não derrubam as sessões abertas), tela de consentimento (componente, hook, service), tabela de conexões com a permissão e tela em Configurações para ver e desconectar. Conferir se o token sai com aal2; se não sair, a rota identifica a pessoa pelo token e lê com o cliente de serviço e a lista branca, como no Muse.
-3. **Ferramentas de leitura:** `/api/mcp` (SDK oficial do MCP, Streamable HTTP, sem estado), metadados de recurso protegido e resposta 401 que leva o Claude ao login.
+3. **(feita, ver acima) Ferramentas de leitura:** `/api/mcp` (JSON-RPC escrito à mão, sem dependência nova, sem estado), documento do recurso protegido e resposta 401 que leva o Claude ao login.
 4. **Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
 5. **Quadro direto:** as 6 ferramentas diretas.
 6. **Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.

@@ -87,6 +87,17 @@ export function criarConexoesRepo(db: SupabaseClient): ConexoesRepo {
       if (error) falha('apagar conexões antigas', error)
     },
 
+    async contarChamada(conexaoId) {
+      const { data, error } = await db.rpc('mcp_contar_chamada', { p_conexao: conexaoId })
+      if (error) falha('contar a chamada', error)
+      return typeof data === 'number' ? data : Number.NaN
+    },
+
+    async gravarUso(conexaoId, quando) {
+      const { error } = await db.from('conexoes_mcp').update({ ultimo_uso_em: quando }).eq('id', conexaoId)
+      if (error) falha('gravar o último uso', error)
+    },
+
     papel: (userId) => pessoas.papel(userId),
     casaFamiliaDoAdulto: (userId) => pessoas.casaFamiliaDoAdulto(userId),
     metadadosDaConta: (userId) => pessoas.metadadosDaConta(userId),

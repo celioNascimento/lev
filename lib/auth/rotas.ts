@@ -88,6 +88,8 @@ export function decidirRota(caminho: string, estado: EstadoDeAcesso): DecisaoDeR
 //    A rota confere o token com o Supabase e aplica a mesma decisão de acesso do app (decidirRota) antes de ler qualquer dado.
 //  - /api/muse/: o Muse (agente da Meta), só leitura, com a chave pessoal em "Authorization: Bearer". Cada rota confere a chave por conta própria;
 //    /api/muse/openapi é o documento da integração e não tem dado de ninguém.
+//  - /api/mcp e /api/mcp/recurso: o conector do Claude (servidor MCP), com o token OAuth em "Authorization: Bearer". A rota confere o token
+//    e a conexão aprovada no Levia por conta própria; /api/mcp/recurso só diz onde fazer login e não tem dado de ninguém.
 export function rotaComSegredoProprio(caminho: string): boolean {
-  return caminho.startsWith('/api/cron/') || caminho === '/api/widget' || caminho === '/api/widget/aparelho' || caminho.startsWith('/api/muse/')
+  return caminho.startsWith('/api/cron/') || caminho === '/api/widget' || caminho === '/api/widget/aparelho' || caminho.startsWith('/api/muse/') || caminho === '/api/mcp' || caminho === '/api/mcp/recurso'
 }
