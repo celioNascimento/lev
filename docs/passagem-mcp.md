@@ -1,6 +1,6 @@
 # Levia – passagem: conector do Claude (servidor MCP), 28/12/2026
 
-Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353), 2 (#354) e 3 (#355) mescladas. PR 4 (pedidos com confirmação) feita. As migrations `conexoes_mcp`, `mcp_contador` e `mcp_pedidos` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
+Complementa `passagem-muse.md` e as passagens do Muse (agenda, orçamento, gasto, veículos). **Status: PRs 1 (#353), 2 (#354), 3 (#355) e 4 (#356) mescladas. PR 5 (Quadro direto) feita. As migrations `conexoes_mcp`, `mcp_contador`, `mcp_pedidos` e `mcp_escritas` e a configuração do OAuth no Supabase esperam o "pode aplicar" do Célio.**
 
 ## Pedido do Célio (28/12)
 Ligar o Claude ao Levia para **ler e alterar** dados, pensando no Levia como um app que pode virar comercial.
@@ -82,11 +82,23 @@ O Claude usa a MESMA fila e as MESMAS regras dos pedidos do Muse: mesmas valida�
 ### Ficou de fora (de propósito)
 - Aviso no celular quando o Claude propõe: a pessoa está conversando com o Claude, e o pedido já aparece na tela inicial. Se quiser, entra depois com uma preferência própria ("Avisos do Claude"), para não misturar com a do Muse.
 
+## PR 5: compras, tarefas e lembretes direto no Quadro
+Decisão do Célio: estes três entram na hora, sem confirmação. Cada ferramenta valida a entrada com `lib/mcp/entradas.ts` (só os campos do catálogo) e grava pelas MESMAS funções do app (`adicionarCompra`, `marcarCompra`, `criarTarefa`, `marcarTarefa`, `criarLembrete`, `marcarLembrete`), com as mesmas regras: lista cheia, só quem recebeu marca como feito, tarefa de adulto fecha ao marcar, lembrete que repete vai para a vez seguinte. Nada apaga.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `services/mcp-quadro.ts` | As 6 ferramentas diretas. Tarefa e lembrete nascem sempre para a pessoa conectada. Entrada errada não gasta o limite. |
+| `services/mcp-quadro-repo.ts` | Os repositórios do Quadro com o cliente de serviço, presos à casa da conexão (papel adulto, já conferido no login); membros pelo serviço; contador de mudanças. |
+| `supabase/migrations/20261228160000_mcp_escritas.sql` | Teto de 30 mudanças por hora por conexão (mesmo desenho do `mcp_contador`). Teste em `supabase/tests/rls_mcp_escritas.sql`. |
+
+### Ordem de aplicar (todas)
+`20261228130000_conexoes_mcp`, `20261228140000_mcp_contador`, `20261228150000_mcp_pedidos` e `20261228160000_mcp_escritas`, nessa ordem, cada uma com o seu teste de RLS. Sem a `mcp_escritas`, só as escritas diretas do Claude falham.
+
 ## Próximas PRs (empilhadas; o Célio faz o merge)
 2. **(feita, ver acima) Login OAuth:** ligar o servidor OAuth 2.1 e o registro dinâmico de clientes no Supabase da homologação (**só com "pode aplicar"**; conferir antes que as chaves de assinatura não derrubam as sessões abertas), tela de consentimento (componente, hook, service), tabela de conexões com a permissão e tela em Configurações para ver e desconectar. Conferir se o token sai com aal2; se não sair, a rota identifica a pessoa pelo token e lê com o cliente de serviço e a lista branca, como no Muse.
 3. **(feita, ver acima) Ferramentas de leitura:** `/api/mcp` (JSON-RPC escrito à mão, sem dependência nova, sem estado), documento do recurso protegido e resposta 401 que leva o Claude ao login.
 4. **(feita, ver acima) Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
-5. **Quadro direto:** as 6 ferramentas diretas.
+5. **(feita, ver acima) Quadro direto:** as 6 ferramentas diretas.
 6. **Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.
 7. **Teste real:** cada pessoa adiciona o endereço `/api/mcp` no Claude como conector personalizado.
 
