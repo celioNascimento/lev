@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
+import type { ContaAPagar } from '@/lib/financas/contas-a-pagar'
 import type { RegistroKm } from '@/lib/veiculos/km'
 import type { ItemDoPlano, VencimentoDoVeiculo } from '@/lib/muse/veiculo-pedidos'
-import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporAbastecimento, proporContaAPagar, proporCriarCompromisso, proporGasto, proporKm, proporPlano, proporExcluirCompromisso, proporServico, proporVencimento, type NovoPedido, type PedidosRepo, type VeiculoDoPedido } from './muse-pedidos'
+import { listarCriadosPeloMuse, lerSituacaoDoPedido, proporAbastecimento, proporContaAPagar, proporCriarCompromisso, proporGasto, proporKm, proporPlano, proporExcluirCompromisso, proporServico, proporValorDaConta, proporVencimento, type NovoPedido, type PedidosRepo, type VeiculoDoPedido } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-12T15:00:00Z')
 const HOJE = '2026-12-12'
@@ -16,14 +17,14 @@ const MOTO: VeiculoDoPedido = { id: 'v-moto', apelido: 'Moto', combustivel: 'gas
 const ELETRICO: VeiculoDoPedido = { id: 'v-eletrico', apelido: 'Elétrico', combustivel: 'eletrico', arquivado: false }
 const ARQUIVADO: VeiculoDoPedido = { id: 'v-velho', apelido: 'Velho', combustivel: null, arquivado: true }
 
-function repoFalso(o: { veiculos?: VeiculoDoPedido[]; registros?: RegistroKm[]; planos?: ItemDoPlano[]; vencimentos?: VencimentoDoVeiculo[]; pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null; titulo?: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
+function repoFalso(o: { contas?: Record<string, { conta: ContaAPagar; paga: boolean }>; veiculos?: VeiculoDoPedido[]; registros?: RegistroKm[]; planos?: ItemDoPlano[]; vencimentos?: VencimentoDoVeiculo[]; pendentes?: PedidoDeAgenda[]; naHora?: number; compromissos?: Record<string, { origem: string | null; titulo?: string | null }>; pedidos?: PedidoDeAgenda[] } = {}) {
   const criados: NovoPedido[] = []
   const repo: PedidosRepo = {
     pendentesDaChave: async () => o.pendentes ?? [],
     contarDesde: async () => o.naHora ?? 0,
     criar: async (d) => {
       criados.push(d)
-      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? (d.veiculo ? (d.veiculo.acao === 'vencimento' ? d.veiculo.dados.novaData : d.veiculo.dados.data) : null), horaInicio: d.plano?.horaInicio ?? d.dados?.horaInicio ?? null, horaFim: d.plano?.horaFim ?? d.dados?.horaFim ?? null, local: d.plano?.local ?? d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, apelido: d.veiculo?.dados.apelido ?? null, km: d.veiculo && d.veiculo.acao !== 'vencimento' ? d.veiculo.dados.km : null, quantidade: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.quantidade : null, tanqueCheio: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.tanqueCheio : null, itens: d.veiculo?.acao === 'servico' ? d.veiculo.dados.itens : null, tipoVencimento: d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.tipo : null, expiraEm: d.expiraEm, decisao: null }
+      return { id: 'novo', acao: d.acao, titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null, dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? (d.veiculo ? (d.veiculo.acao === 'vencimento' ? d.veiculo.dados.novaData : d.veiculo.dados.data) : null), horaInicio: d.plano?.horaInicio ?? d.dados?.horaInicio ?? null, horaFim: d.plano?.horaFim ?? d.dados?.horaFim ?? null, local: d.plano?.local ?? d.dados?.local ?? null, compromissoId: d.compromissoId, valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null, grupo: d.conta?.grupo ?? d.gasto?.grupo ?? d.plano?.grupo ?? null, sub: d.conta?.sub ?? d.gasto?.sub ?? null, nota: d.gasto && d.gasto.nota !== '' ? d.gasto.nota : null, apelido: d.veiculo?.dados.apelido ?? null, km: d.veiculo && d.veiculo.acao !== 'vencimento' ? d.veiculo.dados.km : null, quantidade: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.quantidade : null, tanqueCheio: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.tanqueCheio : null, itens: d.veiculo?.acao === 'servico' ? d.veiculo.dados.itens : null, tipoVencimento: d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.tipo : null, ...(d.valorDaConta ? { titulo: d.valorDaConta.nome, valor: d.valorDaConta.valor, contaId: d.valorDaConta.contaId, competencia: d.valorDaConta.competencia, alcance: d.valorDaConta.alcance, valorAnterior: d.valorDaConta.valorAnterior } : {}), expiraEm: d.expiraEm, decisao: null }
     },
     porId: async (chaveId, id) => (chaveId === 'k1' ? (o.pedidos ?? []).find((p) => p.id === id) ?? null : null),
     compromissosDoMuse: async () => [{ id: ID_MUSE, titulo: 'Dentista', dia: '2026-12-20', horaInicio: '09:00' }],
@@ -33,6 +34,7 @@ function repoFalso(o: { veiculos?: VeiculoDoPedido[]; registros?: RegistroKm[]; 
     registrosDeKm: async () => o.registros ?? [],
     planosDoVeiculo: async () => o.planos ?? [],
     vencimentosDoVeiculo: async () => o.vencimentos ?? [],
+    contaDaCasa: async (casaId, contaId) => (casaId === 'casa' ? (o.contas?.[contaId] ?? null) : null),
   }
   return { repo, criados }
 }
@@ -482,5 +484,58 @@ describe('proporVencimento', () => {
     const { repo } = repoFalso({ vencimentos: [venc()] })
     expect(await proporVencimento(repo, CTX, { ...corpo, nome: 'IPVA' }, AGORA)).toMatchObject({ ok: false, status: 400 })
     expect(await proporVencimento(repo, CTX, { ...corpo, contaId: 'c1' }, AGORA)).toMatchObject({ ok: false, status: 400 })
+  })
+})
+
+describe('proporValorDaConta (só o Claude)', () => {
+  const LUZ_ID = '44444444-4444-4444-8444-444444444444'
+  const luz: ContaAPagar = { id: LUZ_ID, nome: 'ENERGIA ELÉTRICA', grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia: 7, mes: null, dataAvulsa: null, valorEstimado: 280, inicio: '2026-12', fim: null, noCartao: false, transacaoOrigemId: null }
+  const contas = { [LUZ_ID]: { conta: luz, paga: false } }
+  const corpo = (o: Record<string, unknown> = {}) => ({ id: `conta:${LUZ_ID}:2027-01`, valor: 236.55, alcance: 'mes', ...o })
+
+  it('mês: guarda a conta, o mês, o novo valor e o valor que valia; responde com os campos do pedido', async () => {
+    const { repo, criados } = repoFalso({ contas })
+    const r = await proporValorDaConta(repo, CTX, corpo(), HOJE, AGORA)
+    expect(r).toMatchObject({ ok: true, criado: true })
+    expect(criados[0]).toMatchObject({ acao: 'valor_conta', valorDaConta: { contaId: LUZ_ID, competencia: '2027-01', alcance: 'mes', valor: 236.55, valorAnterior: 280, nome: 'ENERGIA ELÉTRICA' } })
+    if (r.ok) expect(r.pedido).toMatchObject({ acao: 'valor_conta', titulo: 'ENERGIA ELÉTRICA', valor: 236.55, alcance: 'mes', competencia: '2027-01', valorAnterior: 280 })
+  })
+
+  it('conta: muda o estimado; o mês não é guardado', async () => {
+    const { repo, criados } = repoFalso({ contas })
+    expect(await proporValorDaConta(repo, CTX, corpo({ alcance: 'conta', valor: 250 }), HOJE, AGORA)).toMatchObject({ ok: true })
+    expect(criados[0].valorDaConta).toMatchObject({ competencia: null, alcance: 'conta', valor: 250, valorAnterior: 280 })
+  })
+
+  it('o mês já ajustado conta como valor anterior', async () => {
+    const { repo, criados } = repoFalso({ contas: { [LUZ_ID]: { conta: { ...luz, valoresDoMes: { '2027-01': 240 } }, paga: false } } })
+    expect(await proporValorDaConta(repo, CTX, corpo(), HOJE, AGORA)).toMatchObject({ ok: true })
+    expect(criados[0].valorDaConta?.valorAnterior).toBe(240)
+  })
+
+  it('conta de outra casa ou que não existe: não encontrado; nada é gravado', async () => {
+    const { repo, criados } = repoFalso({ contas })
+    expect(await proporValorDaConta(repo, CTX, corpo({ id: 'conta:55555555-5555-4555-8555-555555555555:2027-01' }), HOJE, AGORA)).toMatchObject({ ok: false, status: 404, erro: 'nao-encontrado' })
+    expect(await proporValorDaConta(repo, { ...CTX, casaId: 'outra' }, corpo(), HOJE, AGORA)).toMatchObject({ ok: false, status: 404 })
+    expect(criados).toHaveLength(0)
+  })
+
+  it('recusa mês pago, mesmo valor, avulsa no alcance mes e forma errada', async () => {
+    const pago = repoFalso({ contas: { [LUZ_ID]: { conta: luz, paga: true } } })
+    expect(await proporValorDaConta(pago.repo, CTX, corpo(), HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    const { repo, criados } = repoFalso({ contas: { [LUZ_ID]: { conta: luz, paga: false }, [ID_PEDIDO]: { conta: { ...luz, id: ID_PEDIDO, recorrencia: 'avulsa', dia: null, dataAvulsa: '2027-01-10' }, paga: false } } })
+    expect(await proporValorDaConta(repo, CTX, corpo({ valor: 280 }), HOJE, AGORA)).toMatchObject({ ok: false, detalhe: 'A conta já está com esse valor. Nada a propor.' })
+    expect(await proporValorDaConta(repo, CTX, corpo({ id: `conta:${ID_PEDIDO}:2027-01` }), HOJE, AGORA)).toMatchObject({ ok: false, detalhe: 'Conta avulsa tem um mês só. Use o alcance "conta".' })
+    expect(await proporValorDaConta(repo, CTX, corpo({ valor: '236,55' }), HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(await proporValorDaConta(repo, CTX, corpo({ alcance: 'tudo' }), HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(await proporValorDaConta(repo, CTX, corpo({ vencimento: '2027-01-10' }), HOJE, AGORA)).toMatchObject({ ok: false, status: 400 })
+    expect(criados).toHaveLength(0)
+  })
+
+  it('o mesmo pedido pendente não cria outro', async () => {
+    const igual = pendente({ id: ID_PEDIDO, acao: 'valor_conta', titulo: 'ENERGIA ELÉTRICA', dia: null, horaInicio: null, valor: 236.55, contaId: LUZ_ID, competencia: '2027-01', alcance: 'mes', valorAnterior: 280 })
+    const { repo, criados } = repoFalso({ contas, pendentes: [igual] })
+    expect(await proporValorDaConta(repo, CTX, corpo(), HOJE, AGORA)).toMatchObject({ ok: true, criado: false })
+    expect(criados).toHaveLength(0)
   })
 })

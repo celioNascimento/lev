@@ -38,6 +38,8 @@ export function avisoDoPedidoDoMuse(p: PedidoDeAgenda, comValor: boolean): Aviso
     }[p.acao]
     return { titulo: TITULO, corpo: texto, url: URL_PEDIDOS_DO_MUSE, tag }
   }
+  // Novo valor de conta: só o Claude propõe, e o pedido do Claude não avisa no celular (docs/passagem-mcp.md, "Ficou de fora").
+  if (p.acao === 'valor_conta') return null
   if (!p.titulo || !p.dia) return null
   if (p.acao === 'gasto') {
     const valor = comValor && p.valor !== null ? ` · ${formatarReais(p.valor)}` : ''

@@ -40,7 +40,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   // ---- leitura ----
   { nome: 'ver_o_que_pede_atencao', titulo: 'O que pede atenção', tipo: 'leitura', entrada: esquema(), descricao: 'O que está atrasado, vence hoje ou nos próximos 7 dias: contas, compromissos, tarefas, lembretes e aniversários dos adultos.' },
   { nome: 'ver_resumo_do_mes', titulo: 'Resumo do mês', tipo: 'leitura', entrada: esquema({ mes: MES }), descricao: 'Quanto entrou, quanto foi gasto, a fatura do cartão e quanto sobrou no mês.' },
-  { nome: 'ver_contas_a_pagar', titulo: 'Contas a pagar', tipo: 'leitura', entrada: esquema({ mes: MES }), descricao: 'Contas do mês: pendentes, pagas e atrasadas.' },
+  { nome: 'ver_contas_a_pagar', titulo: 'Contas a pagar', tipo: 'leitura', entrada: esquema({ mes: MES }), descricao: 'Contas do mês: pendentes, pagas e atrasadas. valor é o do mês (o pago, o ajustado ou o estimado); valorDaConta é o estimado da conta.' },
   { nome: 'ver_agenda', titulo: 'Agenda', tipo: 'leitura', entrada: esquema({ dias: { type: 'integer', description: 'Quantos dias à frente (1 a 31). Sem ele, 7.' } }), descricao: 'Compromissos, tarefas, lista de compras e datas dos adultos nos próximos dias.' },
   { nome: 'ver_orcamentos', titulo: 'Orçamentos', tipo: 'leitura', entrada: esquema({ mes: MES }), descricao: 'Cada teto de gasto por categoria: quanto foi usado e quanto resta.' },
   { nome: 'ver_gastos_por_categoria', titulo: 'Gastos por categoria', tipo: 'leitura', entrada: esquema({ mes: MES }), descricao: 'Total gasto por categoria e subcategoria no mês, sem lançamentos individuais.' },
@@ -103,6 +103,20 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     tipo: 'pedido',
     entrada: esquema({ nome: { type: 'string', description: 'Nome da conta.' }, valor: VALOR, vencimento: DIA('Vencimento, de hoje em diante'), grupo: GRUPO, sub: SUB }, ['nome', 'valor', 'vencimento', 'grupo']),
     descricao: `Propõe uma conta a pagar avulsa. ${AVISO_DO_PEDIDO}`,
+  },
+  {
+    nome: 'propor_valor_da_conta',
+    titulo: 'Propor novo valor de conta',
+    tipo: 'pedido',
+    entrada: esquema(
+      {
+        id: { type: 'string', description: 'O id da conta como veio em ver_contas_a_pagar (conta:<id>:<AAAA-MM>); o mês do id é o mês que muda no alcance mes.' },
+        valor: { type: 'number', description: 'Novo valor em reais, com até 2 casas decimais (ex.: 236.55).' },
+        alcance: { type: 'string', enum: ['mes', 'conta'], description: 'mes: só aquele mês (ex.: a fatura chegou). conta: o valor estimado, que vale para todos os meses sem valor próprio (ex.: o plano mudou de preço).' },
+      },
+      ['id', 'valor', 'alcance'],
+    ),
+    descricao: `Propõe mudar o valor de uma conta a pagar que já existe, só de um mês ou da conta toda. Não muda o vencimento nem conta já paga. ${AVISO_DO_PEDIDO}`,
   },
   { nome: 'propor_km', titulo: 'Propor km do veículo', tipo: 'pedido', entrada: esquema({ apelido: APELIDO, km: { type: 'integer', description: 'Km do painel.' } }, ['apelido', 'km']), descricao: `Propõe registrar o km atual de um veículo. ${AVISO_DO_PEDIDO}` },
   {

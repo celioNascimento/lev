@@ -97,7 +97,7 @@ Decisão do Célio: estes três entram na hora, sem confirmação. Cada ferramen
 ## Próximas PRs (empilhadas; o Célio faz o merge)
 2. **(feita, ver acima) Login OAuth:** ligar o servidor OAuth 2.1 e o registro dinâmico de clientes no Supabase da homologação (**só com "pode aplicar"**; conferir antes que as chaves de assinatura não derrubam as sessões abertas), tela de consentimento (componente, hook, service), tabela de conexões com a permissão e tela em Configurações para ver e desconectar. Conferir se o token sai com aal2; se não sair, a rota identifica a pessoa pelo token e lê com o cliente de serviço e a lista branca, como no Muse.
 3. **(feita, ver acima) Ferramentas de leitura:** `/api/mcp` (JSON-RPC escrito à mão, sem dependência nova, sem estado), documento do recurso protegido e resposta 401 que leva o Claude ao login.
-4. **(feita, ver acima) Pedidos:** as 9 ferramentas de pedido; migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
+4. **(feita, ver acima) Pedidos:** as 9 ferramentas de pedido (a 10ª, `propor_valor_da_conta`, veio depois, em `passagem-contas-valor-do-mes.md`); migration para aceitar `origem = 'claude'` e guardar a conexão no pedido (**só com "pode aplicar"**); telas de confirmação mostram "via Claude".
 5. **(feita, ver acima) Quadro direto:** as 6 ferramentas diretas.
 6. **(feita) Documentação e LGPD:** `lgpd-inventario.md` (Anthropic como destinatária e origem de dado), `modulos.md`, `arquitetura.md`.
 7. **Teste real:** cada pessoa adiciona o endereço `/api/mcp` no Claude como conector personalizado.

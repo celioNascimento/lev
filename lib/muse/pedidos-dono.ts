@@ -10,7 +10,7 @@ export type PedidoDoDono = {
   id: string
   userId: string
   casaId: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento' | 'valor_conta'
   // Em pedido de conta: titulo = nome da conta e dia = vencimento. Em pedido de gasto: titulo = descrição e dia = data do gasto.
   titulo: string | null
   dia: string | null
@@ -34,6 +34,12 @@ export type PedidoDoDono = {
   tanqueCheio?: boolean | null
   itens?: readonly string[] | null
   tipoVencimento?: string | null
+  // Só no pedido de novo valor de conta (docs/passagem-contas-valor-do-mes.md). `titulo` = nome da conta, `valor` = novo valor.
+  // `contaId` NUNCA vai para a tela.
+  contaId?: string | null
+  competencia?: string | null
+  alcance?: string | null
+  valorAnterior?: number | null
   criadoEm: string
   expiraEm: string
   decisao: DecisaoDoPedido | null
@@ -46,7 +52,7 @@ export type CompromissoVisto = { titulo: string; dia: string; horaInicio: string
 
 export type PedidoNaTela = {
   id: string
-  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento'
+  acao: 'criar' | 'excluir' | 'conta' | 'gasto' | 'plano' | 'km' | 'abastecimento' | 'servico' | 'vencimento' | 'valor_conta'
   // "Criar compromisso" / "Excluir compromisso" / "Criar conta a pagar" / "Lançar gasto".
   rotulo: string
   // O texto inteiro do compromisso (ou do que será excluído), uma informação por linha.
@@ -80,6 +86,8 @@ export const AVISO_KM = 'Entra no histórico de km do veículo, com o dia do ped
 export const AVISO_ABASTECIMENTO = 'Entra nos abastecimentos do veículo. Com valor, também lança o gasto em dinheiro (Combustível); sem valor, fica em "Para completar".'
 export const AVISO_SERVICO = 'Entra nos serviços feitos do veículo e atualiza os itens da manutenção. Com valor, também lança o gasto em dinheiro (Manutenção).'
 export const AVISO_VENCIMENTO = 'Renova o vencimento para a nova data e guarda a data antiga no histórico. Com valor, também lança o gasto em dinheiro.'
+export const AVISO_VALOR_DO_MES = 'Muda só o valor esperado deste mês. Os outros meses continuam com o estimado. Não paga nada.'
+export const AVISO_VALOR_DA_CONTA = 'Muda o valor estimado da conta, que vale para todos os meses sem valor próprio. Meses já pagos não mudam. Não paga nada.'
 export const AVISO_SUMIU = 'Este compromisso já não existe ou não foi criado pelo Muse. Só dá para recusar o pedido.'
 export const AVISO_SUMIU_CLAUDE = 'Este compromisso já não existe ou não foi criado pelo Claude. Só dá para recusar o pedido.'
 
@@ -113,6 +121,14 @@ const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 export const rotuloDoValor = (v: number | null): string => (v === null || !Number.isFinite(v) ? 'valor inválido' : REAIS.format(v).replace(/\u00a0/g, ' '))
 
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
+
+const MESES_DO_ANO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+// "janeiro de 2027" a partir de AAAA-MM. Mês ilegível volta como veio.
+export function rotuloDoMesDoPedido(mes: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(mes ?? '')
+  const n = m ? Number(m[2]) : 0
+  return m && n >= 1 && n <= 12 ? `${MESES_DO_ANO[n - 1]} de ${m[1]}` : (mes ?? '')
+}
 
 // Pedidos de veículo: o dono vê o apelido, o dia e o texto inteiro que o Muse mandou. `parecidos` só vale quando o pedido tem valor (vira gasto).
 function descreverPedidoDeVeiculo(p: PedidoDoDono, validade: string, parecidos: number): PedidoNaTela {
@@ -149,6 +165,21 @@ export function descreverPedido(p: PedidoDoDono, compromisso: CompromissoVisto |
 function descreverConteudo(p: PedidoDoDono, compromisso: CompromissoVisto | null, agora: Date, parecidos: number): PedidoNaTela {
   const validade = validadeDoPedido(p.expiraEm, agora)
   if (p.acao === 'km' || p.acao === 'abastecimento' || p.acao === 'servico' || p.acao === 'vencimento') return descreverPedidoDeVeiculo(p, validade, parecidos)
+  if (p.acao === 'valor_conta') {
+    const doMes = p.alcance === 'mes'
+    return {
+      id: p.id,
+      acao: 'valor_conta',
+      rotulo: doMes ? 'Mudar o valor do mês' : 'Mudar o valor estimado',
+      titulo: p.titulo ?? '',
+      quando: doMes ? `Só ${rotuloDoMesDoPedido(p.competencia)}` : 'Todos os meses sem valor próprio',
+      local: null,
+      detalhe: `De ${rotuloDoValor(p.valorAnterior ?? null)} para ${rotuloDoValor(p.valor)}`,
+      validade,
+      aviso: doMes ? AVISO_VALOR_DO_MES : AVISO_VALOR_DA_CONTA,
+      podeConfirmar: true,
+    }
+  }
   if (p.acao === 'conta') {
     return {
       id: p.id,

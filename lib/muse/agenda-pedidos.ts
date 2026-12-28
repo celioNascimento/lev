@@ -5,6 +5,7 @@
 import { MAX_LOCAL, MAX_TITULO, validarNovoCompromisso, type NovoCompromisso } from '@/lib/quadro/agenda'
 import { INVISIVEIS } from './chave'
 import type { PedidoDeConta } from './conta-pedidos'
+import type { PedidoDeValorDaConta } from './conta-valor-pedidos'
 import type { PedidoDeGasto } from './gasto-pedidos'
 import type { PedidoDePlano } from './plano-pedidos'
 import type { PedidoDeAbastecimento, PedidoDeKm, PedidoDeServico, PedidoDeVencimento } from './veiculo-pedidos'
@@ -131,11 +132,14 @@ export type PedidoComConteudo =
   | { acao: 'abastecimento'; dados: PedidoDeAbastecimento }
   | { acao: 'servico'; dados: PedidoDeServico }
   | { acao: 'vencimento'; dados: PedidoDeVencimento }
+  | { acao: 'valor_conta'; dados: PedidoDeValorDaConta }
 
 const semAcento = (t: string): string => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
 const chave = (p: PedidoComConteudo): string => {
   if (p.acao === 'excluir') return `excluir|${p.compromissoId.toLowerCase()}`
+  // O mesmo valor para a mesma conta, mês e alcance é o mesmo pedido (o valor anterior e o nome não entram: são o retrato da conta).
+  if (p.acao === 'valor_conta') return `valor_conta|${[p.dados.contaId.toLowerCase(), p.dados.competencia ?? '', p.dados.alcance, p.dados.valor.toFixed(2)].join('\u0001')}`
   if (p.acao === 'conta') return `conta|${[p.dados.nome, p.dados.valor.toFixed(2), p.dados.vencimento, p.dados.grupo, p.dados.sub ?? ''].join('\u0001').toLowerCase()}`
   if (p.acao === 'gasto') return `gasto|${[p.dados.descricao, p.dados.valor.toFixed(2), p.dados.data, p.dados.grupo ?? '', p.dados.sub ?? '', p.dados.nota].join('\u0001').toLowerCase()}`
   if (p.acao === 'plano') return `plano|${[p.dados.titulo, p.dados.dia, p.dados.horaInicio ?? '', p.dados.horaFim ?? '', p.dados.local ?? '', p.dados.valor.toFixed(2), p.dados.grupo].join('\u0001').toLowerCase()}`

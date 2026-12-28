@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FERRAMENTAS } from '@/lib/mcp/ferramentas'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import { ErroDeUso } from './mcp-leituras'
-import { FERRAMENTAS_DE_PEDIDO, PROPOSTAS, TEXTO_CONFIRMAR_NO_LEVIA, TEXTO_LIMITE_DE_PEDIDOS, TEXTO_NAO_ACHEI, proporPeloClaude, verCriadosPeloClaude, verPedidoDoClaude } from './mcp-pedidos'
+import { FERRAMENTAS_DE_PEDIDO, PROPOSTAS, TEXTO_CONFIRMAR_NO_LEVIA, TEXTO_CONTA_NAO_ACHADA, TEXTO_LIMITE_DE_PEDIDOS, TEXTO_NAO_ACHEI, proporPeloClaude, verCriadosPeloClaude, verPedidoDoClaude } from './mcp-pedidos'
 import type { NovoPedido, PedidosRepo } from './muse-pedidos'
 
 const AGORA = new Date('2026-12-28T15:00:00Z')
@@ -34,12 +34,13 @@ function repoFalso(o: { naHora?: number; pedidos?: PedidoDeAgenda[] } = {}) {
     registrosDeKm: async () => [],
     planosDoVeiculo: async () => [],
     vencimentosDoVeiculo: async () => [],
+    contaDaCasa: async () => null,
   }
   return { repo, criados, quemPediu }
 }
 
 describe('ferramentas de pedido do conector', () => {
-  it('atende exatamente os 9 pedidos do catálogo, mais ver_pedido e os compromissos criados pelo Claude', () => {
+  it('atende exatamente os 10 pedidos do catálogo, mais ver_pedido e os compromissos criados pelo Claude', () => {
     const pedidos = FERRAMENTAS.filter((f) => f.tipo === 'pedido').map((f) => f.nome).sort()
     expect(Object.keys(PROPOSTAS).sort()).toEqual(pedidos)
     expect([...FERRAMENTAS_DE_PEDIDO].sort()).toEqual([...pedidos, 'ver_compromissos_criados_pelo_claude', 'ver_pedido'].sort())
@@ -63,6 +64,13 @@ describe('ferramentas de pedido do conector', () => {
   it('limite de pedidos vira texto para o Claude, sem criar', async () => {
     const { repo, criados } = repoFalso({ naHora: 10 })
     await expect(proporPeloClaude(repo, 'propor_compromisso', CTX, { titulo: 'Jantar', dia: '2026-12-30' }, HOJE, AGORA)).rejects.toThrow(TEXTO_LIMITE_DE_PEDIDOS)
+    expect(criados).toHaveLength(0)
+  })
+
+  it('novo valor de conta que não é da casa responde "não encontrei esta conta", sem gravar', async () => {
+    const { repo, criados } = repoFalso()
+    await expect(proporPeloClaude(repo, 'propor_valor_da_conta', CTX, { id: `conta:${ID_CLAUDE}:2027-01`, valor: 236.55, alcance: 'mes' }, HOJE, AGORA)).rejects.toThrow(TEXTO_CONTA_NAO_ACHADA)
+    await expect(proporPeloClaude(repo, 'propor_valor_da_conta', CTX, { id: 'conta:x:2027-01', valor: 236.55, alcance: 'mes' }, HOJE, AGORA)).rejects.toThrow(ErroDeUso)
     expect(criados).toHaveLength(0)
   })
 

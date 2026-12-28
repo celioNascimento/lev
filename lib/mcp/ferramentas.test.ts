@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CAMPOS_DO_PEDIDO } from '@/lib/muse/agenda-pedidos'
 import { CAMPOS_DO_PEDIDO_DE_CONTA } from '@/lib/muse/conta-pedidos'
+import { CAMPOS_DO_PEDIDO_DE_VALOR } from '@/lib/muse/conta-valor-pedidos'
 import { CAMPOS_DO_PEDIDO_DE_GASTO } from '@/lib/muse/gasto-pedidos'
 import { CAMPOS_DO_PEDIDO_DE_PLANO } from '@/lib/muse/plano-pedidos'
 import { CAMPOS_DO_PEDIDO_DE_VEICULO } from '@/lib/muse/veiculo-pedidos'
@@ -37,6 +38,7 @@ describe('catálogo de ferramentas do conector', () => {
       'propor_excluir_compromisso',
       'propor_gasto',
       'propor_conta_a_pagar',
+      'propor_valor_da_conta',
       'propor_km',
       'propor_abastecimento',
       'propor_servico_do_veiculo',
@@ -75,6 +77,7 @@ describe('catálogo de ferramentas do conector', () => {
     expect(campos('propor_abastecimento')).toEqual([...CAMPOS_DO_PEDIDO_DE_VEICULO.abastecimento].sort())
     expect(campos('propor_servico_do_veiculo')).toEqual([...CAMPOS_DO_PEDIDO_DE_VEICULO.servico].sort())
     expect(campos('propor_vencimento_do_veiculo')).toEqual([...CAMPOS_DO_PEDIDO_DE_VEICULO.vencimento].sort())
+    expect(campos('propor_valor_da_conta')).toEqual([...CAMPOS_DO_PEDIDO_DE_VALOR].sort())
   })
 
   it('todo pedido avisa que espera confirmação no Levia', () => {

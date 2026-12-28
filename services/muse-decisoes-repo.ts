@@ -33,6 +33,10 @@ type Linha = {
   tanque_cheio: boolean | null
   itens: string[] | null
   tipo_vencimento: string | null
+  conta_id?: string | null
+  competencia?: string | null
+  alcance?: string | null
+  valor_anterior?: number | string | null
   criado_em: string
   expira_em: string
   decisao: string | null
@@ -42,7 +46,7 @@ type Linha = {
 
 const hhmm = (h: string | null) => (h ? h.slice(0, 5) : null)
 
-const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento'] as const
+const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento', 'valor_conta'] as const
 const acaoDe = (a: string): PedidoDoDono['acao'] => ((ACOES as readonly string[]).includes(a) ? (a as PedidoDoDono['acao']) : 'criar')
 const veiculoDe = (v: Linha['veiculos']) => (Array.isArray(v) ? (v[0] ?? null) : v)
 
@@ -69,6 +73,9 @@ const paraPedido = (l: Linha): PedidoDoDono => ({
   tanqueCheio: l.tanque_cheio,
   itens: l.itens,
   tipoVencimento: l.tipo_vencimento,
+  ...(l.acao === 'valor_conta'
+    ? { contaId: l.conta_id ?? null, competencia: l.competencia ?? null, alcance: l.alcance ?? null, valorAnterior: l.valor_anterior === null || l.valor_anterior === undefined ? null : Number(l.valor_anterior) }
+    : {}),
   criadoEm: l.criado_em,
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,

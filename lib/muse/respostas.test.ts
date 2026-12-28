@@ -28,9 +28,13 @@ describe('contasParaOMuse', () => {
   const r = contasParaOMuse({ contas, pagamentos, mes: '2026-12', hoje: '2026-12-12' })
   it('paga mostra o valor real; a outra, o estimado; ordenadas por vencimento', () => {
     expect(r).toEqual([
-      { id: 'conta:a:2026-12', nome: 'Luz', valor: 123.45, vencimento: '2026-12-10', situacao: 'paga' },
-      { id: 'conta:b:2026-12', nome: 'Água', valor: 50, vencimento: '2026-12-20', situacao: 'a-vencer' },
+      { id: 'conta:a:2026-12', nome: 'Luz', valor: 123.45, valorDaConta: 100, vencimento: '2026-12-10', situacao: 'paga' },
+      { id: 'conta:b:2026-12', nome: 'Água', valor: 50, valorDaConta: 50, vencimento: '2026-12-20', situacao: 'a-vencer' },
     ])
+  })
+  it('mês com valor próprio: valor é o do mês e valorDaConta, o estimado', () => {
+    const ajustada = [conta({ id: 'c', nome: 'Luz', dia: 7, valorEstimado: 280, inicio: '2026-12', valoresDoMes: { '2027-01': 236.55 } })]
+    expect(contasParaOMuse({ contas: ajustada, pagamentos: [], mes: '2027-01', hoje: '2026-12-28' })).toEqual([{ id: 'conta:c:2027-01', nome: 'Luz', valor: 236.55, valorDaConta: 280, vencimento: '2027-01-07', situacao: 'a-vencer' }])
   })
   it('só campos da lista branca, sem id de transação, grupo nem forma de pagamento', () => {
     for (const i of r) expect(Object.keys(i).sort()).toEqual([...CAMPOS_DO_MUSE['contas-a-pagar']].sort())

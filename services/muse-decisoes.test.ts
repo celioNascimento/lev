@@ -724,3 +724,65 @@ describe('confirmarPedidoDoMuse: pedido do Claude', () => {
     expect(a.apagar).not.toHaveBeenCalled()
   })
 })
+
+describe('confirmarPedidoDoMuse: novo valor de conta (só o Claude)', () => {
+  const LUZ_ID = '55555555-5555-4555-8555-555555555555'
+  const luz = { id: LUZ_ID, casaId: 'casa', nome: 'ENERGIA ELÉTRICA', grupo: 'Moradia', sub: 'Energia', recorrencia: 'mensal' as const, dia: 7, mes: null, dataAvulsa: null, valorEstimado: 280, inicio: '2026-12', fim: null, noCartao: false, transacaoOrigemId: null }
+  const valor = (o: Partial<PedidoDoDono> = {}): PedidoDoDono => pedido({ acao: 'valor_conta', origem: 'claude', titulo: 'ENERGIA ELÉTRICA', dia: null, horaInicio: null, horaFim: null, local: null, valor: 236.55, contaId: LUZ_ID, competencia: '2027-01', alcance: 'mes', valorAnterior: 280, ...o })
+  const contasDaLuz = (o: Partial<ContasAPagarRepo> = {}) =>
+    contas({
+      conta: vi.fn(async () => luz),
+      pagamento: vi.fn(async () => null),
+      valorDoMes: vi.fn(async () => null),
+      salvarValorDoMes: vi.fn(async () => {}),
+      apagarValorDoMes: vi.fn(async () => {}),
+      editar: vi.fn(async () => {}),
+      ...o,
+    }) as unknown as ContasAPagarRepo & Record<'salvarValorDoMes' | 'editar' | 'apagarValorDoMes', ReturnType<typeof vi.fn>>
+
+  it('mês: grava o valor só daquele mês, pelo serviço de "Valor deste mês", e marca confirmado', async () => {
+    const d = decisoes(valor())
+    const c = contasDaLuz()
+    expect(await confirmarPedidoDoMuse(d, agenda(), c, manual(), DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(c.salvarValorDoMes).toHaveBeenCalledWith('casa', LUZ_ID, '2027-01', 236.55)
+    expect(c.editar).not.toHaveBeenCalled()
+    expect(d.marcar).toHaveBeenCalledWith(ID, 'ana', 'confirmado', AGORA)
+  })
+
+  it('conta: muda só o valor estimado; nome e categoria ficam', async () => {
+    const d = decisoes(valor({ alcance: 'conta', competencia: null, valor: 250 }))
+    const c = contasDaLuz()
+    expect(await confirmarPedidoDoMuse(d, agenda(), c, manual(), DONO, ID, HOJE)).toEqual({ ok: true })
+    expect(c.editar).toHaveBeenCalledWith(LUZ_ID, { nome: 'ENERGIA ELÉTRICA', grupo: 'Moradia', sub: 'Energia', valorEstimado: 250 })
+    expect(c.salvarValorDoMes).not.toHaveBeenCalled()
+  })
+
+  it('valor que mudou depois do pedido, mês pago, conta apagada ou de outra casa: não aplica nem marca', async () => {
+    const casos: [Partial<PedidoDoDono>, Partial<ContasAPagarRepo>, RegExp][] = [
+      [{}, { valorDoMes: vi.fn(async () => 240) }, /mudou depois do pedido \(agora R\$ 240,00\)/],
+      [{ alcance: 'conta', competencia: null }, { conta: vi.fn(async () => ({ ...luz, valorEstimado: 300 })) }, /mudou depois do pedido/],
+      [{}, { pagamento: vi.fn(async () => ({ contaId: LUZ_ID, competencia: '2027-01', valorReal: 236.55, pagoEm: '2027-01-05', forma: 'banco' as const, transacaoId: null })) }, /já foi paga/],
+      [{}, { conta: vi.fn(async () => null) }, /já não existe/],
+      [{}, { conta: vi.fn(async () => ({ ...luz, casaId: 'outra' })) }, /já não existe/],
+      [{ alcance: 'tudo' }, {}, /Recuse este pedido/],
+      [{ contaId: null }, {}, /Recuse este pedido/],
+    ]
+    for (const [p, repo, erro] of casos) {
+      const d = decisoes(valor(p))
+      const c = contasDaLuz(repo)
+      const r = await confirmarPedidoDoMuse(d, agenda(), c, manual(), DONO, ID, HOJE)
+      expect(r.ok).toBe(false)
+      if (!r.ok) expect(r.erro).toMatch(erro)
+      expect(d.marcar).not.toHaveBeenCalled()
+      expect(c.salvarValorDoMes).not.toHaveBeenCalled()
+      expect(c.editar).not.toHaveBeenCalled()
+    }
+  })
+
+  it('a tela mostra o nome da conta, o alcance e "de … para …", com o selo do Claude', async () => {
+    const r = await listarPedidosDoMuse(decisoes(valor()), DONO)
+    expect(r).toMatchObject({ ok: true, pedidos: [{ acao: 'valor_conta', rotulo: 'Mudar o valor do mês', titulo: 'ENERGIA ELÉTRICA', quando: 'Só janeiro de 2027', detalhe: 'De R$ 280,00 para R$ 236,55', podeConfirmar: true, selo: 'via Claude' }] })
+    const r2 = await listarPedidosDoMuse(decisoes(valor({ alcance: 'conta', competencia: null, valor: 250 })), DONO)
+    expect(r2).toMatchObject({ ok: true, pedidos: [{ rotulo: 'Mudar o valor estimado', quando: 'Todos os meses sem valor próprio', detalhe: 'De R$ 280,00 para R$ 250,00' }] })
+  })
+})

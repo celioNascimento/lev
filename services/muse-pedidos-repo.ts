@@ -4,6 +4,7 @@ import { GRUPOS } from '@/lib/financas/categorias'
 import { comFiltroDeEspaco } from '@/lib/supabase/filtro-espaco'
 import type { PedidoDeAgenda } from '@/lib/muse/respostas'
 import type { CompromissoDoMuse, NovoPedido, PedidosRepo } from './muse-pedidos'
+import { listarContasAPagar } from './contas-a-pagar-repo'
 import { carregarCategorias } from './personalizacao-repo'
 import { registrosDeKm } from '@/lib/veiculos/km'
 import { listarKmDoVeiculo, listarKmDosServicos } from './veiculo-km-repo'
@@ -15,7 +16,10 @@ import { listarVeiculos } from './veiculos-repo'
 // e passa a chave, a pessoa e a casa que vêm do banco, nunca do corpo do pedido.
 
 // `veiculos(apelido)` traz só o apelido do veículo do pedido (nunca id, placa, marca nem modelo).
-const COLUNAS = 'id, acao, titulo, dia, hora_inicio, hora_fim, local, compromisso_id, valor, grupo, sub, nota, km, quantidade, tanque_cheio, itens, tipo_vencimento, expira_em, decisao, veiculos(apelido)'
+// Todas as colunas do pedido (`*`), como em muse-decisoes-repo: assim as colunas do pedido de novo valor de conta (conta_id, competencia,
+// alcance, valor_anterior; docs/passagem-contas-valor-do-mes.md) vêm quando existem e, antes da migration, nada quebra. Só o que está em
+// `paraPedido` sai daqui (nunca a chave, a conexão, a pessoa nem a casa).
+const COLUNAS = '*, veiculos(apelido)'
 
 type Linha = {
   id: string
@@ -35,12 +39,16 @@ type Linha = {
   tanque_cheio: boolean | null
   itens: string[] | null
   tipo_vencimento: string | null
+  conta_id?: string | null
+  competencia?: string | null
+  alcance?: string | null
+  valor_anterior?: number | string | null
   expira_em: string
   decisao: string | null
   veiculos: { apelido: string } | { apelido: string }[] | null
 }
 
-const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento'] as const
+const ACOES = ['criar', 'excluir', 'conta', 'gasto', 'plano', 'km', 'abastecimento', 'servico', 'vencimento', 'valor_conta'] as const
 const acaoDe = (a: string): PedidoDeAgenda['acao'] => (ACOES as readonly string[]).includes(a) ? (a as PedidoDeAgenda['acao']) : 'criar'
 
 // O embed pode vir como objeto ou como lista de um item, conforme a relação; sem veículo = nulo.
@@ -68,6 +76,9 @@ const paraPedido = (l: Linha): PedidoDeAgenda => ({
   tanqueCheio: l.tanque_cheio,
   itens: l.itens,
   tipoVencimento: l.tipo_vencimento,
+  ...(l.acao === 'valor_conta'
+    ? { contaId: l.conta_id ?? null, competencia: l.competencia ?? null, alcance: l.alcance ?? null, valorAnterior: l.valor_anterior === null || l.valor_anterior === undefined ? null : Number(l.valor_anterior) }
+    : {}),
   expiraEm: l.expira_em,
   decisao: l.decisao === 'confirmado' || l.decisao === 'recusado' ? l.decisao : null,
 })
@@ -109,9 +120,9 @@ export function criarPedidosRepo(db: SupabaseClient, quem: QuemPede = PEDE_O_MUS
           user_id: d.userId,
           casa_id: d.casaId,
           acao: d.acao,
-          titulo: d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null,
+          titulo: d.valorDaConta?.nome ?? d.conta?.nome ?? d.gasto?.descricao ?? d.plano?.titulo ?? d.dados?.titulo ?? (d.veiculo?.acao === 'vencimento' ? d.veiculo.dados.nome : null) ?? null,
           dia: d.conta?.vencimento ?? d.gasto?.data ?? d.plano?.dia ?? d.dados?.dia ?? (d.veiculo ? (d.veiculo.acao === 'vencimento' ? d.veiculo.dados.novaData : d.veiculo.dados.data) : null),
-          valor: d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null,
+          valor: d.valorDaConta?.valor ?? d.conta?.valor ?? d.gasto?.valor ?? d.plano?.valor ?? (d.veiculo && d.veiculo.acao !== 'km' ? d.veiculo.dados.valor : null) ?? null,
           veiculo_id: d.veiculo?.veiculoId ?? null,
           km: d.veiculo && d.veiculo.acao !== 'vencimento' ? d.veiculo.dados.km : null,
           quantidade: d.veiculo?.acao === 'abastecimento' ? d.veiculo.dados.quantidade : null,
@@ -125,6 +136,8 @@ export function criarPedidosRepo(db: SupabaseClient, quem: QuemPede = PEDE_O_MUS
           hora_fim: d.plano?.horaFim ?? d.dados?.horaFim ?? null,
           local: d.plano?.local ?? d.dados?.local ?? null,
           compromisso_id: d.compromissoId,
+          // Só o pedido de novo valor de conta manda estas colunas: os outros pedidos seguem iguais mesmo antes da migration.
+          ...(d.valorDaConta ? { conta_id: d.valorDaConta.contaId, competencia: d.valorDaConta.competencia, alcance: d.valorDaConta.alcance, valor_anterior: d.valorDaConta.valorAnterior } : {}),
           expira_em: d.expiraEm,
         })
         .select(COLUNAS)
@@ -170,6 +183,18 @@ export function criarPedidosRepo(db: SupabaseClient, quem: QuemPede = PEDE_O_MUS
     async vencimentosDoVeiculo(casaId, veiculoId) {
       const lidos = await listarVencimentosDoVeiculo(comFiltroDeEspaco(db, [casaId]), veiculoId)
       return lidos.vencimentos.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, venceEm: v.venceEm, contaAberta: v.contaId !== null && !lidos.pagamentos.some((p) => p.contaId === v.contaId) }))
+    },
+
+    // Leitura com a chave de serviço, presa à casa de quem pede (nunca a casa do corpo do pedido), pelos mesmos leitores da tela de contas.
+    async contaDaCasa(casaId, contaId, competencia) {
+      const filtrado = comFiltroDeEspaco(db, [casaId])
+      const [contas, pago] = await Promise.all([
+        listarContasAPagar(filtrado),
+        filtrado.from('pagamentos_conta').select('conta_id', { count: 'exact', head: true }).eq('conta_id', contaId).eq('competencia', competencia),
+      ])
+      if (pago.error) falha('ler o pagamento da conta', pago.error)
+      const conta = contas.find((c) => c.id === contaId)
+      return conta ? { conta, paga: (pago.count ?? 0) > 0 } : null
     },
 
     // Leitura com a chave de serviço, presa à casa da chave (nunca a casa do corpo do pedido).
