@@ -102,6 +102,11 @@ describe('migrations', () => {
       if (f === '20261228140000_mcp_contador.sql') {
         semComentarios = semComentarios.replace(/delete\s+from\s+public\.mcp_contador\b/gi, '')
       }
+      // Limite de mudanças diretas no Quadro pelo Claude (docs/passagem-mcp.md, PR 5): mesmo desenho. O único delete é a limpeza, dentro da função
+      // mcp_contar_escrita (só a chave de serviço executa), das contagens com mais de 2 horas.
+      if (f === '20261228160000_mcp_escritas.sql') {
+        semComentarios = semComentarios.replace(/delete\s+from\s+public\.mcp_escritas\b/gi, '')
+      }
       // Aparelhos do widget (PR 5): o único delete apaga UMA sessão do Supabase (auth.sessions), dentro da função encerrar_sessao_widget, que só a
       // chave de serviço executa e que confere que a sessão é da pessoa informada. É como se revoga o acesso de um aparelho perdido.
       if (f === '20261209100000_aparelhos_widget.sql') {
