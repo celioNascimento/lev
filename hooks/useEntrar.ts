@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { destinoAposLogin } from '@/lib/mcp/consentimento'
 import { validarCredenciais } from '@/lib/auth/validacao'
 import { entrarComSenha } from '@/services/autenticacao'
 
@@ -26,7 +27,8 @@ export function useEntrar() {
       setEnviando(false)
       return
     }
-    router.replace('/')
+    // Quem veio do pedido de conexão de um aplicativo volta para ele; o resto, para a tela inicial.
+    router.replace(destinoAposLogin(window.location.search))
     router.refresh()
   }
 
