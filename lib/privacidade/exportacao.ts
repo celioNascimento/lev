@@ -50,6 +50,7 @@ export const TABELAS_DO_MEU: TabelaDaCasa[] = [
   T('config_cartao_conta', 'Configuração de cada cartão', 'dinheiro'),
   T('contas_a_pagar', 'Contas a pagar', 'dinheiro'),
   T('pagamentos_conta', 'Pagamentos das contas', 'dinheiro', ['conta_id', 'competencia']),
+  T('contas_a_pagar_valores', 'Valores do mês das contas', 'dinheiro', ['conta_id', 'competencia']),
   T('divisoes_transacao', 'Divisões de lançamentos', 'dinheiro'),
   T('importacoes', 'Importações de extrato', 'dinheiro'),
   T('notas_transacao', 'Anotações nos lançamentos', 'dinheiro', ['transacao_id']),

@@ -24,7 +24,13 @@ export type ContaAPagar = {
   noCartao: boolean
   // Saída do extrato (ou compra do cartão) que originou a conta, quando ela não virou pagamento. Some o botão "É uma conta a pagar?" dessa saída.
   transacaoOrigemId: string | null
+  // Valor de um mês específico, quando a pessoa ajustou só aquele mês (ex.: a fatura da luz chegou). Chave AAAA-MM.
+  // Sem ajuste, o mês vale o estimado. Vem da tabela contas_a_pagar_valores (services/contas-a-pagar-repo.ts).
+  valoresDoMes?: Readonly<Record<string, number>>
 }
+
+// O valor ajustado de um mês, como vem do banco.
+export type ValorDoMes = { contaId: string; competencia: string; valor: number }
 
 export type PagamentoConta = { contaId: string; competencia: string; valorReal: number; pagoEm: string; forma: 'banco' | 'dinheiro'; transacaoId: string | null }
 
@@ -39,7 +45,12 @@ export type OcorrenciaConta = {
   recorrencia: Recorrencia
   competencia: string // AAAA-MM
   vencimento: string // AAAA-MM-DD
+  // O que se espera pagar NESTE mês: o valor ajustado do mês, se houver; senão o estimado da conta. É o que entra nas somas e avisos.
   valorEstimado: number
+  // O estimado da conta (vale para os meses sem ajuste). É o que "Editar conta" mostra e muda.
+  valorDaConta: number
+  // Este mês tem valor próprio (diferente do estimado da conta).
+  ajustadoNoMes: boolean
   pagamento: PagamentoConta | null
   situacao: SituacaoConta
 }
@@ -73,8 +84,22 @@ export function situacaoDa(vencimento: string, paga: boolean, hoje: string): Sit
   return dias(vencimento, hoje) <= DIAS_EM_BREVE ? 'em_breve' : 'a_vencer'
 }
 
+// O valor esperado da conta no mês: o ajustado, se a pessoa ajustou aquele mês; senão o estimado.
+export function valorNoMes(conta: ContaAPagar, competencia: string): number {
+  return conta.valoresDoMes?.[competencia] ?? conta.valorEstimado
+}
+
+// Junta às contas os valores ajustados de cada mês (os de contas que não estão na lista são ignorados).
+export function comValoresDoMes<T extends ContaAPagar>(contas: T[], valores: ValorDoMes[]): T[] {
+  if (valores.length === 0) return contas
+  const porConta = new Map<string, Record<string, number>>()
+  for (const v of valores) porConta.set(v.contaId, { ...porConta.get(v.contaId), [v.competencia]: v.valor })
+  return contas.map((c) => (porConta.has(c.id) ? { ...c, valoresDoMes: porConta.get(c.id) } : c))
+}
+
 function ocorrencia(conta: ContaAPagar, competencia: string, pagamentos: PagamentoConta[], hoje: string): OcorrenciaConta {
   const vencimento = vencimentoNoMes(conta, competencia)
+  const valor = valorNoMes(conta, competencia)
   const pagamento = pagamentos.find((p) => p.contaId === conta.id && p.competencia === competencia) ?? null
   return {
     tipo: 'conta',
@@ -85,7 +110,9 @@ function ocorrencia(conta: ContaAPagar, competencia: string, pagamentos: Pagamen
     recorrencia: conta.recorrencia,
     competencia,
     vencimento,
-    valorEstimado: conta.valorEstimado,
+    valorEstimado: valor,
+    valorDaConta: conta.valorEstimado,
+    ajustadoNoMes: valor !== conta.valorEstimado,
     pagamento,
     situacao: conta.noCartao ? 'no_cartao' : situacaoDa(vencimento, pagamento !== null, hoje),
   }
@@ -219,6 +246,24 @@ export function validarMesDeEncerramento(v: unknown, conta: ContaAPagar): Result
   if (!mesValido(v)) return falha('Escolha o mês.')
   if (v <= conta.inicio) return falha('Esse mês é o primeiro da conta. Para tirá-la por completo, exclua a conta.')
   return { ok: true, valor: deslocarMes(v, -1) }
+}
+
+// Quantos meses à frente dá para ajustar o valor (o mesmo limite da lista de contas).
+export const MESES_A_FRENTE_DO_VALOR = 12
+
+export type MudancaDoValorDoMes = { acao: 'gravar'; valor: number } | { acao: 'apagar' }
+
+// "Valor deste mês": só para conta mensal ou anual, num mês em que ela vence, ainda não paga e até 12 meses à frente.
+// Valor igual ao estimado da conta = voltar ao estimado (apaga o ajuste em vez de gravar um igual).
+export function validarValorDoMes(conta: ContaAPagar, competencia: unknown, valor: unknown, e: { paga: boolean; hoje: string }): Resultado<MudancaDoValorDoMes> {
+  if (!mesValido(competencia)) return falha('Mês inválido.')
+  if (conta.recorrencia === 'avulsa') return falha('Conta avulsa tem um mês só. Mude o valor em Editar conta.')
+  if (!ocorreEm(conta, competencia)) return falha('Essa conta não vence nesse mês.')
+  if (competencia > deslocarMes(e.hoje.slice(0, 7), MESES_A_FRENTE_DO_VALOR)) return falha('Esse mês está longe demais. Ajuste quando estiver mais perto.')
+  if (e.paga) return falha('Esta conta já está paga neste mês. O valor que vale é o do pagamento.')
+  const v = validarValor(valor)
+  if (!v.ok) return v
+  return v.valor === conta.valorEstimado ? { ok: true, valor: { acao: 'apagar' } } : { ok: true, valor: { acao: 'gravar', valor: v.valor } }
 }
 
 export function validarDiaDoPagamento(v: unknown, hoje: string): Resultado<string> {

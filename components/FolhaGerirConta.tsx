@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Folha } from '@/components/Folha'
 import { FormContaAPagar } from '@/components/FormContaAPagar'
+import { ValorDoMesConta } from '@/components/ValorDoMesConta'
 import { campo } from '@/components/camposForm'
 import { ACOES_CONTAS_A_PAGAR, useGerirConta, type AcoesContasAPagar } from '@/hooks/useContasAPagar'
 import type { OcorrenciaConta } from '@/lib/financas/contas-a-pagar'
@@ -13,7 +14,7 @@ type Props = { conta: OcorrenciaConta; grupos: string[]; fechar: () => void; aoV
 
 const botaoSecundario = 'min-h-12 w-full rounded-full border border-zinc-300 px-5 text-base font-semibold text-zinc-800 disabled:opacity-60'
 
-// As opções de uma conta: desmarcar como paga, editar, encerrar a partir de um mês e excluir.
+// As opções de uma conta: desmarcar como paga, valor deste mês, editar, encerrar a partir de um mês e excluir.
 export function FolhaGerirConta({ conta, grupos, fechar, aoVincular, acoes = ACOES_CONTAS_A_PAGAR }: Props) {
   const { enviando, erro, desmarcar, encerrar, excluir } = useGerirConta(acoes, fechar)
   const [mesFim, setMesFim] = useState(deslocarMes(conta.competencia, 1))
@@ -38,10 +39,12 @@ export function FolhaGerirConta({ conta, grupos, fechar, aoVincular, acoes = ACO
           {conta.pagamento.forma === 'dinheiro' && <p className="mt-1 px-1 text-sm text-zinc-600">O gasto em dinheiro que o Levia lançou também será apagado.</p>}
         </div>
       )}
+      {!paga && conta.recorrencia !== 'avulsa' && <ValorDoMesConta conta={conta} fechar={fechar} acoes={acoes} />}
       <h3 className="mt-5 text-base font-medium text-zinc-900">Editar conta</h3>
+      {conta.recorrencia !== 'avulsa' && <p className="mt-1 text-sm text-zinc-600">O valor estimado vale para todos os meses sem valor próprio.</p>}
       <FormContaAPagar
         grupos={grupos.includes(conta.grupo) ? grupos : [conta.grupo, ...grupos]}
-        editando={{ id: conta.contaId, nome: conta.nome, grupo: conta.grupo, sub: conta.sub, valorEstimado: conta.valorEstimado }}
+        editando={{ id: conta.contaId, nome: conta.nome, grupo: conta.grupo, sub: conta.sub, valorEstimado: conta.valorDaConta }}
         aoConcluir={fechar}
         acoes={acoes}
       />

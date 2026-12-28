@@ -13,7 +13,7 @@ type Props = {
   acoes?: AcoesContasAPagar
 }
 
-// Marcar como paga: o valor real (em branco vale o estimado), o dia e como foi pago.
+// Marcar como paga: o valor real (em branco vale o valor deste mês: o ajustado ou o estimado), o dia e como foi pago.
 export function FolhaPagarConta({ conta, manuais, hoje, fechar, acoes = ACOES_CONTAS_A_PAGAR }: Props) {
   const { valor, setValor, data, setData, contaManualId, setContaManualId, enviando, erro, pagar } = usePagarConta(acoes, manuais, hoje, fechar)
   return (
@@ -22,7 +22,7 @@ export function FolhaPagarConta({ conta, manuais, hoje, fechar, acoes = ACOES_CO
         <label className="block text-base text-zinc-800">
           Valor pago (R$)
           <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder={formatarReais(conta.valorEstimado).replace('R$', '').trim()} className={campo} />
-          <span className="mt-1 block text-sm text-zinc-600">Em branco vale o estimado ({formatarReais(conta.valorEstimado)}).</span>
+          <span className="mt-1 block text-sm text-zinc-600">Em branco vale {formatarReais(conta.valorEstimado)}.</span>
         </label>
         <label className="block text-base text-zinc-800">
           Dia do pagamento

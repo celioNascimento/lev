@@ -460,6 +460,14 @@ export async function editarContaAPagarAcao(e: Parameters<typeof cp.editarContaA
   return executarContasAPagar((r) => cp.editarContaAPagar(r, e))
 }
 
+export async function definirValorDoMesAcao(e: { contaId: unknown; competencia: unknown; valor: unknown }) {
+  return executarContasAPagar((r) => cp.definirValorDoMes(r, e, diaDeHoje()))
+}
+
+export async function voltarAoEstimadoAcao(e: { contaId: unknown; competencia: unknown }) {
+  return executarContasAPagar((r) => cp.voltarAoEstimado(r, e))
+}
+
 export async function encerrarContaAPagarAcao(e: { id: unknown; mes: unknown }) {
   return executarContasAPagar((r) => cp.encerrarContaAPagar(r, e))
 }

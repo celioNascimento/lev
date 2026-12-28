@@ -29,7 +29,7 @@ function cliente(respostas: Record<string, Resp>) {
 describe('leituras tolerantes à migration ainda não aplicada', () => {
   const ausente: Resp = { data: null, error: { code: '42P01', message: 'x' } }
   it('sem as tabelas, a tela abre vazia', async () => {
-    const { db } = cliente({ contas_a_pagar: ausente, pagamentos_conta: ausente, sugestoes_recusadas: ausente })
+    const { db } = cliente({ contas_a_pagar: ausente, pagamentos_conta: ausente, sugestoes_recusadas: ausente, contas_a_pagar_valores: ausente })
     expect(await listarSugestoesRecusadas(db)).toEqual([])
     expect(await listarContasAPagar(db)).toEqual([])
     expect(await listarPagamentosConta(db)).toEqual([])
@@ -45,6 +45,21 @@ describe('leituras tolerantes à migration ainda não aplicada', () => {
     })
     expect(await listarContasAPagar(db)).toEqual([{ id: 'a', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'anual', dia: 10, mes: 3, dataAvulsa: null, valorEstimado: 120.5, inicio: '2026-12', fim: null, noCartao: false, transacaoOrigemId: null }])
     expect(await listarPagamentosConta(db)).toEqual([{ contaId: 'a', competencia: '2026-12', valorReal: 118.4, pagoEm: '2026-12-09', forma: 'dinheiro', transacaoId: 't' }])
+  })
+})
+
+describe('valores do mês', () => {
+  const contaLuz = { id: 'a', casa_id: 'c', nome: 'Luz', grupo: 'Moradia', sub: null, recorrencia: 'mensal', dia: 7, mes: null, data_avulsa: null, valor_estimado: '280', inicio: '2026-12', fim: null, no_cartao: false, transacao_origem_id: null }
+  it('as contas já vêm com o valor ajustado de cada mês', async () => {
+    const { db } = cliente({ contas_a_pagar: { data: [contaLuz], error: null }, contas_a_pagar_valores: { data: [{ conta_id: 'a', competencia: '2027-01', valor: '236.55' }], error: null } })
+    const [luz] = await listarContasAPagar(db)
+    expect(luz.valoresDoMes).toEqual({ '2027-01': 236.55 })
+  })
+  it('sem a tabela nova (migration não aplicada), as contas abrem com o estimado', async () => {
+    const { db } = cliente({ contas_a_pagar: { data: [contaLuz], error: null }, contas_a_pagar_valores: { data: null, error: { code: 'PGRST205', message: 'x' } } })
+    const [luz] = await listarContasAPagar(db)
+    expect(luz.valoresDoMes).toBeUndefined()
+    expect(await criarContasAPagarRepo(db, db).valorDoMes('a', '2027-01')).toBeNull()
   })
 })
 
