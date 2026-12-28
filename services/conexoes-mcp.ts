@@ -54,6 +54,9 @@ export interface ConexoesRepo {
   papel(userId: string): Promise<PapelDaPessoa>
   casaFamiliaDoAdulto(userId: string): Promise<string | null>
   metadadosDaConta(userId: string): Promise<Record<string, unknown> | null>
+  // Conta mais uma chamada da conexão no minuto atual e devolve o total do minuto (já com esta).
+  contarChamada(conexaoId: string): Promise<number>
+  gravarUso(conexaoId: string, quando: string): Promise<void>
 }
 
 // O que o servidor OAuth do Supabase responde sobre um pedido, já sem a forma da biblioteca.

@@ -107,6 +107,8 @@ describe('rotaComSegredoProprio', () => {
     expect(rotaComSegredoProprio('/api/widget/aparelho')).toBe(true)
     expect(rotaComSegredoProprio('/api/muse/agenda')).toBe(true)
     expect(rotaComSegredoProprio('/api/muse/openapi')).toBe(true)
+    expect(rotaComSegredoProprio('/api/mcp')).toBe(true)
+    expect(rotaComSegredoProprio('/api/mcp/recurso')).toBe(true)
   })
 
   it('não libera telas, outras APIs nem nomes parecidos', () => {
@@ -117,6 +119,8 @@ describe('rotaComSegredoProprio', () => {
     expect(rotaComSegredoProprio('/api/widget/outra')).toBe(false)
     expect(rotaComSegredoProprio('/api/muse')).toBe(false)
     expect(rotaComSegredoProprio('/api/musefalso/x')).toBe(false)
+    expect(rotaComSegredoProprio('/api/mcp/outra')).toBe(false)
+    expect(rotaComSegredoProprio('/api/mcpx')).toBe(false)
     expect(rotaComSegredoProprio('/api/cron')).toBe(false)
     expect(rotaComSegredoProprio('/api/cronos/x')).toBe(false)
     expect(rotaComSegredoProprio('/x/api/cron/y')).toBe(false)

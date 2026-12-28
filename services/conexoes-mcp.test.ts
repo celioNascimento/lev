@@ -54,6 +54,8 @@ function montar(o: { papel?: 'adulto' | 'filho' | null; casa?: string | null; me
     papel: vi.fn(async () => (o.papel === undefined ? 'adulto' : o.papel)),
     casaFamiliaDoAdulto: vi.fn(async () => (o.casa === undefined ? CASA : o.casa)),
     metadadosDaConta: vi.fn(async () => (o.meta === undefined ? { termos_aceitos: 'atual' } : o.meta)),
+    contarChamada: vi.fn(async () => 1),
+    gravarUso: vi.fn(async () => {}),
   }
   const detalhes: DetalhesDoPedido | null = o.detalhes === undefined ? { tipo: 'pedido', authorizationId: AUT, clientId: CLIENTE, nome: 'Claude', redirectUri: RETORNO } : o.detalhes
   const oauth: OAuthDoUsuario = {
