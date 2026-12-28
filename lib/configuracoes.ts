@@ -1,5 +1,6 @@
 // As telas de Configurações: a lista da página inicial e os caminhos, num só lugar (o menu ☰ usa os mesmos caminhos).
 // Só dados, sem React.
+import { ROTA_APLICATIVOS_CONECTADOS } from './mcp/consentimento'
 import { ROTA_CONFIG_DO_MUSE } from './muse/rotas'
 import { conexaoBancariaLigada } from './recursos'
 import type { TomLista } from './lista-padrao'
@@ -21,6 +22,7 @@ export const ROTAS_CONFIG = {
   outroAparelho: '/seguranca/configurar',
   aparelhosDoWidget: '/seguranca/widget',
   muse: ROTA_CONFIG_DO_MUSE,
+  aplicativosConectados: ROTA_APLICATIVOS_CONECTADOS,
   familia: '/familia',
   privacidade: '/privacidade',
   termos: '/termos',
@@ -80,6 +82,7 @@ export const SECOES_CONFIG: SecaoConfig[] = [
       { rotulo: 'Cadastrar outro aparelho', descricao: 'Cadastre um segundo aparelho para não ficar sem acesso se perder o primeiro.', href: ROTAS_CONFIG.outroAparelho, icone: 'seguranca' },
       { rotulo: 'Aparelhos do widget', descricao: 'Veja onde o widget do Levia está conectado e desconecte o que não usa mais.', href: ROTAS_CONFIG.aparelhosDoWidget, icone: 'seguranca' },
       { rotulo: 'Muse (agente da Meta)', descricao: 'Libere a leitura de contas, mês e agenda para o Muse com uma chave que você controla.', href: ROTAS_CONFIG.muse, icone: 'seguranca' },
+      { rotulo: 'Aplicativos conectados', descricao: 'Veja o Claude e outros assistentes ligados ao Levia, o que cada um pode fazer, e desligue.', href: ROTAS_CONFIG.aplicativosConectados, icone: 'seguranca' },
     ],
   },
   {

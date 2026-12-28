@@ -130,6 +130,8 @@ export const TABELAS_DA_CONTA: TabelaDaPessoa[] = [
   P('aparelhos_widget', 'Aparelhos do widget', 'conta', ['user_id'], ['id'], ['sessao_id', 'fcm_token']),
   // Nome, prefixo e datas da chave do Muse; o hash fica de fora (é material de segurança).
   P('chaves_muse', 'Chaves do Muse', 'conta', ['user_id'], ['id'], ['hash']),
+  // Aplicativos conectados por OAuth (docs/passagem-mcp.md): nome do aplicativo, para onde o login volta, a permissão e as datas.
+  P('conexoes_mcp', 'Aplicativos conectados', 'conta', ['user_id']),
   // Pedidos que o Muse fez em nome da pessoa (criar ou excluir compromisso) e o que ela decidiu; apagados após 30 dias.
   P('muse_pedidos', 'Pedidos do Muse', 'conta', ['user_id']),
   P('muse_leituras', 'Leitura do Muse', 'conta', ['user_id']),

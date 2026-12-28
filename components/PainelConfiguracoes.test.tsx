@@ -29,11 +29,12 @@ describe('PainelConfiguracoes (lista)', () => {
       'Meus dados': '/meus-dados',
       'Pedidos sobre meus dados': '/titular',
       'Excluir minha conta': '/excluir-conta',
+      'Aplicativos conectados': '/seguranca/conexoes',
     }
     for (const [nome, href] of Object.entries(caminhos)) {
       expect(screen.getByRole('link', { name: new RegExp(`^${nome}`) }).getAttribute('href'), nome).toBe(href)
     }
-    expect(screen.getAllByRole('listitem')).toHaveLength(20)
+    expect(screen.getAllByRole('listitem')).toHaveLength(21)
   })
   it('não traz nenhum formulário: cada assunto tem a sua tela', () => {
     render(<PainelConfiguracoes />)
@@ -48,7 +49,7 @@ describe('PainelConfiguracoes (lista)', () => {
     const link = screen.getByRole('link', { name: /^Gerir a família/ })
     expect(link.getAttribute('href')).toBe('/familia')
     expect(within(screen.getByRole('region', { name: 'Perfil e segurança' })).getByRole('link', { name: /^Gerir a família/ })).toBe(link)
-    expect(screen.getAllByRole('listitem')).toHaveLength(21)
+    expect(screen.getAllByRole('listitem')).toHaveLength(22)
   })
   it('volta para o Mês', () => {
     render(<PainelConfiguracoes />)

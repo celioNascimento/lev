@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { decidirRota, rotaComSegredoProprio } from '@/lib/auth/rotas'
+import { buscaParaOLogin } from '@/lib/mcp/consentimento'
 import { atualizarSessao } from '@/lib/supabase/proxy'
 
 // Primeira barreira: conforme o estágio do login (veja lib/auth/rotas.ts), só algumas telas abrem.
@@ -15,7 +16,8 @@ export async function proxy(request: NextRequest) {
 
   const destino = request.nextUrl.clone()
   destino.pathname = decisao.para
-  destino.search = ''
+  // Quem abriu o pedido de conexão de um aplicativo sem estar logado leva o id do pedido pela senha e pelo código (só ele).
+  destino.search = buscaParaOLogin(request.nextUrl.pathname, request.nextUrl.searchParams, decisao.para) ?? ''
   const redirecionamento = NextResponse.redirect(destino)
   // Mantém os cookies renovados da sessão no redirecionamento.
   for (const cookie of resposta.cookies.getAll()) redirecionamento.cookies.set(cookie)

@@ -32,4 +32,35 @@ describe('proxy', () => {
     const r = await proxy(new NextRequest('http://localhost/api/outra'))
     expect(r.status).toBe(307)
   })
+
+  it('sem login, o pedido de conexão de um aplicativo leva o id para /entrar', async () => {
+    atualizarSessao.mockResolvedValueOnce({
+      resposta: NextResponse.next(),
+      estado: { logado: false, nivel: null, temAparelho: false },
+    })
+    const r = await proxy(new NextRequest('http://localhost/oauth/consentimento?authorization_id=abc12345&outro=x'))
+    const destino = new URL(r.headers.get('location') ?? '')
+    expect(destino.pathname).toBe('/entrar')
+    expect(destino.search).toBe('?autorizacao=abc12345')
+  })
+
+  it('só com a senha, o pedido de conexão leva o id para /verificar', async () => {
+    atualizarSessao.mockResolvedValueOnce({
+      resposta: NextResponse.next(),
+      estado: { logado: true, nivel: 'aal1', temAparelho: true },
+    })
+    const r = await proxy(new NextRequest('http://localhost/oauth/consentimento?authorization_id=abc12345'))
+    const destino = new URL(r.headers.get('location') ?? '')
+    expect(destino.pathname).toBe('/verificar')
+    expect(destino.search).toBe('?autorizacao=abc12345')
+  })
+
+  it('outras telas continuam sem levar busca nenhuma', async () => {
+    atualizarSessao.mockResolvedValueOnce({
+      resposta: NextResponse.next(),
+      estado: { logado: false, nivel: null, temAparelho: false },
+    })
+    const r = await proxy(new NextRequest('http://localhost/contas?autorizacao=abc12345'))
+    expect(new URL(r.headers.get('location') ?? '').search).toBe('')
+  })
 })
