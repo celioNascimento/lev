@@ -1,0 +1,439 @@
+{
+  "id": "quadro",
+  "titulo": "Quadro da família",
+  "resumo": "A família organiza a casa num lugar só: lista de compras, tarefas, lembretes e a agenda com convites. O filho pede permissão ou alteração e os adultos decidem juntos; o tablet da parede só mostra.",
+  "raias": [
+    "Adulto",
+    "Filho",
+    "Tablet"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "lgpd-inventario",
+    "passagem-avisos-compromissos",
+    "passagem-avisos-casa-familia",
+    "passagem-muse-orcamento",
+    "passagem-lista-padrao"
+  ],
+  "etapas": [
+    {
+      "id": "compras",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Montar a lista de compras",
+      "regras": [
+        "A lista é uma só para a casa de família e vale em qualquer espaço (Meu, Família ou Tudo).",
+        "Adulto e filho põem, marcam e apagam itens; o tablet só olha.",
+        "A loja é só um rótulo para agrupar; nome até 80 letras e no máximo 300 itens abertos.",
+        "O Claude também pode pôr e marcar itens, mas nunca apaga.",
+        "A lista de compras não gera aviso no celular."
+      ],
+      "codigo": [
+        "app/quadro/compras",
+        "components/QuadroCompras.tsx",
+        "lib/quadro/compras.ts",
+        "services/quadro-compras.ts",
+        "services/quadro-repo.ts"
+      ],
+      "banco": [
+        "quadro_compras",
+        "sou_da_casa"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ],
+      "vaiPara": "assistentes"
+    },
+    {
+      "id": "tarefas",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Criar e acompanhar tarefas",
+      "regras": [
+        "Adulto cria tarefa para qualquer adulto ou filho; o filho só cria para si; o tablet nunca cria nem recebe.",
+        "Tarefa de filho espera a conferência do adulto; tarefa de adulto fecha quando ele marca feita.",
+        "Quem recebeu (ou um adulto) pode deixar a tarefa privada: aí só quem recebeu e os adultos leem, e o tablet nunca.",
+        "Tarefa que repete toda semana: ao conferir, nasce a da semana seguinte, e o banco impede que nasçam duas.",
+        "No máximo 200 tarefas abertas; conferidas somem da tela em 14 dias e são apagadas do banco em 90."
+      ],
+      "codigo": [
+        "app/quadro/tarefas",
+        "components/QuadroTarefas.tsx",
+        "lib/quadro/tarefas.ts",
+        "services/quadro-tarefas.ts",
+        "lib/privacidade/retencao.ts"
+      ],
+      "banco": [
+        "quadro_tarefas"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "lembretes",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Criar lembretes",
+      "regras": [
+        "Adulto cria lembrete para qualquer pessoa da família; o filho só para si; o tablet nunca.",
+        "Só o adulto cria lembrete \"da família\", que todos veem, inclusive o tablet. O pessoal só quem recebeu e quem criou leem.",
+        "Só quem recebeu marca como feito. No que repete, marcar feito leva para a próxima vez, contada a partir do dia original.",
+        "No máximo 300 lembretes abertos; os feitos ficam 7 dias na tela para desfazer um toque sem querer."
+      ],
+      "codigo": [
+        "app/quadro/lembretes",
+        "components/QuadroLembretes.tsx",
+        "lib/quadro/lembretes.ts",
+        "services/quadro-lembretes.ts"
+      ],
+      "banco": [
+        "quadro_lembretes"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-avisos-casa-familia"
+      ]
+    },
+    {
+      "id": "compromisso",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Marcar compromisso na agenda",
+      "regras": [
+        "Só adulto cria, edita e apaga compromisso. Editar um que se repete muda a série inteira.",
+        "Quem vê: \"para todos\" (a casa toda, inclusive o tablet), só algumas pessoas, ou \"só adultos\" (filho e tablet nunca veem).",
+        "Quem criou já nasce convidado. Com \"para quem\" outro adulto, só esse adulto é convidado e o compromisso vira só de adultos.",
+        "As respostas zeram só quando o dia ou a hora mudam.",
+        "Compromisso que já passou sai da agenda; sem hora de término ele vale 1 hora.",
+        "Convidado novo recebe aviso no celular na hora, com a chave \"Casa e família\" ligada."
+      ],
+      "codigo": [
+        "app/quadro/page.tsx",
+        "components/AgendaDoQuadro.tsx",
+        "components/QuadroAgenda.tsx",
+        "lib/quadro/agenda.ts",
+        "lib/quadro/para-quem.ts",
+        "services/quadro-agenda.ts"
+      ],
+      "banco": [
+        "quadro_compromissos",
+        "quadro_convites",
+        "posso_ver_compromisso"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario",
+        "passagem-avisos-casa-familia"
+      ],
+      "vaiPara": "avisos"
+    },
+    {
+      "id": "custo",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Pôr custo previsto no compromisso",
+      "regras": [
+        "Só adulto vê e grava o custo; ele mora numa tabela à parte para filho e tablet não lerem.",
+        "Valor e categoria andam juntos: sem categoria o Levia não calcula o impacto no orçamento.",
+        "Em compromisso que se repete, o valor vale por ocorrência.",
+        "O custo não entra em nenhum total do mês: só aparece na linha do compromisso.",
+        "O custo nunca sai para o Muse."
+      ],
+      "codigo": [
+        "components/CustoDoCompromisso.tsx",
+        "lib/quadro/custo.ts",
+        "services/quadro-custos.ts",
+        "app/quadro/acoes.ts"
+      ],
+      "banco": [
+        "quadro_compromisso_custos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-muse-orcamento"
+      ],
+      "vaiPara": "orcamento"
+    },
+    {
+      "id": "responder-convite",
+      "raia": "Filho",
+      "linha": 5,
+      "titulo": "Responder Vou, Talvez ou Não vou",
+      "regras": [
+        "Cada convidado, adulto ou filho, responde só o próprio convite, com recado de até 140 letras.",
+        "Quem enxerga o compromisso vê as respostas de todos.",
+        "Convite sem resposta sobe na faixa de urgência da tela Início.",
+        "Quem respondeu \"Não vou\" deixa de receber os avisos daquele compromisso."
+      ],
+      "codigo": [
+        "components/QuadroAgenda.tsx",
+        "services/quadro-agenda.ts",
+        "app/quadro/acoes.ts"
+      ],
+      "banco": [
+        "quadro_convites"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-avisos-compromissos"
+      ]
+    },
+    {
+      "id": "compromisso-de-filho",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Ligar compromisso aos filhos",
+      "regras": [
+        "O adulto liga o compromisso a até 8 filhos; ele aparece uma vez só na agenda dos adultos.",
+        "Fica sempre \"só adultos\", sem convites e sem Vou/Não vou; o banco confere que os ligados são filhos da mesma casa.",
+        "O filho só vê se os pais ligaram \"compromissos liberados\" na ficha dele, e só os dele; o tablet nunca vê.",
+        "Fica fora do Muse e o Claude não cria compromisso de filho.",
+        "Se todos os filhos ligados saírem da casa, só quem criou continua vendo."
+      ],
+      "codigo": [
+        "lib/quadro/filhos-compromisso.ts",
+        "services/quadro-agenda.ts",
+        "services/quadro-repo.ts"
+      ],
+      "banco": [
+        "quadro_compromisso_filhos",
+        "filho_fichas",
+        "posso_ver_compromisso"
+      ],
+      "docs": [
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "pedido-do-filho",
+      "raia": "Filho",
+      "linha": 7,
+      "titulo": "Pedir permissão ou alteração",
+      "regras": [
+        "Só o filho faz pedido; o adulto marca o compromisso direto na agenda.",
+        "Pedido novo (\"Posso ir...?\") ou de alteração (mudar dia e hora, ou cancelar) de um compromisso dele já liberado; o banco confere a liberação.",
+        "Dia que já passou é recusado e o filho pode ter no máximo 10 pedidos abertos.",
+        "Os adultos recebem aviso no celular quando o pedido nasce."
+      ],
+      "codigo": [
+        "app/quadro/pedidos",
+        "components/QuadroPedidos.tsx",
+        "lib/quadro/pedidos.ts",
+        "services/quadro-pedidos.ts"
+      ],
+      "banco": [
+        "quadro_pedidos"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "responder-pedido",
+      "raia": "Adulto",
+      "linha": 8,
+      "titulo": "Todos os adultos viram e responderam?",
+      "decisao": true,
+      "regras": [
+        "Abrir o pedido conta como visto; cada adulto responde Pode ou Não pode, com recado.",
+        "A decisão só sai quando todos os adultos da casa viram o pedido; até lá o filho não vê nada.",
+        "Basta uma resposta: se as dadas forem iguais, aprovam ou negam; se diferirem, viram \"conversar\" e cada adulto pode mudar a sua.",
+        "O filho nunca lê quem respondeu o quê, e o tablet nunca lê pedidos.",
+        "Aprovado do tipo novo vira compromisso com o filho e os adultos convidados; alteração aprovada não muda nada sozinha: o adulto edita ou apaga."
+      ],
+      "codigo": [
+        "components/QuadroPedidos.tsx",
+        "lib/quadro/pedidos.ts",
+        "services/quadro-pedidos.ts",
+        "lib/privacidade/retencao.ts"
+      ],
+      "banco": [
+        "quadro_pedidos_vistos",
+        "quadro_pedidos_respostas",
+        "quadro_pedidos"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "tablet",
+      "raia": "Tablet",
+      "linha": 9,
+      "titulo": "Mostrar o Quadro no tablet",
+      "regras": [
+        "O tablet entra sem segundo fator (a única exceção do Levia) e só abre as telas do Quadro.",
+        "Ele só lê: compras, tarefas que não são privadas, lembretes da família e compromissos \"para todos\".",
+        "Nunca vê pedidos, custo previsto, compromisso \"só adultos\" nem compromisso de filho.",
+        "Os serviços recusam qualquer gravação vinda do tablet, e ele não recebe aviso no celular."
+      ],
+      "codigo": [
+        "app/tablet",
+        "lib/familia/tablet.ts",
+        "services/familia-tablet.ts",
+        "lib/auth/rotas.ts",
+        "components/BarraAbasQuadro.tsx"
+      ],
+      "banco": [
+        "casas_do_quadro",
+        "meu_papel_na_casa"
+      ],
+      "docs": [
+        "arquitetura",
+        "lgpd-inventario"
+      ],
+      "vaiPara": "familia"
+    }
+  ],
+  "setas": [
+    {
+      "de": "compromisso",
+      "para": "custo",
+      "rotulo": "só adulto",
+      "opcional": true
+    },
+    {
+      "de": "compromisso",
+      "para": "responder-convite",
+      "rotulo": "convite"
+    },
+    {
+      "de": "compromisso",
+      "para": "compromisso-de-filho",
+      "rotulo": "de filho",
+      "opcional": true
+    },
+    {
+      "de": "compromisso-de-filho",
+      "para": "pedido-do-filho",
+      "rotulo": "liberado",
+      "opcional": true
+    },
+    {
+      "de": "pedido-do-filho",
+      "para": "responder-pedido",
+      "rotulo": "pedido"
+    },
+    {
+      "de": "compromisso",
+      "para": "tablet",
+      "rotulo": "para todos",
+      "opcional": true
+    }
+  ],
+  "estados": {
+    "titulo": "Estados do pedido do filho",
+    "campo": "quadro_pedidos.situacao",
+    "lista": [
+      {
+        "id": "aberto",
+        "nome": "Aberto"
+      },
+      {
+        "id": "aprovado",
+        "nome": "Aprovado"
+      },
+      {
+        "id": "negado",
+        "nome": "Negado"
+      },
+      {
+        "id": "conversar",
+        "nome": "Adultos precisam conversar"
+      }
+    ],
+    "mudancas": [
+      {
+        "de": "aberto",
+        "para": "aprovado",
+        "quem": "Levia",
+        "como": "decidirPedido: todos viram e as respostas dadas são Pode (uma basta)"
+      },
+      {
+        "de": "aberto",
+        "para": "negado",
+        "quem": "Levia",
+        "como": "decidirPedido: todos viram e as respostas dadas são Não pode (uma basta)"
+      },
+      {
+        "de": "aberto",
+        "para": "conversar",
+        "quem": "Levia",
+        "como": "decidirPedido: todos viram e as respostas diferem"
+      },
+      {
+        "de": "conversar",
+        "para": "aprovado",
+        "quem": "Adulto",
+        "como": "um adulto muda a resposta e todas ficam Pode"
+      },
+      {
+        "de": "conversar",
+        "para": "negado",
+        "quem": "Adulto",
+        "como": "um adulto muda a resposta e todas ficam Não pode"
+      }
+    ]
+  },
+  "testes": [
+    {
+      "fluxo": "Regras puras de compras, tarefas, lembretes, agenda, custo, pedidos e compromissos de filho",
+      "arquivos": [
+        "lib/quadro/compras.test.ts",
+        "lib/quadro/tarefas.test.ts",
+        "lib/quadro/lembretes.test.ts",
+        "lib/quadro/agenda.test.ts",
+        "lib/quadro/custo.test.ts",
+        "lib/quadro/pedidos.test.ts",
+        "lib/quadro/filhos-compromisso.test.ts",
+        "lib/quadro/para-quem.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Serviços do Quadro (quem pode criar, responder e decidir)",
+      "arquivos": [
+        "services/quadro-compras.test.ts",
+        "services/quadro-tarefas.test.ts",
+        "services/quadro-lembretes.test.ts",
+        "services/quadro-agenda.test.ts",
+        "services/quadro-custos.test.ts",
+        "services/quadro-pedidos.test.ts",
+        "services/quadro-repo-filhos.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Quem lê cada tabela do Quadro no banco (RLS), inclusive o tablet",
+      "arquivos": [
+        "supabase/tests/rls_quadro_compras.sql",
+        "supabase/tests/rls_quadro_agenda.sql",
+        "supabase/tests/rls_quadro_pedidos.sql",
+        "supabase/tests/rls_quadro_tarefas.sql",
+        "supabase/tests/rls_quadro_tarefas_privadas.sql",
+        "supabase/tests/rls_quadro_lembretes.sql",
+        "supabase/tests/rls_quadro_compromisso_custos.sql",
+        "supabase/tests/rls_tablet_da_familia.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Telas do Quadro",
+      "arquivos": [
+        "components/QuadroCompras.test.tsx",
+        "components/QuadroTarefas.test.tsx",
+        "components/QuadroLembretes.test.tsx",
+        "components/QuadroAgenda.test.tsx",
+        "components/QuadroPedidos.test.tsx",
+        "components/CustoDoCompromisso.test.tsx"
+      ],
+      "manual": false
+    }
+  ]
+}

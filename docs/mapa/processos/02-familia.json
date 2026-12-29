@@ -1,0 +1,427 @@
+{
+  "id": "familia",
+  "titulo": "Família e espaços",
+  "resumo": "Cada adulto tem a casa pessoal (Meu) e divide a casa Família. Um adulto autorizado a gerir convida adultos, cadastra filhos e pareia o tablet; cada pessoa escolhe o espaço que vê e pode mover contas, projetos e investimentos entre Meu e Família.",
+  "raias": [
+    "Outro adulto",
+    "Adulto",
+    "Levia",
+    "Tablet"
+  ],
+  "docs": [
+    "passagem-familia",
+    "passagem-seletor-espaco",
+    "arquitetura",
+    "modulos"
+  ],
+  "etapas": [
+    {
+      "id": "casas",
+      "raia": "Levia",
+      "linha": 1,
+      "titulo": "Manter casa Família e casa pessoal",
+      "regras": [
+        "Há dois tipos de casa: família (sem dono, compartilhada) e pessoal (com dono; só o dono é membro). Uma pessoal por pessoa.",
+        "Quando um adulto entra numa casa de família, o banco cria a casa pessoal dele sozinho. Filho e tablet não têm espaço Meu.",
+        "Filho e tablet só podem ser membros de uma casa de família; o banco recusa o contrário.",
+        "Ao sair da família, tudo o que a pessoa criou fica na família: ela só perde o acesso."
+      ],
+      "codigo": [
+        "services/personalizacao-repo.ts",
+        "lib/espaco"
+      ],
+      "banco": [
+        "casas",
+        "casa_membros",
+        "criar_casa_pessoal",
+        "criar_pessoal_ao_entrar_na_familia",
+        "papel_so_na_familia"
+      ],
+      "docs": [
+        "passagem-familia",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "abrir-gestao",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Pode gerir a família?",
+      "decisao": true,
+      "regras": [
+        "A tela /familia só aparece para adulto com a permissão de gerir (pode_gerir) e com o cadastro da família aberto.",
+        "O cadastro só abre com a variável FAMILIA_CADASTRO_ABERTO igual a \"sim\" na Vercel; fechado, as telas somem e o servidor recusa convites, cadastros, pareamentos e mudanças.",
+        "O banco confere de novo: só adulto, com senha + código e com a permissão, passa em posso_gerir_casa.",
+        "Quem só é adulto (sem a permissão) continua vendo tudo da casa, mas não gere pessoas."
+      ],
+      "codigo": [
+        "app/familia",
+        "components/GestaoDaFamilia.tsx",
+        "components/GestaoDaFamiliaServidor.tsx",
+        "hooks/useGestaoFamilia.ts",
+        "hooks/useGerirFamiliaNoMenu.ts",
+        "lib/familia/chave.ts",
+        "lib/familia/pode-gerir.ts"
+      ],
+      "banco": [
+        "posso_gerir_casa"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ]
+    },
+    {
+      "id": "convidar",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Convidar outro adulto",
+      "regras": [
+        "O convite é um link de uso único que vale 48 horas; no máximo 10 convites valendo ao mesmo tempo.",
+        "O código só existe no link (pronto para mandar pelo WhatsApp); o banco guarda apenas o hash.",
+        "O convite pode ser cancelado enquanto não foi usado. Criar, cancelar e aceitar ficam no registro da casa."
+      ],
+      "codigo": [
+        "components/ConvitesDaFamilia.tsx",
+        "hooks/useConvites.ts",
+        "services/familia-convite.ts",
+        "services/familia-convite-repo.ts",
+        "lib/familia/convite.ts",
+        "lib/familia/codigo.ts"
+      ],
+      "banco": [
+        "casa_convites",
+        "casa_registro"
+      ],
+      "docs": [
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "aceitar-convite",
+      "raia": "Outro adulto",
+      "linha": 4,
+      "titulo": "Aceitar o convite em /convite",
+      "regras": [
+        "A página abre sem login. A pessoa escolhe nome, e-mail e senha e marca a caixa dos Termos e da Política.",
+        "O convite é reservado de forma atômica: só um aceite consegue. Se algo falha no meio, o login criado é apagado e o convite volta a valer.",
+        "Quem aceita entra como adulto SEM a permissão de gerir, e o banco cria a casa pessoal dela.",
+        "Em seguida ela já entra com a senha nova e o app pede para cadastrar o aparelho."
+      ],
+      "codigo": [
+        "app/convite",
+        "components/AceitarConvite.tsx",
+        "hooks/useAceitarConvite.ts",
+        "services/familia-convite.ts"
+      ],
+      "banco": [
+        "convite_concluir",
+        "consentimentos"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ],
+      "vaiPara": "entrada"
+    },
+    {
+      "id": "cadastrar-filho",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Cadastrar um filho (com ou sem acesso)",
+      "regras": [
+        "No máximo 8 filhos por família. O adulto marca a caixa de responsável, que registra o aceite dos textos pelo filho; se o registro falha, o cadastro é desfeito.",
+        "Com acesso: o Levia cria um login interno e uma senha provisória, mostrada uma única vez. No primeiro acesso o filho troca a senha e cadastra o aparelho.",
+        "Sem acesso (dormente): o login nasce bloqueado, com senha que ninguém conhece. Só \"dar acesso\" tira esse estado.",
+        "A ficha da criança tem uma parte aberta e outra sensível, cifrada no servidor com a chave FICHA_FILHO_CHAVES; qualquer adulto da casa vê e edita, o filho só lê a própria.",
+        "Filho só enxerga o Quadro da Família: o RLS barra dinheiro, projetos, contas a pagar e cofre."
+      ],
+      "codigo": [
+        "components/FilhosDaFamilia.tsx",
+        "components/FichaDoFilho.tsx",
+        "hooks/useFilhos.ts",
+        "hooks/useFichaDoFilho.ts",
+        "services/familia-filho.ts",
+        "services/familia-ficha.ts",
+        "lib/familia/filho.ts",
+        "lib/familia/ficha-cripto.ts"
+      ],
+      "banco": [
+        "filho_cadastrar",
+        "filho_cadastrar_dormente",
+        "filho_dar_acesso",
+        "filho_fichas",
+        "filho_fichas_sensivel"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ],
+      "vaiPara": "entrada"
+    },
+    {
+      "id": "gerar-codigo-tablet",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Gerar o código do tablet",
+      "regras": [
+        "O código tem 8 letras e números (mostrado como ABCD-EFGH), vale 10 minutos e uma vez só; o banco guarda só o hash.",
+        "No máximo 3 tablets por família, contando os já pareados e os códigos esperando.",
+        "O nome do tablet é obrigatório: aparece na lista, no botão de desligar e no registro."
+      ],
+      "codigo": [
+        "components/TabletsDaFamilia.tsx",
+        "hooks/useTablets.ts",
+        "services/familia-tablet.ts",
+        "lib/familia/tablet.ts"
+      ],
+      "banco": [
+        "casa_tablet_codigos"
+      ],
+      "docs": [
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "parear-tablet",
+      "raia": "Tablet",
+      "linha": 6,
+      "titulo": "Digitar o código em /tablet",
+      "regras": [
+        "O servidor cria um login interno de tablet com uma senha aleatória longa, entra com ela e a descarta; a sessão fica no tablet até um adulto desligar.",
+        "O tablet tem papel quadro: só lê o Quadro, não tem segundo fator e não passa pelo aceite. As gravações recusam esse papel.",
+        "Desligar é um toque do adulto: o tablet sai da família na hora e o login é apagado.",
+        "Pareou e desligou ficam no registro da casa."
+      ],
+      "codigo": [
+        "app/tablet",
+        "components/PareamentoDoTablet.tsx",
+        "services/familia-tablet.ts",
+        "services/familia-tablet-repo.ts"
+      ],
+      "banco": [
+        "tablet_concluir",
+        "gerir_desligar_tablet",
+        "sou_da_casa",
+        "casas_do_quadro"
+      ],
+      "docs": [
+        "arquitetura"
+      ],
+      "vaiPara": "quadro"
+    },
+    {
+      "id": "mudar-papel",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Mudar papel, permissão ou remover",
+      "regras": [
+        "Só filho passa a adulto (e ganha a casa pessoal, sem a permissão de gerir). Adulto não volta a filho e o tablet não muda de papel; filho sem acesso primeiro recebe o acesso.",
+        "Ninguém remove a si mesmo nem mexe na própria permissão.",
+        "A família nunca fica sem ao menos um adulto autorizado a gerir: o banco trava a casa e recusa.",
+        "Remover tira o acesso, mas o que a pessoa criou continua na família. Filho sem acesso removido leva junto o login bloqueado.",
+        "Toda mudança vai para o registro da casa, que só quem gere consegue ler."
+      ],
+      "codigo": [
+        "components/GestaoDaFamilia.tsx",
+        "services/familia-gestao.ts",
+        "services/familia-gestao-repo.ts",
+        "lib/familia/gestao.ts"
+      ],
+      "banco": [
+        "gerir_remover_membro",
+        "gerir_mudar_papel",
+        "gerir_definir_gestor",
+        "casa_registro"
+      ],
+      "docs": [
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "escolher-espaco",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Escolher Tudo, Meu ou Família",
+      "regras": [
+        "O chip do espaço só aparece para quem tem a casa Família e a pessoal; fica na barra de cima da Início, Mês, Pagar, Cartão, Investimentos, Saúde e Cofre.",
+        "A escolha fica num cookie do aparelho por 1 ano e vale no app todo. É só preferência de tela: o servidor confere tudo pelo login.",
+        "Toda leitura de dados da casa passa pelo filtro do espaço (criarClienteDoEspaco). Em Tudo, uma transferência entre Meu e Família não conta duas vezes.",
+        "Em Tudo só se vê e cria. Ao criar, o app pergunta \"Em qual espaço?\"; alterar ou apagar pede Meu ou Família antes."
+      ],
+      "codigo": [
+        "components/ChipEspaco.tsx",
+        "components/SeletorEspaco.tsx",
+        "components/EspacoNaBarra.tsx",
+        "components/PerguntaEspaco.tsx",
+        "hooks/useEspaco.ts",
+        "hooks/useChipEspaco.ts",
+        "lib/espaco/espaco.ts",
+        "lib/espaco/com-espaco.ts",
+        "lib/supabase/filtro-espaco.ts",
+        "lib/supabase/leitura.ts",
+        "lib/financas/entre-espacos.ts"
+      ],
+      "docs": [
+        "passagem-seletor-espaco",
+        "passagem-familia"
+      ]
+    },
+    {
+      "id": "mover-item",
+      "raia": "Adulto",
+      "linha": 8,
+      "titulo": "Mover conta, projeto ou investimento",
+      "regras": [
+        "Sempre mostra a prévia (só conta o que mudaria) e só move depois do Confirmar. A mudança é tudo ou nada.",
+        "Conta e cartão levam movimentações, faturas e importações; tags e gastos de projeto que ficariam em espaços diferentes se desfazem.",
+        "Projeto leva itens, previsto, notas e links, e desfaz todos os gastos reais ligados. Investimento leva histórico e categoria, sem desfazer nada.",
+        "Só o servidor move, depois de conferir que a pessoa é membro da casa de origem e da de destino. A próxima leitura do banco respeita o espaço novo.",
+        "Ainda não dá para mover uma conexão bancária inteira nem uma conta com saque ligado a outra conta."
+      ],
+      "codigo": [
+        "app/contas/configuracoes/espaco-das-contas",
+        "components/FormEspacosDasContas.tsx",
+        "components/FormEspacosDosInvestimentos.tsx",
+        "components/FormMoverProjeto.tsx",
+        "components/LinhaMoverEspaco.tsx",
+        "services/mover-espaco.ts",
+        "services/mover-projeto.ts",
+        "services/mover-investimento.ts"
+      ],
+      "banco": [
+        "mover_conta_de_espaco",
+        "mover_projeto_de_espaco",
+        "mover_investimento_de_espaco"
+      ],
+      "docs": [
+        "passagem-familia"
+      ]
+    }
+  ],
+  "setas": [
+    {
+      "de": "casas",
+      "para": "abrir-gestao"
+    },
+    {
+      "de": "abrir-gestao",
+      "para": "convidar",
+      "rotulo": "sim"
+    },
+    {
+      "de": "convidar",
+      "para": "aceitar-convite"
+    },
+    {
+      "de": "convidar",
+      "para": "cadastrar-filho",
+      "opcional": true
+    },
+    {
+      "de": "cadastrar-filho",
+      "para": "gerar-codigo-tablet",
+      "opcional": true
+    },
+    {
+      "de": "gerar-codigo-tablet",
+      "para": "parear-tablet"
+    },
+    {
+      "de": "gerar-codigo-tablet",
+      "para": "mudar-papel",
+      "opcional": true
+    },
+    {
+      "de": "casas",
+      "para": "escolher-espaco",
+      "rotulo": "duas casas"
+    },
+    {
+      "de": "escolher-espaco",
+      "para": "mover-item",
+      "opcional": true
+    }
+  ],
+  "estados": {
+    "titulo": "Estados do papel na família",
+    "campo": "casa_membros.papel",
+    "lista": [
+      {
+        "id": "adulto",
+        "nome": "Adulto"
+      },
+      {
+        "id": "filho",
+        "nome": "Filho"
+      },
+      {
+        "id": "quadro",
+        "nome": "Tablet"
+      }
+    ],
+    "mudancas": [
+      {
+        "de": "filho",
+        "para": "adulto",
+        "quem": "Adulto",
+        "como": "gerir_mudar_papel"
+      },
+      {
+        "de": "filho",
+        "para": "adulto",
+        "quem": "Levia",
+        "como": "excluir_conta_executar (o último adulto saiu; herda o filho cadastrado há mais tempo)"
+      }
+    ]
+  },
+  "testes": [
+    {
+      "fluxo": "Casas Família e pessoal, papéis e quem pode gerir no banco",
+      "arquivos": [
+        "supabase/tests/rls_casas_tipo.sql",
+        "supabase/tests/rls_casa_pessoal_de_cada_membro.sql",
+        "supabase/tests/rls_papel_do_membro.sql",
+        "supabase/tests/rls_gestao_da_familia.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Convite, filho (com ficha e dormente) e tablet",
+      "arquivos": [
+        "services/familia-convite.test.ts",
+        "services/familia-filho.test.ts",
+        "services/familia-ficha.test.ts",
+        "services/familia-tablet.test.ts",
+        "services/familia-gestao.test.ts",
+        "supabase/tests/rls_convite_de_adulto.sql",
+        "supabase/tests/rls_cadastro_do_filho.sql",
+        "supabase/tests/rls_filho_dormente_ficha.sql",
+        "supabase/tests/rls_tablet_da_familia.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Seletor de espaço e filtro das leituras (com conferência no celular na homologação)",
+      "arquivos": [
+        "components/SeletorEspaco.test.tsx",
+        "lib/espaco/espaco.test.ts",
+        "lib/espaco/com-espaco.test.ts",
+        "lib/supabase/filtro-espaco.test.ts"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Mover conta, projeto e investimento entre espaços",
+      "arquivos": [
+        "services/mover-espaco.test.ts",
+        "services/mover-projeto.test.ts",
+        "services/mover-investimento.test.ts",
+        "supabase/tests/rls_mover_conta_de_espaco.sql",
+        "supabase/tests/rls_mover_projeto_de_espaco.sql",
+        "supabase/tests/rls_mover_investimento_de_espaco.sql"
+      ],
+      "manual": false
+    }
+  ]
+}

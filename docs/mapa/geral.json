@@ -1,0 +1,207 @@
+{
+  "repositorio": "https://github.com/celioNascimento/lev/blob/main/",
+  "pastaDocs": "docs",
+  "docs": {
+    "arquitetura": "arquitetura.md",
+    "lgpd-inventario": "lgpd-inventario.md",
+    "modulos": "modulos.md",
+    "passagem": "passagem.md",
+    "passagem-analises": "passagem-analises.md",
+    "passagem-analises-solucoes": "passagem-analises-solucoes.md",
+    "passagem-atalhos-no-menu": "passagem-atalhos-no-menu.md",
+    "passagem-avisos-cartao-orcamento": "passagem-avisos-cartao-orcamento.md",
+    "passagem-avisos-casa-familia": "passagem-avisos-casa-familia.md",
+    "passagem-avisos-cnh-manutencao": "passagem-avisos-cnh-manutencao.md",
+    "passagem-avisos-compromissos": "passagem-avisos-compromissos.md",
+    "passagem-avisos-muse": "passagem-avisos-muse.md",
+    "passagem-avisos-vencimentos": "passagem-avisos-vencimentos.md",
+    "passagem-cartao-compras": "passagem-cartao-compras.md",
+    "passagem-conciliacao-manual-banco": "passagem-conciliacao-manual-banco.md",
+    "passagem-contas-valor-do-mes": "passagem-contas-valor-do-mes.md",
+    "passagem-datas-da-familia": "passagem-datas-da-familia.md",
+    "passagem-familia": "passagem-familia.md",
+    "passagem-home-atencao": "passagem-home-atencao.md",
+    "passagem-lgpd": "passagem-lgpd.md",
+    "passagem-lista-padrao": "passagem-lista-padrao.md",
+    "passagem-mcp": "passagem-mcp.md",
+    "passagem-mes-resumo": "passagem-mes-resumo.md",
+    "passagem-muse": "passagem-muse.md",
+    "passagem-muse-agenda": "passagem-muse-agenda.md",
+    "passagem-muse-config": "passagem-muse-config.md",
+    "passagem-muse-gasto": "passagem-muse-gasto.md",
+    "passagem-muse-orcamento": "passagem-muse-orcamento.md",
+    "passagem-muse-saude-veiculos": "passagem-muse-saude-veiculos.md",
+    "passagem-muse-telas": "passagem-muse-telas.md",
+    "passagem-muse-veiculos-escrita": "passagem-muse-veiculos-escrita.md",
+    "passagem-mvp-publico": "passagem-mvp-publico.md",
+    "passagem-orcamentos": "passagem-orcamentos.md",
+    "passagem-projetos-gastos": "passagem-projetos-gastos.md",
+    "passagem-projetos-previsao": "passagem-projetos-previsao.md",
+    "passagem-salario-espelhado": "passagem-salario-espelhado.md",
+    "passagem-saude": "passagem-saude.md",
+    "passagem-saude-parcelas-resumo": "passagem-saude-parcelas-resumo.md",
+    "passagem-seletor-espaco": "passagem-seletor-espaco.md",
+    "passagem-visual-escuro": "passagem-visual-escuro.md",
+    "passagem-widget-android": "passagem-widget-android.md",
+    "plano-de-incidente": "plano-de-incidente.md",
+    "projetos": "projetos.md",
+    "visao": "visao.md"
+  },
+  "geral": {
+    "titulo": "Mapa de processos",
+    "resumo": "O adulto entra com senha e código, organiza a família e o dinheiro da casa, e o Levia junta tudo, avisa no celular e deixa o Muse e o Claude ajudarem só com o que o adulto confirma.",
+    "raias": [
+      "Adulto",
+      "Levia",
+      "Família",
+      "Assistentes"
+    ],
+    "leituraDasRaias": "A coluna mostra quem dá o primeiro passo em cada processo.",
+    "caixas": [
+      {
+        "processo": "entrada",
+        "raia": "Adulto",
+        "linha": 1
+      },
+      {
+        "processo": "familia",
+        "raia": "Família",
+        "linha": 1
+      },
+      {
+        "processo": "bancos",
+        "raia": "Adulto",
+        "linha": 2
+      },
+      {
+        "processo": "cartao",
+        "raia": "Adulto",
+        "linha": 3
+      },
+      {
+        "processo": "mes",
+        "raia": "Levia",
+        "linha": 3
+      },
+      {
+        "processo": "pagar",
+        "raia": "Adulto",
+        "linha": 4
+      },
+      {
+        "processo": "orcamento",
+        "raia": "Levia",
+        "linha": 4
+      },
+      {
+        "processo": "projetos",
+        "raia": "Adulto",
+        "linha": 5
+      },
+      {
+        "processo": "quadro",
+        "raia": "Família",
+        "linha": 5
+      },
+      {
+        "processo": "assistentes",
+        "raia": "Assistentes",
+        "linha": 5
+      },
+      {
+        "processo": "veiculos",
+        "raia": "Adulto",
+        "linha": 6
+      },
+      {
+        "processo": "avisos",
+        "raia": "Levia",
+        "linha": 6
+      },
+      {
+        "processo": "cofre",
+        "raia": "Adulto",
+        "linha": 7
+      },
+      {
+        "processo": "privacidade",
+        "raia": "Levia",
+        "linha": 7
+      }
+    ],
+    "setas": [
+      {
+        "de": "entrada",
+        "para": "familia",
+        "rotulo": "convida"
+      },
+      {
+        "de": "entrada",
+        "para": "bancos",
+        "rotulo": "conecta"
+      },
+      {
+        "de": "bancos",
+        "para": "mes",
+        "rotulo": "lançamentos"
+      },
+      {
+        "de": "cartao",
+        "para": "mes",
+        "rotulo": "fatura"
+      },
+      {
+        "de": "mes",
+        "para": "pagar",
+        "rotulo": "saída paga"
+      },
+      {
+        "de": "mes",
+        "para": "orcamento",
+        "rotulo": "gastos"
+      },
+      {
+        "de": "orcamento",
+        "para": "avisos",
+        "rotulo": "teto"
+      },
+      {
+        "de": "familia",
+        "para": "quadro",
+        "rotulo": "tablet"
+      },
+      {
+        "de": "assistentes",
+        "para": "quadro",
+        "rotulo": "compras e tarefas"
+      },
+      {
+        "de": "quadro",
+        "para": "avisos",
+        "rotulo": "compromissos"
+      }
+    ],
+    "observacoes": [
+      "Não existe produção separada: o app que a família usa é a main publicada na Vercel, ligada ao banco lev-homologacao. A marca \"pendente\" indica o que ainda não vale nesse app (migration por aplicar, variável ou passo manual que falta).",
+      "Leituras usam o login da pessoa e o RLS exige senha + código; gravações de dados da casa só acontecem no servidor, depois de conferir que a pessoa é membro da casa.",
+      "O Muse e o Claude nunca gravam dinheiro, agenda ou veículo sozinhos: tudo vira pedido que o adulto confirma no Levia. Só compras, tarefas e lembretes entram direto pelo Claude.",
+      "Toda PR que muda um fluxo atualiza, na mesma PR, os arquivos de docs/mapa e o mapa visual."
+    ],
+    "processos": [
+      "entrada",
+      "familia",
+      "bancos",
+      "mes",
+      "cartao",
+      "pagar",
+      "orcamento",
+      "projetos",
+      "veiculos",
+      "quadro",
+      "assistentes",
+      "avisos",
+      "cofre",
+      "privacidade"
+    ]
+  }
+}

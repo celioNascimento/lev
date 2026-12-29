@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de processos do Levia</title>
+<meta name="claude:search" content="Mapa de processos do Levia, app de gestão da casa, em três níveis: o fluxograma geral, cada processo em raias e cada etapa com regras, código, banco, documentos e testes. Toque em uma caixa para descer um nível e use a busca para achar uma regra, arquivo, tabela ou função. Fluxograma navegável em azul-marinho e dourado.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f9,#0d0c26);--ink:light-dark(#14124d,#ecebfa);--soft:light-dark(#55537a,#a9a7cf);--azul:#1e1c6e;--linha:light-dark(#3a3aa8,#9b9af0);--caixa:light-dark(#fff,#1a1846);--raia:light-dark(#e8e7f4,#14123a);--ouro:#d99a2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0;text-wrap:balance}p{margin:0}a{color:var(--linha)}
+button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.larg{max-width:960px;margin:0 auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--azul);color:#fff;border-bottom:4px solid var(--ouro)}
+header .larg{padding-block:14px 18px}
+#trilha{display:flex;flex-wrap:wrap;gap:0 6px;align-items:center;min-height:44px}
+#trilha button{background:none;border:0;padding:0;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#titulo{font-size:clamp(26px,6vw,38px)}#resumo{margin-top:8px;max-width:62ch}
+</style>
+<header><div class="larg">
+<nav id="trilha" aria-label="Onde você está"></nav>
+<h1 id="titulo" tabindex="-1">Mapa de processos do Levia</h1>
+<p id="resumo">Toque em uma caixa para descer um nível.</p>
+</div></header>
+<style>
+main{padding-block:16px 48px}
+#busca{display:block;width:100%;min-height:48px;padding:0 14px;border:1.5px solid var(--linha);border-radius:10px;background:var(--caixa);font-size:16px}
+#achados{list-style:none;margin:8px 0 0;padding:0}#achados button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--raia);padding:10px 4px;min-height:44px;cursor:pointer}
+#achados small,.nota{color:var(--soft);font-size:14px}
+.fluxo{position:relative;display:grid;column-gap:16px;row-gap:46px;margin-top:16px;padding:0 10px 22px;isolation:isolate}
+.raia{grid-row:1/-1;background:var(--raia);border-radius:12px;margin-inline:-6px;z-index:-2}
+.nome{grid-row:1;text-align:center;font-weight:600;font-size:14px;padding:10px 0 0;margin-bottom:-22px}
+.fluxo svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
+.cx{position:relative;background:var(--caixa);border:1.5px solid var(--linha);border-radius:10px;padding:10px 5px;min-height:60px;font-size:14px;line-height:1.25;font-weight:500;text-align:center;cursor:pointer;overflow-wrap:break-word;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.cx:hover{transform:translateY(-2px)}.cx:active{transform:scale(.97)}
+.cx.forte{background:var(--azul);color:#fff;border-color:var(--azul)}
+.cx.novo::after,.amostra{content:"";width:12px;height:12px;border-radius:50%;background:var(--ouro);border:1.5px solid #14124d}
+.cx.novo::after{position:absolute;top:-6px;right:-5px}
+.cx.off{border-style:dashed}.cx.off.forte{background:var(--caixa);color:var(--ink);border-color:var(--linha)}
+.amostra{display:inline-block;vertical-align:-1px;margin-right:6px}.amostra.off{border-radius:3px;background:none;border:1.5px dashed var(--linha);width:16px}
+.rot{position:absolute;transform:translate(-50%,-50%);background:var(--raia);padding:0 4px;font-size:13px;line-height:1.2;white-space:nowrap;border-radius:4px;pointer-events:none}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px;font-size:14px;color:var(--soft)}
+@media(min-width:720px){.fluxo{column-gap:44px}.cx{font-size:16px;padding:14px;min-height:68px}.nome{font-size:16px}.raia{margin-inline:-14px}.fluxo{padding-inline:20px}}
+section{margin-top:32px}section>h2{font-size:20px;margin-bottom:10px}
+ul.regras{margin:0;padding-left:20px}ul.regras li{margin-bottom:8px;max-width:68ch}
+.aviso{background:var(--ouro);color:#14124d;border-radius:10px;padding:12px 14px;margin-top:16px}
+.vizinhos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.vizinhos button{display:flex;gap:10px;align-items:center;text-align:left;background:var(--raia);border:0;border-radius:10px;padding:10px 14px;min-height:52px;cursor:pointer}
+.vizinhos small{display:block;color:var(--soft);font-size:14px}.seta{font-size:20px;color:var(--linha)}
+ul.ref{list-style:none;margin:0;padding:0}ul.ref li{padding:9px 0;border-bottom:1px solid var(--raia);overflow-wrap:anywhere}
+code{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.mud{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:2px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--raia)}
+.mud b{font-weight:600}.mud small{grid-column:1/-1;color:var(--soft);font-size:14px}
+footer{color:var(--soft);font-size:14px;padding-block:0 32px}
+</style>
+<main class="larg">
+<div id="caixaBusca"><input id="busca" type="search" placeholder="Buscar regra, arquivo, tabela ou função" aria-label="Buscar regra, arquivo, tabela ou função" autocomplete="off"><ul id="achados"></ul></div>
+<div id="tela"></div>
+</main>
+<footer class="larg"><p id="origem">Gerado a partir de <code>docs/mapa</code> no repositório do Levia.</p></footer>
+<script>
+{
+// Os dados vêm de docs/mapa (geral.json + processos/*.json). Não edite aqui: rode node docs/mapa/montar.mjs.
+const D = /*__DADOS__*/null;
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const proc = Object.fromEntries(D.processos.map((p) => [p.id, p]));
+const etapas = D.processos.flatMap((p) => p.etapas.map((e) => ({ p, e })));
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let redesenhar = null;
+if (D.versao) $('origem').innerHTML = `Gerado a partir de <code>docs/mapa</code> no repositório do Levia, versão <code>${esc(D.versao)}</code>.`;
+
+const ir = (alvo) => { if (location.hash.slice(1) === alvo) mostrar(); else location.hash = alvo; };
+const linkArquivo = (caminho) => `<a href="${esc(D.repositorio + encodeURI(caminho))}"><code>${esc(caminho)}</code></a>`;
+
+// ---------- desenho do fluxo em raias ----------
+function fluxo(alvo, raias, nos, setas) {
+  const linhas = Math.max(...nos.map((n) => n.linha));
+  const caixas = nos.slice().sort((a, b) => a.linha - b.linha || raias.indexOf(a.raia) - raias.indexOf(b.raia));
+  alvo.innerHTML = `<div class="fluxo" style="grid-template-columns:repeat(${raias.length},minmax(0,1fr));grid-template-rows:auto repeat(${linhas},auto)">` +
+    raias.map((r, i) => `<div class="raia" style="grid-column:${i + 1}"></div><div class="nome" style="grid-column:${i + 1}">${esc(r)}</div>`).join('') +
+    '<svg aria-hidden="true"></svg>' +
+    caixas.map((n) => `<button class="cx ${n.classe || ''}" data-ir="${esc(n.alvo)}" data-id="${esc(n.id)}" style="grid-column:${raias.indexOf(n.raia) + 1};grid-row:${n.linha + 1}"><span>${esc(n.titulo)}${n.falado ? `<span style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">. ${esc(n.falado)}</span>` : ''}</span></button>`).join('') + '</div>';
+  const quadro = alvo.firstChild, svg = quadro.querySelector('svg');
+  const el = Object.fromEntries([...quadro.querySelectorAll('.cx')].map((b) => [b.dataset.id, b]));
+  const no = Object.fromEntries(nos.map((n) => [n.id, { ...n, c: raias.indexOf(n.raia) }]));
+  const ocupada = (c, l) => nos.some((n) => raias.indexOf(n.raia) === c && n.linha === l);
+
+  redesenhar = () => {
+    quadro.querySelectorAll('.rot').forEach((r) => r.remove());
+    const topo = {}, base = {}, centro = [];
+    for (const n of nos) {
+      const b = el[n.id];
+      topo[n.linha] = Math.min(topo[n.linha] ?? 1e9, b.offsetTop);
+      base[n.linha] = Math.max(base[n.linha] ?? 0, b.offsetTop + b.offsetHeight);
+    }
+    quadro.querySelectorAll('.nome').forEach((h, i) => { centro[i] = h.offsetLeft + h.offsetWidth / 2; });
+    const vao = (l) => topo[l + 1] ? (base[l] + topo[l + 1]) / 2 : base[l] + 12;
+    const meia = quadro.querySelector('.nome').offsetWidth / 2;
+    const canal = (c) => c < 0 ? centro[0] - meia - 5 : c >= raias.length - 1 ? centro[c] + meia + 5 : (centro[c] + centro[c + 1]) / 2;
+    // Setas de origens diferentes no mesmo vão ficam em alturas diferentes.
+    const donos = {};
+    const altura = (l, dono) => {
+      const fila = donos[l] ??= [];
+      if (!fila.includes(dono)) fila.push(dono);
+      return vao(l) + [0, 8, -8, 13][fila.indexOf(dono) % 4];
+    };
+    let desenho = '<defs><marker id="p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="var(--linha)"/></marker></defs>';
+    for (const s of setas) {
+      const a = no[s.de], b = no[s.para], A = el[s.de], B = el[s.para];
+      const pontos = [];
+      let rotulo, lado = 0;
+      if (a.linha === b.linha) {
+        const y = A.offsetTop + A.offsetHeight / 2, dir = b.c > a.c;
+        pontos.push([dir ? A.offsetLeft + A.offsetWidth : A.offsetLeft, y], [dir ? B.offsetLeft - 2 : B.offsetLeft + B.offsetWidth + 2, y]);
+        rotulo = [(pontos[0][0] + pontos[1][0]) / 2, y - 12];
+      } else {
+        const y1 = altura(a.linha, s.de), xa = centro[a.c], xb = centro[b.c];
+        pontos.push([xa, A.offsetTop + A.offsetHeight], [xa, y1]);
+        if (b.linha !== a.linha + 1) {
+          const y2 = altura(b.linha - 1, s.de + '>' + s.para);
+          const livre = (c) => { for (let l = a.linha + 1; l < b.linha; l++) if (ocupada(c, l)) return false; return b.linha > a.linha; };
+          const x = livre(b.c) ? xb : livre(a.c) ? xa : canal(b.c > a.c ? b.c - 1 : b.c < a.c ? b.c : a.c === raias.length - 1 ? a.c : a.c - 1);
+          pontos.push([x, y1], [x, y2]);
+          if (x !== xa && x !== xb) rotulo = [(x + xa) / 2, y1];
+          pontos.push([xb, y2]);
+        } else pontos.push([xb, y1]);
+        pontos.push([xb, B.offsetTop - 2]);
+        const vizinho = b.c > a.c ? centro[b.c - 1] : b.c < a.c ? centro[b.c + 1] : xb;
+        rotulo ??= [(xb + vizinho) / 2, y1];
+        // Seta reta com outra saindo da mesma caixa: o rótulo vai para o lado livre da linha.
+        if (rotulo[0] === xa && xb === xa) {
+          const irmas = setas.filter((o) => o !== s && o.de === s.de).map((o) => no[o.para]);
+          if (irmas.length) lado = irmas.some((o) => o.c > a.c) ? -1 : 1;
+        }
+      }
+      const p = pontos.filter((q, i) => !i || Math.abs(q[0] - pontos[i - 1][0]) + Math.abs(q[1] - pontos[i - 1][1]) > 0.5);
+      let d = `M${p[0]}`;
+      for (let i = 1; i < p.length; i++) {
+        const q = p[i], ant = p[i - 1], prox = p[i + 1];
+        if (!prox) { d += `L${q}`; break; }
+        const r = Math.min(7, Math.hypot(q[0] - ant[0], q[1] - ant[1]) / 2, Math.hypot(prox[0] - q[0], prox[1] - q[1]) / 2);
+        const pt = (o) => { const k = Math.hypot(o[0] - q[0], o[1] - q[1]) || 1; return [q[0] + (o[0] - q[0]) * r / k, q[1] + (o[1] - q[1]) * r / k]; };
+        d += `L${pt(ant)}Q${q} ${pt(prox)}`;
+      }
+      desenho += `<path d="${d}" fill="none" stroke="var(--linha)" stroke-width="2" ${s.opcional ? 'stroke-dasharray="4 4"' : ''} marker-end="url(#p)"/>`;
+      if (s.rotulo && rotulo) {
+        const t = document.createElement('span');
+        t.className = 'rot'; t.textContent = s.rotulo;
+        t.style.left = rotulo[0] + 'px'; t.style.top = rotulo[1] + 'px';
+        if (lado) t.style.transform = `translate(${lado < 0 ? 'calc(-100% - 5px)' : '5px'},-50%)`;
+        quadro.append(t);
+      }
+    }
+    svg.innerHTML = desenho;
+  };
+  redesenhar();
+}
+
+// ---------- os três níveis ----------
+function nivelGeral(tela) {
+  cabecalho([], 'Mapa de processos do Levia', D.geral.resumo);
+  tela.innerHTML = `<p class="nota" style="margin-top:14px">${esc(D.geral.leituraDasRaias)} Toque em uma caixa para abrir o processo.</p><div id="f"></div>
+    <div class="legenda"><span><i class="amostra"></i>tem etapa pendente (ainda não vale no app)</span><span><i class="amostra off"></i>uma variável pode desligar parte dele</span></div>
+    <section><h2>Bom saber</h2><ul class="regras">${D.geral.observacoes.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>`;
+  fluxo($('f'), D.geral.raias, D.geral.caixas.map((c) => {
+    const p = proc[c.processo], novo = p.etapas.some((e) => e.pendente);
+    return { ...c, id: c.processo, alvo: c.processo, titulo: p.titulo, classe: 'forte' + (novo ? ' novo' : '') + (p.chave ? ' off' : ''), falado: [novo && 'Tem etapa pendente', p.chave && 'Uma variável pode desligar parte dele'].filter(Boolean).join('. ') };
+  }), D.geral.setas);
+}
+
+function nivelProcesso(tela, p) {
+  cabecalho([['geral', 'Mapa geral']], p.titulo, p.resumo);
+  const temNovo = p.etapas.some((e) => e.pendente);
+  tela.innerHTML = `${p.chave ? `<p class="aviso">Uma variável de ambiente desliga parte deste processo: <code>${esc(p.chave)}</code>. As regras de cada etapa dizem o que some.</p>` : ''}
+    <p class="nota" style="margin-top:14px">Toque em uma etapa para ver as regras e onde mexer.</p><div id="f"></div>
+    <div class="legenda">${temNovo ? '<span><i class="amostra"></i>pendente: ainda não vale no app</span>' : ''}${p.setas.some((s) => s.opcional) ? '<span>- - - passo opcional</span>' : ''}${p.etapas.some((e) => e.decisao) ? '<span>caixa cheia: decisão</span>' : ''}</div>
+    ${p.estados ? `<section><h2>${esc(p.estados.titulo)}</h2><p class="nota"><code>${esc(p.estados.campo)}</code></p>${p.estados.mudancas.map((m) => {
+      const nome = (id) => p.estados.lista.find((x) => x.id === id).nome;
+      return `<div class="mud"><b>${esc(nome(m.de))}</b><span class="seta" aria-label="vira">→</span><b>${esc(nome(m.para))}</b><small>${esc(m.quem)}: ${/_/.test(m.como) && !/ /.test(m.como) ? `<code>${esc(m.como)}</code>` : esc(m.como)}</small></div>`;
+    }).join('')}</section>` : ''}
+    <section><h2>Testes</h2><ul class="ref">${testes(p)}</ul></section>
+    <section><h2>Documentos</h2><ul class="ref">${p.docs.map(doc).join('')}</ul></section>`;
+  fluxo($('f'), p.raias, p.etapas.map((e) => ({ ...e, alvo: `${p.id}-${e.id}`, classe: (e.decisao ? 'forte' : '') + (e.pendente ? ' novo' : ''), falado: e.pendente ? 'Pendente: ainda não vale no app' : '' })), p.setas);
+}
+
+const doc = (n) => `<li><a href="${esc(D.repositorio + encodeURI(D.pastaDocs + '/' + D.docs[n]))}">${esc(D.docs[n].replace(/\.md$/, ''))}</a></li>`;
+const testes = (p) => p.testes.map((t) => `<li>${esc(t.fluxo)}<br>${t.arquivos.length ? t.arquivos.map(linkArquivo).join('<br>') : '<span class="nota">Sem teste automático</span>'}${t.manual ? '<br><span class="nota">Parte ou tudo é conferido à mão</span>' : ''}</li>`).join('');
+
+function nivelEtapa(tela, p, e) {
+  cabecalho([['geral', 'Mapa geral'], [p.id, p.titulo]], e.titulo, `Quem age: ${e.raia}`);
+  const nome = (id) => p.etapas.find((x) => x.id === id).titulo;
+  const vizinho = (id, seta, texto) => `<button data-ir="${p.id}-${id}"><span class="seta" aria-hidden="true">${seta}</span><span><small>${esc(texto)}</small>${esc(nome(id))}</span></button>`;
+  const antes = p.setas.filter((s) => s.para === e.id), depois = p.setas.filter((s) => s.de === e.id);
+  const lista = (titulo, itens) => itens?.length ? `<section><h2>${titulo}</h2><ul class="ref">${itens.join('')}</ul></section>` : '';
+  tela.innerHTML = `${e.atencao ? `<p class="aviso">${esc(e.atencao)}</p>` : ''}
+    <section><h2>Regras</h2><ul class="regras">${e.regras.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
+    ${e.pendente ? `<p class="aviso"><strong>Ainda não vale no app.</strong> ${esc(e.pendente)}</p>` : ''}
+    <section><h2>Antes e depois</h2><div class="vizinhos">
+      ${antes.map((s) => vizinho(s.de, '←', `Vem de${s.rotulo ? ` (${s.rotulo})` : ''}`)).join('')}
+      ${depois.map((s) => vizinho(s.para, '→', `${s.opcional ? 'Pode seguir para' : 'Segue para'}${s.rotulo ? ` (${s.rotulo})` : ''}`)).join('')}
+      ${e.vaiPara ? `<button data-ir="${e.vaiPara}"><span class="seta" aria-hidden="true">↗</span><span><small>Continua em outro processo</small>${esc(proc[e.vaiPara].titulo)}</span></button>` : ''}
+    </div></section>
+    ${lista('Código', e.codigo?.map((c) => `<li>${linkArquivo(c)}</li>`))}
+    ${lista('Banco', e.banco?.map((b) => `<li><code>${esc(b)}</code></li>`))}
+    ${lista('Documentos', (e.docs || []).map(doc))}
+    <section><h2>Testes do processo</h2><ul class="ref">${testes(p)}</ul></section>`;
+}
+
+function cabecalho(trilha, titulo, resumo) {
+  $('trilha').innerHTML = trilha.length ? trilha.map(([alvo, nome]) => `<button data-ir="${alvo}">${esc(nome)}</button>`).join('<span aria-hidden="true">›</span>') : '';
+  $('trilha').hidden = !trilha.length;
+  $('trilha').style.display = trilha.length ? '' : 'none';
+  $('titulo').textContent = titulo; $('resumo').textContent = resumo;
+}
+
+let primeira = true;
+function mostrar() {
+  const alvo = location.hash.slice(1), corte = alvo.indexOf('-');
+  const p = proc[alvo] || proc[corte < 0 ? alvo : alvo.slice(0, corte)];
+  const e = p && !proc[alvo] && corte > 0 && p.etapas.find((x) => x.id === alvo.slice(corte + 1));
+  redesenhar = null;
+  $('busca').value = ''; $('achados').innerHTML = '';
+  if (e) nivelEtapa($('tela'), p, e); else if (p) nivelProcesso($('tela'), p); else nivelGeral($('tela'));
+  if (!primeira) { scrollTo(0, 0); $('titulo').focus({ preventScroll: true }); }
+  primeira = false;
+}
+
+function buscar() {
+  const termo = semAcento($('busca').value.trim());
+  if (termo.length < 2) { $('achados').innerHTML = ''; return; }
+  const achados = etapas.map(({ p, e }) => {
+    const campos = [e.titulo, p.titulo, ...(e.codigo || []), ...(e.banco || []), ...e.regras];
+    const campo = campos.find((c) => semAcento(c).includes(termo));
+    return campo && { p, e, campo: campo === e.titulo || campo === p.titulo ? '' : campo };
+  }).filter(Boolean);
+  $('achados').innerHTML = achados.length ? achados.slice(0, 20).map(({ p, e, campo }) => `<li><button data-ir="${p.id}-${e.id}">${esc(e.titulo)}<br><small>${esc(p.titulo)}${campo ? `: ${esc(campo)}` : ''}</small></button></li>`).join('') : '<li class="nota" style="padding:10px 4px">Nada encontrado. Tente outra palavra ou o nome do arquivo.</li>';
+}
+
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); });
+$('busca').addEventListener('input', buscar);
+addEventListener('hashchange', mostrar);
+mostrar();
+const observador = new ResizeObserver(() => redesenhar?.());
+observador.observe($('tela'));
+document.fonts?.ready.then(() => redesenhar?.());
+}
+</script>
+</body>
+</html>

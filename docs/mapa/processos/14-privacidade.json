@@ -1,0 +1,385 @@
+{
+  "id": "privacidade",
+  "titulo": "Privacidade (LGPD)",
+  "resumo": "A pessoa vê e baixa os próprios dados, pode pedir a exclusão da conta (com 30 dias para desistir) e abrir pedidos sobre os dados, que o encarregado responde em até 15 dias. Todo dia o Levia executa as exclusões vencidas e a limpeza por prazo; um plano escrito guia a resposta a incidentes.",
+  "raias": [
+    "Encarregado",
+    "Adulto",
+    "Levia"
+  ],
+  "docs": [
+    "modulos",
+    "passagem-lgpd",
+    "lgpd-inventario",
+    "plano-de-incidente"
+  ],
+  "etapas": [
+    {
+      "id": "ver-meus-dados",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Ver e baixar meus dados",
+      "regras": [
+        "Em Configurações › Privacidade › Meus dados: resumo por assunto e o botão \"Baixar meus dados\" (arquivo JSON, sem cache).",
+        "O arquivo traz a conta, o espaço Meu inteiro e, na Família, só as linhas que apontam para a pessoa.",
+        "Nunca saem: hashes de código, endereço e chaves do aviso no celular, o id do item no Pluggy e as chaves do cofre.",
+        "O id vem sempre da sessão, nunca do pedido. Tabela nova com casa_id precisa entrar na lista da exportação ou na lista de exclusões, senão o teste falha."
+      ],
+      "codigo": [
+        "app/meus-dados/page.tsx",
+        "app/api/meus-dados/route.ts",
+        "components/MeusDados.tsx",
+        "components/MeusDadosServidor.tsx",
+        "services/meus-dados.ts",
+        "services/meus-dados-repo.ts",
+        "lib/privacidade/exportacao.ts"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-lgpd"
+      ]
+    },
+    {
+      "id": "pedir-exclusao",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Pedir a exclusão da conta",
+      "regras": [
+        "Só adulto pede; filho e tablet veem o aviso para pedir a um adulto.",
+        "A tela mostra o que acontece com a Família, a escolha sobre os bancos da Família que a pessoa autorizou (manter ou desconectar), a caixa \"entendi\" e a palavra EXCLUIR.",
+        "Um pedido ativo por pessoa: repetir o pedido é recusado."
+      ],
+      "codigo": [
+        "app/excluir-conta",
+        "components/ExcluirConta.tsx",
+        "components/ExcluirContaServidor.tsx",
+        "hooks/useExcluirConta.ts",
+        "services/exclusao-conta.ts",
+        "lib/privacidade/exclusao.ts"
+      ],
+      "banco": [
+        "exclusoes_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "exclusao-por-email",
+      "raia": "Encarregado",
+      "linha": 2,
+      "titulo": "Receber pedido de exclusão por e-mail",
+      "regras": [
+        "A página pública /como-excluir-conta abre sem login; é o endereço que a Google Play exige para pedir a exclusão.",
+        "Ela explica o caminho pelo app e, para quem não consegue entrar (ou o adulto de um filho ou do tablet), o e-mail do canal de privacidade.",
+        "O texto lê a carência e a palavra de confirmação das mesmas regras do app, então acompanha qualquer mudança nelas.",
+        "O pedido por e-mail é feito à mão, no prazo de 15 dias, e segue a carência de 30 dias."
+      ],
+      "codigo": [
+        "app/como-excluir-conta/page.tsx",
+        "lib/legal/exclusao-publica.ts",
+        "components/DocumentoLegal.tsx",
+        "lib/legal/controlador.ts"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "pendente": "Ainda não há função no banco nem tela para o encarregado fazer essa exclusão; o procedimento precisa ser combinado antes do lançamento."
+    },
+    {
+      "id": "carencia",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Suspender a conta por 30 dias",
+      "regras": [
+        "O pedido grava uma linha em exclusoes_conta, pausa a leitura dos bancos do Meu (anotando quais) e marca a conta como suspensa.",
+        "Se uma etapa falha, o que já foi feito é desfeito.",
+        "Na carência só abrem /excluir-conta (com os dias que faltam e o botão de desistir), /meus-dados, /titular e os textos legais."
+      ],
+      "codigo": [
+        "services/exclusao-conta.ts",
+        "services/exclusao-conta-repo.ts",
+        "lib/auth/rotas.ts"
+      ],
+      "banco": [
+        "exclusoes_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "desistir",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Desistir dentro dos 30 dias?",
+      "decisao": true,
+      "regras": [
+        "Desistir marca o pedido como cancelado, volta a ler os bancos do Meu que o pedido pausou e tira a marca da conta.",
+        "Desistir pode ser repetido sem estrago."
+      ],
+      "codigo": [
+        "components/ExcluirConta.tsx",
+        "services/exclusao-conta.ts"
+      ],
+      "banco": [
+        "exclusoes_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "executar-exclusao",
+      "raia": "Levia",
+      "linha": 5,
+      "titulo": "Executar a exclusão (cron diário)",
+      "regras": [
+        "O cron /api/cron/executar-exclusoes roda todo dia às 06:30 UTC, com o CRON_SECRET. Um pedido com problema não trava os outros e segue pendente.",
+        "A função do banco é tudo ou nada: com outros adultos, a pessoa sai e outro adulto recebe a permissão de gerir se faltar; sendo o último adulto, o filho cadastrado há mais tempo (com acesso) vira adulto e gestor; sem filho, a Família é apagada.",
+        "Quando um filho herda, ele aceita os textos por conta própria e a leitura dos bancos da Família fica pausada até nova autorização.",
+        "Cofre da Família: saem os itens criados pela pessoa; se ninguém mais tem a chave, saem todos. O nome dela no registro e nos convites vira \"Ex-membro\".",
+        "Depois o login é apagado (o Meu sai junto) e os itens são removidos no Pluggy; falha no Pluggy fica anotada para remoção manual."
+      ],
+      "codigo": [
+        "app/api/cron/executar-exclusoes",
+        "services/exclusao-conta-executar.ts",
+        "services/exclusao-conta-repo.ts",
+        "vercel.json"
+      ],
+      "banco": [
+        "excluir_conta_executar",
+        "exclusoes_conta"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-lgpd"
+      ]
+    },
+    {
+      "id": "abrir-pedido",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Abrir um pedido sobre meus dados",
+      "regras": [
+        "Em /titular: acesso, correção, anonimização ou bloqueio, portabilidade, compartilhamento, oposição ou outro. Texto de até 2.000 caracteres.",
+        "No máximo 5 pedidos em aberto por pessoa. Só adulto abre; pelo filho, o adulto abre \"em nome de\" um filho da própria família.",
+        "Excluir a conta, baixar os dados e retirar a autorização de um banco não viram pedido: a tela já resolve na hora.",
+        "O prazo de resposta é de 15 dias corridos. O Levia ainda não manda e-mail: a resposta aparece dentro de /titular."
+      ],
+      "codigo": [
+        "app/titular/page.tsx",
+        "app/titular/acoes.ts",
+        "components/Titular.tsx",
+        "components/TitularServidor.tsx",
+        "hooks/useSolicitarTitular.ts",
+        "services/solicitacoes-titular.ts",
+        "lib/privacidade/solicitacoes.ts"
+      ],
+      "banco": [
+        "solicitacoes_titular"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "responder-pedido",
+      "raia": "Encarregado",
+      "linha": 7,
+      "titulo": "Responder na fila /titular/fila",
+      "regras": [
+        "Só a conta cujo id está em LEV_ENCARREGADO_USER_ID abre a fila; sem a variável, ninguém. Os outros recebem \"página não encontrada\".",
+        "A fila destaca o pedido a 3 dias do prazo e depois de vencido, e não age sozinha.",
+        "A resposta final (atendido ou não foi possível) exige texto, grava quem respondeu e quando, e não muda depois.",
+        "Anonimizar ou bloquear é feito à mão pelo encarregado, com SQL testado na homologação."
+      ],
+      "codigo": [
+        "app/titular/fila",
+        "components/FilaTitular.tsx",
+        "components/FilaTitularServidor.tsx",
+        "hooks/useResponderTitular.ts",
+        "services/solicitacoes-titular.ts",
+        "services/solicitacoes-titular-repo.ts"
+      ],
+      "banco": [
+        "solicitacoes_titular"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "retencao",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Apagar o que passou do prazo (diário)",
+      "regras": [
+        "O cron /api/cron/executar-retencao roda às 07:00 UTC e devolve só contagens por regra; cada execução fica registrada.",
+        "Sem LEV_RETENCAO_APAGAR=sim na Vercel, ele só conta o que apagaria e não apaga nada.",
+        "Prazos: convites e códigos de tablet 90 dias; lixeira do cofre 30; tarefas conferidas 90; pedidos decididos do Quadro 365; texto de pedidos de contas excluídas 90; provas sem titular 5 anos.",
+        "Mudar um prazo é mudar a Política de Privacidade: o texto e a versão dos documentos precisam acompanhar."
+      ],
+      "codigo": [
+        "app/api/cron/executar-retencao",
+        "services/retencao.ts",
+        "services/retencao-repo.ts",
+        "lib/privacidade/retencao.ts"
+      ],
+      "banco": [
+        "retencao_executar",
+        "retencao_execucoes"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "incidente",
+      "raia": "Encarregado",
+      "linha": 9,
+      "titulo": "Seguir o plano de incidente",
+      "regras": [
+        "Com risco ou dano relevante, comunicar a ANPD e os titulares em até 3 dias úteis; complemento em até 20 dias úteis.",
+        "Conter primeiro: pausar a leitura dos bancos, girar chaves, encerrar sessões e preservar os registros. Dado financeiro, de menores, cofre, login ou saúde: presumir risco.",
+        "Para menores, o aviso vai ao adulto responsável. O registro do incidente fica guardado por 5 anos, fora do banco do Levia.",
+        "Rever o plano e treinar a contenção na homologação a cada 6 meses."
+      ],
+      "codigo": [
+        "lib/legal/controlador.ts"
+      ],
+      "banco": [
+        "conexoes_bancarias"
+      ],
+      "docs": [
+        "plano-de-incidente"
+      ],
+      "atencao": "Os campos do encarregado e do advogado no plano ainda estão por preencher."
+    }
+  ],
+  "setas": [
+    {
+      "de": "ver-meus-dados",
+      "para": "pedir-exclusao",
+      "opcional": true
+    },
+    {
+      "de": "pedir-exclusao",
+      "para": "carencia"
+    },
+    {
+      "de": "carencia",
+      "para": "desistir"
+    },
+    {
+      "de": "desistir",
+      "para": "executar-exclusao",
+      "rotulo": "não desistiu"
+    },
+    {
+      "de": "abrir-pedido",
+      "para": "responder-pedido"
+    }
+  ],
+  "estados": {
+    "titulo": "Estados do pedido do titular",
+    "campo": "solicitacoes_titular.estado",
+    "lista": [
+      {
+        "id": "aberta",
+        "nome": "Recebido"
+      },
+      {
+        "id": "em_andamento",
+        "nome": "Em andamento"
+      },
+      {
+        "id": "atendida",
+        "nome": "Atendido"
+      },
+      {
+        "id": "negada",
+        "nome": "Não foi possível atender"
+      }
+    ],
+    "mudancas": [
+      {
+        "de": "aberta",
+        "para": "em_andamento",
+        "quem": "Encarregado",
+        "como": "responderSolicitacao"
+      },
+      {
+        "de": "aberta",
+        "para": "atendida",
+        "quem": "Encarregado",
+        "como": "responderSolicitacao (com texto)"
+      },
+      {
+        "de": "aberta",
+        "para": "negada",
+        "quem": "Encarregado",
+        "como": "responderSolicitacao (com texto)"
+      },
+      {
+        "de": "em_andamento",
+        "para": "atendida",
+        "quem": "Encarregado",
+        "como": "responderSolicitacao (com texto)"
+      },
+      {
+        "de": "em_andamento",
+        "para": "negada",
+        "quem": "Encarregado",
+        "como": "responderSolicitacao (com texto)"
+      }
+    ]
+  },
+  "testes": [
+    {
+      "fluxo": "Meus dados: o que entra e o que nunca sai do arquivo",
+      "arquivos": [
+        "lib/privacidade/exportacao.test.ts",
+        "services/meus-dados.test.ts",
+        "components/MeusDados.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Exclusão: pedido, carência, execução e página pública",
+      "arquivos": [
+        "lib/privacidade/exclusao.test.ts",
+        "services/exclusao-conta.test.ts",
+        "services/exclusao-conta-executar.test.ts",
+        "services/exclusao-conta-repo.test.ts",
+        "components/ExcluirConta.test.tsx",
+        "app/como-excluir-conta/page.test.tsx",
+        "supabase/tests/exclusao_conta.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Pedidos do titular e fila do encarregado",
+      "arquivos": [
+        "lib/privacidade/solicitacoes.test.ts",
+        "services/solicitacoes-titular.test.ts",
+        "services/solicitacoes-titular-repo.test.ts",
+        "components/Titular.test.tsx",
+        "components/FilaTitular.test.tsx",
+        "supabase/tests/rls_solicitacoes_titular.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Retenção diária (o simulado do plano de incidente é feito à mão)",
+      "arquivos": [
+        "lib/privacidade/retencao.test.ts",
+        "services/retencao.test.ts",
+        "services/retencao-repo.test.ts",
+        "supabase/tests/retencao.sql"
+      ],
+      "manual": true
+    }
+  ]
+}

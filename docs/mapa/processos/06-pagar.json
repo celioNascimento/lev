@@ -1,0 +1,384 @@
+{
+  "id": "pagar",
+  "titulo": "Contas a pagar",
+  "resumo": "A pessoa cadastra as contas da casa (fixas, anuais ou avulsas), o Levia mostra na aba Pagar o que vence no mês, sugere a saída do extrato que parece pagar cada conta, guarda o pagamento e avisa no celular o que está vencendo.",
+  "raias": [
+    "Assistente",
+    "Adulto",
+    "Levia",
+    "Banco (Pluggy)"
+  ],
+  "docs": [
+    "modulos",
+    "passagem-contas-valor-do-mes",
+    "passagem-avisos-vencimentos",
+    "passagem-avisos-compromissos",
+    "passagem-avisos-cartao-orcamento",
+    "passagem-mcp"
+  ],
+  "etapas": [
+    {
+      "id": "propor",
+      "raia": "Assistente",
+      "linha": 1,
+      "titulo": "Propor conta ou novo valor do mês",
+      "regras": [
+        "O Muse e o Claude só propõem: a conta avulsa ou o novo valor vira um pedido pendente, e o dono confirma em Pedidos para confirmar.",
+        "O pedido de valor escolhe o alcance: só aquele mês ou o valor estimado da conta (todos os meses sem valor próprio).",
+        "Na confirmação, o Levia não aplica se a conta sumiu, se o mês já foi pago ou se o valor mudou depois do pedido.",
+        "O pedido de valor nunca muda o vencimento, e só o Claude pode pedir novo valor (o Muse não)."
+      ],
+      "codigo": [
+        "services/muse-pedidos.ts",
+        "services/muse-decisoes.ts",
+        "services/mcp-pedidos.ts",
+        "lib/muse/conta-pedidos.ts",
+        "lib/muse/conta-valor-pedidos.ts",
+        "app/pedidos-do-muse"
+      ],
+      "banco": [
+        "muse_pedidos"
+      ],
+      "docs": [
+        "passagem-contas-valor-do-mes",
+        "passagem-mcp"
+      ],
+      "vaiPara": "assistentes"
+    },
+    {
+      "id": "cadastrar",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Cadastrar conta fixa, anual ou avulsa",
+      "regras": [
+        "A categoria é obrigatória; a subcategoria é opcional. Mensal pede o dia, anual pede dia e mês, avulsa pede a data.",
+        "A conta nova começa no mês de hoje; só a avulsa pode ser de um mês que já passou.",
+        "Também nasce de uma saída do extrato, de uma compra do cartão ou de um gasto manual (botão \"É uma conta a pagar?\"); um lançamento gera no máximo uma conta.",
+        "Editar o valor estimado só afeta meses ainda não pagos. Encerrar vale a partir de um mês; excluir apaga a conta e o histórico, mas os gastos já lançados ficam.",
+        "Em \"Tudo\" o app pergunta em qual espaço criar; editar, encerrar e excluir exigem Meu ou Família. Só o servidor grava."
+      ],
+      "codigo": [
+        "components/FormContaAPagar.tsx",
+        "components/FolhaGerirConta.tsx",
+        "components/MarcarContaAPagar.tsx",
+        "hooks/useContaDaSaida.ts",
+        "lib/financas/contas-a-pagar.ts",
+        "lib/financas/contas-a-pagar-da-saida.ts",
+        "services/contas-a-pagar.ts",
+        "app/contas/acoes-servidor.ts"
+      ],
+      "banco": [
+        "contas_a_pagar"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "montar-aba",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Montar a aba Pagar do mês",
+      "regras": [
+        "Mostra o que vence no mês escolhido, as atrasadas de até 12 meses antes e as faturas dos cartões (só leitura; tocar abre o cartão).",
+        "Dia 29 a 31 num mês curto vira o último dia do mês. Situação: paga, atrasada, hoje, em breve (até 3 dias) ou a vencer.",
+        "\"Falta pagar\" soma o valor do mês das contas não pagas; \"Já pago\" soma o valor real dos pagamentos.",
+        "Conta \"No cartão\" é só lembrete: fica fora de \"Falta pagar\", dos avisos e das sugestões.",
+        "Com conta atrasada ou vencendo em até 3 dias, a aba ganha um ponto e a tela inicial mostra o bloco \"Falta pagar\"."
+      ],
+      "codigo": [
+        "app/contas/pagar",
+        "components/ContasAPagar.tsx",
+        "components/PainelContasAPagar.tsx",
+        "components/ListaContasAPagar.tsx",
+        "components/BarraAbasContas.tsx",
+        "services/contas-a-pagar-repo.ts",
+        "lib/financas/contas-a-pagar.ts",
+        "lib/home/blocos.ts"
+      ],
+      "banco": [
+        "contas_a_pagar",
+        "pagamentos_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "valor-do-mes",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Ajustar o valor de um mês",
+      "regras": [
+        "Em Opções, \"Valor de <mês>\" muda só o valor esperado daquele mês, sem mexer no estimado da conta; \"Voltar ao estimado\" desfaz.",
+        "Só vale para conta mensal ou anual, num mês em que ela vence, ainda não pago e até 12 meses à frente.",
+        "Digitar o mesmo valor do estimado apaga o ajuste. Mês já pago não muda: vale o valor real do pagamento.",
+        "Somas, avisos, sugestões do extrato, tela inicial e as leituras do Muse e do Claude usam o valor do mês."
+      ],
+      "codigo": [
+        "components/ValorDoMesConta.tsx",
+        "hooks/useContasAPagar.ts",
+        "services/contas-a-pagar.ts",
+        "lib/financas/contas-a-pagar.ts"
+      ],
+      "banco": [
+        "contas_a_pagar_valores"
+      ],
+      "docs": [
+        "passagem-contas-valor-do-mes"
+      ]
+    },
+    {
+      "id": "saida-extrato",
+      "raia": "Banco (Pluggy)",
+      "linha": 3,
+      "titulo": "Trazer as saídas da conta corrente",
+      "regras": [
+        "Só contam saídas de conta corrente vindas do banco ou do extrato importado, que sejam gasto de verdade.",
+        "Ficam de fora cartão, lançamento manual, lançamento escondido ou dividido, pagamento de fatura e dinheiro entre contas suas.",
+        "A busca olha as saídas dos 3 meses antes do mês aberto."
+      ],
+      "codigo": [
+        "lib/financas/contas-a-pagar-extrato.ts",
+        "services/financas-repo.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "bancos"
+    },
+    {
+      "id": "sugerir",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Sugerir a saída que parece pagar",
+      "regras": [
+        "\"Parece paga\": saída com valor até 10% do esperado e até 5 dias do vencimento.",
+        "Se a saída é da mesma categoria da conta, a folga sobe para 10 dias e 50% do valor (30% quando a conta não tem subcategoria).",
+        "\"Parece o mesmo pagamento\": conta paga em dinheiro e saída de valor exato até 5 dias do dia pago.",
+        "Cada saída serve a uma conta só, e uma saída já ligada a um pagamento nunca é sugerida de novo. Nada muda sem o toque da pessoa."
+      ],
+      "codigo": [
+        "lib/financas/contas-a-pagar-extrato.ts",
+        "components/AvisoCorrespondencia.tsx",
+        "components/ContasAPagar.tsx"
+      ],
+      "banco": [
+        "sugestoes_recusadas",
+        "pagamentos_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "decidir-sugestao",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "A saída é desta conta?",
+      "decisao": true,
+      "regras": [
+        "\"Confirmar\" liga a conta à saída: vira paga pelo banco, com o valor e o dia da própria saída.",
+        "\"Não é essa\" ou \"São dois\" guardam a recusa (conta, mês e saída) e o Levia não pergunta de novo.",
+        "\"É o mesmo\" troca o pagamento em dinheiro pelo do extrato e apaga o gasto manual que o Levia tinha criado.",
+        "Em Opções, \"Vincular a um lançamento\" lista até 15 saídas de 45 dias; conta paga em dinheiro não vincula à mão.",
+        "O servidor confere de novo: saída visível, de conta corrente, não manual e ainda livre."
+      ],
+      "codigo": [
+        "components/AvisoCorrespondencia.tsx",
+        "components/FolhaVincularConta.tsx",
+        "hooks/useContasAPagar.ts",
+        "services/contas-a-pagar.ts"
+      ],
+      "banco": [
+        "pagamentos_conta",
+        "sugestoes_recusadas"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "marcar-paga",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Marcar paga pelo banco ou em dinheiro",
+      "regras": [
+        "\"Pago pelo banco\" só marca, porque o extrato é a verdade.",
+        "\"Pago em dinheiro ou fora do banco\" marca e cria o gasto manual com a categoria da conta, na conta manual escolhida (sem nenhuma, cria \"Dinheiro\").",
+        "Valor em branco vale o valor do mês.",
+        "Desmarcar apaga também o gasto em dinheiro que o Levia criou; pago pelo banco não apaga nada do extrato."
+      ],
+      "codigo": [
+        "components/FolhaPagarConta.tsx",
+        "hooks/useContasAPagar.ts",
+        "services/contas-a-pagar.ts",
+        "services/manual-repo.ts"
+      ],
+      "banco": [
+        "pagamentos_conta",
+        "transacoes_bancarias",
+        "contas_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "gravar-pagamento",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Gravar o pagamento do mês",
+      "regras": [
+        "Um pagamento por conta e mês, com valor real, dia, forma (banco ou dinheiro) e o lançamento ligado.",
+        "Se gravar o pagamento falha, o gasto manual criado é desfeito.",
+        "A pessoa só lê pelo navegador (membro com segundo fator); quem grava é o servidor."
+      ],
+      "codigo": [
+        "services/contas-a-pagar.ts",
+        "services/contas-a-pagar-repo.ts"
+      ],
+      "banco": [
+        "pagamentos_conta"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "avisar-celular",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Avisar no celular às 8h",
+      "regras": [
+        "Todo dia às 8h de Brasília: avisa no dia do vencimento, na véspera e todo dia enquanto a conta estiver atrasada e sem pagamento.",
+        "Conta paga nunca avisa, e a fatura do cartão fica de fora deste aviso.",
+        "Recebem os adultos da casa da conta (Família avisa os dois; Meu só o dono); filho e tablet nunca.",
+        "O texto leva o nome das contas e, só com \"Mostrar valores\" ligado, o valor do mês. Tocar abre a aba Pagar.",
+        "Cada celular liga o próprio aviso no cartão \"Avisos no celular\", no pé da aba Pagar."
+      ],
+      "codigo": [
+        "app/api/cron/avisar-contas",
+        "lib/financas/contas-a-pagar-push.ts",
+        "services/push.ts",
+        "services/push-envio.ts",
+        "services/push-repo.ts",
+        "components/AvisoNoCelular.tsx",
+        "hooks/useAvisoNoCelular.ts",
+        "app/contas/pagar/acoes-push.ts",
+        "public/sw.js"
+      ],
+      "banco": [
+        "assinaturas_push",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-avisos-cartao-orcamento"
+      ],
+      "atencao": "Um navegador guarda uma assinatura só: se outra pessoa entrar no mesmo navegador e ligar o aviso, ele passa a ser dela.",
+      "vaiPara": "avisos"
+    }
+  ],
+  "setas": [
+    {
+      "de": "propor",
+      "para": "cadastrar",
+      "rotulo": "dono confirma"
+    },
+    {
+      "de": "cadastrar",
+      "para": "montar-aba"
+    },
+    {
+      "de": "montar-aba",
+      "para": "valor-do-mes",
+      "opcional": true
+    },
+    {
+      "de": "montar-aba",
+      "para": "sugerir"
+    },
+    {
+      "de": "saida-extrato",
+      "para": "sugerir"
+    },
+    {
+      "de": "valor-do-mes",
+      "para": "sugerir",
+      "opcional": true
+    },
+    {
+      "de": "sugerir",
+      "para": "decidir-sugestao"
+    },
+    {
+      "de": "decidir-sugestao",
+      "para": "gravar-pagamento",
+      "rotulo": "Confirmar"
+    },
+    {
+      "de": "montar-aba",
+      "para": "marcar-paga",
+      "rotulo": "sem sugestão",
+      "opcional": true
+    },
+    {
+      "de": "marcar-paga",
+      "para": "gravar-pagamento"
+    },
+    {
+      "de": "gravar-pagamento",
+      "para": "avisar-celular",
+      "rotulo": "só não pagas"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Regras das contas: vencimento, situação, valor do mês, conta da saída e sugestões do extrato",
+      "arquivos": [
+        "lib/financas/contas-a-pagar.test.ts",
+        "lib/financas/contas-a-pagar-extrato.test.ts",
+        "lib/financas/contas-a-pagar-da-saida.test.ts",
+        "services/contas-a-pagar.test.ts",
+        "services/contas-a-pagar-repo.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Telas da aba Pagar e o ponto na barra",
+      "arquivos": [
+        "components/PainelContasAPagar.test.tsx",
+        "components/MarcarContaAPagar.test.tsx",
+        "components/BarraAbasContas.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Quem lê e quem grava no banco",
+      "arquivos": [
+        "supabase/tests/rls_contas_a_pagar.sql",
+        "supabase/tests/rls_contas_a_pagar_valores.sql",
+        "supabase/tests/rls_contas_a_pagar_da_saida.sql",
+        "supabase/tests/rls_sugestoes_recusadas.sql",
+        "supabase/tests/rls_mcp_pedidos_valor_conta.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Aviso das 8h no celular",
+      "arquivos": [
+        "lib/financas/contas-a-pagar-push.test.ts",
+        "services/push.test.ts",
+        "services/push-envio.test.ts",
+        "app/api/cron/avisar-contas/route.test.ts",
+        "components/AvisoNoCelular.test.tsx",
+        "supabase/tests/rls_assinaturas_push.sql"
+      ],
+      "manual": true
+    }
+  ]
+}

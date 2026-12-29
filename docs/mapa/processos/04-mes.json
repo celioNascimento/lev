@@ -1,0 +1,420 @@
+{
+  "id": "mes",
+  "titulo": "Dinheiro do mês",
+  "resumo": "Lançamentos do banco, à mão e importados são classificados e viram a aba Mês pelo caixa: Entrou − Saiu da conta − Fatura = Sobrou. O adulto corrige categorias, marca renda, dinheiro que ficou em casa ou outro mês, junta lançamento repetido e pode esconder um presente da família; meses futuros viram previsão.",
+  "raias": [
+    "Levia",
+    "Adulto",
+    "Outro adulto"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "passagem-mes-resumo",
+    "passagem-salario-espelhado",
+    "passagem-conciliacao-manual-banco"
+  ],
+  "etapas": [
+    {
+      "id": "lancar-a-mao",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Lança à mão em conta manual",
+      "regras": [
+        "Conta manual e lançamento manual usam as mesmas tabelas do banco, marcados como manuais e sem ligação com o Pluggy.",
+        "Só o que é manual pode ser editado ou apagado. Conta manual só some se estiver sem lançamentos.",
+        "Ao tocar em Lançar, se o banco já trouxe algo parecido, o Levia pergunta \"É esse: não lançar\" ou \"Não, é outro: lançar\". A busca nunca impede de lançar.",
+        "A leitura do banco nunca toca em contas e lançamentos manuais."
+      ],
+      "codigo": [
+        "app/contas/lancamento",
+        "components/PainelLancamento.tsx",
+        "components/FormLancamento.tsx",
+        "components/ListaLancamentos.tsx",
+        "components/FormContaManual.tsx",
+        "hooks/useFormLancamento.ts",
+        "services/manual.ts",
+        "services/manual-repo.ts",
+        "lib/financas/manual.ts"
+      ],
+      "banco": [
+        "contas_bancarias",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-conciliacao-manual-banco"
+      ]
+    },
+    {
+      "id": "classificar",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Classifica cada lançamento",
+      "regras": [
+        "Categoria do banco (em inglês) vira um grupo em português; a regra da pessoa vale por cima, e a regra de uma compra vence a regra pelo nome.",
+        "Ficam fora do gasto: pagamento de fatura, dinheiro entre contas suas e investimento. Estorno abate da categoria.",
+        "Salário espelhado: a entrada \"mesma pessoa\" igual à soma de créditos de salário em outra conta (de 1 dia antes a 5 dias depois) vira transferência própria e vence a marca de renda. Assim o salário não conta duas vezes.",
+        "O dado do banco nunca é alterado: categoria, nota, renda e outras marcas ficam em tabelas à parte."
+      ],
+      "codigo": [
+        "lib/financas/classificar.ts",
+        "lib/financas/categorias.ts",
+        "lib/financas/salario-espelhado.ts",
+        "services/financas-repo.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias",
+        "regras_categoria",
+        "ajustes_caixa"
+      ],
+      "docs": [
+        "arquitetura",
+        "passagem-salario-espelhado"
+      ],
+      "vaiPara": "bancos"
+    },
+    {
+      "id": "montar-mes",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Monta a aba Mês pelo caixa",
+      "regras": [
+        "Resultado: Entrou − Saiu da conta − Fatura = Sobrou (ou Faltou). O cartão nunca entra no mês da compra: entra a fatura, no mês em que vence.",
+        "Entrou não conta resgates, dinheiro entre contas suas nem saque. Saiu da conta não conta pagamento de fatura.",
+        "Topo com três saldos: inicial, atual e previsto (atual menos a fatura aberta ainda não paga). Mês que acabou mostra inicial e saldo no fim.",
+        "\"Onde o dinheiro foi\" usa a data da compra e mostra as 5 maiores categorias; \"De onde veio\" mostra as 3 maiores. O resto abre em tela própria.",
+        "Conta nova sem contas, cartões nem lançamentos vê \"Primeiros passos\" (importar ou lançar à mão)."
+      ],
+      "codigo": [
+        "app/contas/page.tsx",
+        "components/ContasDoMes.tsx",
+        "components/PainelMes.tsx",
+        "components/VisaoGeral.tsx",
+        "components/CabecalhoSaldos.tsx",
+        "components/PrimeirosPassos.tsx",
+        "lib/financas/caixa.ts",
+        "lib/financas/saldos.ts",
+        "lib/financas/painel.ts",
+        "services/caixa.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias",
+        "contas_bancarias",
+        "ajustes_caixa"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-mes-resumo"
+      ],
+      "vaiPara": "cartao"
+    },
+    {
+      "id": "corrigir-categoria",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Corrige categoria, nota e tags",
+      "regras": [
+        "Toca na categoria, escolhe outra (ou cria) e responde \"Aplicar às outras compras?\": só esta compra ou todas com o mesmo nome do estabelecimento.",
+        "Subcategoria é opcional; a escolha da pessoa vence a do banco. Só categorias criadas pela pessoa podem ser renomeadas ou apagadas; apagar devolve as compras à categoria automática e tira o teto.",
+        "Observação de até 200 letras; texto vazio apaga. Compra com observação sai da Conferência.",
+        "Tag só aceita gasto de verdade, pela data da compra. \"Fora da média\" tira a compra das médias, não dos totais.",
+        "Corrigir categoria confere na hora se algum orçamento estourou."
+      ],
+      "codigo": [
+        "components/EditorCategoria.tsx",
+        "hooks/useEditorCategoria.ts",
+        "services/personalizacao.ts",
+        "services/personalizacao-repo.ts",
+        "lib/financas/estabelecimento.ts",
+        "lib/financas/subcategorias.ts",
+        "app/contas/tags",
+        "services/tags.ts",
+        "lib/financas/tags.ts"
+      ],
+      "banco": [
+        "regras_categoria",
+        "notas_transacao",
+        "categorias_usuario",
+        "tags",
+        "tag_transacao"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "orcamento"
+    },
+    {
+      "id": "marcar-no-extrato",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Marca renda, dinheiro de casa ou outro mês",
+      "regras": [
+        "Numa entrada, escolher uma categoria de renda faz ela contar como renda (só esta ou todas com o mesmo nome).",
+        "\"Não foi gasto?\": saque cria a entrada \"Saque\" na conta manual escolhida; Pix para pessoa da casa vale para todos os Pix com esse nome. Só em conta corrente do banco. Desfazer apaga a entrada criada.",
+        "\"Esse gasto é de outro mês\": só saída do banco em conta corrente, de 6 meses antes a 2 depois. Vale em gráficos, categorias, orçamento e previsão; extrato, saldo e caixa seguem a data real.",
+        "Outro mês não vale para cartão, lançamento manual, pagamento de fatura, oculto, dividido ou ligado a conta a pagar."
+      ],
+      "codigo": [
+        "app/contas/extrato",
+        "components/ContasExtrato.tsx",
+        "components/PainelExtrato.tsx",
+        "components/MarcarInterna.tsx",
+        "hooks/useMarcarInterna.ts",
+        "services/transferencias.ts",
+        "lib/financas/interna.ts",
+        "components/MoverMesDoGasto.tsx",
+        "lib/financas/mes-do-gasto.ts",
+        "services/caixa.ts"
+      ],
+      "banco": [
+        "transferencias_internas",
+        "ajustes_caixa",
+        "regras_categoria"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "achar-par",
+      "raia": "Levia",
+      "linha": 6,
+      "titulo": "Acha lançamento à mão repetido",
+      "regras": [
+        "Par = mesmo valor e mesma direção, até 5 dias de diferença. A conta não é exigida, mas a mesma conta tem prioridade.",
+        "Nunca junta sozinho. Mostra \"Parece duplicado\" na Conferência e, só para adultos, \"N lançamentos parecem repetidos\" no Início, sem urgência.",
+        "Ficam de fora: pagamento de fatura, dinheiro entre contas suas, oculto, dividido, valor estimado, par já recusado e compra parcelada no cartão."
+      ],
+      "codigo": [
+        "lib/financas/pares-manual-banco.ts",
+        "services/conciliacao-pares.ts",
+        "components/CardParesDuplicados.tsx",
+        "hooks/useParesDuplicados.ts",
+        "app/contas/conferencia"
+      ],
+      "banco": [
+        "lancamentos_consolidados",
+        "pares_recusados"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-conciliacao-manual-banco"
+      ],
+      "atencao": "Lançamento à mão que o banco traz mais de 5 dias depois não é pego e continua contando em dobro até alguém notar."
+    },
+    {
+      "id": "juntar-ou-recusar",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "É o mesmo ou são dois?",
+      "decisao": true,
+      "regras": [
+        "\"É o mesmo\" mostra uma prévia e depois \"Juntar os dois\": fica o lançamento do banco, que herda categoria, observação, tags, fatura, projeto e veículo do manual. O manual é apagado.",
+        "A junção é tudo ou nada e só o servidor faz.",
+        "Bloqueia, sem gravar e com explicação: espaços diferentes (Meu e Família), divisão, oculto, dinheiro entre contas suas, conta a pagar ligada e banco que já absorveu outro manual.",
+        "\"São dois\" guarda o par e ele não é mais sugerido."
+      ],
+      "codigo": [
+        "services/conciliacao.ts",
+        "services/conciliacao-repo.ts",
+        "lib/financas/conciliacao-erros.ts",
+        "components/CardParesDuplicados.tsx"
+      ],
+      "banco": [
+        "consolidar_lancamento_manual",
+        "lancamentos_consolidados",
+        "pares_recusados"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-conciliacao-manual-banco"
+      ]
+    },
+    {
+      "id": "ocultar",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Esconde um presente da Família",
+      "regras": [
+        "Só na Família e um lançamento por vez: de um ou mais membros, ou da casa toda, até uma data (de amanhã a 1 ano). Reaparece sozinho às 00:00 de Brasília.",
+        "Não vale para pagamento de fatura nem dinheiro entre contas suas.",
+        "Quem marcou vê a linha normal com o selo \"Oculta até dd/mm\" e pode mudar a data e os membros, mostrar agora ou desmarcar.",
+        "Compra oculta não entra em projeto, tag nem regra por nome: o app e o servidor respondem \"Compra oculta: mostre-a antes.\""
+      ],
+      "codigo": [
+        "components/OcultarLancamento.tsx",
+        "components/SeloOculta.tsx",
+        "services/ocultacoes.ts",
+        "services/ocultacoes-repo.ts",
+        "services/ocultas.ts",
+        "lib/financas/ocultar.ts"
+      ],
+      "banco": [
+        "ocultacoes_transacao",
+        "ocultar_lancamento",
+        "mostrar_lancamento",
+        "membros_da_casa"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "ver-reservada",
+      "raia": "Outro adulto",
+      "linha": 7,
+      "titulo": "Vê só uma linha neutra",
+      "regras": [
+        "Quem não pode ver enxerga hora, um texto neutro (\"Processando…\") e o valor, sem clique nem ícone.",
+        "A linha soma no gasto, na entrada e no saldo, numa fatia \"Em processamento\" que vem sempre por último, em cinza e sem link.",
+        "Essa fatia fica fora de orçamento, saúde, média da previsão e \"Para revisar\". O nome é reservado: ninguém cria categoria com ele.",
+        "O banco já tira a linha da leitura de quem está oculto; só uma função própria devolve valor e data."
+      ],
+      "codigo": [
+        "lib/financas/reservada.ts",
+        "services/financas-repo.ts"
+      ],
+      "banco": [
+        "lancamentos_reservados",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "prever",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Prevê os meses futuros",
+      "regras": [
+        "Até 12 meses à frente, na mesma rota da aba Mês.",
+        "Gasto previsto = compras do cartão já feitas para aquela fatura + parcelas lançadas + o que falta da média dos 3 últimos meses fechados por categoria (nunca negativo).",
+        "O mês atual e o primeiro mês com dados ficam fora da média. Parcelamento novo só entra depois de feito.",
+        "Sobra prevista = renda cadastrada − gasto previsto. Sem renda em algum mês do caminho, os saldos não são estimados e só o gasto aparece."
+      ],
+      "codigo": [
+        "lib/financas/previsao.ts",
+        "lib/financas/saldos-futuros.ts",
+        "lib/financas/previsao-categoria.ts",
+        "components/PainelPrevisao.tsx"
+      ],
+      "banco": [
+        "renda_casa",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "orcamento"
+    }
+  ],
+  "setas": [
+    {
+      "de": "lancar-a-mao",
+      "para": "classificar"
+    },
+    {
+      "de": "classificar",
+      "para": "montar-mes"
+    },
+    {
+      "de": "montar-mes",
+      "para": "corrigir-categoria",
+      "rotulo": "toca na compra",
+      "opcional": true
+    },
+    {
+      "de": "montar-mes",
+      "para": "marcar-no-extrato",
+      "rotulo": "no extrato",
+      "opcional": true
+    },
+    {
+      "de": "montar-mes",
+      "para": "achar-par",
+      "rotulo": "Conferência"
+    },
+    {
+      "de": "achar-par",
+      "para": "juntar-ou-recusar"
+    },
+    {
+      "de": "montar-mes",
+      "para": "ocultar",
+      "rotulo": "só Família",
+      "opcional": true
+    },
+    {
+      "de": "ocultar",
+      "para": "ver-reservada"
+    },
+    {
+      "de": "montar-mes",
+      "para": "prever",
+      "rotulo": "mês futuro"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Caixa do mês, saldos e salário espelhado (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/caixa.test.ts",
+        "lib/financas/saldos.test.ts",
+        "lib/financas/salario-espelhado.test.ts",
+        "lib/financas/painel.test.ts",
+        "services/caixa.test.ts",
+        "components/PainelMes.test.tsx",
+        "supabase/tests/rls_ajustes_caixa.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Lançamento à mão, categorias, tags e marcas no extrato (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/manual.test.ts",
+        "services/manual.test.ts",
+        "components/FormLancamento.test.tsx",
+        "components/EditorCategoria.test.tsx",
+        "services/personalizacao.test.ts",
+        "lib/financas/tags.test.ts",
+        "lib/financas/interna.test.ts",
+        "services/transferencias.test.ts",
+        "lib/financas/mes-do-gasto.test.ts",
+        "components/MoverMesDoGasto.test.tsx",
+        "components/PainelExtrato.test.tsx",
+        "supabase/tests/rls_lancamentos_manuais.sql",
+        "supabase/tests/rls_transferencias_internas.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Juntar lançamento à mão com o do banco e presente oculto (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/pares-manual-banco.test.ts",
+        "lib/financas/conciliacao-erros.test.ts",
+        "services/conciliacao.test.ts",
+        "components/CardParesDuplicados.test.tsx",
+        "lib/financas/ocultar.test.ts",
+        "lib/financas/reservada.test.ts",
+        "services/ocultacoes.test.ts",
+        "supabase/tests/rls_conciliacao_manual_banco.sql",
+        "supabase/tests/rls_presente_oculto.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Previsão dos meses futuros",
+      "arquivos": [
+        "lib/financas/previsao.test.ts",
+        "lib/financas/saldos-futuros.test.ts",
+        "lib/financas/previsao-categoria.test.ts",
+        "components/PainelPrevisao.test.tsx"
+      ],
+      "manual": false
+    }
+  ]
+}
