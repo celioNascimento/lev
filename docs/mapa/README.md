@@ -31,7 +31,7 @@ Não existe produção separada do Levia: o app da família é a `main` publicad
 Toda PR que muda um fluxo (tela, regra, tabela, função, permissão, aviso ou teste de um processo) atualiza, **na mesma PR**:
 
 1. os arquivos de `docs/mapa` (etapa, regras, código, banco, testes, setas; `pendente` quando algo ainda não vale no app);
-2. o mapa visual: gerar com `node docs/mapa/montar.mjs > mapa.html` e publicar o HTML na página do mapa do Célio (página privada no claude.ai, "Mapa de processos do Levia").
+2. o mapa visual: gerar com `node docs/mapa/montar.mjs > mapa.html` e publicar o HTML na página do mapa do Célio (página privada no claude.ai, "Mapa de processos do Levia": https://claude.ai/artifact/59a3p9MsoozLPeGQYrAn8F).
 
 O teste `tests/mapa-de-processos.test.ts` confere que todo caminho de código e de teste existe, que todo nome do banco aparece nas migrations, que os documentos existem e que as setas ligam etapas que existem. Se ele falhar depois de mover ou renomear um arquivo, o mapa ficou para trás.
 
