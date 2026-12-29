@@ -1,0 +1,384 @@
+{
+  "id": "cartao",
+  "titulo": "Cartão e faturas",
+  "resumo": "Cada compra do cartão vai para uma fatura pelas datas de fechamento e vencimento. Quando a fatura fecha, o adulto confirma as compras e o total do app do cartão; depois paga, e a fatura conta no mês em que vence.",
+  "raias": [
+    "Adulto",
+    "Levia",
+    "Banco (Pluggy)"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "passagem-cartao-compras",
+    "passagem-avisos-cartao-orcamento"
+  ],
+  "etapas": [
+    {
+      "id": "datas-do-cartao",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Cadastra fechamento e vencimento",
+      "regras": [
+        "Cada cartão tem o seu fechamento e vencimento: Configurações > Cartão mostra um formulário por cartão.",
+        "Ordem que vale: mês da fatura informado pelo Pluggy, datas do cartão, datas da casa e, por fim, o padrão (fecha no último dia do mês e vence no dia 7).",
+        "Nos meses em que o app do cartão mostra outro dia de fechamento, a pessoa digita o fechamento daquela fatura na conferência."
+      ],
+      "codigo": [
+        "app/contas/configuracoes/cartao",
+        "components/ContasConfigCartao.tsx",
+        "components/PainelConfigCartao.tsx",
+        "components/FormFatura.tsx",
+        "services/personalizacao.ts",
+        "lib/financas/fatura.ts"
+      ],
+      "banco": [
+        "config_cartao_conta",
+        "config_cartao"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "fatura-da-compra",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Põe cada compra numa fatura",
+      "regras": [
+        "O cartão conta sempre no mês em que a fatura vence, nunca no mês da compra.",
+        "A compra feita no dia do fechamento já vai para a próxima fatura. Cada compra fica em uma fatura só.",
+        "O fechamento digitado para um mês vale para aquela fatura e diz onde a próxima começa.",
+        "A escolha à mão de fatura de uma compra vale em todo o app (aba Mês, previsão, avisos)."
+      ],
+      "codigo": [
+        "lib/financas/fatura.ts",
+        "lib/financas/cartao-fatura.ts",
+        "services/financas-repo.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias",
+        "compras_fatura",
+        "faturas_mes"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "compras-chegam",
+      "raia": "Banco (Pluggy)",
+      "linha": 2,
+      "titulo": "Traz compras, limite e saldo",
+      "regras": [
+        "As compras do cartão chegam pendentes e sem fatura; por isso as datas vêm da configuração.",
+        "Limite, limite usado e saldo da fatura vêm ao vivo da última leitura.",
+        "Compra em dólar chega na moeda original. Enquanto o banco não converte, o Levia estima pela cotação PTAX do dia da compra e mostra \"≈\"; sem cotação, vale 0 e aparece \"sem cotação\".",
+        "A leitura diária relê 15 dias, então o valor em reais se corrige sozinho quando o banco converte."
+      ],
+      "codigo": [
+        "services/pluggy/mapeadores.ts",
+        "services/cotacao.ts",
+        "services/cotacao-cache.ts",
+        "services/cotacoes.ts",
+        "lib/financas/moeda.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias",
+        "contas_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "bancos"
+    },
+    {
+      "id": "aba-cartao",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Mostra cartões e a fatura do mês",
+      "regras": [
+        "A lista traz um resumo por cartão no mês do vencimento escolhido, até 12 meses à frente. Mês futuro mostra só o já comprado e as parcelas.",
+        "Valor da fatura: total digitado do app; senão o saldo do banco (só com a fatura ainda aberta); senão a soma do Levia. Depois do fechamento, o saldo do banco é ignorado.",
+        "Status: Aberta, Fechada (a partir do dia do fechamento) ou Paga.",
+        "O card mostra a fatura fechada, a aberta do mês seguinte (só com o total do app confirmado) e o limite usado.",
+        "As compras ficam em tela própria, por dia, com filtro por categoria."
+      ],
+      "codigo": [
+        "app/contas/cartao",
+        "components/ContasCartoes.tsx",
+        "components/PainelCartoes.tsx",
+        "components/ContasDoCartao.tsx",
+        "components/PainelCartao.tsx",
+        "components/ResumoCartao.tsx",
+        "components/CardCartao.tsx",
+        "components/AcoesCartao.tsx",
+        "lib/financas/cartao-contexto.ts",
+        "lib/financas/cartao.ts"
+      ],
+      "banco": [
+        "faturas_mes",
+        "faturas_pagas",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-cartao-compras"
+      ]
+    },
+    {
+      "id": "pedir-confirmacao",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Fatura fechou: pede confirmação",
+      "regras": [
+        "Pendência = fatura aberta que já fechou, sem total do app, sem marca de paga e com o cartão em uso.",
+        "Mostra o card \"Confirme a fatura\" na tela do cartão e um ponto na aba Cartão. Só a fatura mais recente; passado o vencimento, deixa de pedir.",
+        "No celular, \"fatura fechou sem total\" sai às 8h do dia do fechamento, uma vez só e sem valor."
+      ],
+      "codigo": [
+        "lib/financas/confirmar-fatura.ts",
+        "components/ConfirmarFatura.tsx",
+        "components/BarraAbasContas.tsx"
+      ],
+      "banco": [
+        "faturas_mes",
+        "faturas_pagas"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-avisos-cartao-orcamento"
+      ]
+    },
+    {
+      "id": "confirmar-fatura",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Confere os tiques e o total",
+      "regras": [
+        "Aparecem as compras de 3 dias antes a 3 dias depois do fechamento. Vêm marcadas as que o Levia já conta; desmarcada vai para a próxima fatura.",
+        "Nada grava ao tocar; só em Confirmar.",
+        "Grava só o que mudou (até 40 trocas, e cada compra só pode ir para a fatura atual ou a seguinte) e, por último, o total. Se falhar no meio, a fatura continua pendente e repetir é seguro.",
+        "Se a soma não chega ao total do app, mostra \"Faltam\" ou \"Sobram\": o total do app manda."
+      ],
+      "codigo": [
+        "components/ConfirmarFatura.tsx",
+        "hooks/useConfirmarFatura.ts",
+        "services/fatura-exata.ts",
+        "services/fatura-exata-repo.ts",
+        "app/contas/acoes-servidor.ts"
+      ],
+      "banco": [
+        "compras_fatura",
+        "faturas_mes"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "conferir-com-app",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Confere com o app do cartão",
+      "regras": [
+        "Tela própria em Configurações > Conferir fatura com o app; com vários cartões, pergunta qual. Não vai além da fatura aberta.",
+        "A pessoa digita o total do app; o Levia mostra Confere, Faltam ou Sobram.",
+        "Dá para mandar uma compra para a fatura vizinha ou trazer uma de perto do fechamento (destaque \"Fecha a diferença\"). \"Voltar ao padrão\" desfaz a escolha.",
+        "Com uma única compra em dólar, mostra a cotação que a fatura revela."
+      ],
+      "codigo": [
+        "app/contas/configuracoes/conferir-fatura",
+        "components/ContasConferirFatura.tsx",
+        "components/PainelConferirFatura.tsx",
+        "components/PainelEscolherCartao.tsx",
+        "components/ConferirComApp.tsx",
+        "components/FormTotalFatura.tsx",
+        "components/ConferenciaCompras.tsx",
+        "lib/financas/fatura-exata.ts"
+      ],
+      "banco": [
+        "faturas_mes",
+        "compras_fatura"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "registrar-pagamento",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Paga a fatura",
+      "decisao": true,
+      "regras": [
+        "A fatura fica Paga com o pagamento na conta conectada ou com \"Registrar pagamento\" (um dia, padrão hoje), para quem pagou fora da conta conectada.",
+        "\"Registrar pagamento\" não lança saída na conta e pode ser desfeito.",
+        "\"Conta paga em outubro ou novembro?\" fica na tela do cartão: só vale o mês do pagamento ou o seguinte. Com mais de um cartão, pergunta também \"De qual cartão?\".",
+        "Com vários cartões, a fatura de um cartão só fica Paga com pagamento dele. Pagamento de fatura nunca é gasto."
+      ],
+      "codigo": [
+        "components/RegistrarPagamento.tsx",
+        "components/PagamentosFatura.tsx",
+        "services/fatura-exata.ts",
+        "services/caixa.ts",
+        "lib/financas/caixa.ts"
+      ],
+      "banco": [
+        "faturas_pagas",
+        "ajustes_caixa"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "contar-no-mes",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Leva a fatura para o mês",
+      "regras": [
+        "Na aba Mês, a fatura entra no mês em que vence. O mês sugerido do pagamento é o do vencimento mais próximo do dia em que foi pago.",
+        "Sem pagamento no mês da fatura aberta, a aba Mês mostra a fatura em aberto.",
+        "No mês atual, \"Cartão em andamento\" resume as compras de agora sem mudar os números do mês.",
+        "Na aba Pagar a fatura é só leitura; a previsão também usa o mês da fatura."
+      ],
+      "codigo": [
+        "lib/financas/caixa.ts",
+        "lib/financas/cartao-andamento.ts",
+        "components/CartaoEmAndamento.tsx",
+        "components/PainelCartaoPrevisto.tsx",
+        "lib/financas/previsao.ts"
+      ],
+      "banco": [
+        "ajustes_caixa",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-cartao-compras"
+      ],
+      "vaiPara": "mes"
+    },
+    {
+      "id": "avisos-cartao",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Avisa no celular sobre a fatura",
+      "regras": [
+        "Fatura vence amanhã e hoje: às 8h, em aviso separado. Fatura paga ou sem nada a pagar nunca avisa.",
+        "No resumo das 8h: limite em 80%, fatura que não confere e conferência pendente, sem repetir para a mesma fatura.",
+        "Só adultos com \"Cartão e orçamento\" ligada recebem. Valor só com \"Mostrar valores\"; filho e tablet nunca.",
+        "O aviso usa as mesmas regras das telas, então nunca discorda do que a pessoa vê."
+      ],
+      "codigo": [
+        "lib/financas/avisos-cartao.ts",
+        "services/avisos-cartao.ts",
+        "services/avisos-cartao-repo.ts",
+        "app/api/cron/avisar-contas"
+      ],
+      "banco": [
+        "avisos_compromissos_enviados",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-cartao-orcamento"
+      ],
+      "vaiPara": "avisos"
+    }
+  ],
+  "setas": [
+    {
+      "de": "datas-do-cartao",
+      "para": "fatura-da-compra"
+    },
+    {
+      "de": "compras-chegam",
+      "para": "fatura-da-compra"
+    },
+    {
+      "de": "fatura-da-compra",
+      "para": "aba-cartao"
+    },
+    {
+      "de": "aba-cartao",
+      "para": "pedir-confirmacao",
+      "rotulo": "fechou"
+    },
+    {
+      "de": "pedir-confirmacao",
+      "para": "confirmar-fatura"
+    },
+    {
+      "de": "confirmar-fatura",
+      "para": "conferir-com-app",
+      "rotulo": "diferença",
+      "opcional": true
+    },
+    {
+      "de": "conferir-com-app",
+      "para": "registrar-pagamento"
+    },
+    {
+      "de": "registrar-pagamento",
+      "para": "contar-no-mes"
+    },
+    {
+      "de": "aba-cartao",
+      "para": "avisos-cartao",
+      "rotulo": "8h",
+      "opcional": true
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Mês da fatura, fechamento, bordas e vários cartões (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/fatura.test.ts",
+        "lib/financas/fatura-bordas.test.ts",
+        "lib/financas/fatura-nubank-real.test.ts",
+        "lib/financas/cartao-fatura.test.ts",
+        "lib/financas/cartao-contexto.test.ts",
+        "supabase/tests/rls_varios_cartoes.sql",
+        "supabase/tests/rls_config_cartao.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Confirmar a fatura que fechou, conferir com o app e registrar pagamento (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/confirmar-fatura.test.ts",
+        "lib/financas/fatura-exata.test.ts",
+        "services/fatura-exata.test.ts",
+        "components/ConfirmarFatura.test.tsx",
+        "components/PainelConferirFatura.test.tsx",
+        "components/RegistrarPagamento.test.tsx",
+        "components/PagamentosFatura.test.tsx",
+        "supabase/tests/rls_fatura_exata.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Compra em dólar (a chamada real ao PTAX só foi conferida no preview)",
+      "arquivos": [
+        "services/cotacao.test.ts",
+        "services/cotacoes.test.ts",
+        "lib/financas/moeda.test.ts"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Telas do cartão e avisos no celular (falta o teste real no celular)",
+      "arquivos": [
+        "components/PainelCartao.test.tsx",
+        "components/PainelCartoes.test.tsx",
+        "components/CardCartao.test.tsx",
+        "components/CartaoEmAndamento.test.tsx",
+        "lib/financas/avisos-cartao.test.ts",
+        "services/avisos-cartao.test.ts"
+      ],
+      "manual": true
+    }
+  ]
+}

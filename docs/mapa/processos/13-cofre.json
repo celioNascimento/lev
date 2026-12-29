@@ -1,0 +1,334 @@
+{
+  "id": "cofre",
+  "titulo": "Cofre de senhas (Meu e Família)",
+  "resumo": "Cada adulto cria o próprio cofre com uma senha-mestra; senhas e notas são cifradas no aparelho e o servidor só guarda texto cifrado. Se a família quiser, um adulto ativa o cofre da Família e libera os outros adultos conferindo um código de 4 palavras.",
+  "raias": [
+    "Levia",
+    "Adulto",
+    "Outro adulto"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "plano-de-incidente"
+  ],
+  "etapas": [
+    {
+      "id": "criar-cofre",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Criar o cofre com a senha-mestra",
+      "regras": [
+        "A senha-mestra é própria do cofre (não é a senha de entrar no app) e passa pelo Argon2id; o servidor recusa parâmetros fracos.",
+        "A chave de recuperação tem 52 letras e números e aparece uma única vez.",
+        "Uma chave do cofre aleatória fica embrulhada duas vezes: pela senha-mestra e pela chave de recuperação.",
+        "O par de chaves da pessoa já nasce aqui, para o cofre da Família não pedir um novo cadastro."
+      ],
+      "codigo": [
+        "app/cofre",
+        "components/TelaCriarCofre.tsx",
+        "hooks/useCofre.ts",
+        "lib/cofre/cripto.ts",
+        "lib/cofre/recuperacao.ts",
+        "services/cofre.ts"
+      ],
+      "banco": [
+        "cofre_perfis"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "desbloquear",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Abrir o cofre",
+      "regras": [
+        "A chave do cofre vive só na memória da página e não pode ser extraída.",
+        "O cofre trava sozinho depois de 5 minutos sem uso, ou ao voltar do segundo plano depois desse tempo.",
+        "\"Esqueci\" abre a recuperação: a pessoa digita a chave de recuperação e escolhe uma senha-mestra nova.",
+        "O servidor não tem como abrir o cofre de ninguém. Ler os itens exige sessão com senha + código."
+      ],
+      "codigo": [
+        "components/TelaDesbloquearCofre.tsx",
+        "components/SegurancaCofre.tsx",
+        "hooks/useAutoBloqueio.ts",
+        "hooks/useCofre.ts"
+      ],
+      "banco": [
+        "cofre_perfis"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "salvar-item",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Guardar senha ou nota (Meu ou Família)",
+      "regras": [
+        "Cada item é cifrado no aparelho antes de sair, inclusive o nome do site.",
+        "O seletor Tudo/Meu/Família filtra a lista. Em Tudo, item novo pergunta \"Em qual espaço?\" antes de cifrar; alterar ou apagar em Tudo é recusado.",
+        "Ao trocar a senha de um item, a anterior entra no histórico (as últimas 5), dentro do bloco cifrado.",
+        "O gerador e o medidor de força ficam no aparelho."
+      ],
+      "codigo": [
+        "components/PainelCofre.tsx",
+        "components/CofreDaPessoa.tsx",
+        "components/FormItemCofre.tsx",
+        "components/GeradorSenha.tsx",
+        "lib/cofre/tipos.ts",
+        "lib/cofre/gerador.ts",
+        "lib/cofre/forca.ts",
+        "lib/espaco/com-espaco.ts"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "familia"
+    },
+    {
+      "id": "conferir-gravacao",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Conferir a casa e guardar só o cifrado",
+      "regras": [
+        "Toda gravação passa pelo servidor, que confere que a casa é da pessoa e, na Família, que ela já recebeu a chave da família.",
+        "O servidor só confere o formato do texto cifrado (tamanho e alfabeto); nunca vê senha, chave aberta nem texto aberto.",
+        "Cada alteração sobe a versão do item: gravação feita sobre uma versão velha é recusada (duas pessoas no mesmo item).",
+        "Na produção, /cofre tem regras próprias de segurança da página: nenhum script nem conexão de fora."
+      ],
+      "codigo": [
+        "app/cofre/acoes.ts",
+        "app/cofre/acoes-servidor.ts",
+        "services/cofre.ts",
+        "services/cofre-repo.ts",
+        "lib/cofre/cabecalhos.ts"
+      ],
+      "banco": [
+        "cofre_itens",
+        "sou_membro_da_casa"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "copiar",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Copiar a senha",
+      "regras": [
+        "Não existe preenchimento automático em outros apps ou sites.",
+        "A área de transferência é limpa 30 segundos depois de copiar."
+      ],
+      "codigo": [
+        "components/DetalheItemCofre.tsx",
+        "hooks/useCopiar.ts"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "lixeira",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Apagar e esvaziar a lixeira",
+      "regras": [
+        "Apagar manda o item para a lixeira, de onde ele pode ser restaurado.",
+        "\"Excluir para sempre\" só vale para item que já está na lixeira.",
+        "A limpeza diária apaga itens com mais de 30 dias na lixeira, quando a retenção estiver liberada para apagar."
+      ],
+      "codigo": [
+        "components/LixeiraCofre.tsx",
+        "app/cofre/acoes-servidor.ts",
+        "services/cofre.ts"
+      ],
+      "banco": [
+        "cofre_itens",
+        "retencao_executar"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "privacidade"
+    },
+    {
+      "id": "ativar-familia",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Ativar o cofre da Família",
+      "regras": [
+        "É opcional: o cofre da Família só existe se alguém ativar, em Segurança do cofre.",
+        "Quem ativa gera no aparelho a chave da família e guarda um envelope dela para si. Uma chave por casa (o banco não aceita duas).",
+        "Sem envelope, a pessoa não abre nada da Família, mesmo sendo da casa. Filhos e tablet ficam de fora."
+      ],
+      "codigo": [
+        "components/FamiliaCofre.tsx",
+        "lib/cofre/familia.ts",
+        "services/cofre.ts"
+      ],
+      "banco": [
+        "cofre_chave_casa",
+        "cofre_chave_casa_conferir"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "aguardar-liberacao",
+      "raia": "Outro adulto",
+      "linha": 6,
+      "titulo": "Criar o próprio cofre e mostrar o código",
+      "regras": [
+        "Só aparece para liberar quem é adulto da casa e já criou o próprio cofre (tem chave pública).",
+        "A tela dela mostra um código de 4 palavras, tirado da chave pública dela."
+      ],
+      "codigo": [
+        "components/FaixasCofre.tsx",
+        "components/CodigoConferencia.tsx",
+        "lib/cofre/codigo.ts"
+      ],
+      "banco": [
+        "cofre_membros"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "liberar",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Liberar outro adulto (código de 4 palavras)",
+      "regras": [
+        "Quem libera já precisa ter a chave: abre o próprio envelope e cria um envelope novo para a outra pessoa.",
+        "Só envia depois de confirmar que o código de 4 palavras é igual ao da tela da outra pessoa. O servidor confere que a chave pública vista é a gravada.",
+        "O código confere só a chave de quem recebe; quem recebe não confere a de quem liberou."
+      ],
+      "codigo": [
+        "components/FamiliaCofre.tsx",
+        "components/CodigoConferencia.tsx",
+        "app/cofre/acoes-servidor.ts",
+        "services/cofre.ts",
+        "lib/cofre/codigo.ts"
+      ],
+      "banco": [
+        "cofre_chave_casa",
+        "cofre_membros"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "atencao": "Limite conhecido: no primeiro contato, um servidor malicioso poderia forjar o envelope, porque quem recebe não confere o código de quem liberou."
+    },
+    {
+      "id": "saida-da-casa",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Tirar a chave de quem sai da casa",
+      "regras": [
+        "Quando alguém com a chave sai da família, um gatilho do banco apaga o envelope dela e cria um aviso para os outros.",
+        "Os outros veem a faixa \"troque as senhas importantes\" até dispensar.",
+        "A chave da família não é trocada: quem saiu continua com o que já tinha copiado antes."
+      ],
+      "codigo": [
+        "components/FaixasCofre.tsx",
+        "app/cofre/acoes-servidor.ts"
+      ],
+      "banco": [
+        "cofre_ao_sair_da_casa",
+        "cofre_avisos_saida",
+        "cofre_dispensar_aviso"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    }
+  ],
+  "setas": [
+    {
+      "de": "criar-cofre",
+      "para": "desbloquear"
+    },
+    {
+      "de": "desbloquear",
+      "para": "salvar-item"
+    },
+    {
+      "de": "salvar-item",
+      "para": "conferir-gravacao"
+    },
+    {
+      "de": "salvar-item",
+      "para": "copiar",
+      "opcional": true
+    },
+    {
+      "de": "copiar",
+      "para": "lixeira",
+      "opcional": true
+    },
+    {
+      "de": "lixeira",
+      "para": "ativar-familia",
+      "opcional": true
+    },
+    {
+      "de": "ativar-familia",
+      "para": "liberar"
+    },
+    {
+      "de": "aguardar-liberacao",
+      "para": "liberar"
+    },
+    {
+      "de": "liberar",
+      "para": "saida-da-casa",
+      "rotulo": "alguém sai",
+      "opcional": true
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Cifra, chave de recuperação, gerador e código de conferência",
+      "arquivos": [
+        "lib/cofre/cripto.test.ts",
+        "lib/cofre/lib-cofre.test.ts",
+        "lib/cofre/familia.test.ts",
+        "lib/cofre/cabecalhos.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Regras do servidor (casa, versão, lixeira, Família)",
+      "arquivos": [
+        "services/cofre.test.ts",
+        "services/cofre-contagem.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Telas e travas (5 minutos, cópia de 30 segundos)",
+      "arquivos": [
+        "components/PainelCofre.test.tsx",
+        "components/PainelCofre.familia.test.tsx",
+        "hooks/cofre-hooks.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Quem lê e grava no banco, envelopes e saída da casa",
+      "arquivos": [
+        "supabase/tests/rls_cofre.sql",
+        "supabase/tests/rls_cofre_familia.sql"
+      ],
+      "manual": false
+    }
+  ]
+}

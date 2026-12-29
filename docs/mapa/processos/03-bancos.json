@@ -1,0 +1,445 @@
+{
+  "id": "bancos",
+  "titulo": "Bancos e importação",
+  "resumo": "O adulto conecta o banco no Pluggy, cola o Item ID e autoriza o Open Finance; o Levia lê os dados todo dia, a cada 10 minutos (bancos novos) ou quando ele toca em Atualizar agora. Sem conexão, os meses entram por extratos importados, com prévia, lote e desfazer.",
+  "raias": [
+    "Adulto",
+    "Levia",
+    "Banco (Pluggy)"
+  ],
+  "docs": [
+    "arquitetura",
+    "modulos",
+    "passagem-mvp-publico",
+    "passagem-lgpd"
+  ],
+  "chave": "NEXT_PUBLIC_CONEXAO_BANCARIA",
+  "etapas": [
+    {
+      "id": "conectar-banco",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Conecta no Pluggy e cola o Item ID",
+      "regras": [
+        "Em Configurações > Adicionar outro banco, o botão abre o dashboard do Pluggy (endereço na variável PLUGGY_DASHBOARD_URL). O widget do Pluggy foi removido porque falhava sempre.",
+        "A pessoa copia o Item ID do endereço do dashboard e cola no Levia. Pode colar só o id ou o endereço inteiro.",
+        "Sem marcar a caixa da autorização do Open Finance, nada é guardado.",
+        "Com NEXT_PUBLIC_CONEXAO_BANCARIA=desligada (versão pública do MVP), o atalho some, a página responde 404 e guardar o Item ID é recusado. Sem a variável, tudo funciona.",
+        "No MVP, os bancos prometidos são só Nubank e XP."
+      ],
+      "codigo": [
+        "components/PainelAdicionarBanco.tsx",
+        "components/FormItemId.tsx",
+        "hooks/useGuardarItemId.ts",
+        "app/contas/configuracoes/adicionar-banco",
+        "lib/pluggy-config.ts",
+        "lib/recursos.ts",
+        "lib/configuracoes.ts",
+        "lib/listas-contas.ts"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos",
+        "passagem-mvp-publico"
+      ]
+    },
+    {
+      "id": "guardar-conexao",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Confere no Pluggy e guarda a conexão",
+      "regras": [
+        "Só adulto da casa com segundo fator. O servidor confere tudo; o navegador não é confiável.",
+        "O Levia pergunta ao Pluggy se o Item existe. Se não existe, mostra \"Não encontrei esse Item ID no Pluggy\".",
+        "Guarda a conexão e registra a autorização do Open Finance de quem conectou. Se a autorização não grava, a conexão nova é removida antes de qualquer leitura.",
+        "Logo depois de guardar, pede a primeira leitura em segundo plano."
+      ],
+      "codigo": [
+        "services/item-manual.ts",
+        "services/consentimento-bancario.ts",
+        "services/banco-repo.ts",
+        "app/contas/acoes-servidor.ts"
+      ],
+      "banco": [
+        "conexoes_bancarias",
+        "consentimentos"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "atualizar-agora",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Toca em Atualizar agora",
+      "regras": [
+        "Só adulto pode pedir. Filho e tablet são recusados.",
+        "Também aparece como \"Atualizar saldos\" no ⋮ das abas Mês, Cartão e Saúde, só com a conexão bancária ligada.",
+        "Pede ao Pluggy para atualizar antes de ler. A tela recarrega sozinha depois de 10, 30 e 60 segundos.",
+        "Não há trava de tempo entre um toque e outro (decisão do dono).",
+        "Depois da leitura, o Levia confere na hora se algum orçamento estourou."
+      ],
+      "codigo": [
+        "components/AtualizarAgora.tsx",
+        "hooks/useAtualizarAgora.ts",
+        "components/LinhaAtualizarSaldos.tsx",
+        "components/AtualizarSaldosNaBarra.tsx",
+        "lib/atualizar-saldos.ts",
+        "app/contas/acoes-servidor.ts"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "crons",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Lê sozinho: todo dia e a cada 10 min",
+      "regras": [
+        "O cron sincronizar roda todo dia às 09:00 UTC (6h de Brasília) e lê todas as conexões: as das variáveis da Vercel mais as guardadas, sem repetir.",
+        "Antes de ler, pede ao Pluggy para atualizar e espera até 8 vezes 3 segundos. Se o Pluggy recusar, lê o que ele já tem.",
+        "O cron sincronizar-pendentes roda a cada 10 minutos e só cuida das conexões que nunca foram lidas. Sem pendentes, nem chama o Pluggy.",
+        "Os dois exigem o CRON_SECRET, pulam as conexões pausadas e pulam tudo com a chave do MVP desligada."
+      ],
+      "codigo": [
+        "app/api/cron/sincronizar",
+        "app/api/cron/sincronizar-pendentes",
+        "vercel.json",
+        "lib/pluggy-pendentes.ts",
+        "lib/auth/cron.ts",
+        "services/sincronizar-tudo.ts"
+      ],
+      "banco": [
+        "conexoes_bancarias"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ]
+    },
+    {
+      "id": "ler-banco",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Lê contas, compras e investimentos",
+      "regras": [
+        "A primeira leitura pega 90 dias; as seguintes, 15 dias para trás.",
+        "Só grava e atualiza. Nunca apaga nada.",
+        "Se o Pluggy ainda está lendo o banco, a leitura volta como \"aguardando Pluggy\" e o cron de pendentes tenta de novo.",
+        "Uma conexão com erro ou autorização vencida não derruba as outras.",
+        "Lançamentos feitos à mão e linhas importadas nunca são tocados. Guarda uma foto diária dos investimentos."
+      ],
+      "codigo": [
+        "services/sincronizacao.ts",
+        "services/pluggy/cliente.ts",
+        "services/banco-repo.ts"
+      ],
+      "banco": [
+        "contas_bancarias",
+        "transacoes_bancarias",
+        "investimentos",
+        "historico_investimentos",
+        "conexoes_bancarias"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ],
+      "vaiPara": "mes"
+    },
+    {
+      "id": "entregar-dados",
+      "raia": "Banco (Pluggy)",
+      "linha": 4,
+      "titulo": "Entrega saldos e lançamentos",
+      "regras": [
+        "Na conta, débito vem negativo e crédito positivo. No cartão é o contrário; o Levia normaliza.",
+        "Compras do cartão chegam pendentes e sem fatura, por isso as datas da fatura vêm da configuração do cartão.",
+        "Compra em dólar chega na moeda original até o banco converter.",
+        "A API do Pluggy não lista itens: o Levia só conhece o Item ID colado ou o das variáveis da Vercel. A autorização vale 1 ano."
+      ],
+      "codigo": [
+        "services/pluggy/mapeadores.ts",
+        "services/pluggy/tipos.ts"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ],
+      "vaiPara": "cartao"
+    },
+    {
+      "id": "ver-estado",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Acompanha o estado de cada banco",
+      "regras": [
+        "Cada banco aparece como Carregando, Pronto, Precisa reconectar, Autorização venceu ou Leitura pausada.",
+        "Enquanto algum banco está carregando, a tela recarrega a cada 15 segundos.",
+        "Só dá para remover uma conexão que nunca leu nada, sem contas e que não vem das variáveis da Vercel. Remover depois apagaria em cascata tudo o que veio dela."
+      ],
+      "codigo": [
+        "components/ListaConexoes.tsx",
+        "lib/financas/conexoes.ts",
+        "hooks/useRecarregarEnquanto.ts",
+        "hooks/useRemoverConexao.ts"
+      ],
+      "banco": [
+        "conexoes_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "autorizacao",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Registra ou retira a autorização",
+      "decisao": true,
+      "regras": [
+        "Qualquer adulto da casa registra ou retira, porque a conexão é da família. O servidor confere login, casa e que a conexão é dela.",
+        "Retirar pausa a leitura primeiro e só depois revoga a autorização. Os dados já lidos continuam.",
+        "Conexões antigas mostram \"Sem autorização registrada\". Nada é pausado sem a pessoa pedir.",
+        "Registrar de novo tira a pausa e já pede uma leitura."
+      ],
+      "codigo": [
+        "components/ConsentimentoDaConexao.tsx",
+        "services/consentimento-bancario.ts",
+        "services/consentimento-bancario-repo.ts",
+        "lib/legal/open-finance.ts"
+      ],
+      "banco": [
+        "consentimentos",
+        "conexoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-lgpd"
+      ],
+      "atencao": "Retirar a autorização não apaga o Item no Pluggy nem os dados já lidos; o Item fica lá até ser removido no painel do Pluggy ou na exclusão de conta.",
+      "vaiPara": "privacidade"
+    },
+    {
+      "id": "importar-previa",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Escolhe arquivos e confere a prévia",
+      "regras": [
+        "Arquivos CSV ou OFX do app do Nubank, até 15 por vez e 2 MB cada. A conta de destino é uma conta corrente ou cartão do banco; conta manual fica de fora.",
+        "A prévia não grava nem guarda nada: mostra novos, já existentes, ignorados e linhas não entendidas, com o total por mês.",
+        "Repetida = mesmo valor no mesmo dia (no cartão, até 1 dia de diferença) ou mesmo identificador do banco. Lançamentos escondidos de quem importa também contam como já existentes, sem aparecer.",
+        "Arquivo de cartão mostra o mês da fatura, lido do nome e editável. Arquivo de tipo errado para a conta impede a importação inteira.",
+        "A importação continua funcionando com a chave do MVP desligada."
+      ],
+      "codigo": [
+        "app/contas/importar",
+        "components/FormImportar.tsx",
+        "components/PreviaImportacao.tsx",
+        "hooks/useImportar.ts",
+        "lib/financas/importar",
+        "services/importacao.ts"
+      ],
+      "banco": [
+        "lancamentos_reservados"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "importar-gravar",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Grava um lote por arquivo",
+      "regras": [
+        "Lê os arquivos de novo e grava um lote por arquivo. Se falhar no meio, o lote é apagado: nada fica pela metade.",
+        "Pix de você mesmo de R$ 1.000 ou mais vira renda; menor que isso é transferência entre contas suas.",
+        "Categoria sugerida por palavras; sem palavra conhecida, cai em \"Para revisar\". As regras da pessoa valem por cima.",
+        "\"Desfazer\" pede segunda confirmação e apaga o lote inteiro, com as marcas de renda dele.",
+        "A leitura do Pluggy nunca toca nas linhas importadas. Depois de importar, o Levia confere se algum orçamento estourou."
+      ],
+      "codigo": [
+        "services/importacao.ts",
+        "services/importacao-repo.ts",
+        "components/ListaImportacoes.tsx",
+        "hooks/useDesfazerImportacao.ts",
+        "app/contas/avisar-orcamento.ts"
+      ],
+      "banco": [
+        "importacoes",
+        "transacoes_bancarias",
+        "ajustes_caixa"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ],
+      "vaiPara": "mes"
+    }
+  ],
+  "setas": [
+    {
+      "de": "conectar-banco",
+      "para": "guardar-conexao",
+      "rotulo": "Guardar"
+    },
+    {
+      "de": "guardar-conexao",
+      "para": "crons",
+      "rotulo": "se ainda lendo",
+      "opcional": true
+    },
+    {
+      "de": "guardar-conexao",
+      "para": "ler-banco",
+      "rotulo": "1ª leitura"
+    },
+    {
+      "de": "atualizar-agora",
+      "para": "ler-banco"
+    },
+    {
+      "de": "crons",
+      "para": "ler-banco"
+    },
+    {
+      "de": "entregar-dados",
+      "para": "ler-banco"
+    },
+    {
+      "de": "ler-banco",
+      "para": "ver-estado"
+    },
+    {
+      "de": "ver-estado",
+      "para": "autorizacao",
+      "opcional": true
+    },
+    {
+      "de": "importar-previa",
+      "para": "importar-gravar",
+      "rotulo": "Importar"
+    }
+  ],
+  "estados": {
+    "titulo": "Estados da conexão (calculados pelo Levia a cada abertura da tela)",
+    "campo": "conexoes_bancarias.status",
+    "lista": [
+      {
+        "id": "carregando",
+        "nome": "Carregando (nunca lida)"
+      },
+      {
+        "id": "pronto",
+        "nome": "Pronto"
+      },
+      {
+        "id": "reconectar",
+        "nome": "Precisa reconectar"
+      },
+      {
+        "id": "vencida",
+        "nome": "Autorização venceu"
+      },
+      {
+        "id": "pausada",
+        "nome": "Leitura pausada"
+      }
+    ],
+    "mudancas": [
+      {
+        "de": "carregando",
+        "para": "pronto",
+        "quem": "Levia",
+        "como": "primeira leitura grava ultima_leitura_em"
+      },
+      {
+        "de": "pronto",
+        "para": "reconectar",
+        "quem": "Banco (Pluggy)",
+        "como": "status LOGIN_ERROR, OUTDATED ou WAITING_USER_*"
+      },
+      {
+        "de": "reconectar",
+        "para": "pronto",
+        "quem": "Adulto",
+        "como": "reconecta no Meu Pluggy e a próxima leitura dá certo"
+      },
+      {
+        "de": "pronto",
+        "para": "vencida",
+        "quem": "Banco (Pluggy)",
+        "como": "autorizacao_expira_em passou"
+      },
+      {
+        "de": "pronto",
+        "para": "pausada",
+        "quem": "Adulto",
+        "como": "retirarConsentimentoDaConexao (grava leitura_pausada_em)"
+      },
+      {
+        "de": "pausada",
+        "para": "pronto",
+        "quem": "Adulto",
+        "como": "registrarConsentimentoDaConexao"
+      }
+    ]
+  },
+  "testes": [
+    {
+      "fluxo": "Leitura do Pluggy, crons diário e de pendentes",
+      "arquivos": [
+        "app/api/cron/sincronizar/route.test.ts",
+        "app/api/cron/sincronizar-pendentes/route.test.ts",
+        "services/sincronizacao.test.ts",
+        "services/pluggy/cliente.test.ts",
+        "services/pluggy/mapeadores.test.ts",
+        "lib/pluggy-pendentes.test.ts",
+        "lib/auth/cron.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Item ID, estado da conexão, Atualizar agora e chave do MVP",
+      "arquivos": [
+        "services/item-manual.test.ts",
+        "lib/financas/conexoes.test.ts",
+        "components/AtualizarAgora.test.tsx",
+        "components/ListaConexoes.test.tsx",
+        "lib/atualizar-saldos.test.ts",
+        "lib/pluggy-config.test.ts",
+        "lib/recursos.test.ts",
+        "lib/sem-conexao.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Autorização do Open Finance (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "services/consentimento-bancario.test.ts",
+        "supabase/tests/rls_open_finance.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Importar extratos: leitores, repetidas, prévia, lote e desfazer (o SQL de acesso roda à mão na homologação)",
+      "arquivos": [
+        "lib/financas/importar/preparar.test.ts",
+        "lib/financas/importar/duplicadas.test.ts",
+        "lib/financas/importar/leitores.test.ts",
+        "lib/financas/importar/sugerir.test.ts",
+        "services/importacao.test.ts",
+        "services/importacao-repo.oculta.test.ts",
+        "components/FormImportar.test.tsx",
+        "components/ListaImportacoes.test.tsx",
+        "supabase/tests/rls_importacao_extratos.sql"
+      ],
+      "manual": true
+    }
+  ]
+}

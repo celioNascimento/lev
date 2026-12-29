@@ -1,0 +1,424 @@
+{
+  "id": "assistentes",
+  "titulo": "Muse e Claude",
+  "resumo": "Cada adulto liga o próprio assistente ao Levia: o Muse com uma chave pessoal e o Claude como conector com login. Eles leem só o que a lista branca deixa; o que muda dados vira pedido que o adulto confirma no Levia, menos compras, tarefas e lembretes, que o Claude grava direto.",
+  "raias": [
+    "Adulto",
+    "Assistente",
+    "Levia"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "lgpd-inventario",
+    "passagem-muse",
+    "passagem-muse-config",
+    "passagem-muse-telas",
+    "passagem-muse-agenda",
+    "passagem-muse-orcamento",
+    "passagem-muse-gasto",
+    "passagem-muse-veiculos-escrita",
+    "passagem-avisos-muse",
+    "passagem-mcp",
+    "passagem-contas-valor-do-mes"
+  ],
+  "etapas": [
+    {
+      "id": "chave-muse",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Gerar a chave pessoal do Muse",
+      "regras": [
+        "Só adulto com senha e código gera chave, em Configurações › Muse.",
+        "Ao gerar, escolhe o escopo: só leitura (padrão) ou leitura e agenda, que deixa o Muse propor mudanças.",
+        "A chave aparece uma vez só; o banco guarda apenas o resumo (hash) dela.",
+        "Vale 30 dias, com no máximo 2 chaves ativas por pessoa; revogar pede confirmação.",
+        "A chave de teste (7 dias) só existe com a variável MUSE_CHAVE_DE_TESTE=sim no servidor."
+      ],
+      "codigo": [
+        "app/seguranca/muse",
+        "components/NovaChaveDoMuse.tsx",
+        "components/ListaDeChavesDoMuse.tsx",
+        "hooks/useChavesDoMuse.ts",
+        "lib/muse/chave.ts",
+        "lib/muse/textos.ts",
+        "services/chaves-muse.ts",
+        "services/chaves-muse-repo.ts"
+      ],
+      "banco": [
+        "chaves_muse"
+      ],
+      "docs": [
+        "passagem-muse",
+        "passagem-muse-config",
+        "passagem-muse-agenda"
+      ]
+    },
+    {
+      "id": "conectar-claude",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Conectar o Claude com login",
+      "regras": [
+        "O adulto adiciona no Claude um conector personalizado com o endereço de Configurações › Aplicativos conectados.",
+        "O login é o OAuth do Supabase; a tela de consentimento do Levia exige senha e código.",
+        "Ali ele escolhe \"Só leitura\" (marcada) ou \"Leitura e escrita\"; a permissão fica guardada na conexão, não no token.",
+        "No máximo 5 conexões ativas e uma por aplicativo; o endereço de volta precisa ser seguro (https).",
+        "Desligar a conexão revoga o acesso no Supabase antes de marcar como desligada."
+      ],
+      "codigo": [
+        "app/oauth/consentimento",
+        "app/seguranca/conexoes",
+        "components/ConsentimentoDaConexao.tsx",
+        "components/ListaDeAplicativosConectados.tsx",
+        "components/AplicativosConectadosServidor.tsx",
+        "lib/mcp/consentimento.ts",
+        "lib/mcp/permissao.ts",
+        "services/conexoes-mcp.ts"
+      ],
+      "banco": [
+        "conexoes_mcp"
+      ],
+      "docs": [
+        "passagem-mcp",
+        "modulos"
+      ]
+    },
+    {
+      "id": "chamar",
+      "raia": "Assistente",
+      "linha": 3,
+      "titulo": "Chamar o Levia",
+      "regras": [
+        "O Muse chama as rotas /api/muse/* com a chave no cabeçalho; o documento OpenAPI é a única rota sem chave.",
+        "O Claude chama /api/mcp com o token do login; sem token recebe a resposta que o leva ao login.",
+        "As duas entradas ficam fora da barreira de login do site: cada rota se protege sozinha.",
+        "Conexão só de leitura nem enxerga as ferramentas de escrita."
+      ],
+      "codigo": [
+        "app/api/muse",
+        "app/api/mcp",
+        "lib/mcp/protocolo.ts",
+        "lib/mcp/recurso.ts",
+        "lib/mcp/ferramentas.ts",
+        "lib/muse/openapi.ts",
+        "lib/auth/rotas.ts"
+      ],
+      "docs": [
+        "passagem-muse",
+        "passagem-mcp"
+      ]
+    },
+    {
+      "id": "conferir",
+      "raia": "Levia",
+      "linha": 3,
+      "titulo": "Conferir quem está chamando",
+      "regras": [
+        "A pessoa precisa ser adulto, não ser o tablet, ter termos aceitos, sem senha provisória nem exclusão agendada, e ter casa Família.",
+        "Chave: confere o hash, a validade e se não foi revogada. Token do Claude: confere no Supabase, exige a conexão ativa e a mesma casa dela.",
+        "Limite de 60 chamadas por minuto por chave ou por conexão, contado no banco; passou, responde \"muitos pedidos\".",
+        "Qualquer dúvida responde só um código curto, sem nenhum dado."
+      ],
+      "codigo": [
+        "services/muse-rotas.ts",
+        "services/chaves-muse.ts",
+        "services/mcp-acesso.ts",
+        "services/mcp-verificador.ts",
+        "lib/mcp/acesso.ts",
+        "lib/muse/limite.ts",
+        "lib/mcp/limite.ts"
+      ],
+      "banco": [
+        "muse_contador",
+        "muse_contar_pedido",
+        "mcp_contador",
+        "mcp_contar_chamada"
+      ],
+      "docs": [
+        "arquitetura",
+        "passagem-mcp"
+      ]
+    },
+    {
+      "id": "leituras",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Responder só o que a lista branca deixa",
+      "regras": [
+        "Lê com o acesso do servidor, preso à casa e à pessoa da chave ou da conexão, nunca a um id vindo do pedido.",
+        "Antes de montar a resposta tira o que nunca sai: presente oculto, filhos e pedidos deles, investimentos, projetos, CNH e veículos do espaço Meu.",
+        "Depois copia só os campos da lista branca; campo novo nasce bloqueado. Orçamento sai só somado por categoria e o custo de compromisso não sai.",
+        "O Claude também lê compras, tarefas e lembretes, sem nada de filho e sem a tarefa privada de outro adulto."
+      ],
+      "codigo": [
+        "lib/muse/exclusoes.ts",
+        "lib/muse/lista-branca.ts",
+        "services/muse-leitores.ts",
+        "services/muse-orcamento-leitores.ts",
+        "services/mcp-leituras.ts",
+        "lib/mcp/quadro.ts"
+      ],
+      "docs": [
+        "passagem-muse",
+        "passagem-muse-orcamento",
+        "passagem-mcp",
+        "lgpd-inventario"
+      ],
+      "atencao": "A chave e o token não são sessão do app: as regras de acesso do banco (RLS) não valem aqui, e a proteção depende só da lista branca e das exclusões no código."
+    },
+    {
+      "id": "propor",
+      "raia": "Assistente",
+      "linha": 5,
+      "titulo": "Propor uma mudança",
+      "regras": [
+        "Só com escopo agenda (Muse) ou conexão de leitura e escrita (Claude).",
+        "Pode propor compromisso (com ou sem custo), excluir compromisso que ele mesmo criou, conta a pagar, gasto, km, abastecimento, serviço e vencimento de veículo; o novo valor de uma conta é só do Claude.",
+        "Tudo entra na mesma fila de pedidos, marcada com a origem (Muse ou Claude), e vence em 24 horas.",
+        "No máximo 5 pendentes e 10 por hora; o mesmo pedido ainda pendente devolve o que já existe.",
+        "Nada muda nos dados da família antes da confirmação do adulto."
+      ],
+      "codigo": [
+        "app/api/muse/agenda",
+        "services/muse-pedidos.ts",
+        "services/muse-pedidos-repo.ts",
+        "services/mcp-pedidos.ts",
+        "lib/muse/agenda-pedidos.ts",
+        "lib/muse/conta-pedidos.ts",
+        "lib/muse/gasto-pedidos.ts",
+        "lib/muse/veiculo-pedidos.ts"
+      ],
+      "banco": [
+        "muse_pedidos"
+      ],
+      "docs": [
+        "passagem-muse-agenda",
+        "passagem-muse-gasto",
+        "passagem-muse-veiculos-escrita",
+        "passagem-contas-valor-do-mes",
+        "passagem-mcp"
+      ]
+    },
+    {
+      "id": "escrita-direta",
+      "raia": "Levia",
+      "linha": 5,
+      "titulo": "Gravar direto no Quadro (Claude)",
+      "regras": [
+        "Só para conexão de leitura e escrita: pôr e marcar itens de compra, criar e concluir tarefas e lembretes.",
+        "Tarefa e lembrete são sempre da pessoa conectada: o Claude não escolhe responsável, filho, matéria nem tarefa privada.",
+        "Grava pelas mesmas funções do app, com as mesmas regras, e nada apaga.",
+        "No máximo 30 mudanças por hora por conexão; entrada errada não gasta o limite. A linha gravada não marca a origem."
+      ],
+      "codigo": [
+        "services/mcp-quadro.ts",
+        "services/mcp-quadro-repo.ts",
+        "lib/mcp/entradas.ts"
+      ],
+      "banco": [
+        "mcp_escritas",
+        "mcp_contar_escrita",
+        "quadro_compras",
+        "quadro_tarefas",
+        "quadro_lembretes"
+      ],
+      "docs": [
+        "passagem-mcp",
+        "lgpd-inventario"
+      ],
+      "vaiPara": "quadro"
+    },
+    {
+      "id": "avisar-dono",
+      "raia": "Levia",
+      "linha": 6,
+      "titulo": "Avisar o dono do pedido",
+      "regras": [
+        "Pedido novo do Muse gera um aviso no celular do dono da chave, se ele for adulto e mantiver a chave \"Contas a pagar\" ligada.",
+        "O texto nunca leva o local; valor só com \"Mostrar valores\".",
+        "Pedido do Claude não avisa no celular, de propósito: a pessoa já está conversando com ele.",
+        "Os dois aparecem na faixa de urgência da tela Início e no menu ☰ enquanto esperam."
+      ],
+      "codigo": [
+        "services/avisos-muse.ts",
+        "services/avisos-muse-agora.ts",
+        "lib/muse/avisos.ts",
+        "lib/home/fontes.ts"
+      ],
+      "banco": [
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-muse",
+        "passagem-muse-telas"
+      ],
+      "vaiPara": "avisos"
+    },
+    {
+      "id": "confirmar",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Confirma o pedido?",
+      "decisao": true,
+      "regras": [
+        "A tela é Pedidos para confirmar (/pedidos-do-muse), aberta pela faixa da Início, pelo ☰ ou pelo aviso.",
+        "Só o dono da chave ou da conexão decide, como adulto com senha e código, e só enquanto o pedido não venceu.",
+        "Cada pedido mostra o selo \"via Muse\" ou \"via Claude\" e o texto inteiro que o assistente mandou.",
+        "Pedido com valor parecido com um gasto já lançado mostra \"Parece já lançado\", sem bloquear.",
+        "As regras são conferidas de novo ao confirmar."
+      ],
+      "codigo": [
+        "app/pedidos-do-muse",
+        "components/PedidosDoMuseServidor.tsx",
+        "components/PedidosDoMuse.tsx",
+        "hooks/usePedidosDoMuse.ts",
+        "app/seguranca/muse/pedidos-acoes.ts",
+        "lib/muse/pedidos-dono.ts",
+        "services/muse-decisoes.ts"
+      ],
+      "banco": [
+        "muse_pedidos"
+      ],
+      "docs": [
+        "passagem-muse-telas",
+        "passagem-muse-agenda",
+        "passagem-muse-gasto"
+      ]
+    },
+    {
+      "id": "gravar",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Gravar pelos serviços do app",
+      "regras": [
+        "Grava com a sessão do adulto e pelos mesmos serviços do app, sempre no espaço Família.",
+        "Compromisso nasce para a família toda, sem repetição, com a origem marcada, e os convidados são avisados; excluir só apaga o que a mesma origem criou.",
+        "No plano com valor o dono escolhe \"Só eu (surpresa)\" ou \"Os dois adultos\"; se o custo falhar, o compromisso é desfeito.",
+        "Gasto nasce na conta de dinheiro da Família; o de veículo com valor é desfeito se o passo seguinte falhar.",
+        "Recusar ou deixar vencer não grava nada."
+      ],
+      "codigo": [
+        "services/muse-decisoes.ts",
+        "services/muse-decisoes-repo.ts",
+        "services/quadro-agenda.ts",
+        "services/contas-a-pagar.ts",
+        "services/manual.ts"
+      ],
+      "banco": [
+        "muse_pedidos",
+        "quadro_compromissos",
+        "quadro_compromisso_custos",
+        "contas_a_pagar"
+      ],
+      "docs": [
+        "passagem-muse-agenda",
+        "passagem-muse-orcamento",
+        "passagem-muse-gasto",
+        "passagem-muse-veiculos-escrita",
+        "passagem-datas-da-familia"
+      ],
+      "vaiPara": "quadro"
+    }
+  ],
+  "setas": [
+    {
+      "de": "chave-muse",
+      "para": "chamar",
+      "rotulo": "Muse"
+    },
+    {
+      "de": "conectar-claude",
+      "para": "chamar",
+      "rotulo": "Claude"
+    },
+    {
+      "de": "chamar",
+      "para": "conferir"
+    },
+    {
+      "de": "conferir",
+      "para": "leituras",
+      "rotulo": "ler"
+    },
+    {
+      "de": "conferir",
+      "para": "propor",
+      "rotulo": "mudar",
+      "opcional": true
+    },
+    {
+      "de": "conferir",
+      "para": "escrita-direta",
+      "rotulo": "Quadro",
+      "opcional": true
+    },
+    {
+      "de": "propor",
+      "para": "avisar-dono"
+    },
+    {
+      "de": "avisar-dono",
+      "para": "confirmar"
+    },
+    {
+      "de": "confirmar",
+      "para": "gravar",
+      "rotulo": "Confirmar"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Chave do Muse, rotas, acesso e lista branca",
+      "arquivos": [
+        "lib/muse/chave.test.ts",
+        "lib/muse/exclusoes.test.ts",
+        "lib/muse/lista-branca.test.ts",
+        "services/chaves-muse.test.ts",
+        "services/muse-rotas.test.ts",
+        "services/muse-rotas-cobertura.test.ts",
+        "supabase/tests/rls_chaves_muse.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Pedidos do Muse e do Claude e a confirmação do adulto",
+      "arquivos": [
+        "lib/muse/agenda-pedidos.test.ts",
+        "lib/muse/pedidos-dono.test.ts",
+        "services/muse-pedidos.test.ts",
+        "services/muse-decisoes.test.ts",
+        "services/mcp-pedidos.test.ts",
+        "components/PedidosDoMuse.test.tsx",
+        "supabase/tests/rls_muse_agenda.sql",
+        "supabase/tests/rls_mcp_pedidos.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Conector do Claude: consentimento, acesso, leituras e servidor (o teste real no Claude é feito à mão)",
+      "arquivos": [
+        "lib/mcp/consentimento.test.ts",
+        "lib/mcp/acesso.test.ts",
+        "lib/mcp/protocolo.test.ts",
+        "lib/mcp/quadro.test.ts",
+        "services/mcp-acesso.test.ts",
+        "services/mcp-leituras.test.ts",
+        "services/mcp-servidor.test.ts",
+        "supabase/tests/rls_conexoes_mcp.sql",
+        "supabase/tests/rls_mcp_contador.sql"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Escrita direta do Claude no Quadro e o limite por hora",
+      "arquivos": [
+        "lib/mcp/entradas.test.ts",
+        "lib/mcp/limite.test.ts",
+        "services/mcp-quadro.test.ts",
+        "supabase/tests/rls_mcp_escritas.sql"
+      ],
+      "manual": false
+    }
+  ]
+}

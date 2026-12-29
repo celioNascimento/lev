@@ -1,0 +1,370 @@
+{
+  "id": "orcamento",
+  "titulo": "Orçamento e saúde financeira",
+  "resumo": "A pessoa informa a renda da casa e confirma tetos por categoria e subcategoria; o Levia compara o gasto com os tetos, mostra a aba Saúde e as Análises (por regras, sem IA) e avisa no celular quando um teto estoura e no balanço de domingo.",
+  "raias": [
+    "Adulto",
+    "Levia",
+    "Assistente"
+  ],
+  "docs": [
+    "modulos",
+    "passagem-orcamentos",
+    "passagem-saude",
+    "passagem-saude-parcelas-resumo",
+    "passagem-analises",
+    "passagem-analises-solucoes",
+    "passagem-avisos-cartao-orcamento"
+  ],
+  "etapas": [
+    {
+      "id": "renda",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Informar a renda da casa",
+      "regras": [
+        "A renda fica no ⋮ da aba Saúde, em \"Configurar saúde financeira\", e vale a partir do mês escolhido até uma renda mais nova.",
+        "Sem renda, a Saúde mostra \"Falta a renda\" e o card \"Comece pela renda\", e a previsão dos meses futuros não estima saldos.",
+        "Em \"Tudo\" não dá para gravar: é preciso escolher Meu ou Família. Só o servidor grava."
+      ],
+      "codigo": [
+        "components/ConfiguracaoSaude.tsx",
+        "components/FormulariosSaude.tsx",
+        "hooks/useEnvioSaude.ts",
+        "services/personalizacao.ts",
+        "services/personalizacao-repo.ts",
+        "lib/financas/validar.ts",
+        "app/contas/acoes-servidor.ts"
+      ],
+      "banco": [
+        "renda_casa"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "sugerir-tetos",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Sugerir tetos pela média",
+      "regras": [
+        "A média usa os até 3 últimos meses completos; o mês atual e um primeiro mês incompleto ficam de fora.",
+        "Divide pelos meses que tiveram gasto e ignora compras de tag \"fora da média\" e compras marcadas de projeto.",
+        "O teto sugerido é a média arredondada para cima, de 10 em 10 reais.",
+        "Categoria com média vem aberta e preenchida; sem média vem recolhida e vazia. Teto já salvo vale mais que a sugestão."
+      ],
+      "codigo": [
+        "lib/financas/saude.ts",
+        "lib/financas/orcamentos.ts",
+        "components/ContasOrcamentos.tsx"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-orcamentos"
+      ]
+    },
+    {
+      "id": "confirmar-tetos",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Confirmar tetos por categoria e subcategoria",
+      "regras": [
+        "Nada é gravado ao abrir ou digitar: \"Confirmar todos\" grava de uma vez só as linhas novas ou alteradas; campo vazio não mexe.",
+        "O lote inteiro é validado antes de gravar: se uma linha tem erro, nada é salvo.",
+        "\"Incluir categoria\" cria uma categoria de verdade (nome repetido usa o que já existe); subcategoria é só o teto dentro da categoria.",
+        "\"Excluir linha\" some da lista mesmo com média e leva o teto salvo; incluir de novo o mesmo nome traz a linha de volta."
+      ],
+      "codigo": [
+        "app/contas/orcamentos",
+        "components/PainelOrcamentos.tsx",
+        "components/FormOrcamentos.tsx",
+        "hooks/useFormOrcamentos.ts",
+        "services/orcamentos.ts",
+        "services/orcamentos-repo.ts"
+      ],
+      "banco": [
+        "orcamentos_categoria",
+        "orcamentos_subcategoria",
+        "orcamentos_excluidos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-orcamentos"
+      ]
+    },
+    {
+      "id": "comparar",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Comparar o gasto com cada teto",
+      "regras": [
+        "Estado de cada teto: até 80% está ok, de 80% a 100% está perto, a partir de 100% estourou.",
+        "Categorias e subcategorias com teto entram juntas, ordenadas pela porcentagem usada.",
+        "O gasto é o do mês do caixa (no cartão, o mês da fatura); presente oculto e \"Em processamento\" não entram na soma dos avisos."
+      ],
+      "codigo": [
+        "lib/financas/saude.ts",
+        "lib/financas/orcamentos.ts"
+      ],
+      "banco": [
+        "orcamentos_categoria",
+        "orcamentos_subcategoria"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "ver-saude",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Ver a aba Saúde",
+      "regras": [
+        "No topo: Renda, \"Ainda dá para gastar\" (ou \"Passou da renda em\", em vermelho) e Gasto.",
+        "\"Orçamento por categoria\" mostra os 3 tetos mais cheios e o link para a tela de Orçamentos.",
+        "\"Ritmo do mês\" projeta o fim do mês: a partir de 85% da renda pede atenção, a partir de 100% estoura.",
+        "Reserva de emergência em meses (baixa abaixo de 3, boa de 3 a 6, forte de 6 para cima) e peso do cartão como % da renda, com as parcelas futuras."
+      ],
+      "codigo": [
+        "app/contas/saude",
+        "components/ContasSaude.tsx",
+        "components/PainelSaude.tsx",
+        "lib/financas/saude.ts"
+      ],
+      "banco": [
+        "renda_casa"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-saude",
+        "passagem-saude-parcelas-resumo"
+      ]
+    },
+    {
+      "id": "avisar-orcamento",
+      "raia": "Levia",
+      "linha": 5,
+      "titulo": "Avisar teto perto ou estourado",
+      "regras": [
+        "\"Estourou\" sai na hora, depois de lançamento manual, importação, correção de categoria, divisão ou troca do mês do gasto; vários seguidos esperam 2 minutos e viram uma conferência só.",
+        "\"Perto do teto\" (80%) só entra no resumo das 8h. Cada teto avisa uma vez por mês por limiar; mudar o teto recomeça.",
+        "Só o mês atual avisa. Subcategoria e categoria no mesmo limiar viram um aviso só, o da subcategoria.",
+        "Recebem os adultos da casa com a chave \"Cartão e orçamento\" ligada; valor em reais só com \"Mostrar valores\". Filho e tablet nunca."
+      ],
+      "codigo": [
+        "lib/financas/avisos-orcamento.ts",
+        "services/avisos-orcamento.ts",
+        "services/avisos-orcamento-repo.ts",
+        "services/avisos-orcamento-agora.ts",
+        "app/contas/avisar-orcamento.ts",
+        "app/api/cron/avisar-contas"
+      ],
+      "banco": [
+        "avisos_compromissos_enviados",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-cartao-orcamento"
+      ],
+      "atencao": "Com o seletor em \"Tudo\", a conferência na hora pode não rodar; nesse caso o estouro só sai no aviso das 8h.",
+      "vaiPara": "avisos"
+    },
+    {
+      "id": "conferir",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Conferir lançamentos estranhos",
+      "regras": [
+        "A tela de Conferência fica sempre disponível pelo ⋮ da Saúde (\"Conferir lançamentos (N)\") e a aba Saúde ganha um ponto quando há itens.",
+        "Procura lançamentos repetidos, sinal trocado, valor zerado, data futura e pagamento de fatura sem par (folga de 3 dias).",
+        "Escrever uma observação na compra conta como conferido e tira o item da lista.",
+        "Olha só os lançamentos dos últimos 3 meses."
+      ],
+      "codigo": [
+        "app/contas/conferencia",
+        "components/ContasConferencia.tsx",
+        "components/PainelConferencia.tsx",
+        "services/conferencia.ts",
+        "lib/financas/conferencia.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-saude"
+      ]
+    },
+    {
+      "id": "analises",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Calcular as Análises",
+      "regras": [
+        "Só regras, sem IA, e nada é gravado: é sempre a análise de hoje, sem histórico. Só adulto, no espaço Família.",
+        "Atenção: sobra do mês negativa, conta atrasada ou que vence hoje, teto acima de 80% (urgente acima de 100%).",
+        "Mês × mês compara do dia 1 até hoje com o mês anterior até o mesmo dia; Semana lista contas, compromissos e tarefas dos próximos 7 dias.",
+        "Soluções: causa do mês negativo e alerta de ritmo (a partir do dia 7); cada achado leva à tela onde se resolve, sem mudar dado.",
+        "Lê só pelos leitores do Muse: presente oculto, dados de menores, veículos, projetos e investimentos nunca entram."
+      ],
+      "codigo": [
+        "app/analises",
+        "components/TelaAnalises.tsx",
+        "components/PainelAnalises.tsx",
+        "components/AbasDasAnalises.tsx",
+        "lib/analises/analise.ts",
+        "lib/analises/gastos.ts",
+        "services/analises-leitor.ts"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-analises",
+        "passagem-analises-solucoes"
+      ]
+    },
+    {
+      "id": "leitura-muse",
+      "raia": "Assistente",
+      "linha": 7,
+      "titulo": "Enviar a leitura do Muse",
+      "regras": [
+        "O Muse lê as rotas de leitura e devolve de 1 a 5 achados (título, causa, o que fazer, tela); o Levia valida e recusa tudo se algo vier fora do formato ou com link.",
+        "Só o dono da chave vê, na seção \"Leitura do Muse\" com o aviso de que o Levia não conferiu.",
+        "Uma leitura nova substitui a anterior e vale 7 dias; não muda nenhum dado do Levia."
+      ],
+      "codigo": [
+        "lib/muse/leitura.ts",
+        "services/muse-leitura.ts",
+        "services/muse-leitura-repo.ts",
+        "app/api/muse/analise"
+      ],
+      "banco": [
+        "muse_leituras"
+      ],
+      "docs": [
+        "passagem-analises-solucoes"
+      ],
+      "vaiPara": "assistentes"
+    },
+    {
+      "id": "balanco",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Mandar o balanço de domingo",
+      "regras": [
+        "Domingo às 20h de Brasília, cada adulto da Família com aviso ligado e a chave \"Resumo da manhã\" recebe um aviso curto; tocar abre Análises.",
+        "Leva só contagens e percentuais; valor em reais só com \"Mostrar valores\"; nunca nome de conta, categoria, compromisso ou pessoa.",
+        "Sai uma vez por pessoa e por domingo; se a leitura falhar, nada fica marcado e uma nova chamada ainda avisa."
+      ],
+      "codigo": [
+        "app/api/cron/avisar-balanco-semanal",
+        "lib/analises/balanco.ts",
+        "services/avisos-balanco.ts",
+        "services/avisos-balanco-repo.ts"
+      ],
+      "banco": [
+        "avisos_compromissos_enviados",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-analises"
+      ],
+      "vaiPara": "avisos"
+    }
+  ],
+  "setas": [
+    {
+      "de": "renda",
+      "para": "sugerir-tetos",
+      "rotulo": "abre Orçamentos"
+    },
+    {
+      "de": "sugerir-tetos",
+      "para": "confirmar-tetos"
+    },
+    {
+      "de": "confirmar-tetos",
+      "para": "comparar"
+    },
+    {
+      "de": "comparar",
+      "para": "ver-saude"
+    },
+    {
+      "de": "comparar",
+      "para": "avisar-orcamento",
+      "rotulo": "perto ou estourou"
+    },
+    {
+      "de": "ver-saude",
+      "para": "conferir",
+      "opcional": true
+    },
+    {
+      "de": "ver-saude",
+      "para": "analises",
+      "rotulo": "☰ Análises",
+      "opcional": true
+    },
+    {
+      "de": "leitura-muse",
+      "para": "analises",
+      "rotulo": "via Muse",
+      "opcional": true
+    },
+    {
+      "de": "analises",
+      "para": "balanco",
+      "rotulo": "domingo 20h"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Renda, médias, tetos e a aba Saúde",
+      "arquivos": [
+        "lib/financas/saude.test.ts",
+        "lib/financas/orcamentos.test.ts",
+        "services/orcamentos.test.ts",
+        "services/orcamentos-repo.excluidos.test.ts",
+        "services/personalizacao.test.ts",
+        "components/FormOrcamentos.test.tsx",
+        "components/PainelSaude.test.tsx",
+        "supabase/tests/rls_orcamentos_subcategoria.sql",
+        "supabase/tests/rls_orcamentos_excluidos.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Conferência de lançamentos",
+      "arquivos": [
+        "lib/financas/conferencia.test.ts",
+        "services/conferencia.test.ts",
+        "components/PainelConferencia.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Análises e leitura do Muse",
+      "arquivos": [
+        "lib/analises/analise.test.ts",
+        "lib/analises/gastos.test.ts",
+        "services/analises-leitor.test.ts",
+        "components/PainelAnalises.test.tsx",
+        "lib/muse/leitura.test.ts",
+        "services/muse-leitura.test.ts"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Avisos de orçamento e balanço semanal no celular",
+      "arquivos": [
+        "lib/financas/avisos-orcamento.test.ts",
+        "services/avisos-orcamento.test.ts",
+        "lib/analises/balanco.test.ts",
+        "services/avisos-balanco.test.ts"
+      ],
+      "manual": true
+    }
+  ]
+}

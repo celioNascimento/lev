@@ -1,0 +1,428 @@
+{
+  "id": "avisos",
+  "titulo": "Início, avisos e widget",
+  "resumo": "A tela Início mostra no topo o que é urgente e, abaixo, os blocos que cada pessoa escolhe. O Levia avisa no celular (na hora, às 8h e na véspera) conforme as chaves de cada pessoa, e o widget Android mostra o mesmo resumo fora do app.",
+  "raias": [
+    "Família",
+    "Levia"
+  ],
+  "docs": [
+    "modulos",
+    "passagem-home-atencao",
+    "passagem-atalhos-no-menu",
+    "passagem-avisos-compromissos",
+    "passagem-avisos-casa-familia",
+    "passagem-avisos-cartao-orcamento",
+    "passagem-avisos-vencimentos",
+    "passagem-avisos-cnh-manutencao",
+    "passagem-avisos-muse",
+    "passagem-datas-da-familia",
+    "passagem-widget-android",
+    "passagem-visual-escuro"
+  ],
+  "etapas": [
+    {
+      "id": "inicio",
+      "raia": "Família",
+      "linha": 1,
+      "titulo": "Abrir a tela Início",
+      "regras": [
+        "No topo fica a faixa de urgência: atrasado, de hoje ou que pede resposta agora (convite sem resposta, fatura a confirmar, pedido de filho, tarefa de filho para conferir). Ela não se move nem se desliga e some quando não há nada.",
+        "Abaixo vêm os blocos da pessoa, como \"Próximos dias\" (o resto dos próximos 7 dias, 5 itens e \"Ver tudo\").",
+        "Dinheiro e veículos só aparecem para adulto; filho e tablet veem só o que é do Quadro, e o banco também barra.",
+        "Cada fonte falha sozinha: se uma leitura falha, só aquela parte some e a tela abre.",
+        "As ferramentas ficam só no menu ☰."
+      ],
+      "codigo": [
+        "app/page.tsx",
+        "components/AreaProtegida.tsx",
+        "components/AtencaoDaHome.tsx",
+        "components/FaixaDeUrgencia.tsx",
+        "components/ListaDeProximosDias.tsx",
+        "services/home-itens.ts",
+        "lib/home/atencao.ts",
+        "lib/home/fontes.ts"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-home-atencao"
+      ]
+    },
+    {
+      "id": "personalizar",
+      "raia": "Família",
+      "linha": 2,
+      "titulo": "Personalizar o início",
+      "regras": [
+        "Em ☰ > Ajustes > Personalizar tela inicial, cada pessoa liga, desliga e move os blocos (por setas); vale igual em Meu, Família e Tudo.",
+        "Cada fonte da faixa pode sair da faixa, mas nada fica invisível: os itens dela passam para \"Próximos dias\".",
+        "Blocos de módulo (lista de compras, veículos, cofre, próximo compromisso, \"Como está o mês\") nascem desligados; o do cofre mostra só a contagem.",
+        "A escolha fica nas preferências da própria pessoa, sem migration; o servidor grava só na linha de quem está logado e só depois de a pessoa ter escolhido o nome.",
+        "Cada papel só vê no catálogo os blocos que pode ter."
+      ],
+      "codigo": [
+        "app/personalizar",
+        "components/PainelPersonalizarInicio.tsx",
+        "components/PainelFaixaDeUrgencia.tsx",
+        "components/PersonalizarInicio.tsx",
+        "lib/home/blocos.ts",
+        "lib/home/faixa.ts",
+        "services/home-disposicao.ts",
+        "services/home-faixa.ts",
+        "hooks/useDisposicaoDaHome.ts",
+        "hooks/useFaixaDaHome.ts"
+      ],
+      "banco": [
+        "perfis_pessoa"
+      ],
+      "docs": [
+        "passagem-home-atencao",
+        "passagem-atalhos-no-menu",
+        "passagem-visual-escuro"
+      ]
+    },
+    {
+      "id": "datas",
+      "raia": "Família",
+      "linha": 3,
+      "titulo": "Cadastrar aniversários e casamento",
+      "regras": [
+        "Cada pessoa põe o próprio aniversário em Meu perfil; o adulto que gere a família põe o do filho e o de casamento em /familia.",
+        "Dia e mês são obrigatórios; o ano é opcional e só chega para adulto.",
+        "Filho e tablet veem os aniversários da família, mas nunca o de casamento nem o lembrete de presente.",
+        "Ninguém vê o aviso do próprio aniversário.",
+        "Na Início, o aniversário é urgente no dia para todos; 7 dias antes só o adulto vê, com o lembrete do presente."
+      ],
+      "codigo": [
+        "lib/familia/datas.ts",
+        "services/datas-familia.ts",
+        "components/FormDataDaFamilia.tsx",
+        "components/DatasDaCasa.tsx",
+        "app/familia"
+      ],
+      "banco": [
+        "perfis_pessoa",
+        "casa_datas",
+        "datas_da_familia"
+      ],
+      "docs": [
+        "passagem-datas-da-familia",
+        "modulos"
+      ],
+      "vaiPara": "familia"
+    },
+    {
+      "id": "ligar-celular",
+      "raia": "Família",
+      "linha": 4,
+      "titulo": "Ligar o aviso neste celular",
+      "regras": [
+        "Cada celular liga o seu: pede a permissão, assina no navegador e o servidor guarda a assinatura.",
+        "A tabela de assinaturas não tem nenhuma permissão para o navegador: só o servidor lê endereço e chaves do celular.",
+        "Um navegador tem uma assinatura só: se outra pessoa entrar nele e ligar, o aviso passa a ser dela.",
+        "Sem as chaves do push na Vercel, o cartão de ligar não aparece. O tablet nunca recebe aviso.",
+        "Celular que desinstalou (resposta 404 ou 410) tem a assinatura apagada no envio seguinte."
+      ],
+      "codigo": [
+        "components/AvisoNoCelular.tsx",
+        "hooks/useAvisoNoCelular.ts",
+        "app/contas/pagar/acoes-push.ts",
+        "public/sw.js",
+        "services/push.ts",
+        "services/push-repo.ts",
+        "services/push-envio.ts"
+      ],
+      "banco": [
+        "assinaturas_push"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-widget-android"
+      ],
+      "atencao": "O aviso do navegador não chega dentro do app Android (Capacitor): só no navegador ou no app instalado pela web, até existir o push nativo."
+    },
+    {
+      "id": "chaves",
+      "raia": "Família",
+      "linha": 5,
+      "titulo": "Escolher o que avisar",
+      "regras": [
+        "Chaves por pessoa, em Configurações › Avisos no celular: Contas a pagar, Compromissos, Resumo da manhã, Casa e família, Cartão e fatura e Mostrar valores. Sem escolha, tudo vem ligado.",
+        "O filho não vê \"Contas a pagar\", \"Cartão e fatura\" nem \"Mostrar valores\" e nunca recebe valor; o servidor recusa gravar essas chaves para ele.",
+        "O tablet não tem chaves e o servidor recusa qualquer gravação dele.",
+        "O botão Ligar/Desligar é por celular; as chaves valem para todos os celulares da pessoa.",
+        "Cada toque grava na hora; se falhar, a chave volta e aparece o erro."
+      ],
+      "codigo": [
+        "app/contas/configuracoes/avisos",
+        "components/ChavesDeAviso.tsx",
+        "components/AvisosNoCelularServidor.tsx",
+        "hooks/usePreferenciasDeAviso.ts",
+        "services/avisos-preferencias.ts",
+        "services/avisos-preferencias-repo.ts"
+      ],
+      "banco": [
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-compromissos",
+        "passagem-avisos-cartao-orcamento",
+        "passagem-atalhos-no-menu"
+      ]
+    },
+    {
+      "id": "na-hora",
+      "raia": "Levia",
+      "linha": 6,
+      "titulo": "Avisar na hora (a cada 5 minutos)",
+      "regras": [
+        "O cron de 5 em 5 minutos manda o \"1 hora antes\" (não para quem começa entre 8h e 9h nem para o dia todo), a véspera entre 20h e 22h (só compromissos até as 10h do dia seguinte) e o lembrete na hora marcada (até 30 minutos depois).",
+        "Convite novo, tarefa ou lembrete passado por outra pessoa e pedido de filho avisam na hora da ação; quem criou para si não é avisado.",
+        "Recebe só o convidado que não disse \"Não vou\" e ainda é da casa; filho só se ligou no próprio celular.",
+        "O texto leva só título e hora (\"19h30\"), nunca custo, valor, local ou recado.",
+        "Antes de enviar o servidor reserva a chave do aviso, então nada repete; sem a tabela de envios, não avisa."
+      ],
+      "codigo": [
+        "app/api/cron/avisar-compromissos",
+        "services/avisos-compromissos.ts",
+        "services/avisos-lembretes.ts",
+        "services/quadro-avisos.ts",
+        "lib/quadro/avisos-compromissos.ts",
+        "lib/quadro/avisos-lembretes.ts",
+        "lib/quadro/avisos.ts",
+        "vercel.json"
+      ],
+      "banco": [
+        "avisos_compromissos_enviados",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-compromissos",
+        "passagem-avisos-casa-familia"
+      ]
+    },
+    {
+      "id": "resumo-8h",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Mandar o resumo das 8h",
+      "regras": [
+        "Todo dia às 8h de Brasília sai um aviso por pessoa juntando contas (véspera, dia e atrasadas), compromissos do dia, tarefas e lembretes de hoje e a contagem de atrasados.",
+        "Cada chave desligada tira só a sua parte; o que falha na leitura sai do aviso e o resto vai.",
+        "Fatura vencendo, fatura fechada sem total e vencimentos de veículo e CNH na véspera e no dia saem em aviso separado, também às 8h.",
+        "Valor só aparece para adulto com \"Mostrar valores\"; sem conseguir ler as preferências, o aviso sai sem valor.",
+        "Aos domingos às 20h sai o balanço da semana para os adultos, pela chave \"Resumo da manhã\"."
+      ],
+      "codigo": [
+        "app/api/cron/avisar-contas",
+        "app/api/cron/avisar-balanco-semanal",
+        "services/push.ts",
+        "services/avisos-casa.ts",
+        "services/avisos-cartao.ts",
+        "services/avisos-vencimentos.ts",
+        "lib/financas/contas-a-pagar-push.ts",
+        "lib/quadro/avisos-casa.ts"
+      ],
+      "banco": [
+        "avisos_preferencias",
+        "avisos_compromissos_enviados"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-avisos-casa-familia",
+        "passagem-avisos-cartao-orcamento",
+        "passagem-avisos-vencimentos",
+        "passagem-avisos-cnh-manutencao"
+      ],
+      "vaiPara": "pagar"
+    },
+    {
+      "id": "aniversarios",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Avisar aniversários (8h05)",
+      "regras": [
+        "Todo dia às 8h05 de Brasília: aniversário no dia para todos e 7 dias antes só para adultos, com o lembrete do presente.",
+        "O de casamento vai só para adultos: no dia, nos 7 dias antes e também aos 30 e 14 dias.",
+        "O texto leva só o nome, sem idade, e ninguém recebe o do próprio aniversário.",
+        "O filho só recebe se ligou o aviso no próprio celular."
+      ],
+      "codigo": [
+        "app/api/cron/avisar-aniversarios",
+        "services/aniversarios-avisos.ts",
+        "services/aniversarios-avisos-repo.ts",
+        "lib/familia/aviso-aniversarios.ts"
+      ],
+      "banco": [
+        "casa_datas",
+        "perfis_pessoa"
+      ],
+      "docs": [
+        "passagem-datas-da-familia",
+        "modulos"
+      ]
+    },
+    {
+      "id": "parear-widget",
+      "raia": "Família",
+      "linha": 9,
+      "titulo": "Conectar o widget Android",
+      "regras": [
+        "O widget tem sessão própria, criada numa tela nativa com senha e código; a senha nunca passa pelo site.",
+        "Cada pessoa conecta até 5 aparelhos, com um nome; a lista fica em Configurações › Aparelhos do widget.",
+        "O adulto pode desconectar o aparelho de filho ou de outro adulto da família; a pessoa recebe o aviso na próxima conexão. Desconectar derruba a sessão do aparelho.",
+        "Blocos, ordem, espaço, tamanho e \"esconder valores\" ficam só no aparelho.",
+        "A conta do tablet não abre o widget."
+      ],
+      "codigo": [
+        "app/api/widget/aparelho",
+        "app/seguranca/widget",
+        "components/AparelhosDoWidget.tsx",
+        "components/WidgetNasConfiguracoes.tsx",
+        "lib/widget/aparelhos.ts",
+        "services/aparelhos-widget.ts",
+        "android"
+      ],
+      "banco": [
+        "aparelhos_widget",
+        "encerrar_sessao_widget"
+      ],
+      "docs": [
+        "passagem-widget-android"
+      ]
+    },
+    {
+      "id": "atualizar-widget",
+      "raia": "Levia",
+      "linha": 10,
+      "titulo": "Atualizar o widget",
+      "regras": [
+        "O widget lê o servidor a cada cerca de 15 minutos, com a mesma leitura da tela Início e as mesmas regras de papel (filho só recebe Próximos dias, Lista de compras e Próximo compromisso).",
+        "Toda leitura confere se o aparelho ainda está registrado; senão responde \"aparelho desconectado\" e o widget pede para conectar de novo.",
+        "Com valores escondidos o número nem sai do servidor (\"R$ ••••\").",
+        "Sem internet, o widget mostra a última leitura guardada cifrada no aparelho, com a hora dela.",
+        "Tocar numa linha abre o módulo certo dentro do app."
+      ],
+      "codigo": [
+        "app/api/widget/route.ts",
+        "services/widget.ts",
+        "services/widget-push.ts",
+        "services/fcm-envio.ts",
+        "lib/widget/payload.ts",
+        "lib/widget/escolha.ts",
+        "lib/widget/requisicao.ts"
+      ],
+      "banco": [
+        "aparelhos_widget"
+      ],
+      "docs": [
+        "passagem-widget-android"
+      ],
+      "pendente": "O aviso silencioso que atualiza o widget na hora ainda não existe do lado do Android (PR 6b) e depende das credenciais do Firebase na Vercel; hoje vale só a leitura a cada 15 minutos."
+    }
+  ],
+  "setas": [
+    {
+      "de": "inicio",
+      "para": "personalizar",
+      "rotulo": "☰ Ajustes",
+      "opcional": true
+    },
+    {
+      "de": "personalizar",
+      "para": "datas",
+      "opcional": true
+    },
+    {
+      "de": "ligar-celular",
+      "para": "chaves"
+    },
+    {
+      "de": "chaves",
+      "para": "na-hora"
+    },
+    {
+      "de": "na-hora",
+      "para": "resumo-8h"
+    },
+    {
+      "de": "resumo-8h",
+      "para": "aniversarios"
+    },
+    {
+      "de": "datas",
+      "para": "aniversarios",
+      "rotulo": "datas",
+      "opcional": true
+    },
+    {
+      "de": "inicio",
+      "para": "parear-widget",
+      "rotulo": "fora do app",
+      "opcional": true
+    },
+    {
+      "de": "parear-widget",
+      "para": "atualizar-widget"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Tela Início: faixa, Próximos dias, blocos e personalizar",
+      "arquivos": [
+        "lib/home/atencao.test.ts",
+        "lib/home/fontes.test.ts",
+        "lib/home/blocos.test.ts",
+        "lib/home/faixa.test.ts",
+        "lib/home/modulos.test.ts",
+        "components/FaixaDeUrgencia.test.tsx",
+        "components/PainelPersonalizarInicio.test.tsx",
+        "services/home-disposicao.test.ts",
+        "tests/e2e/home.spec.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Avisos no celular: regras, envio, crons e chaves (o teste real no celular é feito à mão)",
+      "arquivos": [
+        "lib/quadro/avisos-compromissos.test.ts",
+        "lib/quadro/avisos-casa.test.ts",
+        "lib/quadro/avisos-lembretes.test.ts",
+        "services/avisos-compromissos.test.ts",
+        "services/avisos-preferencias.test.ts",
+        "services/push.test.ts",
+        "app/api/cron/avisar-compromissos/route.test.ts",
+        "app/api/cron/avisar-contas/route.test.ts",
+        "components/ChavesDeAviso.test.tsx",
+        "components/AvisoNoCelular.test.tsx"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Datas da família e aviso de aniversário",
+      "arquivos": [
+        "lib/familia/datas.test.ts",
+        "lib/familia/aviso-aniversarios.test.ts",
+        "services/datas-familia.test.ts",
+        "services/aniversarios-avisos.test.ts",
+        "app/api/cron/avisar-aniversarios/route.test.ts",
+        "supabase/tests/rls_datas_da_familia.sql"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Banco dos avisos (RLS) e widget (servidor; o app Android é testado à mão no aparelho)",
+      "arquivos": [
+        "supabase/tests/rls_assinaturas_push.sql",
+        "supabase/tests/rls_avisos_compromissos.sql",
+        "lib/widget/payload.test.ts",
+        "lib/widget/escolha.test.ts",
+        "lib/widget/aparelhos.test.ts",
+        "services/widget.test.ts",
+        "services/aparelhos-widget.test.ts",
+        "app/api/widget/route.test.ts"
+      ],
+      "manual": true
+    }
+  ]
+}

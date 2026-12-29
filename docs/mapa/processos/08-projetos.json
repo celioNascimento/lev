@@ -1,0 +1,423 @@
+{
+  "id": "projetos",
+  "titulo": "Projetos da casa",
+  "resumo": "A pessoa cria um projeto (obra, compra grande ou viagem), monta os itens com quanto pretende gastar em cada mês, guarda links e notas e marca as compras reais; o Levia compara previsto com gasto, põe o que falta na previsão dos meses futuros e mostra \"Falta nos projetos\" na tela inicial.",
+  "raias": [
+    "Banco (Pluggy)",
+    "Adulto",
+    "Levia"
+  ],
+  "docs": [
+    "projetos",
+    "modulos",
+    "passagem-projetos-gastos",
+    "passagem-projetos-previsao",
+    "passagem-familia"
+  ],
+  "etapas": [
+    {
+      "id": "criar",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Criar o projeto",
+      "regras": [
+        "Tipos para escolher: obra ou reforma, compra grande e viagem. A meta de poupança já existe no banco, mas só aparece quando a tela dela for feita.",
+        "Nome de 1 a 60 letras; o projeto começa \"Planejando\" e a tela abre direto nele.",
+        "Em \"Tudo\" o app pergunta em qual espaço criar; alterar e apagar exigem Meu ou Família.",
+        "Só adultos com segundo fator leem; filho e tablet não veem projetos. Só o servidor grava.",
+        "Apagar fica só na zona de perigo, no fim da tela, e leva o que é do projeto, nunca as compras do banco."
+      ],
+      "codigo": [
+        "app/projetos",
+        "components/PainelProjetos.tsx",
+        "components/FormNovoProjeto.tsx",
+        "components/ConfiguracaoProjeto.tsx",
+        "components/ZonaPerigosaProjeto.tsx",
+        "lib/projetos/tipos.ts",
+        "lib/projetos/validar.ts",
+        "services/projetos.ts",
+        "app/projetos/acoes-servidor.ts"
+      ],
+      "banco": [
+        "projetos"
+      ],
+      "docs": [
+        "projetos",
+        "modulos"
+      ]
+    },
+    {
+      "id": "itens",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Montar itens com previsto por mês",
+      "regras": [
+        "Cada item (ex.: Pintura) tem nome único no projeto, sem diferenciar acento ou maiúscula; até 50 itens por projeto.",
+        "O previsto é por item e por mês (AAAA-MM), maior que zero; repetir o mês troca o valor.",
+        "Cada item fica num cartão recolhido; aberto mostra meses, links e o botão de apagar."
+      ],
+      "codigo": [
+        "components/PainelProjeto.tsx",
+        "components/ItemOrcamento.tsx",
+        "components/AdicionarItem.tsx",
+        "components/FormNovoItem.tsx",
+        "lib/projetos/orcamento.ts",
+        "services/projetos.ts",
+        "services/projetos-repo.ts"
+      ],
+      "banco": [
+        "projeto_itens",
+        "projeto_previsto"
+      ],
+      "docs": [
+        "projetos",
+        "modulos"
+      ]
+    },
+    {
+      "id": "links",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Guardar links e opções com preço",
+      "regras": [
+        "Cada link tem título, endereço e preço opcional; só http e https (sem esquema vira https); até 20 por item e 10 por envio.",
+        "Se uma linha tem erro, nada é salvo e a mensagem cita o número da linha.",
+        "Só link com preço pode ser escolhido; a soma das opções escolhidas aparece à parte e nunca muda o previsto."
+      ],
+      "codigo": [
+        "components/LinksItem.tsx",
+        "hooks/useLinhasLink.ts",
+        "lib/projetos/links.ts",
+        "services/projetos.ts"
+      ],
+      "banco": [
+        "projeto_item_links"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "notas",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Anotar o plano de cada mês",
+      "regras": [
+        "O plano por mês junta o previsto de cada mês e uma nota livre por mês (ex.: comprar o piso).",
+        "A observação do projeto aceita até 2000 letras.",
+        "A situação (planejando, em andamento, concluído, cancelado) muda em Configurações do projeto."
+      ],
+      "codigo": [
+        "components/PlanoMensal.tsx",
+        "components/LinhaPlano.tsx",
+        "components/FormEditarProjeto.tsx",
+        "lib/projetos/plano.ts",
+        "services/projetos.ts"
+      ],
+      "banco": [
+        "projeto_notas_mes",
+        "projetos"
+      ],
+      "docs": [
+        "projetos"
+      ]
+    },
+    {
+      "id": "compra-chega",
+      "raia": "Banco (Pluggy)",
+      "linha": 5,
+      "titulo": "Trazer a compra do banco ou cartão",
+      "regras": [
+        "A compra chega do banco, do extrato importado ou de um lançamento à mão nas Contas; não existe gasto digitado dentro do projeto.",
+        "A compra segue normal nas Contas: a marca de projeto só liga ela ao projeto."
+      ],
+      "codigo": [
+        "services/financas-repo.ts"
+      ],
+      "banco": [
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "projetos"
+      ],
+      "vaiPara": "bancos"
+    },
+    {
+      "id": "marcar-gasto",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Marcar a compra como do projeto",
+      "regras": [
+        "Marca-se no extrato da conta, na tela do cartão ou em \"+ Adicionar compra\" no projeto (compras dos últimos 3 meses ainda sem projeto); a aba Mês fica de fora.",
+        "O item é opcional: sem item, a compra entra em \"Sem item\".",
+        "Parcelada: \"Valer para todas as parcelas\" vale para as já lidas e as que chegarem depois.",
+        "Só compra de verdade (gasto ou estorno). Uma compra é de um projeto ou de um veículo, nunca dos dois, e compra oculta não entra."
+      ],
+      "codigo": [
+        "components/MarcarProjeto.tsx",
+        "components/GastosDoProjeto.tsx",
+        "hooks/useMarcarProjeto.ts",
+        "lib/projetos/gastos.ts",
+        "services/projeto-gastos.ts",
+        "services/projeto-gastos-repo.ts",
+        "services/ocultas.ts"
+      ],
+      "banco": [
+        "projeto_gastos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-projetos-gastos"
+      ],
+      "atencao": "A marca de parcelas depende da descrição sem o \"n/m\" ficar igual de uma parcela para outra; isso ainda não foi conferido com dados reais."
+    },
+    {
+      "id": "somar",
+      "raia": "Levia",
+      "linha": 6,
+      "titulo": "Comparar previsto com gasto",
+      "regras": [
+        "Soma o gasto por projeto, por item, \"Sem item\" e por mês do caixa (no cartão, o mês da fatura).",
+        "Falta negativa quer dizer que o item passou do previsto.",
+        "A compra marcada sai das médias e dos tetos sugeridos, mas continua nos totais do mês."
+      ],
+      "codigo": [
+        "lib/projetos/gastos.ts",
+        "lib/projetos/orcamento.ts",
+        "components/PainelProjeto.tsx"
+      ],
+      "banco": [
+        "projeto_gastos",
+        "projeto_previsto"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "previsao",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Pôr a linha Projetos na previsão",
+      "regras": [
+        "Só nos meses futuros da aba Mês; o mês atual mostra só dados reais.",
+        "Só projetos planejando ou em andamento entram.",
+        "Por item: previsto do mês menos o que já foi marcado naquele item no mesmo mês de caixa, nunca negativo. Compra sem item não abate.",
+        "Entra no gasto previsto e tira da sobra; se ler os projetos falhar, a previsão segue sem a linha."
+      ],
+      "codigo": [
+        "lib/financas/previsao-projetos.ts",
+        "lib/projetos/previsao.ts",
+        "lib/financas/previsao.ts",
+        "components/PainelPrevisao.tsx",
+        "components/ContasDoMes.tsx"
+      ],
+      "banco": [
+        "projeto_previsto",
+        "projeto_gastos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-projetos-previsao"
+      ],
+      "vaiPara": "mes"
+    },
+    {
+      "id": "mover",
+      "raia": "Adulto",
+      "linha": 8,
+      "titulo": "Mover o projeto de espaço",
+      "regras": [
+        "Em Configurações do projeto, \"Espaço do projeto\" mostra uma prévia antes do Confirmar; só aparece para quem tem Meu e Família.",
+        "Itens, previsto, notas e links vão junto; tudo ou nada.",
+        "As compras marcadas se soltam do projeto e ficam nas contas do espaço de origem.",
+        "Só o servidor chama a mudança, depois de conferir que a pessoa é membro dos dois espaços."
+      ],
+      "codigo": [
+        "components/FormMoverProjeto.tsx",
+        "services/mover-projeto.ts",
+        "services/mover-projeto-repo.ts"
+      ],
+      "banco": [
+        "mover_projeto_de_espaco"
+      ],
+      "docs": [
+        "passagem-familia"
+      ],
+      "vaiPara": "familia"
+    },
+    {
+      "id": "home",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Mostrar \"Falta nos projetos\" na home",
+      "regras": [
+        "O bloco mostra o que ainda deve sair neste mês, por item e nunca negativo (mesma regra da previsão).",
+        "\"Projetos ativos\" traz uma linha por projeto planejando ou em andamento, com \"Falta\" ou \"Passou\".",
+        "Os dois blocos vêm ligados para adultos e cada pessoa liga, desliga ou move em Personalizar tela inicial.",
+        "Quem não tem projeto ativo não vê o bloco; se a leitura falhar, a home abre sem ele."
+      ],
+      "codigo": [
+        "lib/projetos/resumo-home.ts",
+        "lib/home/blocos.ts",
+        "services/home-resumo.ts",
+        "components/ResumoDaHome.tsx"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    }
+  ],
+  "setas": [
+    {
+      "de": "criar",
+      "para": "itens"
+    },
+    {
+      "de": "itens",
+      "para": "links",
+      "rotulo": "referências",
+      "opcional": true
+    },
+    {
+      "de": "links",
+      "para": "notas",
+      "opcional": true
+    },
+    {
+      "de": "notas",
+      "para": "marcar-gasto"
+    },
+    {
+      "de": "compra-chega",
+      "para": "marcar-gasto"
+    },
+    {
+      "de": "marcar-gasto",
+      "para": "somar"
+    },
+    {
+      "de": "somar",
+      "para": "previsao"
+    },
+    {
+      "de": "previsao",
+      "para": "home",
+      "rotulo": "mesma regra"
+    },
+    {
+      "de": "marcar-gasto",
+      "para": "mover",
+      "rotulo": "desfaz marcas",
+      "opcional": true
+    }
+  ],
+  "estados": {
+    "titulo": "Estados do projeto",
+    "campo": "projetos.status",
+    "lista": [
+      {
+        "id": "planejando",
+        "nome": "Planejando"
+      },
+      {
+        "id": "andando",
+        "nome": "Em andamento"
+      },
+      {
+        "id": "concluido",
+        "nome": "Concluído"
+      },
+      {
+        "id": "cancelado",
+        "nome": "Cancelado"
+      }
+    ],
+    "mudancas": [
+      {
+        "de": "planejando",
+        "para": "andando",
+        "quem": "Adulto",
+        "como": "atualizarProjetoAcao (Configurações do projeto)"
+      },
+      {
+        "de": "andando",
+        "para": "concluido",
+        "quem": "Adulto",
+        "como": "atualizarProjetoAcao (Configurações do projeto)"
+      },
+      {
+        "de": "planejando",
+        "para": "cancelado",
+        "quem": "Adulto",
+        "como": "atualizarProjetoAcao (Configurações do projeto)"
+      },
+      {
+        "de": "andando",
+        "para": "cancelado",
+        "quem": "Adulto",
+        "como": "atualizarProjetoAcao (Configurações do projeto)"
+      },
+      {
+        "de": "concluido",
+        "para": "andando",
+        "quem": "Adulto",
+        "como": "atualizarProjetoAcao: a situação é livre, qualquer uma pode voltar"
+      }
+    ]
+  },
+  "testes": [
+    {
+      "fluxo": "Projeto, itens, previsto, links e plano do mês",
+      "arquivos": [
+        "lib/projetos/validar.test.ts",
+        "lib/projetos/orcamento.test.ts",
+        "lib/projetos/links.test.ts",
+        "lib/projetos/plano.test.ts",
+        "services/projetos.test.ts",
+        "components/FormNovoProjeto.test.tsx",
+        "components/PainelProjetos.test.tsx",
+        "components/PainelProjeto.test.tsx",
+        "components/LinksItem.test.tsx",
+        "components/PlanoMensal.test.tsx",
+        "components/ZonaPerigosaProjeto.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Gastos reais marcados",
+      "arquivos": [
+        "lib/projetos/gastos.test.ts",
+        "services/projeto-gastos.test.ts",
+        "components/MarcarProjeto.test.tsx",
+        "components/GastosDoProjeto.test.tsx"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Linha Projetos na previsão e resumo da home",
+      "arquivos": [
+        "lib/financas/previsao-projetos.test.ts",
+        "lib/projetos/previsao.test.ts",
+        "lib/financas/previsao.test.ts",
+        "components/PainelPrevisao.test.tsx",
+        "lib/projetos/resumo-home.test.ts"
+      ],
+      "manual": true
+    },
+    {
+      "fluxo": "Quem lê no banco e mover de espaço",
+      "arquivos": [
+        "supabase/tests/rls_projetos.sql",
+        "supabase/tests/rls_projeto_item_links.sql",
+        "supabase/tests/rls_projeto_links_escolhidos.sql",
+        "supabase/tests/rls_projeto_notas_mes.sql",
+        "supabase/tests/rls_projeto_gastos.sql",
+        "supabase/tests/rls_mover_projeto_de_espaco.sql",
+        "services/mover-projeto.test.ts",
+        "components/FormMoverProjeto.test.tsx"
+      ],
+      "manual": false
+    }
+  ]
+}

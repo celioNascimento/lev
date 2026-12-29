@@ -1,0 +1,405 @@
+{
+  "id": "veiculos",
+  "titulo": "Veículos",
+  "resumo": "O adulto cadastra o carro ou a moto, registra km, abastecimentos e serviços, liga os gastos das Contas ao veículo e cadastra o que vence (IPVA, seguro, CNH); o Levia calcula consumo, custo por km e quando a manutenção está na hora, cria a conta a pagar do vencimento quando pedido e avisa no celular.",
+  "raias": [
+    "Assistente",
+    "Adulto",
+    "Levia"
+  ],
+  "docs": [
+    "modulos",
+    "passagem-avisos-vencimentos",
+    "passagem-avisos-cnh-manutencao",
+    "passagem-muse-saude-veiculos",
+    "passagem-muse-veiculos-escrita",
+    "lgpd-inventario"
+  ],
+  "etapas": [
+    {
+      "id": "cadastrar",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Cadastrar o veículo",
+      "regras": [
+        "Carro ou moto, com apelido de 1 a 40 letras; marca, modelo, ano, placa, combustível e valor de compra são opcionais. A placa é guardada sem traço e em maiúsculas.",
+        "Até 30 veículos por casa. Em \"Tudo\" o app pergunta em qual espaço criar; alterar e apagar exigem Meu ou Família.",
+        "Só adultos com segundo fator leem; filho e tablet veem só um aviso. Só o servidor grava.",
+        "Arquivar (vendido ou baixa) tira o veículo da lista e dos avisos, guarda o histórico e apaga as contas a pagar ainda abertas dos vencimentos; dá para desarquivar.",
+        "Apagar leva só os dados do veículo, nunca as compras do banco nem os lançamentos manuais."
+      ],
+      "codigo": [
+        "app/veiculos",
+        "components/VeiculosLista.tsx",
+        "components/VeiculosSoAdultos.tsx",
+        "components/NovoVeiculo.tsx",
+        "components/FormVeiculo.tsx",
+        "components/ArquivarVeiculo.tsx",
+        "components/ZonaPerigosaVeiculo.tsx",
+        "lib/veiculos/validar.ts",
+        "services/veiculos.ts",
+        "services/veiculos-repo.ts",
+        "app/veiculos/acoes-servidor.ts"
+      ],
+      "banco": [
+        "veiculos"
+      ],
+      "docs": [
+        "modulos",
+        "lgpd-inventario"
+      ]
+    },
+    {
+      "id": "propor",
+      "raia": "Assistente",
+      "linha": 2,
+      "titulo": "Propor km, abastecimento, serviço ou vencimento",
+      "regras": [
+        "O Muse e o Claude só propõem para veículo ativo da Família, pelo apelido; o dono confirma em Pedidos para confirmar.",
+        "Cada regra roda ao propor e de novo ao confirmar; a gravação usa os mesmos serviços do app, com a sessão do dono.",
+        "Gasto com valor nasce em dinheiro e é desfeito se o passo seguinte falhar; renovar vencimento com conta a pagar aberta ligada é recusado.",
+        "Placa, marca, modelo, valor de compra, CNH e veículos do espaço Meu nunca saem para o assistente."
+      ],
+      "codigo": [
+        "lib/muse/veiculo-pedidos.ts",
+        "lib/muse/veiculos.ts",
+        "services/muse-pedidos.ts",
+        "services/muse-decisoes.ts",
+        "services/muse-veiculos-leitor.ts"
+      ],
+      "banco": [
+        "muse_pedidos"
+      ],
+      "docs": [
+        "passagem-muse-veiculos-escrita",
+        "passagem-muse-saude-veiculos"
+      ],
+      "vaiPara": "assistentes"
+    },
+    {
+      "id": "km",
+      "raia": "Adulto",
+      "linha": 2,
+      "titulo": "Registrar km e abastecimento",
+      "regras": [
+        "O km atual não é guardado: é o maior entre leituras, abastecimentos e serviços.",
+        "O km só cresce com o tempo: não pode ser menor que o de um dia anterior nem maior que o de um dia posterior; a data não pode ser futura.",
+        "Abastecimento pede litros (ou kWh no elétrico, até 1.000), km e se encheu o tanque; o valor vem de uma compra ligada.",
+        "Consumo pelo tanque cheio: só com dois abastecimentos de tanque cheio; sem isso, a tela mostra \"sem dados\"."
+      ],
+      "codigo": [
+        "components/CartaoKm.tsx",
+        "components/FormLeituraKm.tsx",
+        "components/CartaoAbastecimentos.tsx",
+        "components/FormAbastecimento.tsx",
+        "hooks/useFormKm.ts",
+        "hooks/useFormAbastecimento.ts",
+        "lib/veiculos/km.ts",
+        "lib/veiculos/consumo.ts",
+        "services/veiculo-km.ts",
+        "services/veiculo-km-repo.ts"
+      ],
+      "banco": [
+        "veiculo_leituras",
+        "veiculo_abastecimentos"
+      ],
+      "docs": [
+        "passagem-muse-saude-veiculos"
+      ]
+    },
+    {
+      "id": "planos",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Escolher os itens de manutenção",
+      "regras": [
+        "O app sugere itens genéricos para carro ou moto; a pessoa confirma e ajusta pelo manual do veículo.",
+        "Cada item vale a cada X km e/ou a cada X meses (ao menos um dos dois).",
+        "Nome único por veículo; até 30 itens. Apagar um item mantém o histórico dos serviços."
+      ],
+      "codigo": [
+        "components/CartaoManutencao.tsx",
+        "components/FormItensManutencao.tsx",
+        "hooks/useFormPlano.ts",
+        "lib/veiculos/manutencao.ts",
+        "services/veiculo-manutencao.ts",
+        "services/veiculo-manutencao-repo.ts"
+      ],
+      "banco": [
+        "veiculo_planos"
+      ],
+      "docs": [
+        "passagem-avisos-cnh-manutencao"
+      ]
+    },
+    {
+      "id": "servico",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Registrar serviço feito",
+      "regras": [
+        "Um serviço pode ter vários itens (até 12), com a mesma data, km e pagamento; também aceita um item avulso com descrição.",
+        "O km do serviço entra na linha do tempo do odômetro.",
+        "Registrar um serviço recomeça o ciclo do item: os avisos de \"perto\" e \"atrasada\" voltam a valer."
+      ],
+      "codigo": [
+        "components/CartaoManutencao.tsx",
+        "hooks/useFormServico.ts",
+        "services/veiculo-manutencao.ts",
+        "app/veiculos/avisar-manutencao.ts"
+      ],
+      "banco": [
+        "veiculo_manutencoes"
+      ],
+      "docs": [
+        "passagem-avisos-cnh-manutencao"
+      ]
+    },
+    {
+      "id": "status-manutencao",
+      "raia": "Levia",
+      "linha": 4,
+      "titulo": "Calcular se a manutenção está na hora",
+      "regras": [
+        "Vale o que vier primeiro, km ou data, contando do último serviço do item.",
+        "\"Perto\": faltam até 1.000 km (carro) ou 500 km (moto), ou até 30 dias. Passou: \"atrasada\".",
+        "Item sem nenhum serviço registrado fica \"sem registro\" e nunca avisa.",
+        "Atrasados e perto viram o número de \"pedem atenção\" do veículo."
+      ],
+      "codigo": [
+        "lib/veiculos/manutencao.ts",
+        "lib/veiculos/manutencao-tela.ts",
+        "lib/veiculos/atencao.ts",
+        "services/veiculos-atencao.ts"
+      ],
+      "banco": [
+        "veiculo_planos",
+        "veiculo_manutencoes"
+      ],
+      "docs": [
+        "passagem-avisos-cnh-manutencao"
+      ]
+    },
+    {
+      "id": "gastos",
+      "raia": "Adulto",
+      "linha": 5,
+      "titulo": "Ligar gastos ao veículo",
+      "regras": [
+        "Marca uma compra das Contas como do veículo, com o tipo (combustível, manutenção, IPVA, seguro, licenciamento, lavagem, outros); parcelada pode valer para todas as parcelas.",
+        "Uma compra é de um veículo só, e nunca de um projeto e de um veículo ao mesmo tempo.",
+        "Gasto à mão vira lançamento manual nas Contas, já marcado. A compra continua normal nas Contas e entra na média, a menos que seja marcada \"fora da média\".",
+        "Custo do mês e do ano e custo por km vêm das compras marcadas e das contas pagas dos vencimentos; o valor de compra do veículo aparece à parte."
+      ],
+      "codigo": [
+        "components/MarcarVeiculo.tsx",
+        "hooks/useMarcarVeiculo.ts",
+        "hooks/useFormLancarGasto.ts",
+        "lib/veiculos/gastos.ts",
+        "lib/veiculos/custo.ts",
+        "lib/veiculos/dinheiro.ts",
+        "services/veiculo-gastos.ts",
+        "services/veiculo-gastos-repo.ts"
+      ],
+      "banco": [
+        "veiculo_gastos",
+        "veiculo_abastecimentos",
+        "transacoes_bancarias"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "vencimentos",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Cadastrar vencimentos e a CNH",
+      "regras": [
+        "IPVA, licenciamento e seguro: um de cada por veículo. \"Outro\" (vistoria, extintor) precisa de nome, sem repetir. Até 20 por veículo; veículo arquivado não aceita novos.",
+        "A CNH é da pessoa: fica no espaço Meu, uma por pessoa, e só ela vê.",
+        "Renovar exige data depois da atual e guarda a data antiga no histórico; \"Corrigir data\" serve para erro de digitação e não guarda histórico.",
+        "Estado: vencido, perto (até 30 dias), em dia ou pago (quando a conta ligada já foi paga)."
+      ],
+      "codigo": [
+        "components/CartaoVencimentos.tsx",
+        "components/LinhaVencimento.tsx",
+        "components/FormVencimento.tsx",
+        "components/CartaoCnh.tsx",
+        "hooks/useFormVencimento.ts",
+        "hooks/useAcoesVencimento.ts",
+        "hooks/useFormCnh.ts",
+        "lib/veiculos/vencimentos.ts",
+        "lib/veiculos/vencimentos-tela.ts",
+        "services/veiculo-vencimentos.ts",
+        "services/veiculo-vencimentos-repo.ts"
+      ],
+      "banco": [
+        "veiculo_vencimentos",
+        "veiculo_vencimento_historico"
+      ],
+      "docs": [
+        "passagem-avisos-vencimentos"
+      ]
+    },
+    {
+      "id": "conta-do-vencimento",
+      "raia": "Adulto",
+      "linha": 7,
+      "titulo": "Criar a conta a pagar do vencimento",
+      "regras": [
+        "Cria uma conta avulsa na categoria Carro e transporte, com o nome do vencimento e o apelido, o valor e a data que a pessoa confirmou.",
+        "Um vencimento tem no máximo uma conta; se a ligação falhar, a conta recém-criada é desfeita.",
+        "Apagar o vencimento não apaga a conta nem o pagamento; apagar a conta só solta a ligação.",
+        "Depois disso, quem avisa é o aviso de contas das 8h, que pode levar o valor."
+      ],
+      "codigo": [
+        "hooks/useAcoesVencimento.ts",
+        "services/veiculo-vencimentos.ts",
+        "services/contas-a-pagar.ts"
+      ],
+      "banco": [
+        "veiculo_vencimentos",
+        "contas_a_pagar"
+      ],
+      "docs": [
+        "passagem-avisos-vencimentos"
+      ],
+      "vaiPara": "pagar"
+    },
+    {
+      "id": "avisos",
+      "raia": "Levia",
+      "linha": 8,
+      "titulo": "Avisar vencimentos, CNH e manutenção",
+      "regras": [
+        "Vencimentos: 30 e 7 dias antes no resumo das 8h; véspera, dia e vencido (uma vez, no dia seguinte) em aviso próprio. CNH também avisa 90 dias antes.",
+        "Vencimento ou CNH com conta a pagar ligada não avisa: o aviso de contas cobre.",
+        "Manutenção por km avisa na hora em que o km é registrado; por data, segue os marcos das 8h. Um \"perto\" e um \"atrasada\" por ciclo de cada item.",
+        "Recebem os adultos pelo espaço (Família os dois, Meu só o dono); filho e tablet nunca. Sem valor no texto. Veículo arquivado nunca avisa."
+      ],
+      "codigo": [
+        "lib/veiculos/avisos-vencimentos.ts",
+        "lib/veiculos/avisos-manutencao.ts",
+        "services/avisos-vencimentos.ts",
+        "services/avisos-vencimentos-repo.ts",
+        "services/avisos-manutencao.ts",
+        "services/avisos-manutencao-repo.ts",
+        "app/veiculos/avisar-manutencao.ts",
+        "app/api/cron/avisar-contas"
+      ],
+      "banco": [
+        "avisos_compromissos_enviados",
+        "avisos_preferencias"
+      ],
+      "docs": [
+        "passagem-avisos-vencimentos",
+        "passagem-avisos-cnh-manutencao"
+      ],
+      "atencao": "A chave \"Contas a pagar\" é a mesma: desligá-la desliga também os avisos de vencimento, CNH e manutenção.",
+      "vaiPara": "avisos"
+    }
+  ],
+  "setas": [
+    {
+      "de": "cadastrar",
+      "para": "km"
+    },
+    {
+      "de": "propor",
+      "para": "km",
+      "rotulo": "dono confirma"
+    },
+    {
+      "de": "km",
+      "para": "planos"
+    },
+    {
+      "de": "planos",
+      "para": "servico"
+    },
+    {
+      "de": "servico",
+      "para": "status-manutencao",
+      "rotulo": "km e data"
+    },
+    {
+      "de": "servico",
+      "para": "gastos",
+      "rotulo": "com valor",
+      "opcional": true
+    },
+    {
+      "de": "vencimentos",
+      "para": "conta-do-vencimento",
+      "opcional": true
+    },
+    {
+      "de": "status-manutencao",
+      "para": "avisos",
+      "rotulo": "perto ou atrasada"
+    },
+    {
+      "de": "vencimentos",
+      "para": "avisos",
+      "rotulo": "sem conta ligada"
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Cadastro, km, consumo, manutenção e vencimentos",
+      "arquivos": [
+        "lib/veiculos/validar.test.ts",
+        "lib/veiculos/km.test.ts",
+        "lib/veiculos/consumo.test.ts",
+        "lib/veiculos/manutencao.test.ts",
+        "lib/veiculos/vencimentos.test.ts",
+        "services/veiculos.test.ts",
+        "services/veiculo-km.test.ts",
+        "services/veiculo-manutencao.test.ts",
+        "services/veiculo-vencimentos.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Gastos e custo do veículo, e telas",
+      "arquivos": [
+        "lib/veiculos/gastos.test.ts",
+        "lib/veiculos/custo.test.ts",
+        "services/veiculo-gastos.test.ts",
+        "services/veiculo-gastos-repo.test.ts",
+        "components/MarcarVeiculo.test.tsx",
+        "components/FormVeiculo.test.tsx",
+        "components/PainelVeiculo.test.tsx",
+        "components/CartaoManutencao.test.tsx",
+        "components/CartaoVencimentos.test.tsx",
+        "components/VeiculosSoAdultos.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Quem lê no banco e pedidos do assistente",
+      "arquivos": [
+        "supabase/tests/rls_veiculos.sql",
+        "supabase/tests/rls_veiculo_km.sql",
+        "supabase/tests/rls_veiculo_gastos.sql",
+        "supabase/tests/rls_veiculo_manutencao.sql",
+        "supabase/tests/rls_veiculo_vencimentos.sql",
+        "supabase/tests/rls_muse_pedidos_veiculos.sql",
+        "lib/muse/veiculo-pedidos.test.ts",
+        "lib/muse/veiculos.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Avisos de vencimento, CNH e manutenção no celular",
+      "arquivos": [
+        "lib/veiculos/avisos-vencimentos.test.ts",
+        "lib/veiculos/avisos-manutencao.test.ts",
+        "services/avisos-vencimentos.test.ts",
+        "services/avisos-manutencao.test.ts"
+      ],
+      "manual": true
+    }
+  ]
+}

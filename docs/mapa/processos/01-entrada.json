@@ -1,0 +1,323 @@
+{
+  "id": "entrada",
+  "titulo": "Entrada e segurança",
+  "resumo": "A pessoa entra com e-mail e senha, cadastra ou usa o código do aparelho (segundo fator) e aceita a versão atual dos Termos e da Política. Só então o app abre; cada estágio do login libera apenas a tela certa.",
+  "raias": [
+    "Filho",
+    "Adulto",
+    "Levia"
+  ],
+  "docs": [
+    "modulos",
+    "arquitetura",
+    "passagem-lgpd"
+  ],
+  "etapas": [
+    {
+      "id": "entrar",
+      "raia": "Adulto",
+      "linha": 1,
+      "titulo": "Entrar com e-mail e senha",
+      "regras": [
+        "O cadastro é fechado: não há tela para criar conta. Adulto novo entra por convite; filho e tablet são criados por um adulto da família.",
+        "Sem login, só abrem /entrar, /tablet, /convite/<código> e as páginas públicas (Privacidade, Termos, Como excluir a conta).",
+        "Os erros aparecem em português simples; o tamanho mínimo da senha quem decide é o Supabase."
+      ],
+      "codigo": [
+        "app/entrar/page.tsx",
+        "components/TelaEntrar.tsx",
+        "components/FormularioEntrar.tsx",
+        "hooks/useEntrar.ts",
+        "services/autenticacao.ts",
+        "lib/auth/validacao.ts",
+        "lib/auth/mensagens.ts"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "estagio",
+      "raia": "Levia",
+      "linha": 2,
+      "titulo": "Qual o estágio do login?",
+      "decisao": true,
+      "regras": [
+        "O proxy confere o login no Supabase a cada pedido e decide a tela pela regra de lib/auth/rotas.ts, sem ir ao banco.",
+        "Ordem das barreiras: senha provisória, depois segundo fator, depois exclusão pedida, depois aceite dos textos.",
+        "Conta de tablet (marca gravada só pelo servidor) abre só o Quadro, sem segundo fator. É a única exceção do app.",
+        "Rotas de cron, widget, Muse e do conector do Claude não passam por aqui: cada uma confere o próprio segredo ou token."
+      ],
+      "codigo": [
+        "proxy.ts",
+        "lib/auth/rotas.ts",
+        "lib/supabase/proxy.ts"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ]
+    },
+    {
+      "id": "primeira-senha",
+      "raia": "Filho",
+      "linha": 3,
+      "titulo": "Trocar a senha provisória",
+      "regras": [
+        "Conta criada por um adulto (filho) nasce com o aviso de trocar a senha; até trocar, só abre /seguranca/primeira-senha.",
+        "O servidor lê o aviso na conta, nunca na tela, e só tira o aviso depois de gravar a senha nova.",
+        "A senha nova precisa ter pelo menos 10 caracteres e ser diferente da provisória."
+      ],
+      "codigo": [
+        "app/seguranca/primeira-senha",
+        "components/TelaPrimeiraSenha.tsx",
+        "hooks/usePrimeiraSenha.ts",
+        "services/familia-filho.ts",
+        "lib/familia/filho.ts",
+        "lib/auth/senha.ts"
+      ],
+      "docs": [
+        "modulos"
+      ],
+      "vaiPara": "familia"
+    },
+    {
+      "id": "cadastrar-aparelho",
+      "raia": "Adulto",
+      "linha": 3,
+      "titulo": "Cadastrar o aparelho (QR do autenticador)",
+      "regras": [
+        "Quem ainda não tem aparelho só abre /seguranca/configurar. O app mostra o QR e confirma com o primeiro código de 6 dígitos.",
+        "Tentativas antigas não confirmadas são apagadas antes de pedir um QR novo.",
+        "O app oferece cadastrar um segundo aparelho logo em seguida, e o ☰ avisa enquanto houver só um. A regra do projeto é de 2 aparelhos por pessoa.",
+        "Confirmar o aparelho já vale como o código da entrada (sessão com senha + código)."
+      ],
+      "codigo": [
+        "app/seguranca/configurar/page.tsx",
+        "components/TelaConfigurarAparelho.tsx",
+        "components/ConfigurarAparelho.tsx",
+        "hooks/useCadastroAparelho.ts",
+        "hooks/useFaltaSegundoAparelho.ts",
+        "services/segundoFator.ts"
+      ],
+      "docs": [
+        "modulos",
+        "arquitetura"
+      ]
+    },
+    {
+      "id": "digitar-codigo",
+      "raia": "Adulto",
+      "linha": 4,
+      "titulo": "Digitar o código do aparelho",
+      "regras": [
+        "Com aparelho cadastrado e sem código, só abre /verificar (com o botão Sair).",
+        "Com dois aparelhos, o app tenta o código em cada aparelho confirmado até um aceitar.",
+        "Espaços e traços no código são ignorados; o código tem 6 dígitos."
+      ],
+      "codigo": [
+        "app/verificar/page.tsx",
+        "components/TelaVerificar.tsx",
+        "components/FormularioCodigo.tsx",
+        "hooks/useVerificacao.ts",
+        "services/segundoFator.ts",
+        "lib/auth/codigo.ts"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    },
+    {
+      "id": "conferir-aceite",
+      "raia": "Levia",
+      "linha": 5,
+      "titulo": "Exclusão pedida ou aceite pendente?",
+      "decisao": true,
+      "regras": [
+        "Com a exclusão da conta pedida (carência), só abrem /excluir-conta, /meus-dados, /titular e os textos legais.",
+        "Se a marca de aceite da conta não é a versão atual dos documentos, só abre /aceite.",
+        "A marca na conta é um atalho para o proxy; a prova do aceite é a linha na tabela de consentimentos.",
+        "O tablet nunca passa pelo aceite."
+      ],
+      "codigo": [
+        "lib/auth/rotas.ts",
+        "lib/legal/aceite.ts",
+        "lib/legal/versoes.ts",
+        "lib/privacidade/exclusao.ts"
+      ],
+      "banco": [
+        "consentimentos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-lgpd"
+      ],
+      "vaiPara": "privacidade"
+    },
+    {
+      "id": "aceitar-textos",
+      "raia": "Adulto",
+      "linha": 6,
+      "titulo": "Aceitar os Termos e a Política",
+      "regras": [
+        "O servidor grava primeiro a prova na tabela e só depois a marca da versão na conta (que só a chave de serviço altera).",
+        "Aumentar a versão dos documentos faz todos voltarem ao aceite no próximo acesso.",
+        "O adulto que gere a família vê uma caixa a mais para aceitar pelos filhos pendentes; os filhos são gravados primeiro.",
+        "Filho sem aceite em dia vê a explicação e o botão Sair; quem aceita por ele é o adulto responsável."
+      ],
+      "codigo": [
+        "app/aceite",
+        "components/AceiteDosTextos.tsx",
+        "hooks/useAceiteDosTextos.ts",
+        "services/aceite.ts",
+        "services/aceite-repo.ts",
+        "lib/legal/aceite.ts"
+      ],
+      "banco": [
+        "consentimentos"
+      ],
+      "docs": [
+        "modulos",
+        "passagem-lgpd"
+      ]
+    },
+    {
+      "id": "abrir-app",
+      "raia": "Levia",
+      "linha": 7,
+      "titulo": "Abrir o app com as três barreiras",
+      "regras": [
+        "Primeira barreira: o proxy. Segunda: a conferência do login no servidor dentro da tela. Terceira: o RLS do banco.",
+        "O RLS exige sessão com senha + código (aal2) e papel adulto para ler dinheiro, projetos, contas a pagar e cofre.",
+        "Já com senha + código, voltar a /entrar, /verificar, /aceite ou /tablet manda para a home.",
+        "Trocar a senha fica em ☰ › Trocar senha (/seguranca/senha), já com a sessão de código."
+      ],
+      "codigo": [
+        "proxy.ts",
+        "components/AreaProtegida.tsx",
+        "lib/auth/sessao.ts",
+        "app/seguranca/senha/page.tsx",
+        "components/TelaTrocarSenha.tsx",
+        "hooks/useTrocarSenha.ts"
+      ],
+      "banco": [
+        "sou_membro_da_casa",
+        "casa_membros"
+      ],
+      "docs": [
+        "arquitetura",
+        "modulos"
+      ]
+    },
+    {
+      "id": "sair",
+      "raia": "Adulto",
+      "linha": 8,
+      "titulo": "Sair",
+      "regras": [
+        "Sair encerra a sessão e volta para /entrar.",
+        "O botão aparece no ☰ e também nas telas de passagem (código, aceite e exclusão), para ninguém ficar preso nelas."
+      ],
+      "codigo": [
+        "components/BotaoSair.tsx",
+        "services/autenticacao.ts"
+      ],
+      "docs": [
+        "modulos"
+      ]
+    }
+  ],
+  "setas": [
+    {
+      "de": "entrar",
+      "para": "estagio"
+    },
+    {
+      "de": "estagio",
+      "para": "primeira-senha",
+      "rotulo": "senha provisória",
+      "opcional": true
+    },
+    {
+      "de": "estagio",
+      "para": "cadastrar-aparelho",
+      "rotulo": "sem aparelho"
+    },
+    {
+      "de": "estagio",
+      "para": "digitar-codigo",
+      "rotulo": "com aparelho"
+    },
+    {
+      "de": "primeira-senha",
+      "para": "cadastrar-aparelho"
+    },
+    {
+      "de": "cadastrar-aparelho",
+      "para": "conferir-aceite"
+    },
+    {
+      "de": "digitar-codigo",
+      "para": "conferir-aceite"
+    },
+    {
+      "de": "conferir-aceite",
+      "para": "aceitar-textos",
+      "rotulo": "falta aceitar"
+    },
+    {
+      "de": "conferir-aceite",
+      "para": "abrir-app",
+      "rotulo": "em dia"
+    },
+    {
+      "de": "aceitar-textos",
+      "para": "abrir-app"
+    },
+    {
+      "de": "abrir-app",
+      "para": "sair",
+      "opcional": true
+    }
+  ],
+  "testes": [
+    {
+      "fluxo": "Quem vai para qual tela em cada estágio do login",
+      "arquivos": [
+        "lib/auth/rotas.test.ts",
+        "proxy.test.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Entrar, código e cadastro do aparelho",
+      "arquivos": [
+        "hooks/useEntrar.test.ts",
+        "hooks/useVerificacao.test.ts",
+        "hooks/useCadastroAparelho.test.ts",
+        "services/segundoFator.test.ts",
+        "components/FormularioEntrar.test.tsx",
+        "components/FormularioCodigo.test.tsx"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Ponta a ponta na homologação com conta de teste (precisa das variáveis E2E)",
+      "arquivos": [
+        "tests/e2e/entrar.spec.ts",
+        "tests/e2e/home.spec.ts"
+      ],
+      "manual": false
+    },
+    {
+      "fluxo": "Aceite dos textos e prova no banco",
+      "arquivos": [
+        "lib/legal/aceite.test.ts",
+        "services/aceite.test.ts",
+        "components/AceiteDosTextos.test.tsx",
+        "supabase/tests/rls_consentimentos.sql"
+      ],
+      "manual": false
+    }
+  ]
+}
